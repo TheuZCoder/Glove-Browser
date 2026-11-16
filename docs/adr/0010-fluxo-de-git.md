@@ -15,7 +15,7 @@ As diretrizes do projeto citavam `main`, `develop`, `feature/*` e `fix/*`, com P
 - `bugfix/NNN-nome`: correção de bug, a partir de `develop`, ligada a `docs/spec/bugs/BUG-NNN-nome.md`.
 - `hotfix/nome`: só para correção crítica já lançada; sai da `main` e volta para `main` e `develop`.
 - `docs/nome` e `chore/nome`: documentação e manutenção sem mudança de comportamento.
-- Commits no padrão Conventional Commits (tipos e escopos em `docs/WORKFLOW.md`). O idioma das mensagens segue em aberto no D-18; até decidir, usar português.
+- Commits no padrão Conventional Commits (tipos e escopos em `docs/WORKFLOW.md`). Mensagens em português (D-18, decidido em 2026-11-16). Gerenciador de pacotes: npm.
 - Versionamento SemVer; `CHANGELOG.md` gerado a partir dos commits (Fase 4).
 
 O passo a passo completo está em [docs/WORKFLOW.md](../WORKFLOW.md).
