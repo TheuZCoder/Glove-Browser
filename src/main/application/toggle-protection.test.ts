@@ -8,9 +8,10 @@ function setup(save: PreferencesRepository['save'] = () => Promise.resolve()) {
   const logger: Logger = { warn: vi.fn(), error: vi.fn() };
   const blocker = new BlockerService(
     {
-      initialize: () => Promise.resolve(),
+      initialize: () => Promise.resolve({ updatedAt: 0 }),
       setEnabled: vi.fn(),
       onRequestBlocked: vi.fn(),
+      update: () => Promise.resolve({ updatedAt: 0 }),
       setExemption: vi.fn(),
     },
     logger,
@@ -39,9 +40,10 @@ describe('toggleProtection', () => {
     await toggleProtection(deps);
     expect(blocker.snapshot().enabled).toBe(false);
     expect(repository.save).toHaveBeenCalledWith({
-      version: 2,
+      version: 3,
       adblockEnabled: false,
       protectionExceptions: [],
+      filterUpdatesEnabled: true,
     });
     expect(current().adblockEnabled).toBe(false);
     expect(reloadActiveTab).toHaveBeenCalledOnce();

@@ -23,6 +23,15 @@ export type TabState = {
   site: string | null;
 };
 
+/** Listas de filtros em uso (FEAT-003). */
+export type FilterListsState = {
+  /** Data das listas em ISO 8601; `null` enquanto nenhuma carregou. */
+  updatedAt: string | null;
+  updatesEnabled: boolean;
+  /** A última tentativa de atualizar falhou; as listas de `updatedAt` continuam valendo. */
+  updateFailed: boolean;
+};
+
 export type BlockerState = {
   enabled: boolean;
   ready: boolean;
@@ -31,6 +40,7 @@ export type BlockerState = {
   sessionBlocked: BlockCount;
   /** Sites com a proteção desligada, em ordem alfabética (FEAT-002). */
   exceptions: readonly string[];
+  filters: FilterListsState;
 };
 
 export type BrowserState = {

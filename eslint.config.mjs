@@ -17,14 +17,24 @@ function forbidImports(groups, message) {
 }
 
 export default tseslint.config(
-  { ignores: ['out/', 'dist/', 'dist-electron/', 'release/', 'coverage/', 'node_modules/'] },
+  {
+    ignores: [
+      'out/',
+      'dist/',
+      'dist-electron/',
+      'release/',
+      'coverage/',
+      'node_modules/',
+      'resources/',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   ...tseslint.configs.stylisticTypeChecked,
   {
     languageOptions: {
       parserOptions: {
-        projectService: { allowDefaultProject: ['eslint.config.mjs'] },
+        projectService: { allowDefaultProject: ['eslint.config.mjs', 'scripts/*.mjs'] },
         tsconfigRootDir: import.meta.dirname,
       },
     },
@@ -37,8 +47,9 @@ export default tseslint.config(
     },
   },
   {
-    files: ['eslint.config.mjs'],
+    files: ['eslint.config.mjs', 'scripts/*.mjs'],
     ...tseslint.configs.disableTypeChecked,
+    languageOptions: { globals: globals.node },
   },
   {
     files: ['src/ui/**/*.{ts,tsx}'],

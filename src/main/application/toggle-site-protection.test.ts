@@ -8,9 +8,10 @@ function setup(options: { site?: string | null; save?: PreferencesRepository['sa
   const logger: Logger = { warn: vi.fn(), error: vi.fn() };
   let exemption: (url: string) => boolean = () => false;
   const engine: ContentBlocker = {
-    initialize: () => Promise.resolve(),
+    initialize: () => Promise.resolve({ updatedAt: 0 }),
     setEnabled: vi.fn(),
     onRequestBlocked: vi.fn(),
+    update: () => Promise.resolve({ updatedAt: 0 }),
     setExemption: (rule) => (exemption = rule),
   };
   const blocker = new BlockerService(engine, logger, vi.fn());
@@ -45,9 +46,10 @@ describe('toggleSiteProtection', () => {
     await toggleSiteProtection(deps);
     expect(blocker.snapshot().exceptions).toEqual(['example.com']);
     expect(repository.save).toHaveBeenCalledWith({
-      version: 2,
+      version: 3,
       adblockEnabled: true,
       protectionExceptions: ['example.com'],
+      filterUpdatesEnabled: true,
     });
     expect(reloadActiveTab).toHaveBeenCalledOnce();
     expect(isExempt('https://shop.example.com/')).toBe(true);

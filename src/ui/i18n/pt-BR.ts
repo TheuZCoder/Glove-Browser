@@ -37,6 +37,15 @@ export const ptBR = {
     closePanel: 'Fechar painel',
     toggleLabel: 'Bloqueio integrado',
     siteToggleLabel: 'Proteção neste site',
+    filterUpdatesLabel: 'Atualizar listas automaticamente',
+    /** `updatedAt` em ISO 8601, ou `null` enquanto nenhuma lista carregou. */
+    filterLists: (updatedAt: string | null, updateFailed: boolean) => {
+      if (updatedAt === null) return 'Listas de filtros ainda não carregadas';
+      const date = new Date(updatedAt).toLocaleDateString('pt-BR');
+      return updateFailed
+        ? `Não foi possível atualizar. Em uso: listas de ${date}`
+        : `Listas de ${date}`;
+    },
     footnote: 'Desligar neste site vale para todas as páginas dele.',
     buttonLabel: (status: string, blocked: number) =>
       blocked > 0

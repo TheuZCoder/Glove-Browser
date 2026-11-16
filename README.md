@@ -20,7 +20,8 @@ npm install          # instala dependências (baixa o Electron)
 npm run dev          # app em modo desenvolvimento, com HMR na UI
 npm run build        # build de produção em out/
 npm start            # abre o build de produção
-npm run dist:win     # instalador Windows (.exe) em release/
+npm run filters:build  # gera as listas de filtros embutidas em resources/filters (precisa de rede)
+npm run dist:win     # gera as listas + instalador Windows (.exe) em release/
 ```
 
 Qualidade (os mesmos passos rodam na CI em todo PR):

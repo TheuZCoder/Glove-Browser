@@ -23,5 +23,6 @@ export const invokeInputSchemas = {
   'tabs:stop': noInput,
   'blocker:toggle': noInput,
   'blocker:toggle-site': noInput,
+  'blocker:set-filter-updates': v.boolean(),
   'ui:set-overlay': v.boolean(),
 } satisfies InputSchemas;

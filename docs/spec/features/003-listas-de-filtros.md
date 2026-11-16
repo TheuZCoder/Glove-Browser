@@ -69,7 +69,7 @@ Hoje o Glove baixa as listas de filtros na primeira execução e nunca mais. Sem
 | `ui` | `protection-panel/*` | Data das listas e interruptor |
 | build | `scripts/build-filter-engines.mjs`, `package.json` | Gera `resources/filters/*.bin` e empacota em `extraResources` |
 
-**Listas embutidas não ficam no Git.** São ~13 MB de binário que muda todo dia. O script `npm run filters:build` as gera, e `npm run dist:win` o executa antes de empacotar. Em desenvolvimento, sem os arquivos, o Glove cai no passo 3 (download), como antes.
+**Listas embutidas não ficam no Git.** São ~9 MB de binário que muda todo dia. O script `npm run filters:build` as gera, e `npm run dist:win` o executa antes de empacotar. Em desenvolvimento, sem os arquivos, o Glove cai no passo 3 (download), como antes.
 
 ### 6.2 Contratos IPC
 
@@ -88,7 +88,7 @@ Hoje o Glove baixa as listas de filtros na primeira execução e nunca mais. Sem
 |---|---|
 | Faz requisição de rede? | Sim, a que já existia (ADR-0005): GET das listas em `raw.githubusercontent.com`, sem identificador. Passa de "uma vez" para "no máximo uma vez a cada 24 h" e pode ser desligada |
 | Grava algo em disco? | Os dois motores serializados e a preferência |
-| Impacto | Instalador ~13 MB maior. Atualização monta o motor novo em segundo plano (pico de ~100 MB por alguns segundos) |
+| Impacto | Instalador ~9 MB maior. Atualização monta o motor novo em segundo plano (pico de ~100 MB por alguns segundos) |
 | Dados em log? | Nenhuma URL de página |
 
 ## 8. Plano de testes
@@ -115,7 +115,7 @@ Hoje o Glove baixa as listas de filtros na primeira execução e nunca mais. Sem
 | # | Pergunta | Opções | Decisão |
 |---|---|---|---|
 | 1 | D-05: origem das listas | A: só download · B: embutida + atualização desativável · C: só embutida | B (recomendação aceita) |
-| 2 | Listas embutidas no Git? | A: sim · B: geradas no build | B: evita 13 MB de binário novo a cada atualização no histórico |
+| 2 | Listas embutidas no Git? | A: sim · B: geradas no build | B: evita 9 MB de binário novo a cada atualização no histórico |
 | 3 | Sem listas e com atualização desligada | A: baixar mesmo assim · B: ficar "Indisponível" | B: desligar tem de significar zero requisições |
 
 ## 11. Homologação
