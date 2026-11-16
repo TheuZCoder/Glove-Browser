@@ -18,6 +18,7 @@ export const InvokeChannel = {
   reload: 'tabs:reload',
   stop: 'tabs:stop',
   toggleBlocker: 'blocker:toggle',
+  toggleSiteProtection: 'blocker:toggle-site',
   setOverlay: 'ui:set-overlay',
 } as const;
 
@@ -36,6 +37,7 @@ export type InvokeContract = {
   'tabs:reload': { input: undefined; output: void };
   'tabs:stop': { input: undefined; output: void };
   'blocker:toggle': { input: undefined; output: void };
+  'blocker:toggle-site': { input: undefined; output: void };
   'ui:set-overlay': { input: boolean; output: OverlayResult };
 };
 /* eslint-enable @typescript-eslint/no-invalid-void-type */

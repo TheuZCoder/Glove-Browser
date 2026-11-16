@@ -7,6 +7,7 @@ function setup(initialize: () => Promise<void> = () => Promise.resolve()) {
     initialize: vi.fn(initialize),
     setEnabled: vi.fn(),
     onRequestBlocked: vi.fn(),
+    setExemption: vi.fn(),
   };
   const logger: Logger = { warn: vi.fn(), error: vi.fn() };
   const onChange = vi.fn();

@@ -7,7 +7,12 @@ import { toggleProtection } from './toggle-protection';
 function setup(save: PreferencesRepository['save'] = () => Promise.resolve()) {
   const logger: Logger = { warn: vi.fn(), error: vi.fn() };
   const blocker = new BlockerService(
-    { initialize: () => Promise.resolve(), setEnabled: vi.fn(), onRequestBlocked: vi.fn() },
+    {
+      initialize: () => Promise.resolve(),
+      setEnabled: vi.fn(),
+      onRequestBlocked: vi.fn(),
+      setExemption: vi.fn(),
+    },
     logger,
     vi.fn(),
   );
@@ -33,7 +38,11 @@ describe('toggleProtection', () => {
     const { deps, blocker, repository, reloadActiveTab, current } = setup();
     await toggleProtection(deps);
     expect(blocker.snapshot().enabled).toBe(false);
-    expect(repository.save).toHaveBeenCalledWith({ version: 1, adblockEnabled: false });
+    expect(repository.save).toHaveBeenCalledWith({
+      version: 2,
+      adblockEnabled: false,
+      protectionExceptions: [],
+    });
     expect(current().adblockEnabled).toBe(false);
     expect(reloadActiveTab).toHaveBeenCalledOnce();
   });

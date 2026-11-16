@@ -1,7 +1,12 @@
 import { promises as fs } from 'node:fs';
 import type { Request } from '@ghostery/adblocker-electron';
 import { ElectronBlocker, FiltersEngine } from '@ghostery/adblocker-electron';
-import type { Session } from 'electron';
+import type {
+  OnBeforeRequestListenerDetails,
+  OnHeadersReceivedListenerDetails,
+  Session,
+  WebFrameMain,
+} from 'electron';
 import type { BlockCategory } from '../../../contracts/block-count';
 import type { BlockedRequest, ContentBlocker, Logger } from '../../application/ports';
 
@@ -28,6 +33,15 @@ function cache(path: string) {
   return { path, read: fs.readFile, write: fs.writeFile };
 }
 
+/** URL da página principal do frame; um frame já descartado lança ao ser lido. */
+function topFrameUrl(frame: WebFrameMain | null | undefined): string | null {
+  try {
+    return frame?.top?.url ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Adaptador do Ghostery Adblocker (ADR-0003). Na primeira execução baixa as listas e guarda os
  * motores em cache; depois lê do disco (ADR-0005).
@@ -36,6 +50,9 @@ export class GhosteryBlocker implements ContentBlocker {
   private engine: ElectronBlocker | null = null;
   private trackerEngine: FiltersEngine | null = null;
   private readonly listeners: ((event: BlockedRequest) => void)[] = [];
+  private isExempt: (documentUrl: string) => boolean = () => false;
+  /** Última navegação do documento principal pedida por cada WebContents (ver `isExemptPage`). */
+  private readonly navigations = new Map<number, string>();
 
   constructor(private readonly options: GhosteryBlockerOptions) {}
 
@@ -51,7 +68,12 @@ export class GhosteryBlocker implements ContentBlocker {
         this.emit(request);
       });
     }
+    this.guardWithExceptions(engine);
     this.engine = engine;
+  }
+
+  setExemption(isExempt: (documentUrl: string) => boolean): void {
+    this.isExempt = isExempt;
   }
 
   setEnabled(enabled: boolean): void {
@@ -64,6 +86,60 @@ export class GhosteryBlocker implements ContentBlocker {
 
   onRequestBlocked(listener: (event: BlockedRequest) => void): void {
     this.listeners.push(listener);
+  }
+
+  /**
+   * Envolve os três pontos de entrada do Ghostery na sessão (rede, cabeçalhos CSP e filtros
+   * cosméticos) com a checagem de exceção (FEAT-002). O `BlockingContext` do Ghostery chama
+   * estas propriedades a cada evento, então a troca vale antes e depois de ligar a sessão.
+   */
+  private guardWithExceptions(engine: ElectronBlocker): void {
+    const { onBeforeRequest, onHeadersReceived, onInjectCosmeticFilters } = engine;
+    engine.onBeforeRequest = (details, callback) => {
+      if (details.resourceType === 'mainFrame') this.trackNavigation(details);
+      if (this.isExemptRequest(details)) callback({});
+      else onBeforeRequest(details, callback);
+    };
+    engine.onHeadersReceived = (details, callback) => {
+      if (this.isExemptRequest(details)) callback({});
+      else onHeadersReceived(details, callback);
+    };
+    engine.onInjectCosmeticFilters = async (event, url, message) => {
+      if (this.isExemptPage(event.sender.id, topFrameUrl(event.senderFrame) ?? url)) return;
+      await onInjectCosmeticFilters(event, url, message);
+    };
+  }
+
+  private isExemptRequest(
+    details: OnBeforeRequestListenerDetails | OnHeadersReceivedListenerDetails,
+  ): boolean {
+    if (details.resourceType === 'mainFrame') return this.isExempt(details.url);
+    return this.isExemptPage(details.webContentsId, topFrameUrl(details.frame));
+  }
+
+  /**
+   * A exceção vale para a página inteira, inclusive anúncios de outros domínios e iframes, então
+   * a pergunta é sobre o documento principal. Há duas fontes para ele, e elas divergem por um
+   * instante a cada troca de página: a URL do frame só muda quando o novo documento é
+   * confirmado, mas as primeiras requisições dele podem chegar antes. Só liberamos quando as
+   * duas fontes concordam; na dúvida, a proteção continua. Sem página (ex.: service worker),
+   * nada é liberado.
+   */
+  private isExemptPage(contentsId: number | undefined, frameDocumentUrl: string | null): boolean {
+    const navigation = contentsId === undefined ? undefined : this.navigations.get(contentsId);
+    const documents = [frameDocumentUrl, navigation].filter(
+      (url): url is string => typeof url === 'string' && url !== '',
+    );
+    return documents.length > 0 && documents.every((url) => this.isExempt(url));
+  }
+
+  private trackNavigation(details: OnBeforeRequestListenerDetails): void {
+    const { webContents, webContentsId } = details;
+    if (webContentsId === undefined) return;
+    if (!this.navigations.has(webContentsId)) {
+      webContents?.once('destroyed', () => this.navigations.delete(webContentsId));
+    }
+    this.navigations.set(webContentsId, details.url);
   }
 
   private emit(request: Request): void {

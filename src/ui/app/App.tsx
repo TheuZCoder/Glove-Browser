@@ -63,8 +63,12 @@ export default function App() {
             <ProtectionPanel
               blocker={state.blocker}
               pageBlocked={activeTab?.blocked ?? NO_BLOCKS}
+              site={activeTab?.site ?? null}
               onToggle={() => {
                 run(blocker.toggle());
+              }}
+              onToggleSite={() => {
+                run(blocker.toggleSite());
               }}
               onOpenChange={overlay.setOverlay}
             />

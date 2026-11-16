@@ -5,6 +5,7 @@ import {
   EMPTY_BLOCK_COUNT,
   recordBlock,
 } from '../domain/blocker/block-counter';
+import { siteOf } from '../domain/blocker/site';
 import { GloveFailure } from '../domain/glove-failure';
 import { isSafeWebUrl, resolveNavigation } from '../domain/navigation';
 import type { Logger, TabSurface, TabView, TabViewEvents } from './ports';
@@ -64,7 +65,14 @@ export class TabManager {
       canGoForward: !tab.isNewTab && (tab.view?.canGoForward() ?? false),
       error: tab.error,
       blocked: tab.blocked,
+      site: this.siteOf(tab),
     }));
+  }
+
+  /** Site da página na aba ativa; `null` na nova guia e na página de erro. */
+  activeSite(): string | null {
+    const tab = this.active();
+    return tab ? this.siteOf(tab) : null;
   }
 
   /** Abre uma aba e a ativa. Com endereço, ele é validado antes de a aba existir. */
@@ -290,5 +298,9 @@ export class TabManager {
 
   private find(id: number): TabRecord | undefined {
     return this.tabs.find((tab) => tab.id === id);
+  }
+
+  private siteOf(tab: TabRecord): string | null {
+    return tab.isNewTab || tab.error ? null : siteOf(tab.url);
   }
 }

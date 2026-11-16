@@ -50,6 +50,11 @@ export type ContentBlocker = {
   setEnabled(enabled: boolean): void;
   /** Avisado a cada requisição bloqueada, já com a categoria. */
   onRequestBlocked(listener: (event: BlockedRequest) => void): void;
+  /**
+   * Regra consultada antes de bloquear: recebe a URL do documento principal da página e diz se
+   * a proteção está desligada para ela (FEAT-002).
+   */
+  setExemption(isExempt: (documentUrl: string) => boolean): void;
 };
 
 export type BlockedRequest = {

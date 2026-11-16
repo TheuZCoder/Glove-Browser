@@ -5,9 +5,11 @@ import { EventChannel } from '../contracts/channels';
 import { BlockerService } from './application/blocker-service';
 import { executeBrowserCommand } from './application/browser-commands';
 import { recordBlockedRequest } from './application/record-blocked-request';
+import type { PreferencesStore } from './application/save-preferences';
 import { StatePublisher } from './application/state-publisher';
 import { TabManager } from './application/tab-manager';
 import { toggleProtection } from './application/toggle-protection';
+import { toggleSiteProtection } from './application/toggle-site-protection';
 import { DEFAULT_PREFERENCES, type Preferences } from './domain/preferences';
 import { commandForKey, type KeyInput } from './domain/shortcuts';
 import { GhosteryBlocker } from './infrastructure/blocker/ghostery-blocker';
@@ -130,6 +132,17 @@ function openBrowserWindow(): void {
   tabs.open();
 }
 
+const preferencesStore: PreferencesStore = {
+  preferences: preferencesRepository,
+  current: () => preferences,
+  remember: (next) => (preferences = next),
+  logger,
+};
+
+function reloadActiveTab(): void {
+  runtime?.tabs.reload();
+}
+
 function registerIpc(): void {
   registerIpcRouter({
     registrar: ipcMain,
@@ -165,16 +178,13 @@ function registerIpc(): void {
       'ui:set-overlay': async (open) => ({
         snapshot: await requireRuntime().tabs.setOverlay(open),
       }),
-      'blocker:toggle': () =>
-        toggleProtection({
+      'blocker:toggle': () => toggleProtection({ ...preferencesStore, blocker, reloadActiveTab }),
+      'blocker:toggle-site': () =>
+        toggleSiteProtection({
+          ...preferencesStore,
           blocker,
-          preferences: preferencesRepository,
-          current: () => preferences,
-          remember: (next) => (preferences = next),
-          reloadActiveTab: () => {
-            runtime?.tabs.reload();
-          },
-          logger,
+          activeSite: () => runtime?.tabs.activeSite() ?? null,
+          reloadActiveTab,
         }),
     },
   });
@@ -189,7 +199,7 @@ async function start(): Promise<void> {
   }
   preferences = await preferencesRepository.load();
   registerIpc();
-  blocker.start(preferences.adblockEnabled);
+  blocker.start(preferences.adblockEnabled, preferences.protectionExceptions);
   openBrowserWindow();
 }
 

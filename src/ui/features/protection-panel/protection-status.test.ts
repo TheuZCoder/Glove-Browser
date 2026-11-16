@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blockedBadge, protectionStatus } from './protection-status';
+import { blockedBadge, protectionStatus, showsSiteSwitch } from './protection-status';
 
 describe('protectionStatus', () => {
   it.each([
@@ -9,6 +9,24 @@ describe('protectionStatus', () => {
     [{ enabled: true, ready: false, error: null }, 'starting'],
   ] as const)('%o → %s', (blocker, expected) => {
     expect(protectionStatus(blocker)).toBe(expected);
+  });
+
+  it('mostra "Liberado" no site com exceção e "Protegido" nos outros (FEAT-002)', () => {
+    const blocker = { enabled: true, ready: true, error: null, exceptions: ['example.com'] };
+    expect(protectionStatus(blocker, 'example.com')).toBe('allowed');
+    expect(protectionStatus(blocker, 'other.org')).toBe('active');
+    expect(protectionStatus({ ...blocker, enabled: false }, 'example.com')).toBe('disabled');
+  });
+});
+
+describe('showsSiteSwitch', () => {
+  it('aparece com a proteção ligada numa página', () => {
+    expect(showsSiteSwitch({ enabled: true }, 'example.com')).toBe(true);
+  });
+
+  it('CA-06: some com a proteção global desligada ou sem página', () => {
+    expect(showsSiteSwitch({ enabled: false }, 'example.com')).toBe(false);
+    expect(showsSiteSwitch({ enabled: true }, null)).toBe(false);
   });
 });
 
@@ -21,7 +39,7 @@ describe('blockedBadge', () => {
     expect(blockedBadge('active', { ads: 0, trackers: 0 })).toBeNull();
   });
 
-  it.each(['disabled', 'unavailable', 'starting'] as const)(
+  it.each(['disabled', 'allowed', 'unavailable', 'starting'] as const)(
     'CA-05: não mostra número com a proteção %s',
     (status) => {
       expect(blockedBadge(status, { ads: 3, trackers: 2 })).toBeNull();

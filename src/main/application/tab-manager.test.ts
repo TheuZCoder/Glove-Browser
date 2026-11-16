@@ -187,6 +187,17 @@ describe('TabManager', () => {
     expect(manager.snapshot()[0]).toMatchObject({ url: 'https://example.org/', isNewTab: false });
   });
 
+  it('publica o site da página e nenhum site na nova guia ou na página de erro (FEAT-002)', () => {
+    const { manager, surface } = setup();
+    manager.open();
+    expect(manager.activeSite()).toBeNull();
+    manager.open('news.example.co.uk');
+    expect(manager.activeSite()).toBe('example.co.uk');
+    expect(manager.snapshot()[1]).toMatchObject({ site: 'example.co.uk' });
+    surface.view(0).events.onLoadFailed('https://news.example.co.uk/', 'ERR_FAILED');
+    expect(manager.activeSite()).toBeNull();
+  });
+
   it('abre como aba o pedido de janela da página e registra quando passa do limite', () => {
     const { manager, surface, logger } = setup({ maxTabs: 1 });
     manager.open('example.com');

@@ -10,6 +10,7 @@ import {
   type Page,
 } from '@playwright/test';
 import electronPath from 'electron';
+import type { GloveAPI } from '../../src/contracts/glove-api';
 
 const REPOSITORY_ROOT = resolve(__dirname, '../..');
 
@@ -18,7 +19,8 @@ export type TestPages = Record<string, string>;
 
 type GloveFixtures = {
   pages: TestPages;
-  server: { url: (path: string) => string };
+  /** `host` permite simular sites diferentes: todo `*.test` aponta para o servidor local. */
+  server: { url: (path: string, host?: string) => string };
   glove: { app: ElectronApplication; ui: Page };
 };
 
@@ -45,7 +47,7 @@ export const test = base.extend<GloveFixtures>({
   server: async ({ pages }, use) => {
     const server = await startServer(pages);
     const { port } = server.address() as AddressInfo;
-    await use({ url: (path) => `http://127.0.0.1:${port}${path}` });
+    await use({ url: (path, host = '127.0.0.1') => `http://${host}:${port}${path}` });
     await new Promise((done) => server.close(done));
   },
 
@@ -60,6 +62,9 @@ export const test = base.extend<GloveFixtures>({
       args: [
         ...(runningAsRoot ? ['--no-sandbox'] : []),
         `--user-data-dir=${userDataDir}`,
+        // Sites de teste resolvem para o servidor local; qualquer outro host falha na hora, então
+        // o que o bloqueador deixa passar não depende da internet.
+        '--host-resolver-rules=MAP *.test 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
         REPOSITORY_ROOT,
       ],
       cwd: REPOSITORY_ROOT,
@@ -79,6 +84,17 @@ export function visiblePageViews(app: ElectronApplication): Promise<number> {
   return app.evaluate(({ BrowserWindow }) => {
     const [window] = BrowserWindow.getAllWindows();
     return window?.contentView.children.length ?? -1;
+  });
+}
+
+/** Bloqueios na página da aba ativa, lidos do estado publicado à UI, e se ela ainda carrega. */
+export function activePage(ui: Page): Promise<{ blocked: number; loading: boolean } | null> {
+  return ui.evaluate(async () => {
+    const { glove } = globalThis as unknown as { glove: GloveAPI };
+    const result = await glove.browser.getState();
+    if (!result.ok) return null;
+    const tab = result.value.tabs.find(({ id }) => id === result.value.activeTabId);
+    return tab ? { blocked: tab.blocked.ads + tab.blocked.trackers, loading: tab.isLoading } : null;
   });
 }
 

@@ -24,6 +24,8 @@ export type GloveAPI = {
   };
   blocker: {
     toggle: Command;
+    /** Liga ou desliga a proteção só no site da aba ativa (FEAT-002). */
+    toggleSite: Command;
   };
   ui: {
     /** Avisa que um painel cobre (ou deixou de cobrir) a área da página. */

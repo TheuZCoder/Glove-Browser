@@ -14,7 +14,13 @@ const UNTRUSTED = { sender: { id: 99 } };
 const STATE: BrowserState = {
   tabs: [],
   activeTabId: null,
-  blocker: { enabled: true, ready: true, error: null, sessionBlocked: { ads: 0, trackers: 0 } },
+  blocker: {
+    enabled: true,
+    ready: true,
+    error: null,
+    sessionBlocked: { ads: 0, trackers: 0 },
+    exceptions: [],
+  },
 };
 
 function setup(overrides: Partial<IpcHandlers> = {}) {
@@ -34,6 +40,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'tabs:reload': noop,
     'tabs:stop': noop,
     'blocker:toggle': vi.fn(() => Promise.resolve(undefined)),
+    'blocker:toggle-site': vi.fn(() => Promise.resolve(undefined)),
     'ui:set-overlay': () => ({ snapshot: null }),
     ...overrides,
   };
@@ -51,7 +58,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
 describe('registerIpcRouter', () => {
   it('registra um handler para cada canal do contrato', () => {
     const { listeners } = setup();
-    expect([...listeners.keys()]).toHaveLength(11);
+    expect([...listeners.keys()]).toHaveLength(12);
   });
 
   it('devolve o valor do caso de uso envolvido em Result', async () => {
