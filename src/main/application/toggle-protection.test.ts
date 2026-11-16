@@ -7,7 +7,7 @@ import { toggleProtection } from './toggle-protection';
 function setup(save: PreferencesRepository['save'] = () => Promise.resolve()) {
   const logger: Logger = { warn: vi.fn(), error: vi.fn() };
   const blocker = new BlockerService(
-    { initialize: () => Promise.resolve(), setEnabled: vi.fn() },
+    { initialize: () => Promise.resolve(), setEnabled: vi.fn(), onRequestBlocked: vi.fn() },
     logger,
     vi.fn(),
   );

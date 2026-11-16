@@ -3,7 +3,10 @@ import { GloveFailure } from '../domain/glove-failure';
 import type { Logger, TabSurface, TabView, TabViewEvents } from './ports';
 import { TabManager } from './tab-manager';
 
+let nextContentsId = 100;
+
 class FakeTabView implements TabView {
+  readonly contentsId = nextContentsId++;
   url = '';
   destroyed = false;
   history = { back: false, forward: false };
@@ -293,6 +296,50 @@ describe('TabManager', () => {
       manager.close(3);
       expect(surface.visible.size).toBe(1);
       expect(surface.visible.has(surface.view(1))).toBe(true);
+    });
+  });
+
+  describe('contador de bloqueios (FEAT-001)', () => {
+    it('conta na aba dona do conteúdo e começa em zero', async () => {
+      const { manager, surface } = setup();
+      manager.open();
+      expect(manager.snapshot()[0]?.blocked).toEqual({ ads: 0, trackers: 0 });
+      await manager.navigate('example.com');
+      const { contentsId } = surface.view(0);
+      expect(manager.recordBlocked(contentsId, 'ads')).toBe(true);
+      manager.recordBlocked(contentsId, 'trackers');
+      expect(manager.snapshot()[0]?.blocked).toEqual({ ads: 1, trackers: 1 });
+    });
+
+    it('devolve false quando nenhuma aba é dona do conteúdo', () => {
+      const { manager } = setup();
+      manager.open();
+      expect(manager.recordBlocked(-1, 'ads')).toBe(false);
+    });
+
+    it('CA-02: navegação para outra página zera; CA-03: âncora mantém', async () => {
+      const { manager, surface } = setup();
+      manager.open('example.com');
+      await Promise.resolve();
+      const view = surface.view(0);
+      manager.recordBlocked(view.contentsId, 'ads');
+      view.events.onDocumentNavigationStarted({ isSameDocument: true });
+      expect(manager.snapshot()[0]?.blocked.ads).toBe(1);
+      view.events.onDocumentNavigationStarted({ isSameDocument: false });
+      expect(manager.snapshot()[0]?.blocked.ads).toBe(0);
+    });
+
+    it('CA-04: cada aba tem o próprio contador', async () => {
+      const { manager, surface } = setup();
+      manager.open('a.com');
+      manager.open('b.com');
+      await Promise.resolve();
+      for (let i = 0; i < 5; i++) manager.recordBlocked(surface.view(0).contentsId, 'ads');
+      manager.recordBlocked(surface.view(1).contentsId, 'trackers');
+      manager.recordBlocked(surface.view(1).contentsId, 'trackers');
+      const [first, second] = manager.snapshot();
+      expect(first?.blocked).toEqual({ ads: 5, trackers: 0 });
+      expect(second?.blocked).toEqual({ ads: 0, trackers: 2 });
     });
   });
 });

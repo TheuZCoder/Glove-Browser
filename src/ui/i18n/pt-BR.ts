@@ -37,6 +37,14 @@ export const ptBR = {
     closePanel: 'Fechar painel',
     toggleLabel: 'Bloqueio integrado',
     footnote: 'O bloqueio é global nesta versão.',
+    buttonLabel: (status: string, blocked: number) =>
+      blocked > 0
+        ? `Proteção: ${status}. ${blocked} ${blocked === 1 ? 'item bloqueado' : 'itens bloqueados'} nesta página`
+        : `Proteção: ${status}`,
+    thisPage: 'Nesta página',
+    ads: 'Anúncios',
+    trackers: 'Rastreadores',
+    session: (total: number) => `${total} bloqueados desde que o Glove abriu`,
     status: {
       disabled: 'Desativado',
       unavailable: 'Indisponível',

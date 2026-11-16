@@ -1,4 +1,6 @@
+import type { BlockCategory } from '../../contracts/block-count';
 import type { BlockerState } from '../../contracts/browser-state';
+import { EMPTY_BLOCK_COUNT, recordBlock } from '../domain/blocker/block-counter';
 import type { ContentBlocker, Logger } from './ports';
 
 /**
@@ -6,7 +8,12 @@ import type { ContentBlocker, Logger } from './ports';
  * e informa o erro quando não carregou, em vez de anunciar "protegido".
  */
 export class BlockerService {
-  private state: BlockerState = { enabled: true, ready: false, error: null };
+  private state: BlockerState = {
+    enabled: true,
+    ready: false,
+    error: null,
+    sessionBlocked: EMPTY_BLOCK_COUNT,
+  };
   private initialization: Promise<void> | null = null;
 
   constructor(
@@ -27,6 +34,10 @@ export class BlockerService {
   /** Resolve quando a navegação pode seguir: bloqueador desligado, pronto ou com falha. */
   async settled(): Promise<void> {
     if (this.state.enabled && this.initialization) await this.initialization;
+  }
+
+  recordBlocked(category: BlockCategory): void {
+    this.state.sessionBlocked = recordBlock(this.state.sessionBlocked, category);
   }
 
   setEnabled(enabled: boolean): void {

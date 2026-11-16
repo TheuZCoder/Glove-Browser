@@ -65,7 +65,7 @@ Objetivo: o MVP atual reorganizado em camadas, com CI e as proteções de privac
 Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diário.
 
 ### Bloqueador
-- [ ] **P0** Contador de bloqueios por aba e por sessão, separado em anúncios/rastreadores (RF-ADB-03) · spec: [FEAT-001](docs/spec/features/001-contador-de-bloqueios.md)
+- [x] **P0** Contador de bloqueios por aba e por sessão, separado em anúncios/rastreadores (RF-ADB-03) · spec: [FEAT-001](docs/spec/features/001-contador-de-bloqueios.md)
 - [ ] **P0** Exceções por site com persistência e lista nas configurações (RF-ADB-04)
 - [ ] **P0** Lista de filtros embutida no build + atualização periódica desativável (D-05, RF-ADB-05)
 

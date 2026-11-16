@@ -4,6 +4,7 @@ import type { BrowserState } from '../contracts/browser-state';
 import { EventChannel } from '../contracts/channels';
 import { BlockerService } from './application/blocker-service';
 import { executeBrowserCommand } from './application/browser-commands';
+import { recordBlockedRequest } from './application/record-blocked-request';
 import { StatePublisher } from './application/state-publisher';
 import { TabManager } from './application/tab-manager';
 import { toggleProtection } from './application/toggle-protection';
@@ -49,11 +50,20 @@ function browsingSession(): Electron.Session {
   return session.fromPartition(BROWSING_PARTITION);
 }
 
-const blocker = new BlockerService(
-  new GhosteryBlocker(browsingSession, join(app.getPath('userData'), 'adblock-engine.bin')),
+const contentBlocker = new GhosteryBlocker({
+  session: browsingSession,
+  engineCachePath: join(app.getPath('userData'), 'adblock-engine.bin'),
+  trackerEngineCachePath: join(app.getPath('userData'), 'tracker-engine.bin'),
   logger,
-  publishState,
-);
+});
+const blocker = new BlockerService(contentBlocker, logger, publishState);
+contentBlocker.onRequestBlocked((event) => {
+  recordBlockedRequest(event, {
+    blocker,
+    tabs: runtime?.tabs ?? null,
+    publish: (urgency) => runtime?.publisher.schedule(urgency),
+  });
+});
 
 function requireRuntime(): BrowserRuntime {
   if (!runtime) throw new Error('A janela do navegador não está aberta.');

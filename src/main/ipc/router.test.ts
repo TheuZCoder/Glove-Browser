@@ -14,7 +14,7 @@ const UNTRUSTED = { sender: { id: 99 } };
 const STATE: BrowserState = {
   tabs: [],
   activeTabId: null,
-  blocker: { enabled: true, ready: true, error: null },
+  blocker: { enabled: true, ready: true, error: null, sessionBlocked: { ads: 0, trackers: 0 } },
 };
 
 function setup(overrides: Partial<IpcHandlers> = {}) {
