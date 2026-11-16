@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+import { commandForKey, type KeyInput } from './shortcuts';
+
+function key(partial: Partial<KeyInput>): KeyInput {
+  return { type: 'keyDown', key: '', control: false, meta: false, alt: false, ...partial };
+}
+
+describe('commandForKey', () => {
+  it.each([
+    [key({ key: 'l', control: true }), 'focus-address'],
+    [key({ key: 'T', control: true }), 'open-tab'],
+    [key({ key: 'w', meta: true }), 'close-active-tab'],
+    [key({ key: 'r', control: true }), 'reload'],
+    [key({ key: 'ArrowLeft', alt: true }), 'go-back'],
+    [key({ key: 'ArrowRight', alt: true }), 'go-forward'],
+  ] as const)('mapeia o atalho %o para %s', (input, command) => {
+    expect(commandForKey(input)).toBe(command);
+  });
+
+  it('ignora teclas sem o modificador certo', () => {
+    expect(commandForKey(key({ key: 't' }))).toBeNull();
+    expect(commandForKey(key({ key: 'ArrowLeft', control: true }))).toBeNull();
+  });
+
+  it('ignora eventos que não são keyDown', () => {
+    expect(commandForKey(key({ type: 'keyUp', key: 't', control: true }))).toBeNull();
+  });
+});

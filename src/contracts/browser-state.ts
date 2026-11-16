@@ -1,12 +1,20 @@
+/** Estado publicado pelo processo principal para a UI. A UI apenas projeta este estado. */
+
+export type TabLoadError = {
+  url: string;
+  description: string;
+};
+
 export type TabState = {
   id: number;
+  /** Vazio enquanto a página não informou título; a UI decide o texto de fallback. */
   title: string;
   url: string;
   isNewTab: boolean;
   isLoading: boolean;
   canGoBack: boolean;
   canGoForward: boolean;
-  error: string | null;
+  error: TabLoadError | null;
 };
 
 export type BlockerState = {
@@ -19,19 +27,4 @@ export type BrowserState = {
   tabs: TabState[];
   activeTabId: number | null;
   blocker: BlockerState;
-};
-
-export type BrowserAPI = {
-  getState(): Promise<BrowserState>;
-  newTab(url?: string): Promise<void>;
-  activateTab(id: number): Promise<void>;
-  closeTab(id: number): Promise<void>;
-  navigate(value: string): Promise<void>;
-  back(): Promise<void>;
-  forward(): Promise<void>;
-  reload(): Promise<void>;
-  stop(): Promise<void>;
-  toggleBlocker(): Promise<void>;
-  onStateChanged(callback: (state: BrowserState) => void): () => void;
-  onFocusAddress(callback: () => void): () => void;
 };

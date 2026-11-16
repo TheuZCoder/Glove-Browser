@@ -1,27 +1,62 @@
-import { contextBridge, ipcRenderer } from 'electron';
-import type { BrowserAPI, BrowserState } from '../src/shared/types';
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
+import type { BrowserState } from '../contracts/browser-state';
+import {
+  EventChannel,
+  InvokeChannel,
+  type InvokeChannelName,
+  type InvokeInput,
+  type InvokeOutput,
+} from '../contracts/channels';
+import type { GloveAPI, Unsubscribe } from '../contracts/glove-api';
+import type { Result } from '../contracts/result';
 
-const api: BrowserAPI = {
-  getState: () => ipcRenderer.invoke('browser:get-state'),
-  newTab: (url) => ipcRenderer.invoke('browser:new-tab', url),
-  activateTab: (id) => ipcRenderer.invoke('browser:activate-tab', id),
-  closeTab: (id) => ipcRenderer.invoke('browser:close-tab', id),
-  navigate: (value) => ipcRenderer.invoke('browser:navigate', value),
-  back: () => ipcRenderer.invoke('browser:back'),
-  forward: () => ipcRenderer.invoke('browser:forward'),
-  reload: () => ipcRenderer.invoke('browser:reload'),
-  stop: () => ipcRenderer.invoke('browser:stop'),
-  toggleBlocker: () => ipcRenderer.invoke('browser:toggle-blocker'),
-  onStateChanged: (callback) => {
-    const listener = (_event: Electron.IpcRendererEvent, state: BrowserState) => callback(state);
-    ipcRenderer.on('browser:state', listener);
-    return () => ipcRenderer.removeListener('browser:state', listener);
+/**
+ * Expõe à UI apenas funções nomeadas, derivadas do contrato (ADR-0008). Nenhuma página web
+ * recebe este preload: ele só existe na janela da UI do navegador.
+ */
+function invoke<C extends InvokeChannelName>(
+  channel: C,
+  ...input: InvokeInput<C> extends undefined ? [InvokeInput<C>?] : [InvokeInput<C>]
+): Promise<Result<InvokeOutput<C>>> {
+  return ipcRenderer.invoke(channel, ...input) as Promise<Result<InvokeOutput<C>>>;
+}
+
+function subscribe(channel: string, callback: (payload: unknown) => void): Unsubscribe {
+  const listener = (_event: IpcRendererEvent, payload: unknown) => {
+    callback(payload);
+  };
+  ipcRenderer.on(channel, listener);
+  return () => {
+    ipcRenderer.removeListener(channel, listener);
+  };
+}
+
+const api: GloveAPI = {
+  browser: {
+    getState: () => invoke(InvokeChannel.getState),
+    onStateChanged: (callback) =>
+      subscribe(EventChannel.stateChanged, (state) => {
+        // O principal é a única origem deste evento e publica sempre um BrowserState.
+        callback(state as BrowserState);
+      }),
+    onFocusAddress: (callback) =>
+      subscribe(EventChannel.focusAddress, () => {
+        callback();
+      }),
   },
-  onFocusAddress: (callback) => {
-    const listener = () => callback();
-    ipcRenderer.on('browser:focus-address', listener);
-    return () => ipcRenderer.removeListener('browser:focus-address', listener);
-  }
+  tabs: {
+    open: (address) => invoke(InvokeChannel.openTab, address),
+    activate: (tabId) => invoke(InvokeChannel.activateTab, tabId),
+    close: (tabId) => invoke(InvokeChannel.closeTab, tabId),
+    navigate: (address) => invoke(InvokeChannel.navigate, address),
+    goBack: () => invoke(InvokeChannel.goBack),
+    goForward: () => invoke(InvokeChannel.goForward),
+    reload: () => invoke(InvokeChannel.reload),
+    stop: () => invoke(InvokeChannel.stop),
+  },
+  blocker: {
+    toggle: () => invoke(InvokeChannel.toggleBlocker),
+  },
 };
 
 contextBridge.exposeInMainWorld('glove', api);

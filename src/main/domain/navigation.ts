@@ -1,4 +1,15 @@
-/** Somente HTTP e HTTPS sao protocolos navegaveis no MVP. */
+import { MAX_ADDRESS_LENGTH } from '../../contracts/limits';
+import { GloveFailure } from './glove-failure';
+
+const SEARCH_URL = 'https://duckduckgo.com/?q=';
+const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/.*)?$/i;
+const LOCAL_HOST_PREFIX = /^(localhost|127\.0\.0\.1|\[::1\])(?::|\/|$)/i;
+const DOMAIN_NAME = /^(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:[/?#].*)?$/i;
+const IPV4_ADDRESS = /^(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?(?:\/.*)?$/;
+const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+const LOCALHOST_WITH_PORT = /^localhost:\d+(?:\/|$)/i;
+
+/** Somente HTTP e HTTPS são protocolos navegáveis. */
 export function isSafeWebUrl(value: string): boolean {
   try {
     const url = new URL(value);
@@ -8,28 +19,32 @@ export function isSafeWebUrl(value: string): boolean {
   }
 }
 
-/** Converte dominios em URLs; texto livre vira busca, sem aceitar javascript:, file: etc. */
+function looksLikeHostname(text: string): boolean {
+  if (/\s/.test(text)) return false;
+  return LOCAL_HOST.test(text) || DOMAIN_NAME.test(text) || IPV4_ADDRESS.test(text);
+}
+
+/** Converte domínios em URLs; texto livre vira busca, sem aceitar `javascript:`, `file:` etc. */
 export function resolveNavigation(input: string): string {
   const text = input.trim();
-  if (!text) throw new Error('Digite um endereco ou termo para pesquisar.');
-  if (text.length > 4096) throw new Error('Endereco muito longo.');
+  if (!text) throw new GloveFailure('INVALID_ADDRESS', 'Endereço vazio.');
+  if (text.length > MAX_ADDRESS_LENGTH) {
+    throw new GloveFailure('INVALID_ADDRESS', 'Endereço muito longo.');
+  }
 
-  if (/^[a-z][a-z0-9+.-]*:/i.test(text) && !/^localhost:\d+(?:\/|$)/i.test(text)) {
-    if (!isSafeWebUrl(text)) throw new Error('Apenas enderecos HTTP ou HTTPS sao aceitos.');
+  // "localhost:3000" parece um esquema para o parser de URL, mas é um endereço local.
+  if (HAS_SCHEME.test(text) && !LOCALHOST_WITH_PORT.test(text)) {
+    if (!isSafeWebUrl(text)) {
+      throw new GloveFailure('INVALID_ADDRESS', 'Apenas endereços HTTP ou HTTPS são aceitos.');
+    }
     return new URL(text).toString();
   }
 
-  const looksLikeHostname = !/\s/.test(text) && (
-    /^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/.*)?$/i.test(text) ||
-    /^(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:[/?#].*)?$/i.test(text) ||
-    /^(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?(?:\/.*)?$/.test(text)
-  );
-
-  if (looksLikeHostname) {
-    const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])(?::|\/|$)/i.test(text);
-    const url = new URL(`${isLocal ? 'http' : 'https'}://${text}`);
-    if (isSafeWebUrl(url.toString())) return url.toString();
+  if (looksLikeHostname(text)) {
+    const scheme = LOCAL_HOST_PREFIX.test(text) ? 'http' : 'https';
+    const url = new URL(`${scheme}://${text}`).toString();
+    if (isSafeWebUrl(url)) return url;
   }
 
-  return `https://duckduckgo.com/?q=${encodeURIComponent(text)}`;
+  return `${SEARCH_URL}${encodeURIComponent(text)}`;
 }

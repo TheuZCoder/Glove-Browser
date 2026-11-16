@@ -1,0 +1,25 @@
+import * as v from 'valibot';
+import { MAX_ADDRESS_LENGTH } from './limits';
+import type { InvokeChannelName, InvokeInput } from './channels';
+
+const noInput = v.undefined();
+const tabId = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(Number.MAX_SAFE_INTEGER));
+const addressInput = v.pipe(v.string(), v.maxLength(MAX_ADDRESS_LENGTH));
+
+type InputSchemas = {
+  [C in InvokeChannelName]: v.GenericSchema<unknown, InvokeInput<C>>;
+};
+
+/** Esquema de entrada de cada canal. O roteador IPC rejeita qualquer payload que não passe aqui. */
+export const invokeInputSchemas = {
+  'browser:get-state': noInput,
+  'tabs:open': v.optional(addressInput),
+  'tabs:activate': tabId,
+  'tabs:close': tabId,
+  'tabs:navigate': addressInput,
+  'tabs:back': noInput,
+  'tabs:forward': noInput,
+  'tabs:reload': noInput,
+  'tabs:stop': noInput,
+  'blocker:toggle': noInput,
+} satisfies InputSchemas;

@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+import { tabWebPreferences, uiWebPreferences } from './web-preferences';
+
+const REQUIRED = {
+  sandbox: true,
+  contextIsolation: true,
+  nodeIntegration: false,
+  webSecurity: true,
+  allowRunningInsecureContent: false,
+  webviewTag: false,
+  spellcheck: false,
+};
+
+describe('webPreferences', () => {
+  it('abas web nascem isoladas, sem Node e sem preload', () => {
+    const preferences = tabWebPreferences('persist:teste');
+    expect(preferences).toMatchObject({ ...REQUIRED, partition: 'persist:teste' });
+    expect(preferences.preload).toBeUndefined();
+    expect(preferences.nodeIntegrationInSubFrames).toBe(false);
+  });
+
+  it('a UI do navegador tem as mesmas proteções e só o preload a mais', () => {
+    expect(uiWebPreferences('/app/preload.js')).toMatchObject({
+      ...REQUIRED,
+      preload: '/app/preload.js',
+    });
+  });
+});

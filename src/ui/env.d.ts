@@ -1,7 +1,11 @@
-import type { BrowserAPI } from './shared/types';
+/// <reference types="vite/client" />
+import type { GloveAPI } from '../contracts/glove-api';
 
 declare global {
-  interface Window { glove: BrowserAPI }
+  // eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- Window só aceita extensão por interface.
+  interface Window {
+    glove: GloveAPI;
+  }
 }
 
 export {};

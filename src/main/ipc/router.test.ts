@@ -1,0 +1,109 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { BrowserState } from '../../contracts/browser-state';
+import type { Logger } from '../application/ports';
+import { GloveFailure } from '../domain/glove-failure';
+import {
+  registerIpcRouter,
+  type IpcHandlers,
+  type IpcInvokeEvent,
+  type IpcRegistrar,
+} from './router';
+
+const TRUSTED = { sender: { id: 1 } };
+const UNTRUSTED = { sender: { id: 99 } };
+const STATE: BrowserState = {
+  tabs: [],
+  activeTabId: null,
+  blocker: { enabled: true, ready: true, error: null },
+};
+
+function setup(overrides: Partial<IpcHandlers> = {}) {
+  const listeners = new Map<string, (event: IpcInvokeEvent, payload: unknown) => unknown>();
+  const registrar: IpcRegistrar = {
+    handle: (channel, listener) => listeners.set(channel, listener),
+  };
+  const noop = () => undefined;
+  const handlers: IpcHandlers = {
+    'browser:get-state': () => STATE,
+    'tabs:open': vi.fn(noop),
+    'tabs:activate': vi.fn(noop),
+    'tabs:close': vi.fn(noop),
+    'tabs:navigate': vi.fn(() => Promise.resolve(undefined)),
+    'tabs:back': noop,
+    'tabs:forward': noop,
+    'tabs:reload': noop,
+    'tabs:stop': noop,
+    'blocker:toggle': vi.fn(() => Promise.resolve(undefined)),
+    ...overrides,
+  };
+  const logger: Logger = { warn: vi.fn(), error: vi.fn() };
+  registerIpcRouter({ registrar, handlers, logger, isTrustedSender: (s) => s.id === 1 });
+
+  const invoke = (channel: string, event: IpcInvokeEvent, payload?: unknown) => {
+    const listener = listeners.get(channel);
+    if (!listener) throw new Error(`Canal não registrado: ${channel}`);
+    return listener(event, payload);
+  };
+  return { invoke, handlers, logger, listeners };
+}
+
+describe('registerIpcRouter', () => {
+  it('registra um handler para cada canal do contrato', () => {
+    const { listeners } = setup();
+    expect([...listeners.keys()]).toHaveLength(10);
+  });
+
+  it('devolve o valor do caso de uso envolvido em Result', async () => {
+    const { invoke } = setup();
+    await expect(invoke('browser:get-state', TRUSTED)).resolves.toEqual({ ok: true, value: STATE });
+  });
+
+  it('recusa remetente não autorizado sem chamar o caso de uso', async () => {
+    const { invoke, handlers, logger } = setup();
+    await expect(invoke('tabs:close', UNTRUSTED, 1)).resolves.toMatchObject({
+      ok: false,
+      error: { code: 'UNAUTHORIZED_SENDER' },
+    });
+    expect(handlers['tabs:close']).not.toHaveBeenCalled();
+    expect(logger.warn).toHaveBeenCalledOnce();
+  });
+
+  it('recusa payload inválido sem chamar o caso de uso', async () => {
+    const { invoke, handlers } = setup();
+    await expect(invoke('tabs:activate', TRUSTED, '1; DROP')).resolves.toMatchObject({
+      ok: false,
+      error: { code: 'INVALID_INPUT' },
+    });
+    expect(handlers['tabs:activate']).not.toHaveBeenCalled();
+  });
+
+  it('repassa a entrada validada ao caso de uso', async () => {
+    const { invoke, handlers } = setup();
+    await invoke('tabs:navigate', TRUSTED, 'example.com');
+    expect(handlers['tabs:navigate']).toHaveBeenCalledWith('example.com');
+  });
+
+  it('converte GloveFailure no mesmo código de erro', async () => {
+    const { invoke } = setup({
+      'tabs:open': () => {
+        throw new GloveFailure('TAB_LIMIT_REACHED', 'limite');
+      },
+    });
+    await expect(invoke('tabs:open', TRUSTED)).resolves.toEqual({
+      ok: false,
+      error: { code: 'TAB_LIMIT_REACHED', message: 'limite' },
+    });
+  });
+
+  it('esconde detalhes de erros inesperados e registra no log', async () => {
+    const { invoke, logger } = setup({
+      'blocker:toggle': () => Promise.reject(new Error('detalhe interno')),
+    });
+    const result = await invoke('blocker:toggle', TRUSTED);
+    expect(result).toEqual({
+      ok: false,
+      error: { code: 'INTERNAL', message: 'Erro interno do navegador.' },
+    });
+    expect(logger.error).toHaveBeenCalledOnce();
+  });
+});

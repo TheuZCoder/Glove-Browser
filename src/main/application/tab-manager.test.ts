@@ -1,0 +1,235 @@
+import { describe, expect, it, vi } from 'vitest';
+import { GloveFailure } from '../domain/glove-failure';
+import type { Logger, TabSurface, TabView, TabViewEvents } from './ports';
+import { TabManager } from './tab-manager';
+
+class FakeTabView implements TabView {
+  url = '';
+  destroyed = false;
+  history = { back: false, forward: false };
+  readonly load = vi.fn((url: string) => {
+    this.url = url;
+    return Promise.resolve();
+  });
+  readonly reload = vi.fn();
+  readonly stop = vi.fn();
+  readonly goBack = vi.fn();
+  readonly goForward = vi.fn();
+
+  constructor(readonly events: TabViewEvents) {}
+
+  canGoBack(): boolean {
+    return this.history.back;
+  }
+  canGoForward(): boolean {
+    return this.history.forward;
+  }
+  currentUrl(): string {
+    return this.url;
+  }
+  isDestroyed(): boolean {
+    return this.destroyed;
+  }
+  destroy(): void {
+    this.destroyed = true;
+  }
+}
+
+class FakeSurface implements TabSurface {
+  readonly views: FakeTabView[] = [];
+  readonly visible = new Set<TabView>();
+
+  createView(events: TabViewEvents): TabView {
+    const view = new FakeTabView(events);
+    this.views.push(view);
+    return view;
+  }
+  show(view: TabView): void {
+    this.visible.add(view);
+  }
+  hide(view: TabView): void {
+    this.visible.delete(view);
+  }
+  view(index: number): FakeTabView {
+    const view = this.views[index];
+    if (!view) throw new Error(`Sem view ${index}`);
+    return view;
+  }
+}
+
+function setup(options: { maxTabs?: number; beforeNavigate?: () => Promise<void> } = {}) {
+  const surface = new FakeSurface();
+  const logger: Logger = { warn: vi.fn(), error: vi.fn() };
+  const onChange = vi.fn();
+  const manager = new TabManager({
+    surface,
+    logger,
+    maxTabs: options.maxTabs ?? 5,
+    beforeNavigate: options.beforeNavigate ?? (() => Promise.resolve()),
+    onChange,
+  });
+  return { manager, surface, logger, onChange };
+}
+
+describe('TabManager', () => {
+  it('abre uma nova guia ativa sem criar view até haver navegação', () => {
+    const { manager, surface } = setup();
+    manager.open();
+    const [tab] = manager.snapshot();
+    expect(tab).toMatchObject({ id: 1, isNewTab: true, title: '', canGoBack: false });
+    expect(manager.activeId).toBe(1);
+    expect(surface.views).toHaveLength(0);
+  });
+
+  it('navega a aba ativa, mostra a view e resolve o endereço', async () => {
+    const { manager, surface } = setup();
+    manager.open();
+    await manager.navigate('example.com');
+    expect(surface.view(0).load).toHaveBeenCalledWith('https://example.com/');
+    expect(surface.visible.has(surface.view(0))).toBe(true);
+    expect(manager.snapshot()[0]).toMatchObject({
+      url: 'https://example.com/',
+      title: 'example.com',
+      isNewTab: false,
+      isLoading: true,
+    });
+  });
+
+  it('espera o bloqueador antes de carregar a página', async () => {
+    let release = (): void => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const { manager, surface } = setup({ beforeNavigate: () => gate });
+    manager.open();
+    const navigation = manager.navigate('example.com');
+    await Promise.resolve();
+    expect(surface.view(0).load).not.toHaveBeenCalled();
+    release();
+    await navigation;
+    expect(surface.view(0).load).toHaveBeenCalledOnce();
+  });
+
+  it('rejeita endereço inválido sem criar aba', () => {
+    const { manager } = setup();
+    expect(() => {
+      manager.open('javascript:alert(1)');
+    }).toThrow(GloveFailure);
+    expect(manager.snapshot()).toHaveLength(0);
+  });
+
+  it('respeita o limite de abas com erro tipado', () => {
+    const { manager } = setup({ maxTabs: 2 });
+    manager.open();
+    manager.open();
+    expect(() => {
+      manager.open();
+    }).toThrow(expect.objectContaining({ code: 'TAB_LIMIT_REACHED' }) as Error);
+  });
+
+  it('ao fechar a aba ativa, ativa a vizinha e destrói a view', () => {
+    const { manager, surface } = setup();
+    manager.open('a.com');
+    manager.open('b.com');
+    manager.open('c.com');
+    manager.activate(2);
+    manager.close(2);
+    expect(surface.view(1).destroyed).toBe(true);
+    expect(manager.activeId).toBe(3);
+    expect(manager.snapshot().map((tab) => tab.id)).toEqual([1, 3]);
+  });
+
+  it('ao fechar a última aba, abre uma nova guia', () => {
+    const { manager } = setup();
+    manager.open();
+    manager.close(1);
+    expect(manager.snapshot()).toEqual([expect.objectContaining({ id: 2, isNewTab: true })]);
+    expect(manager.activeId).toBe(2);
+  });
+
+  it('troca a view visível ao ativar outra aba', async () => {
+    const { manager, surface } = setup();
+    manager.open('a.com');
+    manager.open('b.com');
+    await Promise.resolve();
+    manager.activate(1);
+    expect(surface.visible.has(surface.view(0))).toBe(true);
+    expect(surface.visible.has(surface.view(1))).toBe(false);
+  });
+
+  it('atualiza título, carregamento e erro a partir dos eventos da view', () => {
+    const { manager, surface } = setup();
+    manager.open('example.com');
+    const { events } = surface.view(0);
+    events.onLoadingStarted();
+    events.onTitleChanged('  Exemplo  ');
+    events.onLoadFailed('https://x.test/', 'ERR_NAME_NOT_RESOLVED');
+    expect(manager.snapshot()[0]).toMatchObject({
+      title: 'Exemplo',
+      isLoading: false,
+      error: { url: 'https://x.test/', description: 'ERR_NAME_NOT_RESOLVED' },
+    });
+  });
+
+  it('só adota a URL da view quando ela é HTTP ou HTTPS', () => {
+    const { manager, surface } = setup();
+    manager.open('example.com');
+    const view = surface.view(0);
+    view.url = 'chrome-error://chromewebdata/';
+    view.events.onNavigated();
+    expect(manager.snapshot()[0]).toMatchObject({ url: 'https://example.com/' });
+    view.url = 'https://example.org/';
+    view.events.onLoadingStopped();
+    expect(manager.snapshot()[0]).toMatchObject({ url: 'https://example.org/', isNewTab: false });
+  });
+
+  it('abre como aba o pedido de janela da página e registra quando passa do limite', () => {
+    const { manager, surface, logger } = setup({ maxTabs: 1 });
+    manager.open('example.com');
+    surface.view(0).events.onOpenRequested('https://popup.example/');
+    expect(manager.snapshot()).toHaveLength(1);
+    expect(logger.warn).toHaveBeenCalledOnce();
+  });
+
+  it('registra o erro de carregamento quando a view rejeita', async () => {
+    const { manager, surface } = setup();
+    manager.open('example.com');
+    await Promise.resolve();
+    surface.view(0).load.mockRejectedValueOnce(new Error('ERR_CONNECTION_REFUSED'));
+    await manager.navigate('localhost:1');
+    expect(manager.snapshot()[0]?.error).toEqual({
+      url: 'http://localhost:1/',
+      description: 'ERR_CONNECTION_REFUSED',
+    });
+  });
+
+  it('não recarrega a nova guia, mas recarrega páginas', async () => {
+    const { manager, surface } = setup();
+    manager.open();
+    manager.reload();
+    expect(surface.views).toHaveLength(0);
+    await manager.navigate('example.com');
+    manager.reload();
+    expect(surface.view(0).reload).toHaveBeenCalledOnce();
+  });
+
+  it('volta e avança somente quando o histórico permite', () => {
+    const { manager, surface } = setup();
+    manager.open('example.com');
+    const view = surface.view(0);
+    manager.goBack();
+    expect(view.goBack).not.toHaveBeenCalled();
+    view.history = { back: true, forward: true };
+    manager.goBack();
+    manager.goForward();
+    expect(view.goBack).toHaveBeenCalledOnce();
+    expect(view.goForward).toHaveBeenCalledOnce();
+  });
+
+  it('destroyAll encerra todas as views', () => {
+    const { manager, surface } = setup();
+    manager.open('a.com');
+    manager.open('b.com');
+    manager.destroyAll();
+    expect(surface.views.every((view) => view.destroyed)).toBe(true);
+    expect(manager.snapshot()).toEqual([]);
+  });
+});
