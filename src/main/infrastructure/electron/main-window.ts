@@ -6,6 +6,8 @@ export type MainWindowOptions = {
   /** URL do servidor de desenvolvimento; ausente no build de produção. */
   devServerUrl: string | undefined;
   rendererFile: string;
+  /** Janela privada: muda só a cor de fundo inicial; a sessão é das abas e o título é da UI. */
+  isPrivate: boolean;
 };
 
 /** Cria a janela da UI do navegador. A UI nunca navega nem abre janelas. */
@@ -15,7 +17,7 @@ export function createMainWindow(options: MainWindowOptions): BrowserWindow {
     height: 860,
     minWidth: 880,
     minHeight: 540,
-    backgroundColor: '#10141e',
+    backgroundColor: options.isPrivate ? '#17122b' : '#10141e',
     title: 'Glove Browser',
     autoHideMenuBar: true,
     webPreferences: uiWebPreferences(options.preloadPath),

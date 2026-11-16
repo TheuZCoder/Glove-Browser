@@ -2,13 +2,22 @@ import { describe, expect, it } from 'vitest';
 import { commandForKey, type KeyInput } from './shortcuts';
 
 function key(partial: Partial<KeyInput>): KeyInput {
-  return { type: 'keyDown', key: '', control: false, meta: false, alt: false, ...partial };
+  return {
+    type: 'keyDown',
+    key: '',
+    control: false,
+    meta: false,
+    alt: false,
+    shift: false,
+    ...partial,
+  };
 }
 
 describe('commandForKey', () => {
   it.each([
     [key({ key: 'l', control: true }), 'focus-address'],
     [key({ key: 'T', control: true }), 'open-tab'],
+    [key({ key: 'N', control: true, shift: true }), 'open-private-window'],
     [key({ key: 'w', meta: true }), 'close-active-tab'],
     [key({ key: 'r', control: true }), 'reload'],
     [key({ key: 'ArrowLeft', alt: true }), 'go-back'],
@@ -20,6 +29,11 @@ describe('commandForKey', () => {
   it('ignora teclas sem o modificador certo', () => {
     expect(commandForKey(key({ key: 't' }))).toBeNull();
     expect(commandForKey(key({ key: 'ArrowLeft', control: true }))).toBeNull();
+  });
+
+  it('diferencia atalhos com e sem Shift', () => {
+    expect(commandForKey(key({ key: 'n', control: true }))).toBeNull();
+    expect(commandForKey(key({ key: 't', control: true, shift: true }))).toBeNull();
   });
 
   it('ignora eventos que não são keyDown', () => {

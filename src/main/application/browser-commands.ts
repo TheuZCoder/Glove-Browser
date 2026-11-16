@@ -4,12 +4,13 @@ import type { TabManager } from './tab-manager';
 export type BrowserCommandDependencies = {
   tabs: Pick<TabManager, 'open' | 'closeActive' | 'reload' | 'goBack' | 'goForward'>;
   focusAddressBar: () => void;
+  openPrivateWindow: () => void;
 };
 
 /** Executa o comando de um atalho de teclado. */
 export function executeBrowserCommand(
   command: BrowserCommand,
-  { tabs, focusAddressBar }: BrowserCommandDependencies,
+  { tabs, focusAddressBar, openPrivateWindow }: BrowserCommandDependencies,
 ): void {
   switch (command) {
     case 'focus-address':
@@ -17,6 +18,9 @@ export function executeBrowserCommand(
       return;
     case 'open-tab':
       tabs.open();
+      return;
+    case 'open-private-window':
+      openPrivateWindow();
       return;
     case 'close-active-tab':
       tabs.closeActive();

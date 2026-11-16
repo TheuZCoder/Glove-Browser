@@ -14,8 +14,12 @@ export type IpcRegistrar = {
   handle(channel: string, listener: (event: IpcInvokeEvent, payload: unknown) => unknown): void;
 };
 
+/** Cada handler recebe também o remetente, para agir na janela que fez o pedido (FEAT-004). */
 export type IpcHandlers = {
-  [C in InvokeChannelName]: (input: InvokeInput<C>) => InvokeOutput<C> | Promise<InvokeOutput<C>>;
+  [C in InvokeChannelName]: (
+    input: InvokeInput<C>,
+    sender: IpcSender,
+  ) => InvokeOutput<C> | Promise<InvokeOutput<C>>;
 };
 
 export type IpcRouterOptions = {
@@ -60,7 +64,7 @@ async function dispatch<C extends InvokeChannelName>(
 
   try {
     const handler = handlers[channel];
-    return ok(await handler(parsed.output));
+    return ok(await handler(parsed.output, event.sender));
   } catch (error) {
     if (error instanceof GloveFailure) return fail(error.code, error.message);
     logger.error(`Glove: erro inesperado em ${channel}.`, error);

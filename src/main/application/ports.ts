@@ -60,8 +60,13 @@ export type ContentBlocker = {
    * Regra consultada antes de bloquear: recebe a URL do documento principal da página e diz se
    * a proteção está desligada para ela (FEAT-002).
    */
-  setExemption(isExempt: (documentUrl: string) => boolean): void;
+  setExemption(isExempt: ExemptionRule): void;
 };
+
+/** De que tipo de janela vem a página: as privadas têm ajustes próprios e temporários (FEAT-004). */
+export type ProtectionScope = 'normal' | 'private';
+
+export type ExemptionRule = (documentUrl: string, scope: ProtectionScope) => boolean;
 
 export type FilterLists = {
   /** Quando as listas em uso foram geradas ou baixadas (ms desde 1970). */

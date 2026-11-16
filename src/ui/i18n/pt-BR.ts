@@ -4,6 +4,7 @@ import type { GloveErrorCode } from '../../contracts/result';
 export const ptBR = {
   app: {
     name: 'Glove Browser',
+    privateWindowTitle: 'Glove Browser (janela privada)',
     versionBadge: 'BETA 0.1',
   },
   tabs: {
@@ -12,6 +13,8 @@ export const ptBR = {
     newTabShortcut: 'Nova guia (Ctrl+T)',
     untitled: 'Página sem título',
     close: (title: string) => `Fechar ${title}`,
+    privateBadge: 'Privada',
+    privateBadgeTitle: 'Janela privada: nada desta janela é guardado ao fechar',
   },
   toolbar: {
     back: 'Voltar',
@@ -22,6 +25,8 @@ export const ptBR = {
     reloadShortcut: 'Atualizar (Ctrl+R)',
     stop: 'Parar carregamento',
     home: 'Página inicial',
+    privateWindow: 'Nova janela privada',
+    privateWindowShortcut: 'Nova janela privada (Ctrl+Shift+N)',
   },
   addressBar: {
     label: 'Barra de endereço',
@@ -83,6 +88,14 @@ export const ptBR = {
     footerEngine: 'Chromium + Ghostery',
     footerOpenSource: 'Open source',
     footerExperimental: 'Versão experimental',
+    private: {
+      heroLabel: 'JANELA PRIVADA',
+      headline: 'Navegação',
+      headlineHighlight: 'privada.',
+      subtitle: 'Cookies, cache e logins desta janela são apagados quando você a fecha.',
+      notice:
+        'Seu provedor de internet, a rede em que você está e os sites visitados ainda veem a sua navegação e o seu IP. Arquivos que você baixar continuam no computador.',
+    },
   },
   pageError: {
     title: 'Não foi possível abrir esta página',

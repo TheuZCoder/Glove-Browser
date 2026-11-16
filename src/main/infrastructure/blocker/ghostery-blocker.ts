@@ -1,13 +1,25 @@
 import type { Request } from '@ghostery/adblocker-electron';
 import { adsAndTrackingLists, ElectronBlocker, FiltersEngine } from '@ghostery/adblocker-electron';
-import type {
-  OnBeforeRequestListenerDetails,
-  OnHeadersReceivedListenerDetails,
-  Session,
-  WebFrameMain,
+import { createRequire } from 'node:module';
+import {
+  ipcMain,
+  type CallbackResponse,
+  type HeadersReceivedResponse,
+  type IpcMainInvokeEvent,
+  type OnBeforeRequestListenerDetails,
+  type OnHeadersReceivedListenerDetails,
+  type Session,
+  type WebFrameMain,
 } from 'electron';
 import type { BlockCategory } from '../../../contracts/block-count';
-import type { BlockedRequest, ContentBlocker, FilterLists, Logger } from '../../application/ports';
+import type {
+  BlockedRequest,
+  ContentBlocker,
+  ExemptionRule,
+  FilterLists,
+  Logger,
+  ProtectionScope,
+} from '../../application/ports';
 import { BUNDLED_FILES, bundledEngine, cachedEngine, writeAtomically } from './engine-files';
 import { loadEngine, type LoadedEngine } from './engine-source';
 
@@ -25,9 +37,20 @@ const TRACKER_ENGINE_CONFIG = { loadCosmeticFilters: false, loadCSPFilters: fals
 
 const DOWNLOAD_TIMEOUT_MS = 30_000;
 
+/** Script que o Ghostery injeta em cada frame para pedir os filtros cosméticos. */
+const COSMETIC_PRELOAD_PATH = createRequire(__filename).resolve(
+  '@ghostery/adblocker-electron-preload',
+);
+/** Canais que esse script usa. São do Ghostery, não do contrato da UI (ADR-0008). */
+const COSMETIC_CHANNELS = {
+  inject: '@ghostery/adblocker/inject-cosmetic-filters',
+  mutationObserver: '@ghostery/adblocker/is-mutation-observer-enabled',
+} as const;
+const ALL_URLS = { urls: ['<all_urls>'] };
+
+type CosmeticMessage = Parameters<ElectronBlocker['onInjectCosmeticFilters']>[2];
+
 export type GhosteryBlockerOptions = {
-  /** A sessão só existe depois de `app.whenReady()`, por isso é obtida sob demanda. */
-  session: () => Session;
   engineCachePath: string;
   trackerEngineCachePath: string;
   /** Pasta com as listas embutidas no instalador (FEAT-003); pode não existir em desenvolvimento. */
@@ -61,8 +84,13 @@ function topFrameUrl(frame: WebFrameMain | null | undefined): string | null {
 export class GhosteryBlocker implements ContentBlocker {
   private engine: ElectronBlocker | null = null;
   private trackerEngine: FiltersEngine | null = null;
+  private enabled = false;
   private readonly listeners: ((event: BlockedRequest) => void)[] = [];
-  private isExempt: (documentUrl: string) => boolean = () => false;
+  private isExempt: ExemptionRule = () => false;
+  /** Sessões de navegação cobertas pelo bloqueador e o escopo de cada uma (FEAT-004). */
+  private readonly sessions = new Map<Session, ProtectionScope>();
+  /** Preload cosmético registrado em cada sessão protegida agora. */
+  private readonly preloads = new Map<Session, string>();
   /** Última navegação do documento principal pedida por cada WebContents (ver `isExemptPage`). */
   private readonly navigations = new Map<number, string>();
 
@@ -96,32 +124,125 @@ export class GhosteryBlocker implements ContentBlocker {
           this.options.logger.warn('Glove: classificador de rastreadores não atualizado.', error);
         }),
     ]);
-    const session = this.options.session();
-    const previous = this.engine;
-    const wasBlocking = previous?.isBlockingEnabled(session) ?? false;
-    if (wasBlocking) previous?.disableBlockingInSession(session);
+    // Os handlers das sessões consultam `this.engine` a cada evento: basta trocar o motor.
     this.attach(engine);
-    if (wasBlocking) engine.enableBlockingInSession(session);
     return { updatedAt };
   }
 
-  setExemption(isExempt: (documentUrl: string) => boolean): void {
+  setExemption(isExempt: ExemptionRule): void {
     this.isExempt = isExempt;
   }
 
   setEnabled(enabled: boolean): void {
-    if (!this.engine) return;
-    const session = this.options.session();
-    const active = this.engine.isBlockingEnabled(session);
-    if (enabled && !active) this.engine.enableBlockingInSession(session);
-    else if (!enabled && active) this.engine.disableBlockingInSession(session);
+    this.enabled = enabled;
+    this.syncSessions();
   }
 
   onRequestBlocked(listener: (event: BlockedRequest) => void): void {
     this.listeners.push(listener);
   }
 
-  /** Passa a usar este motor: liga os eventos de bloqueio e a checagem de exceções. */
+  /** Passa a cobrir esta sessão de navegação. Chamado pela composição ao criar cada janela. */
+  addSession(session: Session, scope: ProtectionScope): void {
+    this.sessions.set(session, scope);
+    this.syncSessions();
+  }
+
+  removeSession(session: Session): void {
+    this.sessions.delete(session);
+    this.unprotect(session);
+    this.syncSessions();
+  }
+
+  /**
+   * Deixa cada sessão conforme o estado atual: protegida só com o bloqueio ligado e o motor
+   * carregado. Substitui o `enableBlockingInSession` do Ghostery, que registra handlers
+   * `ipcMain` globais a cada sessão e falha a partir da segunda.
+   */
+  private syncSessions(): void {
+    const active = this.enabled && this.engine !== null;
+    for (const [session, scope] of this.sessions) {
+      if (active) this.protect(session, scope);
+      else this.unprotect(session);
+    }
+    this.syncCosmeticChannels(active && this.preloads.size > 0);
+  }
+
+  private protect(session: Session, scope: ProtectionScope): void {
+    if (this.preloads.has(session)) return;
+    this.preloads.set(
+      session,
+      session.registerPreloadScript({ type: 'frame', filePath: COSMETIC_PRELOAD_PATH }),
+    );
+    session.webRequest.onBeforeRequest(ALL_URLS, (details, callback) => {
+      this.handleBeforeRequest(scope, details, callback);
+    });
+    session.webRequest.onHeadersReceived(ALL_URLS, (details, callback) => {
+      this.handleHeadersReceived(scope, details, callback);
+    });
+  }
+
+  private unprotect(session: Session): void {
+    const preload = this.preloads.get(session);
+    if (preload === undefined) return;
+    this.preloads.delete(session);
+    session.unregisterPreloadScript(preload);
+    session.webRequest.onBeforeRequest(null);
+    session.webRequest.onHeadersReceived(null);
+  }
+
+  private cosmeticChannelsOpen = false;
+
+  private syncCosmeticChannels(open: boolean): void {
+    if (open === this.cosmeticChannelsOpen) return;
+    this.cosmeticChannelsOpen = open;
+    if (!open) {
+      ipcMain.removeHandler(COSMETIC_CHANNELS.inject);
+      ipcMain.removeHandler(COSMETIC_CHANNELS.mutationObserver);
+      return;
+    }
+    ipcMain.handle(COSMETIC_CHANNELS.inject, (event, url: string, message?: CosmeticMessage) =>
+      this.handleInjectCosmeticFilters(event, url, message),
+    );
+    ipcMain.handle(
+      COSMETIC_CHANNELS.mutationObserver,
+      () => this.engine?.config.enableMutationObserver ?? false,
+    );
+  }
+
+  private handleBeforeRequest(
+    scope: ProtectionScope,
+    details: OnBeforeRequestListenerDetails,
+    callback: (response: CallbackResponse) => void,
+  ): void {
+    if (details.resourceType === 'mainFrame') this.trackNavigation(details);
+    if (!this.engine || this.isExemptRequest(scope, details)) callback({});
+    else this.engine.onBeforeRequest(details, callback);
+  }
+
+  private handleHeadersReceived(
+    scope: ProtectionScope,
+    details: OnHeadersReceivedListenerDetails,
+    callback: (response: HeadersReceivedResponse) => void,
+  ): void {
+    if (!this.engine || this.isExemptRequest(scope, details)) callback({});
+    else this.engine.onHeadersReceived(details, callback);
+  }
+
+  private async handleInjectCosmeticFilters(
+    event: IpcMainInvokeEvent,
+    url: string,
+    message: CosmeticMessage,
+  ): Promise<void> {
+    // O canal é global: só responde a páginas de sessões protegidas agora.
+    const scope = this.sessions.get(event.sender.session);
+    if (!this.engine || scope === undefined || !this.preloads.has(event.sender.session)) return;
+    const documentUrl = topFrameUrl(event.senderFrame) ?? url;
+    if (this.isExemptPage(scope, event.sender.id, documentUrl)) return;
+    await this.engine.onInjectCosmeticFilters(event, url, message);
+  }
+
+  /** Passa a usar este motor e liga os eventos de bloqueio dele. */
   private attach(engine: ElectronBlocker): void {
     // Algumas regras não cancelam a requisição: trocam o script por uma versão inofensiva
     // (`$redirect`, ex.: analytics.js, gpt.js). Para o usuário, ambos são bloqueios.
@@ -130,8 +251,8 @@ export class GhosteryBlocker implements ContentBlocker {
         this.emit(request);
       });
     }
-    this.guardWithExceptions(engine);
     this.engine = engine;
+    this.syncSessions();
   }
 
   private async downloadEngine(): Promise<LoadedEngine<ElectronBlocker>> {
@@ -146,33 +267,12 @@ export class GhosteryBlocker implements ContentBlocker {
     return { engine, updatedAt: Date.now() };
   }
 
-  /**
-   * Envolve os três pontos de entrada do Ghostery na sessão (rede, cabeçalhos CSP e filtros
-   * cosméticos) com a checagem de exceção (FEAT-002). O `BlockingContext` do Ghostery chama
-   * estas propriedades a cada evento, então a troca vale antes e depois de ligar a sessão.
-   */
-  private guardWithExceptions(engine: ElectronBlocker): void {
-    const { onBeforeRequest, onHeadersReceived, onInjectCosmeticFilters } = engine;
-    engine.onBeforeRequest = (details, callback) => {
-      if (details.resourceType === 'mainFrame') this.trackNavigation(details);
-      if (this.isExemptRequest(details)) callback({});
-      else onBeforeRequest(details, callback);
-    };
-    engine.onHeadersReceived = (details, callback) => {
-      if (this.isExemptRequest(details)) callback({});
-      else onHeadersReceived(details, callback);
-    };
-    engine.onInjectCosmeticFilters = async (event, url, message) => {
-      if (this.isExemptPage(event.sender.id, topFrameUrl(event.senderFrame) ?? url)) return;
-      await onInjectCosmeticFilters(event, url, message);
-    };
-  }
-
   private isExemptRequest(
+    scope: ProtectionScope,
     details: OnBeforeRequestListenerDetails | OnHeadersReceivedListenerDetails,
   ): boolean {
-    if (details.resourceType === 'mainFrame') return this.isExempt(details.url);
-    return this.isExemptPage(details.webContentsId, topFrameUrl(details.frame));
+    if (details.resourceType === 'mainFrame') return this.isExempt(details.url, scope);
+    return this.isExemptPage(scope, details.webContentsId, topFrameUrl(details.frame));
   }
 
   /**
@@ -183,12 +283,16 @@ export class GhosteryBlocker implements ContentBlocker {
    * duas fontes concordam; na dúvida, a proteção continua. Sem página (ex.: service worker),
    * nada é liberado.
    */
-  private isExemptPage(contentsId: number | undefined, frameDocumentUrl: string | null): boolean {
+  private isExemptPage(
+    scope: ProtectionScope,
+    contentsId: number | undefined,
+    frameDocumentUrl: string | null,
+  ): boolean {
     const navigation = contentsId === undefined ? undefined : this.navigations.get(contentsId);
     const documents = [frameDocumentUrl, navigation].filter(
       (url): url is string => typeof url === 'string' && url !== '',
     );
-    return documents.length > 0 && documents.every((url) => this.isExempt(url));
+    return documents.length > 0 && documents.every((url) => this.isExempt(url, scope));
   }
 
   private trackNavigation(details: OnBeforeRequestListenerDetails): void {

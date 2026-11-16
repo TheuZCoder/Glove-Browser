@@ -26,3 +26,33 @@ export function isExempt(exceptions: ReadonlySet<string>, documentUrl: string): 
   const site = siteOf(documentUrl);
   return site !== null && exceptions.has(site);
 }
+
+/**
+ * Ajustes temporários das janelas privadas (FEAT-004): `true` libera o site, `false` religa a
+ * proteção num site liberado na janela normal. Nunca vão para o disco.
+ */
+export type PrivateOverrides = ReadonlyMap<string, boolean>;
+
+/** Sites liberados como uma janela privada os vê: os salvos, corrigidos pelos ajustes dela. */
+export function privateExceptions(
+  saved: SiteExceptions,
+  overrides: PrivateOverrides,
+): SiteExceptions {
+  const kept = saved.filter((site) => overrides.get(site) !== false);
+  const added = [...overrides].filter(([, exempt]) => exempt).map(([site]) => site);
+  return normalizeExceptions([...kept, ...added]);
+}
+
+/** Inverte a proteção de um site só para as janelas privadas. */
+export function togglePrivateOverride(
+  saved: SiteExceptions,
+  overrides: PrivateOverrides,
+  site: string,
+): PrivateOverrides {
+  const exemptNow = privateExceptions(saved, overrides).includes(site);
+  const next = new Map(overrides);
+  // Voltar ao que está salvo dispensa o ajuste.
+  if (saved.includes(site) === !exemptNow) next.delete(site);
+  else next.set(site, !exemptNow);
+  return next;
+}

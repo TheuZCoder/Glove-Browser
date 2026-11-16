@@ -3,10 +3,11 @@ import { useState, type SubmitEvent } from 'react';
 import { t } from '../../i18n';
 import { QUICK_LINKS } from './quick-links';
 
-type NewTabPageProps = { onNavigate: (address: string) => void };
+type NewTabPageProps = { isPrivate: boolean; onNavigate: (address: string) => void };
 
-export function NewTabPage({ onNavigate }: NewTabPageProps) {
+export function NewTabPage({ isPrivate, onNavigate }: NewTabPageProps) {
   const [query, setQuery] = useState('');
+  const text = isPrivate ? t.newTabPage.private : t.newTabPage;
 
   function submit(event: SubmitEvent<HTMLFormElement>): void {
     event.preventDefault();
@@ -19,7 +20,7 @@ export function NewTabPage({ onNavigate }: NewTabPageProps) {
       <div className="ambient ambient-two" />
       <div className="home-content">
         <div className="hero-label">
-          <Sparkles size={15} /> {t.newTabPage.heroLabel}
+          <Sparkles size={15} /> {text.heroLabel}
         </div>
         <div className="hero-logo">
           <span className="hero-symbol">
@@ -27,9 +28,10 @@ export function NewTabPage({ onNavigate }: NewTabPageProps) {
           </span>
         </div>
         <h1>
-          {t.newTabPage.headline} <span>{t.newTabPage.headlineHighlight}</span>
+          {text.headline} <span>{text.headlineHighlight}</span>
         </h1>
-        <p className="hero-subtitle">{t.newTabPage.subtitle}</p>
+        <p className="hero-subtitle">{text.subtitle}</p>
+        {isPrivate && <p className="private-notice">{t.newTabPage.private.notice}</p>}
         <form className="home-search" onSubmit={submit}>
           <Search size={20} />
           <input

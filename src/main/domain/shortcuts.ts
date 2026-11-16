@@ -1,6 +1,12 @@
 /** Ação do navegador disparada por atalho de teclado. */
 export type BrowserCommand =
-  'focus-address' | 'open-tab' | 'close-active-tab' | 'reload' | 'go-back' | 'go-forward';
+  | 'focus-address'
+  | 'open-tab'
+  | 'open-private-window'
+  | 'close-active-tab'
+  | 'reload'
+  | 'go-back'
+  | 'go-forward';
 
 /** Subconjunto de `Electron.Input` de que a regra precisa; mantém o domínio sem Electron. */
 export type KeyInput = {
@@ -9,11 +15,14 @@ export type KeyInput = {
   control: boolean;
   meta: boolean;
   alt: boolean;
+  shift: boolean;
 };
 
 type Shortcut = {
   modifier: 'primary' | 'alt';
   key: string;
+  /** Exige Shift. Sem isto, o atalho só vale sem Shift. */
+  shift?: true;
   command: BrowserCommand;
 };
 
@@ -21,6 +30,7 @@ type Shortcut = {
 export const SHORTCUTS: readonly Shortcut[] = [
   { modifier: 'primary', key: 'l', command: 'focus-address' },
   { modifier: 'primary', key: 't', command: 'open-tab' },
+  { modifier: 'primary', key: 'n', shift: true, command: 'open-private-window' },
   { modifier: 'primary', key: 'w', command: 'close-active-tab' },
   { modifier: 'primary', key: 'r', command: 'reload' },
   { modifier: 'alt', key: 'arrowleft', command: 'go-back' },
@@ -36,7 +46,10 @@ export function commandForKey(input: KeyInput): BrowserCommand | null {
   if (input.type !== 'keyDown') return null;
   const key = input.key.toLowerCase();
   const match = SHORTCUTS.find(
-    (shortcut) => shortcut.key === key && hasModifier(input, shortcut.modifier),
+    (shortcut) =>
+      shortcut.key === key &&
+      hasModifier(input, shortcut.modifier) &&
+      (shortcut.shift ?? false) === input.shift,
   );
   return match?.command ?? null;
 }

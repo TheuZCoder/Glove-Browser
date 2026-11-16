@@ -46,5 +46,7 @@ export type BlockerState = {
 export type BrowserState = {
   tabs: TabState[];
   activeTabId: number | null;
+  /** Janela privada: sessão em memória, apagada ao fechar (FEAT-004). */
+  isPrivate: boolean;
   blocker: BlockerState;
 };
