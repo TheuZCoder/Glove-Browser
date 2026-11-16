@@ -4,6 +4,10 @@ Navegador **experimental** para desktop, baseado no motor Chromium do Electron, 
 
 > **Estado atual:** codigo-fonte inicial. A aplicacao ainda nao e um browser de producao. Nao foi compilada nem testada end-to-end neste ambiente; o projeto precisa de `npm install` em um computador com internet.
 
+## Documentacao e planejamento
+
+O planejamento segue Spec-Driven Development: veja [docs/README.md](docs/README.md), as [decisoes em aberto](docs/DECISOES-EM-ABERTO.md) e o [TODO.md](TODO.md).
+
 ## Funcionalidades incluidas no codigo
 
 - Navegacao Chromium com abas nativas `WebContentsView` (nao `<iframe>` e nao `<webview>`).
