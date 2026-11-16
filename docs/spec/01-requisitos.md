@@ -1,0 +1,148 @@
+# 01 — Requisitos
+
+**Status:** Proposto · **Última revisão:** 2026-11-16
+
+Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` não funcional), uma prioridade e critérios de aceite. Testes e tarefas do `TODO.md` referenciam esses IDs.
+
+**Prioridade (MoSCoW):** **M** = obrigatório para 1.0 · **S** = deveria ter · **C** = poderia ter · **W** = não terá agora.
+
+**Fase** indica em que fase do `TODO.md` o requisito é entregue. "✅ MVP" significa que o código atual já cobre o essencial, mas pode precisar de refatoração.
+
+---
+
+## Requisitos funcionais
+
+### NAV — Navegação e abas
+
+| ID | Requisito | Prior. | Fase | Critérios de aceite |
+|---|---|---|---|---|
+| RF-NAV-01 | Barra de endereço resolve URL ou pesquisa | M | ✅ MVP | Domínio sem esquema abre em `https://`; texto livre abre o buscador padrão; `javascript:`, `file:`, `data:` e `chrome:` são rejeitados com mensagem clara |
+| RF-NAV-02 | Abrir, fechar, alternar e reordenar abas | M | ✅ MVP (sem reordenar) | Ctrl+T, Ctrl+W, Ctrl+Tab/Ctrl+Shift+Tab, clique do meio fecha; arrastar reordena |
+| RF-NAV-03 | Voltar, avançar, recarregar, parar | M | ✅ MVP | Botões e atalhos refletem `canGoBack/canGoForward`; Ctrl+Shift+R recarrega ignorando cache |
+| RF-NAV-04 | Pop-ups e `window.open` viram abas, sujeitos a bloqueio de pop-up | M | 2 | Pop-up sem gesto do usuário é bloqueado e sinalizado; com gesto, abre em nova aba; fluxos OAuth (login com Google/GitHub) funcionam |
+| RF-NAV-05 | Restaurar abas da última sessão (opcional) | S | 3 | Desativado por padrão; quando ativado, reabre URLs das abas normais (nunca privadas) |
+| RF-NAV-06 | Reabrir aba fechada | S | 3 | Ctrl+Shift+T reabre a última aba fechada da sessão atual |
+| RF-NAV-07 | Buscar na página | M | 2 | Ctrl+F abre busca com contagem de ocorrências e navegação entre elas |
+| RF-NAV-08 | Zoom por site | S | 3 | Ctrl+/Ctrl-/Ctrl0; nível lembrado por domínio (exceto no modo privado) |
+| RF-NAV-09 | Páginas de erro próprias | M | 2 | Falha de DNS, TLS ou conexão mostra página do Glove com explicação e ação "tentar novamente" |
+| RF-NAV-10 | Escolha de buscador padrão | M | 2 | Lista curta de buscadores com foco em privacidade; trocar não exige reiniciar (ver D-07) |
+
+### ADB — Bloqueador de anúncios e rastreadores
+
+| ID | Requisito | Prior. | Fase | Critérios de aceite |
+|---|---|---|---|---|
+| RF-ADB-01 | Bloqueio de requisições de anúncios e rastreadores ativo por padrão | M | ✅ MVP | Na primeira execução, requisições a domínios das listas são canceladas sem ação do usuário |
+| RF-ADB-02 | Filtros cosméticos (ocultar elementos de anúncio) | M | ✅ MVP | Elementos que casam com regras cosméticas não aparecem; sem "flash" visível em página de teste |
+| RF-ADB-03 | Contador de bloqueios por aba e total da sessão | M | 2 | Ícone de proteção mostra o número de bloqueios da aba atual; painel separa anúncios e rastreadores |
+| RF-ADB-04 | Exceções por site | M | 2 | Usuário desliga a proteção para um domínio; a decisão persiste (exceto em modo privado) e é listada nas configurações |
+| RF-ADB-05 | Atualização das listas de filtros | M | 2 | Listas atualizam em intervalo configurável; falha de atualização mantém a última lista válida e informa o estado (ver D-05) |
+| RF-ADB-06 | Estado honesto da proteção | M | ✅ MVP | A interface só mostra "Protegido" quando o motor está carregado e ativo naquela aba |
+| RF-ADB-07 | Listas personalizadas e regras do usuário | C | 4 | Usuário adiciona URL de lista ou regra manual no formato ABP/uBO; regra inválida é rejeitada com erro |
+| RF-ADB-08 | Bloqueio de anúncios em vídeo (YouTube etc.) | S | 3 | Melhor esforço, documentado como tal; sem prometer 100% |
+
+### PRV — Privacidade
+
+| ID | Requisito | Prior. | Fase | Critérios de aceite |
+|---|---|---|---|---|
+| RF-PRV-01 | Zero telemetria | M | 1 | Nenhuma requisição a servidores do projeto ou de terceiros sem ação do usuário, exceto as listadas no ADR-0005; verificável com captura de tráfego no teste de privacidade |
+| RF-PRV-02 | Modo privado | M | 2 | Janela privada usa sessão em memória; ao fechar, cookies, cache, histórico, permissões e downloads em andamento da sessão são descartados; abas privadas nunca entram em restauração de sessão |
+| RF-PRV-03 | Bloqueio de cookies de terceiros | M | 2 | Por padrão, cookies de terceiros não são enviados nem gravados (ver D-09 sobre a técnica) |
+| RF-PRV-04 | Proteção contra vazamento de IP via WebRTC | M | 1 | Política `disable_non_proxied_udp` por padrão; teste em página de WebRTC não revela IP local |
+| RF-PRV-05 | User-Agent neutro | M | 1 | UA não contém "Electron" nem "Glove"; equivale ao UA do Chrome estável da mesma versão |
+| RF-PRV-06 | HTTPS por padrão | M | 2 | Navegação tenta HTTPS primeiro; HTTP só com aviso e confirmação por site |
+| RF-PRV-07 | Limpar dados de navegação | M | 3 | Usuário apaga histórico, cookies, cache e permissões por intervalo de tempo e por site |
+| RF-PRV-08 | Desligar serviços do Chromium que contatam servidores | M | 1 | Verificador ortográfico não baixa dicionários de servidores externos sem consentimento; sem Safe Browsing do Google; sem pré-busca de DNS para links (ver ADR-0005) |
+| RF-PRV-09 | Remoção de parâmetros de rastreamento em URLs | S | 3 | `utm_*`, `fbclid`, `gclid` e similares removidos na navegação |
+| RF-PRV-10 | Proteção de IP via proxy/Tor | C | 5 | Ver ADR-0006; inicialmente proxy SOCKS/HTTP configurável por janela |
+| RF-PRV-11 | Resistência a fingerprinting | C | 5 | Ver D-11; escopo definido antes de implementar |
+
+### PRM — Permissões
+
+| ID | Requisito | Prior. | Fase | Critérios de aceite |
+|---|---|---|---|---|
+| RF-PRM-01 | Perguntar antes de conceder permissão sensível | M | 2 | Câmera, microfone, localização, notificações, área de transferência, MIDI, USB/HID/Serial abrem diálogo do Glove associado ao domínio; padrão é negar se o usuário ignorar |
+| RF-PRM-02 | Lembrar ou não a decisão | M | 2 | "Permitir uma vez", "Sempre neste site", "Bloquear"; no modo privado nada é lembrado |
+| RF-PRM-03 | Revisar e revogar permissões | M | 3 | Página de configurações lista permissões por site; revogar tem efeito imediato |
+| RF-PRM-04 | Indicador de uso ativo | M | 2 | Ícone na barra quando câmera/microfone estão em uso na aba |
+
+### RES — Recursos
+
+| ID | Requisito | Prior. | Fase | Critérios de aceite |
+|---|---|---|---|---|
+| RF-RES-01 | Suspensão de abas inativas | M | 2 | Aba em segundo plano há mais que o limite do perfil tem o `webContents` destruído e preserva URL, título e favicon; ao voltar, recarrega |
+| RF-RES-02 | Exceções à suspensão | M | 2 | Abas tocando áudio, com formulário editado, fixadas ou em chamada nunca são suspensas automaticamente |
+| RF-RES-03 | Perfis de recursos | M | 2 | "Economia", "Equilíbrio" (padrão) e "Desempenho" mudam tempo de suspensão e limites de segundo plano |
+| RF-RES-04 | Limitar atividade em segundo plano | S | 3 | Abas em segundo plano têm timers limitados (`backgroundThrottling`) |
+| RF-RES-05 | Gerenciador de tarefas | C | 4 | Lista abas com memória e CPU aproximadas; permite suspender ou fechar |
+| RF-RES-06 | Encerrar sem processos residentes | M | 1 | Fechar a última janela encerra o app; nenhum serviço fica rodando (exceto se o usuário ativar algo que exija) |
+
+### DAT — Dados do usuário
+
+| ID | Requisito | Prior. | Fase | Critérios de aceite |
+|---|---|---|---|---|
+| RF-DAT-01 | Histórico local pesquisável | M | 3 | Visitas gravadas localmente (nunca no modo privado), busca por título/URL, exclusão individual |
+| RF-DAT-02 | Favoritos | M | 3 | Adicionar (Ctrl+D), editar, pastas, importar/exportar HTML no formato padrão |
+| RF-DAT-03 | Gerenciador de downloads | M | 3 | Pergunta onde salvar (configurável), mostra progresso, pausa/cancela, abre a pasta |
+| RF-DAT-04 | Sugestões na barra de endereço | S | 3 | Sugestões vêm só do histórico e favoritos locais; sugestões do buscador são opcionais e desligadas por padrão |
+| RF-DAT-05 | Configurações | M | 2 | Página interna `glove://settings` (ou equivalente) para buscador, perfil de recursos, privacidade, bloqueador e permissões |
+| RF-DAT-06 | Importar dados de outro navegador | C | 5 | Favoritos via HTML; demais itens fora do escopo inicial |
+
+### UPD — Atualização e distribuição
+
+| ID | Requisito | Prior. | Fase | Critérios de aceite |
+|---|---|---|---|---|
+| RF-UPD-01 | Instaladores para as plataformas-alvo | M | 4 | Ver D-03; artefatos gerados pela CI |
+| RF-UPD-02 | Assinatura de código | M | 4 | Binários assinados; verificação de assinatura antes de aplicar atualização |
+| RF-UPD-03 | Verificação de atualização sem identificar o usuário | M | 4 | Requisição sem ID de instalação, sem cookies; apenas versão e plataforma; desativável (ver D-10) |
+
+---
+
+## Requisitos não funcionais
+
+### RNF-SEG — Segurança
+
+| ID | Requisito | Critério de verificação |
+|---|---|---|
+| RNF-SEG-01 | Todo conteúdo web roda com `sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`, `webSecurity: true` | Teste automatizado inspeciona `webPreferences` de toda `WebContentsView` criada |
+| RNF-SEG-02 | Conteúdo web nunca tem preload com acesso privilegiado | Abas web só recebem o preload do bloqueador cosmético (se exigido) e nenhum `contextBridge` |
+| RNF-SEG-03 | IPC autentica o remetente e valida a entrada | Toda rota IPC rejeita remetente que não seja a UI do navegador e payload fora do esquema; testes cobrem payload inválido |
+| RNF-SEG-04 | CSP estrita na UI do navegador | Sem `unsafe-inline` em `script-src` no build de produção |
+| RNF-SEG-05 | Esquemas e navegação restritos | Apenas `http`, `https` e o esquema interno do Glove; protocolos externos (`mailto:`, `magnet:`) pedem confirmação |
+| RNF-SEG-06 | Electron Fuses endurecidos | `RunAsNode`, `EnableNodeCliInspectArguments`, `EnableNodeOptionsEnvironmentVariable` desligados; `EnableEmbeddedAsarIntegrityValidation` e `OnlyLoadAppFromAsar` ligados |
+| RNF-SEG-07 | Política de atualização do Electron | Atualizar para a versão estável que corrige CVE do Chromium em até 7 dias após o lançamento (ver D-04) |
+| RNF-SEG-08 | Dados sensíveis locais protegidos | Dados que exigirem proteção usam `safeStorage`; arquivos gravados de forma atômica e com permissões restritas |
+| RNF-SEG-09 | Checklist de segurança do Electron | Todos os itens do checklist oficial atendidos ou justificados em ADR |
+
+### RNF-PERF — Desempenho e recursos
+
+| ID | Requisito | Critério de verificação |
+|---|---|---|
+| RNF-PERF-01 | Metas de memória e inicialização | Ver tabela em `00-visao.md`; benchmark automatizado roda na CI e falha com regressão > 10% |
+| RNF-PERF-02 | UI do navegador leve | Bundle do renderer ≤ 300 KB gzip; sem animações contínuas; nenhum re-render global a cada evento de aba |
+| RNF-PERF-03 | Inicialização do bloqueador não bloqueia a UI | Janela aparece antes de os filtros carregarem; a primeira navegação aguarda o bloqueador por no máximo um tempo limite documentado |
+
+### RNF-QUA — Qualidade de código (Definição de Pronto)
+
+Uma tarefa só está pronta quando:
+
+1. `lint`, `typecheck` e testes relevantes passam na CI.
+2. Não há acoplamento direto entre React, IPC, navegação e mecanismos privilegiados (ver camadas em `02-arquitetura.md`).
+3. Regras complexas estão em módulos pequenos com testes unitários.
+4. Novas dependências foram avaliadas (manutenção, licença, tamanho, segurança) e registradas no PR; dependências relevantes têm ADR.
+5. Documentação, specs e ADRs afetados foram atualizados.
+6. Não há regressão comprovada de memória, CPU, segurança ou privacidade sem decisão documentada.
+7. Não há `any` sem justificativa, exceção silenciosa nem log com dados sensíveis (URLs completas de navegação não vão para logs).
+
+### RNF-A11Y — Acessibilidade
+
+| ID | Requisito | Critério de verificação |
+|---|---|---|
+| RNF-A11Y-01 | Tudo operável por teclado | Todos os controles da UI alcançáveis por Tab com foco visível; atalhos documentados |
+| RNF-A11Y-02 | Leitores de tela | Controles com nome acessível; abas usam `role="tab"` com estado |
+| RNF-A11Y-03 | Contraste e movimento | Contraste AA; respeita `prefers-reduced-motion` |
+
+### RNF-I18N — Idioma
+
+| ID | Requisito | Critério de verificação |
+|---|---|---|
+| RNF-I18N-01 | Textos da UI externalizados | Nenhum texto visível hardcoded em componente; pt-BR como idioma inicial, inglês como segundo (ver D-15) |

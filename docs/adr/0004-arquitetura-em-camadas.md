@@ -1,0 +1,22 @@
+# ADR-0004 — Evoluir o MVP para uma arquitetura em camadas
+
+**Status:** Proposto
+**Data:** 2026-11-16
+**Decisão relacionada:** D-13
+**Requisitos afetados:** RNF-QUA, RNF-SEG-03
+
+## Contexto
+O `electron/main.ts` do MVP concentra janela, abas, IPC, preferências, bloqueador e atalhos com estado global mutável; o `App.tsx` concentra toda a UI. Isso fere SRP e o critério "sem acoplamento entre React, IPC, navegação e mecanismos privilegiados". A segurança base do MVP, porém, está correta.
+
+## Opções consideradas
+1. **Refatorar o MVP em camadas** (`domain`, `application`, `infrastructure`, `ipc`, `contracts`, `ui`) com regras de importação verificadas por lint.
+2. **Reescrever do zero** — perde código validado e o histórico sem ganho claro.
+3. **Organizar só por funcionalidade** — mais simples, mas sem garantia de que regras puras fiquem livres de Electron.
+
+## Decisão (proposta)
+Opção 1, de forma incremental: cada PR extrai um módulo com testes, mantendo o app funcionando. Detalhes em `spec/02-arquitetura.md`.
+
+## Consequências
+- `domain` testável sem Electron; testes unitários rápidos.
+- Regra de lint de fronteiras quebra a CI se `ui` importar `electron` ou `domain` importar `node:*`.
+- Mais arquivos e algumas interfaces (portas); evitar portas para algo que só tem uma implementação e nenhum teste que precise substituí-la (YAGNI).
