@@ -82,7 +82,7 @@ Em 2026-11-16 o mantenedor aceitou todas as recomendações deste bloco: **D-01 
 
 *Por quê B:* protege já no primeiro uso sem rede, e a atualização periódica mantém a eficácia. A requisição ao CDN é documentada no ADR-0005 e o usuário pode desligar. → **ADR-0003, ADR-0005**
 
-### D-06 — Motor de bloqueio
+### D-06 — Motor de bloqueio — ✅ A (aceito ao iniciar a Fase 2)
 - **A.** `@ghostery/adblocker-electron` (MPL-2.0, já integrado). **(recomendado)**
 - **B.** `adblock-rust` da Brave via módulo nativo (mais rápido, mas exige compilar binário nativo por plataforma).
 

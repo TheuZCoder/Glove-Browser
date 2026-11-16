@@ -4,7 +4,7 @@
 |---|---|---|
 | [0001](0001-registrar-decisoes-com-adrs.md) | Registrar decisões com ADRs | Aceito |
 | [0002](0002-electron-como-base.md) | Electron como base técnica | Aceito |
-| [0003](0003-ghostery-como-motor-de-bloqueio.md) | Ghostery Adblocker como motor de bloqueio | Proposto |
+| [0003](0003-ghostery-como-motor-de-bloqueio.md) | Ghostery Adblocker como motor de bloqueio | Aceito |
 | [0004](0004-arquitetura-em-camadas.md) | Evoluir o MVP para arquitetura em camadas | Aceito |
 | [0005](0005-zero-telemetria-e-requisicoes-documentadas.md) | Zero telemetria e lista fechada de requisições | Proposto |
 | [0006](0006-protecao-de-ip-e-tor.md) | Proteção de IP em etapas (proxy, depois Tor) | Proposto |
