@@ -17,13 +17,15 @@ test('CA-01/02/03/05: liberar um site desliga o bloqueio só nele', async ({
   glove: { ui },
   server,
 }) => {
-  const status = ui.locator('.protection-label');
+  // O nome acessível do botão traz o estado mesmo quando o rótulo some (janela estreita).
+  const status = (name: string) =>
+    ui.getByRole('button', { name: new RegExp(`^Proteção: ${name}`) });
   const siteSwitch = ui.getByRole('switch', { name: 'Proteção neste site' });
   const pageSettled = async (blocked: number) => {
     await expect.poll(() => activePage(ui)).toEqual({ blocked, loading: false });
   };
 
-  await expect(status).toHaveText('Protegido', { timeout: 45_000 });
+  await expect(status('Protegido')).toBeVisible({ timeout: 45_000 });
   await navigate(ui, server.url('/anuncios', 'news.alpha.test'));
   await expect(ui.getByTestId('blocked-badge')).toHaveText('3');
 
@@ -33,7 +35,7 @@ test('CA-01/02/03/05: liberar um site desliga o bloqueio só nele', async ({
   await siteSwitch.click();
   await expect(siteSwitch).toHaveAttribute('aria-checked', 'false');
   await ui.keyboard.press('Escape');
-  await expect(status).toHaveText('Liberado');
+  await expect(status('Liberado')).toBeVisible();
   await pageSettled(0);
   await expect(ui.getByTestId('blocked-badge')).toBeHidden();
 
@@ -41,20 +43,20 @@ test('CA-01/02/03/05: liberar um site desliga o bloqueio só nele', async ({
   await navigate(ui, server.url('/anuncios', 'shop.alpha.test'));
   await expect(ui.getByRole('tab', { name: /Anuncios/ })).toBeVisible();
   await pageSettled(0);
-  await expect(status).toHaveText('Liberado');
+  await expect(status('Liberado')).toBeVisible();
 
   // CA-03: outro site continua protegido.
   await navigate(ui, server.url('/anuncios', 'beta.test'));
-  await expect(status).toHaveText('Protegido');
+  await expect(status('Protegido')).toBeVisible();
   await expect(ui.getByTestId('blocked-badge')).toHaveText('3');
 
   // CA-05: religar volta a bloquear.
   await navigate(ui, server.url('/anuncios', 'news.alpha.test'));
-  await expect(status).toHaveText('Liberado');
+  await expect(status('Liberado')).toBeVisible();
   await ui.getByTitle('Painel de privacidade').click();
   await siteSwitch.click();
   await ui.keyboard.press('Escape');
-  await expect(status).toHaveText('Protegido');
+  await expect(status('Protegido')).toBeVisible();
   await expect(ui.getByTestId('blocked-badge')).toHaveText('3');
 });
 
