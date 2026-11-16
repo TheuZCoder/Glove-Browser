@@ -2,7 +2,7 @@
 
 **Última revisão:** 2026-11-16 · Metodologia: Spec-Driven Development (ver [docs/README.md](docs/README.md))
 
-Cada tarefa referencia requisitos (`RF-*`/`RNF-*` em [docs/spec/01-requisitos.md](docs/spec/01-requisitos.md)), decisões (`D-*` em [docs/DECISOES-EM-ABERTO.md](docs/DECISOES-EM-ABERTO.md)) ou ADRs. Uma tarefa só é marcada como concluída quando cumpre a Definição de Pronto (RNF-QUA).
+Cada tarefa referencia requisitos (`RF-*`/`RNF-*` em [docs/spec/01-requisitos.md](docs/spec/01-requisitos.md)), decisões (`D-*` em [docs/DECISOES-EM-ABERTO.md](docs/DECISOES-EM-ABERTO.md)) ou ADRs. Uma tarefa só é marcada como concluída quando cumpre a Definição de Pronto (RNF-QUA). Toda feature nova começa por uma spec a partir de [docs/spec/features/_TEMPLATE.md](docs/spec/features/_TEMPLATE.md) e segue o [workflow](docs/WORKFLOW.md).
 
 Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` concluído · **P0** crítico · **P1** importante · **P2** desejável
 
@@ -13,9 +13,11 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` concluído · **P0** crít
 Objetivo: fechar as decisões que bloqueiam a fundação e limpar resíduos.
 
 - [x] **P0** Escrever visão, requisitos, arquitetura, diagnóstico do MVP, modelo de ameaças e ADRs propostos (este PR)
-- [ ] **P0** Revisar e responder as decisões 🔴 em `DECISOES-EM-ABERTO.md` (D-01, D-02, D-13, D-14, D-16, D-17, D-18)
+- [ ] **P0** Revisar e responder as decisões 🔴 em `DECISOES-EM-ABERTO.md` (D-01, D-02, D-13, D-14, D-16, D-17; D-18 já tem o fluxo de branches decidido)
 - [ ] **P0** Atualizar os ADRs decididos de `Proposto` para `Aceito`
-- [ ] **P0** Criar a branch `develop` e proteger `main`/`develop` no GitHub (D-18, ADR-0010)
+- [x] **P0** Criar a branch `develop` (D-18, ADR-0010)
+- [ ] **P0** Proteger `main` contra push direto via ruleset no GitHub (ação do mantenedor, ADR-0010)
+- [x] **P0** Definir workflow e templates de spec de feature e de bugfix (`docs/WORKFLOW.md`)
 - [ ] **P1** Limpar o README: remover as linhas `# Glove-Browser` duplicadas e a menção ao nome antigo "Aegis"; apontar para `docs/` (diagnóstico #11)
 - [ ] **P1** Rodar o MVP localmente (`npm install && npm run dev`) e registrar no diagnóstico o que funciona e o que quebra
 
@@ -63,7 +65,7 @@ Objetivo: o MVP atual reorganizado em camadas, com CI e as proteções de privac
 Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diário.
 
 ### Bloqueador
-- [ ] **P0** Contador de bloqueios por aba e por sessão, separado em anúncios/rastreadores (RF-ADB-03)
+- [ ] **P0** Contador de bloqueios por aba e por sessão, separado em anúncios/rastreadores (RF-ADB-03) · spec: [FEAT-001](docs/spec/features/001-contador-de-bloqueios.md)
 - [ ] **P0** Exceções por site com persistência e lista nas configurações (RF-ADB-04)
 - [ ] **P0** Lista de filtros embutida no build + atualização periódica desativável (D-05, RF-ADB-05)
 

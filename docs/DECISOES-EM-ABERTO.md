@@ -52,11 +52,11 @@ Legenda de urgência: 🔴 bloqueia a Fase 1 · 🟡 precisa estar decidida ante
 *Por quê A:* Vitest roda TypeScript direto, compartilha a configuração do Vite e é rápido. → **ADR-0009**
 
 ### D-18 — Fluxo de Git e gerenciador de pacotes
-- **Branches:** **A.** `main` (estável) + `develop` (integração) + `feature/*`, `fix/*`, `docs/*`, conforme as instruções do projeto. **(recomendado)** · **B.** Só `main` + branches curtas (trunk-based), mais simples para uma pessoa.
-- **Commits:** Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`). **(recomendado)**
+- **Branches: ✅ decidido (2026-11-16).** `main` só recebe versões homologadas via PR de `develop`; todo desenvolvimento em `develop`; `feature/NNN-nome` para coisas novas e `bugfix/NNN-nome` para correções (substitui o `fix/*` das diretrizes). Ver [WORKFLOW.md](WORKFLOW.md).
+- **Commits:** Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`). **(recomendado)** Idioma das mensagens: **A.** português **(recomendado, já usado)** · **B.** inglês.
 - **Pacotes:** **A.** npm (atual, zero atrito). **(recomendado)** · **B.** pnpm (mais rápido, mais rígido com dependências fantasmas).
 
-*Observação:* hoje só existe a branch `main`. Criar `develop` é uma ação sua (ou peça para eu criar). → **ADR-0010**
+*Observação:* a branch `develop` já existe; a proteção da `main` é configurada por você em Settings › Rules. → **ADR-0010 (Aceito)**
 
 ---
 

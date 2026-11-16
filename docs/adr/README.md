@@ -11,6 +11,6 @@
 | [0007](0007-suspensao-de-abas.md) | Suspensão de abas por descarte do WebContents | Proposto |
 | [0008](0008-validacao-de-ipc.md) | Contratos IPC com esquemas de validação | Proposto |
 | [0009](0009-ferramentas-de-build-e-teste.md) | electron-vite, Vitest e Playwright | Proposto |
-| [0010](0010-fluxo-de-git.md) | Fluxo de branches e commits | Proposto |
+| [0010](0010-fluxo-de-git.md) | Fluxo de branches e commits | Aceito |
 
 Novo ADR: copie [0000-modelo.md](0000-modelo.md) com o próximo número.
