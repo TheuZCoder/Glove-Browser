@@ -8,6 +8,9 @@ import { tabWebPreferences } from './web-preferences';
 /** Código do Chromium para navegação cancelada (comum em redirects); não é erro para o usuário. */
 const ERR_ABORTED = -3;
 
+/** Qualidade da foto da página exibida sob painéis; só precisa parecer a página. */
+const SNAPSHOT_JPEG_QUALITY = 75;
+
 function isAbortError(error: unknown): boolean {
   return error instanceof Error && 'code' in error && error.code === 'ERR_ABORTED';
 }
@@ -97,6 +100,11 @@ export class ElectronTabSurface implements TabSurface {
     if (!this.options.window.isDestroyed()) {
       this.options.window.contentView.removeChildView(native);
     }
+  }
+
+  async capture(view: TabView): Promise<string> {
+    const image = await this.nativeOf(view).webContents.capturePage();
+    return `data:image/jpeg;base64,${image.toJPEG(SNAPSHOT_JPEG_QUALITY).toString('base64')}`;
   }
 
   private layout(): void {

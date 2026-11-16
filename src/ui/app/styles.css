@@ -550,40 +550,71 @@ button:disabled {
   background: #58637b;
 }
 .page-error {
-  position: absolute;
-  top: 120px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 50;
-  max-width: 80vw;
+  height: calc(100vh - var(--chrome-height));
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 15px;
-  background: #492e36;
-  padding: 12px 16px;
-  border-radius: 10px;
-  box-shadow: 0 4px 15px #0008;
-  color: #ffcbcb;
-  font-size: 12px;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  color: #c9d1e4;
 }
-.page-error button {
-  background: #a73c54;
-  border: 0;
-  border-radius: 8px;
-  padding: 8px;
-  color: #fff;
+.page-error h1 {
+  margin: 6px 0 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #eef1fa;
+}
+.page-error-icon {
+  color: #e58a9c;
+}
+.page-error-url {
+  margin: 0;
+  font-size: 13px;
+  color: #9daac4;
+  max-width: 70vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
+.page-error-detail {
+  margin: 0;
+  font-size: 12px;
+  color: #7c89a8;
+  font-family: ui-monospace, monospace;
+}
+.page-error button {
+  margin-top: 10px;
+  background: #665fd9;
+  border: 0;
+  border-radius: 9px;
+  padding: 10px 16px;
+  color: #fff;
+  font-weight: 650;
+}
+.page-error button:hover {
+  background: #8279e9;
+}
+.page-snapshot {
+  display: block;
+  width: 100%;
+  height: calc(100vh - var(--chrome-height));
+  object-fit: cover;
+  object-position: top left;
+}
+/* O toast fica na faixa das abas: a página nativa cobre tudo abaixo da moldura (BUG-001). */
 .toast {
   position: absolute;
-  bottom: 24px;
+  top: 4px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 100;
+  max-width: min(640px, 70vw);
   background: #5b2c3c;
   color: #fff;
   border: 1px solid #b65c70;
-  padding: 14px 15px;
+  padding: 8px 12px;
   border-radius: 10px;
   display: flex;
   align-items: center;

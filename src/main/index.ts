@@ -152,6 +152,9 @@ function registerIpc(): void {
       'tabs:stop': () => {
         requireRuntime().tabs.stop();
       },
+      'ui:set-overlay': async (open) => ({
+        snapshot: await requireRuntime().tabs.setOverlay(open),
+      }),
       'blocker:toggle': () =>
         toggleProtection({
           blocker,

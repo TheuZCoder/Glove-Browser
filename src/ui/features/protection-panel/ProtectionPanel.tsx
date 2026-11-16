@@ -1,5 +1,5 @@
 import { CircleHelp, ShieldCheck, ShieldOff, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { BlockerState } from '../../../contracts/browser-state';
 import { t } from '../../i18n';
 import { protectionStatus } from './protection-status';
@@ -7,12 +7,34 @@ import { protectionStatus } from './protection-status';
 type ProtectionPanelProps = {
   blocker: BlockerState;
   onToggle: () => void;
+  /** Avisado quando o painel abre ou fecha, para a página sair da frente (BUG-001). */
+  onOpenChange: (open: boolean) => void;
 };
 
-export function ProtectionPanel({ blocker, onToggle }: ProtectionPanelProps) {
-  const [open, setOpen] = useState(false);
+export function ProtectionPanel({ blocker, onToggle, onOpenChange }: ProtectionPanelProps) {
+  const [open, setOpenState] = useState(false);
   const status = protectionStatus(blocker);
   const Icon = blocker.enabled ? ShieldCheck : ShieldOff;
+
+  function setOpen(next: boolean): void {
+    if (next === open) return;
+    setOpenState(next);
+    onOpenChange(next);
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpenState(false);
+        onOpenChange(false);
+      }
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => {
+      window.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [open, onOpenChange]);
 
   return (
     <div className="protection-wrap">
@@ -22,7 +44,7 @@ export function ProtectionPanel({ blocker, onToggle }: ProtectionPanelProps) {
         title={t.protection.buttonTitle}
         aria-expanded={open}
         onClick={() => {
-          setOpen((previous) => !previous);
+          setOpen(!open);
         }}
       >
         <Icon size={18} />

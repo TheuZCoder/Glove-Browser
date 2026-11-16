@@ -34,6 +34,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'tabs:reload': noop,
     'tabs:stop': noop,
     'blocker:toggle': vi.fn(() => Promise.resolve(undefined)),
+    'ui:set-overlay': () => ({ snapshot: null }),
     ...overrides,
   };
   const logger: Logger = { warn: vi.fn(), error: vi.fn() };
@@ -50,7 +51,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
 describe('registerIpcRouter', () => {
   it('registra um handler para cada canal do contrato', () => {
     const { listeners } = setup();
-    expect([...listeners.keys()]).toHaveLength(10);
+    expect([...listeners.keys()]).toHaveLength(11);
   });
 
   it('devolve o valor do caso de uso envolvido em Result', async () => {

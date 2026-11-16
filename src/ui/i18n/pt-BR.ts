@@ -65,7 +65,7 @@ export const ptBR = {
     footerExperimental: 'Versão experimental',
   },
   pageError: {
-    message: (url: string, description: string) => `Falha ao carregar ${url}: ${description}`,
+    title: 'Não foi possível abrir esta página',
     retry: 'Tentar novamente',
   },
   toast: {
