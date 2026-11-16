@@ -24,7 +24,11 @@ test('CA-01/CA-06: o botão mostra o total e o painel separa anúncios e rastrea
   glove: { ui },
   server,
 }) => {
-  await expect(ui.getByText('Protegido')).toBeVisible({ timeout: 45_000 });
+  // O rótulo some em janelas estreitas (o runner Windows tem tela 1024x768); o nome acessível
+  // do botão sempre traz o estado.
+  await expect(ui.getByRole('button', { name: /^Proteção: Protegido/ })).toBeVisible({
+    timeout: 45_000,
+  });
   await navigate(ui, server.url('/anuncios'));
 
   await expect(ui.getByTestId('blocked-badge')).toHaveText('5');
