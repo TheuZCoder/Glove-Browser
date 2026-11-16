@@ -1,0 +1,81 @@
+import { NewTabPage } from '../features/new-tab/NewTabPage';
+import { PageError } from '../features/page-error/PageError';
+import { ProtectionPanel } from '../features/protection-panel/ProtectionPanel';
+import { TabStrip } from '../features/tabs/TabStrip';
+import { Toast } from '../features/toast/Toast';
+import { useToast } from '../features/toast/use-toast';
+import { Toolbar } from '../features/toolbar/Toolbar';
+import { useCommand } from '../shared/use-command';
+import { useBrowserState } from './use-browser-state';
+
+/** Layout da UI do navegador. Só compõe as features e liga as ações a `window.glove`. */
+export default function App() {
+  const toast = useToast();
+  const state = useBrowserState(toast.showError);
+  const run = useCommand(toast.showError);
+  const { tabs, blocker } = window.glove;
+
+  const activeTab = state.tabs.find((tab) => tab.id === state.activeTabId);
+  const showNewTabPage = activeTab?.isNewTab ?? true;
+  const navigate = (address: string) => {
+    run(tabs.navigate(address));
+  };
+
+  return (
+    <div className="app">
+      <header className="chrome">
+        <TabStrip
+          tabs={state.tabs}
+          activeTabId={state.activeTabId}
+          onActivate={(tabId) => {
+            run(tabs.activate(tabId));
+          }}
+          onClose={(tabId) => {
+            run(tabs.close(tabId));
+          }}
+          onOpen={() => {
+            run(tabs.open());
+          }}
+        />
+        <Toolbar
+          activeTab={activeTab}
+          onBack={() => {
+            run(tabs.goBack());
+          }}
+          onForward={() => {
+            run(tabs.goForward());
+          }}
+          onReload={() => {
+            run(tabs.reload());
+          }}
+          onStop={() => {
+            run(tabs.stop());
+          }}
+          onHome={() => {
+            run(tabs.open());
+          }}
+          onNavigate={navigate}
+          trailing={
+            <ProtectionPanel
+              blocker={state.blocker}
+              onToggle={() => {
+                run(blocker.toggle());
+              }}
+            />
+          }
+        />
+      </header>
+
+      {showNewTabPage && <NewTabPage onNavigate={navigate} />}
+      {activeTab?.error && !showNewTabPage && (
+        <PageError
+          error={activeTab.error}
+          onRetry={() => {
+            run(tabs.reload());
+          }}
+        />
+      )}
+      {toast.message && <Toast message={toast.message} onDismiss={toast.dismiss} />}
+    </div>
+  );
+}

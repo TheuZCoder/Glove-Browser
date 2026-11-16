@@ -1,0 +1,49 @@
+import { describe, expect, it, vi } from 'vitest';
+import { DEFAULT_PREFERENCES, type Preferences } from '../domain/preferences';
+import { BlockerService } from './blocker-service';
+import type { Logger, PreferencesRepository } from './ports';
+import { toggleProtection } from './toggle-protection';
+
+function setup(save: PreferencesRepository['save'] = () => Promise.resolve()) {
+  const logger: Logger = { warn: vi.fn(), error: vi.fn() };
+  const blocker = new BlockerService(
+    { initialize: () => Promise.resolve(), setEnabled: vi.fn() },
+    logger,
+    vi.fn(),
+  );
+  let stored: Preferences = DEFAULT_PREFERENCES;
+  const repository: PreferencesRepository = {
+    load: () => Promise.resolve(stored),
+    save: vi.fn(save),
+  };
+  const reloadActiveTab = vi.fn();
+  const deps = {
+    blocker,
+    preferences: repository,
+    current: () => stored,
+    remember: (next: Preferences) => (stored = next),
+    reloadActiveTab,
+    logger,
+  };
+  return { deps, blocker, repository, reloadActiveTab, current: () => stored };
+}
+
+describe('toggleProtection', () => {
+  it('inverte o bloqueio, salva a preferência e recarrega a aba ativa', async () => {
+    const { deps, blocker, repository, reloadActiveTab, current } = setup();
+    await toggleProtection(deps);
+    expect(blocker.snapshot().enabled).toBe(false);
+    expect(repository.save).toHaveBeenCalledWith({ version: 1, adblockEnabled: false });
+    expect(current().adblockEnabled).toBe(false);
+    expect(reloadActiveTab).toHaveBeenCalledOnce();
+  });
+
+  it('devolve erro tipado se a gravação falhar, mantendo o novo estado na sessão', async () => {
+    const { deps, blocker } = setup(() => Promise.reject(new Error('disco cheio')));
+    await expect(toggleProtection(deps)).rejects.toMatchObject({
+      code: 'PREFERENCES_WRITE_FAILED',
+    });
+    expect(blocker.snapshot().enabled).toBe(false);
+    expect(deps.logger.error).toHaveBeenCalledOnce();
+  });
+});

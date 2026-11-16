@@ -1,0 +1,69 @@
+import { ArrowLeft, ArrowRight, Home, RotateCw, X } from 'lucide-react';
+import type { ReactNode } from 'react';
+import type { TabState } from '../../../contracts/browser-state';
+import { t } from '../../i18n';
+import { AddressBar } from './AddressBar';
+
+type ToolbarProps = {
+  activeTab: TabState | undefined;
+  onBack: () => void;
+  onForward: () => void;
+  onReload: () => void;
+  onStop: () => void;
+  onHome: () => void;
+  onNavigate: (address: string) => void;
+  /** Conteúdo à direita da barra de endereço (painel de proteção). */
+  trailing: ReactNode;
+};
+
+export function Toolbar(props: ToolbarProps) {
+  const { activeTab } = props;
+  const isLoading = activeTab?.isLoading ?? false;
+
+  return (
+    <div className="toolbar">
+      <div className="nav-controls">
+        <button
+          type="button"
+          className="icon-button"
+          title={t.toolbar.backShortcut}
+          aria-label={t.toolbar.back}
+          disabled={!activeTab?.canGoBack}
+          onClick={props.onBack}
+        >
+          <ArrowLeft size={19} />
+        </button>
+        <button
+          type="button"
+          className="icon-button"
+          title={t.toolbar.forwardShortcut}
+          aria-label={t.toolbar.forward}
+          disabled={!activeTab?.canGoForward}
+          onClick={props.onForward}
+        >
+          <ArrowRight size={19} />
+        </button>
+        <button
+          type="button"
+          className="icon-button"
+          title={isLoading ? t.toolbar.stop : t.toolbar.reloadShortcut}
+          aria-label={isLoading ? t.toolbar.stop : t.toolbar.reload}
+          onClick={isLoading ? props.onStop : props.onReload}
+        >
+          {isLoading ? <X size={17} /> : <RotateCw size={17} />}
+        </button>
+        <button
+          type="button"
+          className="icon-button home-button"
+          title={t.toolbar.home}
+          aria-label={t.toolbar.home}
+          onClick={props.onHome}
+        >
+          <Home size={18} />
+        </button>
+      </div>
+      <AddressBar activeTab={activeTab} onNavigate={props.onNavigate} />
+      {props.trailing}
+    </div>
+  );
+}

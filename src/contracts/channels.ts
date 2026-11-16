@@ -1,0 +1,45 @@
+import type { BrowserState } from './browser-state';
+
+/**
+ * Canais IPC `<domínio>:<ação>`, declarados uma única vez (ADR-0008).
+ * Este arquivo não depende de biblioteca de validação para que o preload continue mínimo.
+ */
+export const InvokeChannel = {
+  getState: 'browser:get-state',
+  openTab: 'tabs:open',
+  activateTab: 'tabs:activate',
+  closeTab: 'tabs:close',
+  navigate: 'tabs:navigate',
+  goBack: 'tabs:back',
+  goForward: 'tabs:forward',
+  reload: 'tabs:reload',
+  stop: 'tabs:stop',
+  toggleBlocker: 'blocker:toggle',
+} as const;
+
+export type InvokeChannelName = (typeof InvokeChannel)[keyof typeof InvokeChannel];
+
+/* eslint-disable @typescript-eslint/no-invalid-void-type -- `void` aqui é o retorno de comandos sem valor. */
+/** Entrada e saída de cada canal. Os esquemas em `schemas.ts` precisam concordar com estes tipos. */
+export type InvokeContract = {
+  'browser:get-state': { input: undefined; output: BrowserState };
+  'tabs:open': { input: string | undefined; output: void };
+  'tabs:activate': { input: number; output: void };
+  'tabs:close': { input: number; output: void };
+  'tabs:navigate': { input: string; output: void };
+  'tabs:back': { input: undefined; output: void };
+  'tabs:forward': { input: undefined; output: void };
+  'tabs:reload': { input: undefined; output: void };
+  'tabs:stop': { input: undefined; output: void };
+  'blocker:toggle': { input: undefined; output: void };
+};
+/* eslint-enable @typescript-eslint/no-invalid-void-type */
+
+export type InvokeInput<C extends InvokeChannelName> = InvokeContract[C]['input'];
+export type InvokeOutput<C extends InvokeChannelName> = InvokeContract[C]['output'];
+
+/** Eventos do principal para a UI. */
+export const EventChannel = {
+  stateChanged: 'browser:state',
+  focusAddress: 'browser:focus-address',
+} as const;

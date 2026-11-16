@@ -1,7 +1,9 @@
 node_modules/
+out/
 dist/
 dist-electron/
 release/
+coverage/
 .env*
 *.log
 .DS_Store

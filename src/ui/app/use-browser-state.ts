@@ -1,0 +1,25 @@
+import { useEffect, useState } from 'react';
+import type { BrowserState } from '../../contracts/browser-state';
+import type { GloveError } from '../../contracts/result';
+
+const INITIAL_STATE: BrowserState = {
+  tabs: [],
+  activeTabId: null,
+  blocker: { enabled: true, ready: false, error: null },
+};
+
+/** Assina o estado publicado pelo processo principal. */
+export function useBrowserState(onError: (error: GloveError) => void): BrowserState {
+  const [state, setState] = useState<BrowserState>(INITIAL_STATE);
+
+  useEffect(() => {
+    const unsubscribe = window.glove.browser.onStateChanged(setState);
+    void window.glove.browser.getState().then((result) => {
+      if (result.ok) setState(result.value);
+      else onError(result.error);
+    });
+    return unsubscribe;
+  }, [onError]);
+
+  return state;
+}

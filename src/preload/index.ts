@@ -1,0 +1,62 @@
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
+import type { BrowserState } from '../contracts/browser-state';
+import {
+  EventChannel,
+  InvokeChannel,
+  type InvokeChannelName,
+  type InvokeInput,
+  type InvokeOutput,
+} from '../contracts/channels';
+import type { GloveAPI, Unsubscribe } from '../contracts/glove-api';
+import type { Result } from '../contracts/result';
+
+/**
+ * Expõe à UI apenas funções nomeadas, derivadas do contrato (ADR-0008). Nenhuma página web
+ * recebe este preload: ele só existe na janela da UI do navegador.
+ */
+function invoke<C extends InvokeChannelName>(
+  channel: C,
+  ...input: InvokeInput<C> extends undefined ? [InvokeInput<C>?] : [InvokeInput<C>]
+): Promise<Result<InvokeOutput<C>>> {
+  return ipcRenderer.invoke(channel, ...input) as Promise<Result<InvokeOutput<C>>>;
+}
+
+function subscribe(channel: string, callback: (payload: unknown) => void): Unsubscribe {
+  const listener = (_event: IpcRendererEvent, payload: unknown) => {
+    callback(payload);
+  };
+  ipcRenderer.on(channel, listener);
+  return () => {
+    ipcRenderer.removeListener(channel, listener);
+  };
+}
+
+const api: GloveAPI = {
+  browser: {
+    getState: () => invoke(InvokeChannel.getState),
+    onStateChanged: (callback) =>
+      subscribe(EventChannel.stateChanged, (state) => {
+        // O principal é a única origem deste evento e publica sempre um BrowserState.
+        callback(state as BrowserState);
+      }),
+    onFocusAddress: (callback) =>
+      subscribe(EventChannel.focusAddress, () => {
+        callback();
+      }),
+  },
+  tabs: {
+    open: (address) => invoke(InvokeChannel.openTab, address),
+    activate: (tabId) => invoke(InvokeChannel.activateTab, tabId),
+    close: (tabId) => invoke(InvokeChannel.closeTab, tabId),
+    navigate: (address) => invoke(InvokeChannel.navigate, address),
+    goBack: () => invoke(InvokeChannel.goBack),
+    goForward: () => invoke(InvokeChannel.goForward),
+    reload: () => invoke(InvokeChannel.reload),
+    stop: () => invoke(InvokeChannel.stop),
+  },
+  blocker: {
+    toggle: () => invoke(InvokeChannel.toggleBlocker),
+  },
+};
+
+contextBridge.exposeInMainWorld('glove', api);

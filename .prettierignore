@@ -1,0 +1,8 @@
+node_modules/
+out/
+dist/
+release/
+coverage/
+package-lock.json
+# Markdown fica fora do Prettier para não reescrever as tabelas das specs.
+*.md

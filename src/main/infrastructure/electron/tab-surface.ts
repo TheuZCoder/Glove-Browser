@@ -1,0 +1,163 @@
+import { WebContentsView, type BrowserWindow, type WebContents } from 'electron';
+import { CHROME_HEIGHT } from '../../../contracts/layout';
+import type { TabSurface, TabView, TabViewEvents } from '../../application/ports';
+import { isSafeWebUrl } from '../../domain/navigation';
+import type { KeyInput } from '../../domain/shortcuts';
+import { tabWebPreferences } from './web-preferences';
+
+/** Código do Chromium para navegação cancelada (comum em redirects); não é erro para o usuário. */
+const ERR_ABORTED = -3;
+
+function isAbortError(error: unknown): boolean {
+  return error instanceof Error && 'code' in error && error.code === 'ERR_ABORTED';
+}
+
+class ElectronTabView implements TabView {
+  constructor(readonly native: WebContentsView) {}
+
+  private get contents(): WebContents {
+    return this.native.webContents;
+  }
+
+  async load(url: string): Promise<void> {
+    try {
+      await this.contents.loadURL(url);
+    } catch (error) {
+      // Navegação substituída por outra; o evento `did-fail-load` cobre as falhas reais.
+      if (!isAbortError(error)) throw error;
+    }
+  }
+  reload(): void {
+    this.contents.reload();
+  }
+  stop(): void {
+    this.contents.stop();
+  }
+  goBack(): void {
+    this.contents.navigationHistory.goBack();
+  }
+  goForward(): void {
+    this.contents.navigationHistory.goForward();
+  }
+  canGoBack(): boolean {
+    return this.contents.navigationHistory.canGoBack();
+  }
+  canGoForward(): boolean {
+    return this.contents.navigationHistory.canGoForward();
+  }
+  currentUrl(): string {
+    return this.contents.getURL();
+  }
+  isDestroyed(): boolean {
+    return this.contents.isDestroyed();
+  }
+  destroy(): void {
+    this.contents.close();
+  }
+}
+
+export type ElectronTabSurfaceOptions = {
+  window: BrowserWindow;
+  partition: string;
+  /** Recebe teclas pressionadas dentro da página; retorna `true` se era um atalho do Glove. */
+  onKeyInput: (input: KeyInput) => boolean;
+};
+
+/** Adaptador de abas sobre `WebContentsView`: cria, posiciona e mostra as abas na janela. */
+export class ElectronTabSurface implements TabSurface {
+  private readonly views = new Set<ElectronTabView>();
+
+  constructor(private readonly options: ElectronTabSurfaceOptions) {
+    options.window.on('resize', () => {
+      this.layout();
+    });
+  }
+
+  createView(events: TabViewEvents): TabView {
+    const native = new WebContentsView({
+      webPreferences: tabWebPreferences(this.options.partition),
+    });
+    const view = new ElectronTabView(native);
+    this.views.add(view);
+    this.registerEvents(native.webContents, events);
+    native.webContents.once('destroyed', () => this.views.delete(view));
+    this.applyBounds(view);
+    return view;
+  }
+
+  show(view: TabView): void {
+    const native = this.nativeOf(view);
+    if (!this.options.window.isDestroyed()) {
+      this.options.window.contentView.addChildView(native);
+    }
+  }
+
+  hide(view: TabView): void {
+    const native = this.nativeOf(view);
+    if (!this.options.window.isDestroyed()) {
+      this.options.window.contentView.removeChildView(native);
+    }
+  }
+
+  private layout(): void {
+    for (const view of this.views) this.applyBounds(view);
+  }
+
+  private applyBounds(view: ElectronTabView): void {
+    if (this.options.window.isDestroyed()) return;
+    const [width = 0, height = 0] = this.options.window.getContentSize();
+    view.native.setBounds({
+      x: 0,
+      y: CHROME_HEIGHT,
+      width,
+      height: Math.max(0, height - CHROME_HEIGHT),
+    });
+  }
+
+  private nativeOf(view: TabView): WebContentsView {
+    if (!(view instanceof ElectronTabView) || !this.views.has(view)) {
+      throw new Error('Esta aba não pertence a esta janela.');
+    }
+    return view.native;
+  }
+
+  private registerEvents(contents: WebContents, events: TabViewEvents): void {
+    // Evita que o IP local vaze por WebRTC fora de um proxy (RF-PRV-04).
+    contents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp');
+
+    contents.on('page-title-updated', (_event, title) => {
+      events.onTitleChanged(title);
+    });
+    contents.on('did-start-loading', () => {
+      events.onLoadingStarted();
+    });
+    contents.on('did-stop-loading', () => {
+      events.onLoadingStopped();
+    });
+    contents.on('did-navigate', () => {
+      events.onNavigated();
+    });
+    contents.on('did-navigate-in-page', () => {
+      events.onNavigated();
+    });
+    contents.on('did-fail-load', (_event, code, description, validatedUrl, isMainFrame) => {
+      if (code === ERR_ABORTED || !isMainFrame) return;
+      events.onLoadFailed(validatedUrl, description);
+    });
+
+    // Páginas não criam janelas nem navegam para esquemas privilegiados.
+    contents.setWindowOpenHandler(({ url }) => {
+      if (isSafeWebUrl(url)) events.onOpenRequested(url);
+      return { action: 'deny' };
+    });
+    contents.on('will-navigate', (event, url) => {
+      if (!isSafeWebUrl(url)) event.preventDefault();
+    });
+    contents.on('will-redirect', (event, url) => {
+      if (!isSafeWebUrl(url)) event.preventDefault();
+    });
+    contents.on('before-input-event', (event, input) => {
+      if (this.options.onKeyInput(input)) event.preventDefault();
+    });
+  }
+}

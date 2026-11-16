@@ -1,0 +1,235 @@
+import type { TabLoadError, TabState } from '../../contracts/browser-state';
+import { GloveFailure } from '../domain/glove-failure';
+import { isSafeWebUrl, resolveNavigation } from '../domain/navigation';
+import type { Logger, TabSurface, TabView, TabViewEvents } from './ports';
+
+type TabRecord = {
+  readonly id: number;
+  /**
+   * Criada só na primeira navegação: uma nova guia é desenhada pela UI e não precisa de
+   * processo de página. Isso economiza memória e evita WebContents vazios.
+   */
+  view: TabView | null;
+  title: string;
+  url: string;
+  isNewTab: boolean;
+  isLoading: boolean;
+  error: TabLoadError | null;
+};
+
+export type TabManagerOptions = {
+  surface: TabSurface;
+  logger: Logger;
+  maxTabs: number;
+  /** Aguardado antes de cada navegação; usado para não abrir páginas antes do bloqueador. */
+  beforeNavigate: () => Promise<void>;
+  onChange: () => void;
+};
+
+/** Ciclo de vida das abas: abrir, ativar, fechar, navegar e publicar o estado. */
+export class TabManager {
+  private readonly tabs: TabRecord[] = [];
+  private activeTabId: number | null = null;
+  private nextTabId = 1;
+
+  constructor(private readonly options: TabManagerOptions) {}
+
+  get activeId(): number | null {
+    return this.activeTabId;
+  }
+
+  snapshot(): TabState[] {
+    return this.tabs.map((tab) => ({
+      id: tab.id,
+      title: tab.title,
+      url: tab.url,
+      isNewTab: tab.isNewTab,
+      isLoading: tab.isLoading,
+      canGoBack: !tab.isNewTab && (tab.view?.canGoBack() ?? false),
+      canGoForward: !tab.isNewTab && (tab.view?.canGoForward() ?? false),
+      error: tab.error,
+    }));
+  }
+
+  /** Abre uma aba e a ativa. Com endereço, ele é validado antes de a aba existir. */
+  open(address?: string): void {
+    const destination = address === undefined ? undefined : resolveNavigation(address);
+    if (this.tabs.length >= this.options.maxTabs) {
+      throw new GloveFailure(
+        'TAB_LIMIT_REACHED',
+        `Limite de ${this.options.maxTabs} abas atingido.`,
+      );
+    }
+    const id = this.nextTabId++;
+    const tab: TabRecord = {
+      id,
+      view: null,
+      title: '',
+      url: '',
+      isNewTab: true,
+      isLoading: false,
+      error: null,
+    };
+    this.tabs.push(tab);
+    this.activate(id);
+    if (destination !== undefined) void this.load(tab, destination);
+    this.options.onChange();
+  }
+
+  activate(id: number): void {
+    const target = this.find(id);
+    if (!target || this.activeTabId === id) return;
+    this.hideActive();
+    this.activeTabId = id;
+    if (target.view && !target.isNewTab) this.options.surface.show(target.view);
+    this.options.onChange();
+  }
+
+  close(id: number): void {
+    const index = this.tabs.findIndex((tab) => tab.id === id);
+    const tab = this.tabs[index];
+    if (!tab) return;
+    const wasActive = this.activeTabId === id;
+    if (wasActive) this.hideActive();
+    this.tabs.splice(index, 1);
+    this.destroyView(tab);
+    if (wasActive) {
+      this.activeTabId = null;
+      const neighbor = this.tabs[Math.min(index, this.tabs.length - 1)];
+      if (neighbor) this.activate(neighbor.id);
+      else this.open();
+    }
+    this.options.onChange();
+  }
+
+  closeActive(): void {
+    if (this.activeTabId !== null) this.close(this.activeTabId);
+  }
+
+  async navigate(address: string): Promise<void> {
+    const tab = this.active();
+    if (!tab) return;
+    await this.load(tab, resolveNavigation(address));
+  }
+
+  goBack(): void {
+    const view = this.active()?.view;
+    if (view?.canGoBack()) view.goBack();
+  }
+
+  goForward(): void {
+    const view = this.active()?.view;
+    if (view?.canGoForward()) view.goForward();
+  }
+
+  reload(): void {
+    const tab = this.active();
+    if (tab && !tab.isNewTab) tab.view?.reload();
+  }
+
+  stop(): void {
+    this.active()?.view?.stop();
+  }
+
+  /** Encerra todas as abas; usado quando a janela é fechada. */
+  destroyAll(): void {
+    for (const tab of this.tabs) this.destroyView(tab);
+    this.tabs.length = 0;
+    this.activeTabId = null;
+  }
+
+  private async load(tab: TabRecord, destination: string): Promise<void> {
+    const view = (tab.view ??= this.options.surface.createView(this.eventsFor(tab.id)));
+    tab.url = destination;
+    tab.title = new URL(destination).hostname;
+    tab.error = null;
+    if (tab.isNewTab && this.activeTabId === tab.id) this.options.surface.show(view);
+    tab.isNewTab = false;
+    tab.isLoading = true;
+    this.options.onChange();
+
+    await this.options.beforeNavigate();
+    if (view.isDestroyed()) return;
+    try {
+      await view.load(destination);
+    } catch (error) {
+      if (view.isDestroyed()) return;
+      tab.error ??= {
+        url: destination,
+        description: error instanceof Error ? error.message : 'Falha na navegação.',
+      };
+      tab.isLoading = false;
+      this.options.onChange();
+    }
+  }
+
+  private eventsFor(id: number): TabViewEvents {
+    const withTab = (update: (tab: TabRecord) => void) => () => {
+      const tab = this.find(id);
+      if (!tab) return;
+      update(tab);
+      this.options.onChange();
+    };
+    return {
+      onTitleChanged: (title) => {
+        withTab((tab) => (tab.title = title.trim()))();
+      },
+      onLoadingStarted: withTab((tab) => {
+        tab.isLoading = true;
+        tab.error = null;
+      }),
+      onLoadingStopped: withTab((tab) => {
+        tab.isLoading = false;
+        this.syncUrl(tab);
+      }),
+      onNavigated: withTab((tab) => {
+        this.syncUrl(tab);
+      }),
+      onLoadFailed: (url, description) => {
+        withTab((tab) => {
+          tab.error = { url, description };
+          tab.isLoading = false;
+        })();
+      },
+      onOpenRequested: (url) => {
+        this.openFromPage(url);
+      },
+    };
+  }
+
+  private openFromPage(url: string): void {
+    try {
+      this.open(url);
+    } catch (error) {
+      // Um site não deve conseguir derrubar o principal abrindo janelas demais.
+      this.options.logger.warn('Glove: pedido de nova aba recusado.', error);
+    }
+  }
+
+  private syncUrl(tab: TabRecord): void {
+    if (!tab.view || tab.view.isDestroyed()) return;
+    const url = tab.view.currentUrl();
+    if (isSafeWebUrl(url)) {
+      tab.url = url;
+      tab.isNewTab = false;
+    }
+  }
+
+  private hideActive(): void {
+    const view = this.active()?.view;
+    if (view && !this.active()?.isNewTab) this.options.surface.hide(view);
+  }
+
+  private destroyView(tab: TabRecord): void {
+    if (tab.view && !tab.view.isDestroyed()) tab.view.destroy();
+    tab.view = null;
+  }
+
+  private active(): TabRecord | undefined {
+    return this.activeTabId === null ? undefined : this.find(this.activeTabId);
+  }
+
+  private find(id: number): TabRecord | undefined {
+    return this.tabs.find((tab) => tab.id === id);
+  }
+}

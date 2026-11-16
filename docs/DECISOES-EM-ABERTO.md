@@ -8,50 +8,52 @@ Legenda de urgência: 🔴 bloqueia a Fase 1 · 🟡 precisa estar decidida ante
 
 ---
 
-## 🔴 Bloqueiam a Fase 1 (fundação)
+## ✅ Decididas (bloqueavam a Fase 1)
 
-### D-01 — Ordem dos pilares em caso de conflito
+Em 2026-11-16 o mantenedor aceitou todas as recomendações deste bloco: **D-01 A, D-02 A, D-13 A, D-14 B, D-16 A, D-17 A, D-18 (Conventional Commits em português, npm)**. Os ADRs correspondentes estão `Aceito`.
+
+### D-01 — Ordem dos pilares em caso de conflito — ✅ A
 - **A.** Segurança > Privacidade > Bloqueador > Recursos. **(recomendado)**
 - **B.** Privacidade > Segurança > Bloqueador > Recursos.
 - **C.** Outra ordem.
 
 *Por quê:* a instrução "nunca sacrificar isolamento por RAM" já coloca Segurança acima de Recursos. Colocar Segurança acima de Privacidade evita, por exemplo, adiar atualizações do Electron por causa de uma regressão de privacidade. → `spec/00-visao.md`
 
-### D-02 — Base técnica do navegador
+### D-02 — Base técnica do navegador — ✅ A
 - **A.** Electron (o que o MVP já usa). **(recomendado)**
 - **B.** Fork do Chromium (como Brave/Ungoogled Chromium).
 - **C.** CEF (Chromium Embedded Framework) com C++.
 
 *Trade-off:* A é viável para uma pessoa ou equipe pequena, permite TypeScript/React e segue as recomendações de segurança do Electron citadas no projeto. Limitações: atraso de dias nas correções do Chromium, sem controle de baixo nível de fingerprinting e suporte parcial a extensões. B dá controle total, mas exige compilar o Chromium (horas, máquinas grandes) e rebasear patches a cada 4 semanas. → **ADR-0002**
 
-### D-13 — Evoluir o MVP ou reescrever; arquitetura em camadas
+### D-13 — Evoluir o MVP ou reescrever; arquitetura em camadas — ✅ A
 - **A.** Evoluir o MVP existente, refatorando para as camadas `domain / application / infrastructure / ui` com fronteiras checadas por lint. **(recomendado)**
 - **B.** Reescrever do zero seguindo a nova estrutura.
 - **C.** Evoluir o MVP com organização por funcionalidade, sem camadas formais.
 
 *Por quê A:* o MVP já acerta a segurança base; reescrever joga fora código funcional. Camadas formais atendem diretamente o critério "sem acoplamento entre React, IPC, navegação e mecanismos privilegiados". → **ADR-0004**
 
-### D-14 — Validação dos contratos IPC
+### D-14 — Validação dos contratos IPC — ✅ B
 - **A.** Zod (o mais popular, ótima inferência de tipos, bundle maior).
 - **B.** Valibot (modular, menor bundle, API semelhante). **(recomendado)**
 - **C.** Validadores escritos à mão (zero dependência, mais código).
 
 *Por quê B:* validação roda no principal e no preload; Valibot entrega o mesmo modelo do Zod com bundle menor, alinhado ao pilar de recursos. Zod é igualmente aceitável se preferir a comunidade maior. → **ADR-0008**
 
-### D-16 — Ferramenta de build
+### D-16 — Ferramenta de build — ✅ A
 - **A.** `electron-vite` (um comando para principal, preload e renderer com HMR). **(recomendado)**
 - **B.** Manter o atual: `tsc` + `vite` + `concurrently` + `wait-on` + `cross-env`.
 
 *Por quê A:* remove 3 dependências de orquestração e unifica a configuração. → **ADR-0009**
 
-### D-17 — Ferramentas de teste
+### D-17 — Ferramentas de teste — ✅ A
 - **A.** Vitest (unitário/integração) + Playwright `_electron` (E2E). **(recomendado)**
 - **B.** `node:test` (atual) + Playwright.
 - **C.** Jest + Playwright.
 
 *Por quê A:* Vitest roda TypeScript direto, compartilha a configuração do Vite e é rápido. → **ADR-0009**
 
-### D-18 — Fluxo de Git e gerenciador de pacotes
+### D-18 — Fluxo de Git e gerenciador de pacotes — ✅ decidido
 - **Branches: ✅ decidido (2026-11-16).** `main` só recebe versões homologadas via PR de `develop`; todo desenvolvimento em `develop`; `feature/NNN-nome` para coisas novas e `bugfix/NNN-nome` para correções (substitui o `fix/*` das diretrizes). Ver [WORKFLOW.md](WORKFLOW.md).
 - **Commits:** Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`). **(recomendado)** Idioma das mensagens: **A.** português **(recomendado, já usado)** · **B.** inglês.
 - **Pacotes:** **A.** npm (atual, zero atrito). **(recomendado)** · **B.** pnpm (mais rápido, mais rígido com dependências fantasmas).

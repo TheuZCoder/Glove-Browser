@@ -1,0 +1,191 @@
+import { join } from 'node:path';
+import { app, ipcMain, session, type BrowserWindow } from 'electron';
+import type { BrowserState } from '../contracts/browser-state';
+import { EventChannel } from '../contracts/channels';
+import { BlockerService } from './application/blocker-service';
+import { executeBrowserCommand } from './application/browser-commands';
+import { StatePublisher } from './application/state-publisher';
+import { TabManager } from './application/tab-manager';
+import { toggleProtection } from './application/toggle-protection';
+import { DEFAULT_PREFERENCES, type Preferences } from './domain/preferences';
+import { commandForKey, type KeyInput } from './domain/shortcuts';
+import { GhosteryBlocker } from './infrastructure/blocker/ghostery-blocker';
+import { consoleLogger as logger } from './infrastructure/console-logger';
+import { hardenApp } from './infrastructure/electron/app-hardening';
+import { createMainWindow } from './infrastructure/electron/main-window';
+import { hardenSession } from './infrastructure/electron/session-hardening';
+import { ElectronTabSurface } from './infrastructure/electron/tab-surface';
+import { JsonPreferencesRepository } from './infrastructure/storage/json-preferences-repository';
+import { registerIpcRouter } from './ipc/router';
+
+/**
+ * Composition root: cria os adaptadores, injeta nos casos de uso e liga o ciclo de vida do app.
+ * Regras ficam em `domain`/`application`; aqui só há montagem.
+ */
+
+const BROWSING_PARTITION = 'persist:glove-browsing';
+const MAX_TABS = 30;
+
+type BrowserRuntime = {
+  window: BrowserWindow;
+  tabs: TabManager;
+  publisher: StatePublisher<BrowserState>;
+};
+
+let runtime: BrowserRuntime | null = null;
+let preferences: Preferences = DEFAULT_PREFERENCES;
+
+const preferencesRepository = new JsonPreferencesRepository(
+  join(app.getPath('userData'), 'preferences.json'),
+  logger,
+);
+
+function publishState(): void {
+  runtime?.publisher.schedule();
+}
+
+/** Só pode ser chamado depois de `app.whenReady()`: o Electron não cria sessões antes disso. */
+function browsingSession(): Electron.Session {
+  return session.fromPartition(BROWSING_PARTITION);
+}
+
+const blocker = new BlockerService(
+  new GhosteryBlocker(browsingSession, join(app.getPath('userData'), 'adblock-engine.bin')),
+  logger,
+  publishState,
+);
+
+function requireRuntime(): BrowserRuntime {
+  if (!runtime) throw new Error('A janela do navegador não está aberta.');
+  return runtime;
+}
+
+function focusAddressBar(): void {
+  const window = runtime?.window;
+  if (!window || window.isDestroyed()) return;
+  window.webContents.focus();
+  window.webContents.send(EventChannel.focusAddress);
+}
+
+function handleKeyInput(input: KeyInput): boolean {
+  const command = commandForKey(input);
+  if (!command || !runtime) return false;
+  executeBrowserCommand(command, { tabs: runtime.tabs, focusAddressBar });
+  return true;
+}
+
+function snapshot(tabs: TabManager): BrowserState {
+  return { tabs: tabs.snapshot(), activeTabId: tabs.activeId, blocker: blocker.snapshot() };
+}
+
+function openBrowserWindow(): void {
+  const window = createMainWindow({
+    preloadPath: join(__dirname, '../preload/index.js'),
+    devServerUrl: process.env.ELECTRON_RENDERER_URL,
+    rendererFile: join(__dirname, '../renderer/index.html'),
+  });
+  const surface = new ElectronTabSurface({
+    window,
+    partition: BROWSING_PARTITION,
+    onKeyInput: handleKeyInput,
+  });
+  const tabs = new TabManager({
+    surface,
+    logger,
+    maxTabs: MAX_TABS,
+    beforeNavigate: () => blocker.settled(),
+    onChange: publishState,
+  });
+  const publisher = new StatePublisher(
+    () => snapshot(tabs),
+    (state) => {
+      if (!window.isDestroyed() && !window.webContents.isDestroyed()) {
+        window.webContents.send(EventChannel.stateChanged, state);
+      }
+    },
+  );
+  runtime = { window, tabs, publisher };
+
+  window.webContents.on('before-input-event', (event, input) => {
+    if (handleKeyInput(input)) event.preventDefault();
+  });
+  window.webContents.on('did-finish-load', () => {
+    publisher.flush();
+  });
+  window.on('closed', () => {
+    publisher.dispose();
+    tabs.destroyAll();
+    runtime = null;
+  });
+  tabs.open();
+}
+
+function registerIpc(): void {
+  registerIpcRouter({
+    registrar: ipcMain,
+    logger,
+    isTrustedSender: (sender) => {
+      const window = runtime?.window;
+      return Boolean(window && !window.isDestroyed() && sender.id === window.webContents.id);
+    },
+    handlers: {
+      'browser:get-state': () => snapshot(requireRuntime().tabs),
+      'tabs:open': (address) => {
+        requireRuntime().tabs.open(address);
+      },
+      'tabs:activate': (tabId) => {
+        requireRuntime().tabs.activate(tabId);
+      },
+      'tabs:close': (tabId) => {
+        requireRuntime().tabs.close(tabId);
+      },
+      'tabs:navigate': (address) => requireRuntime().tabs.navigate(address),
+      'tabs:back': () => {
+        requireRuntime().tabs.goBack();
+      },
+      'tabs:forward': () => {
+        requireRuntime().tabs.goForward();
+      },
+      'tabs:reload': () => {
+        requireRuntime().tabs.reload();
+      },
+      'tabs:stop': () => {
+        requireRuntime().tabs.stop();
+      },
+      'blocker:toggle': () =>
+        toggleProtection({
+          blocker,
+          preferences: preferencesRepository,
+          current: () => preferences,
+          remember: (next) => (preferences = next),
+          reloadActiveTab: () => {
+            runtime?.tabs.reload();
+          },
+          logger,
+        }),
+    },
+  });
+}
+
+async function start(): Promise<void> {
+  hardenApp(app);
+  await app.whenReady();
+  // A sessão padrão é a da UI; endurecê-la evita, por exemplo, o download de dicionários.
+  for (const target of [session.defaultSession, browsingSession()]) {
+    hardenSession(target, { appNames: [app.getName()] });
+  }
+  preferences = await preferencesRepository.load();
+  registerIpc();
+  blocker.start(preferences.adblockEnabled);
+  openBrowserWindow();
+}
+
+// Fechar a última janela encerra o processo: nada fica residente (RF-RES-06).
+app.on('window-all-closed', () => {
+  app.quit();
+});
+
+start().catch((error: unknown) => {
+  logger.error('Glove: erro de inicialização.', error);
+  app.quit();
+});

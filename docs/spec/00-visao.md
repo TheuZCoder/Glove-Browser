@@ -1,6 +1,6 @@
 # 00 — Visão do produto
 
-**Status:** Proposto · **Última revisão:** 2026-11-16
+**Status:** Aceito · **Última revisão:** 2026-11-16
 
 ## Declaração de visão
 
@@ -13,7 +13,7 @@ O Glove é um navegador de desktop baseado em Chromium que entrega **privacidade
 3. **Bloqueador embutido.** Funciona sem extensão, mostra quantos bloqueios ocorreram e aceita exceções por site.
 4. **Consumo mínimo de recursos.** Suspensão/descarte de abas inativas, limite de atividade em segundo plano e escolha do usuário entre economia e desempenho.
 
-> A ordem acima é uma proposta (ver [DECISOES-EM-ABERTO.md](../DECISOES-EM-ABERTO.md), D-01). A justificativa: um navegador "privado" que é inseguro deixa de ser privado; e o bloqueador é parte da privacidade.
+> A ordem acima foi aceita pelo mantenedor em 2026-11-16 (D-01 em [DECISOES-EM-ABERTO.md](../DECISOES-EM-ABERTO.md)). A justificativa: um navegador "privado" que é inseguro deixa de ser privado; e o bloqueador é parte da privacidade.
 
 ## Público-alvo inicial
 
