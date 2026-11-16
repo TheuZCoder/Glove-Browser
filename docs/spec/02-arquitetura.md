@@ -1,6 +1,6 @@
 # 02 — Arquitetura proposta
 
-**Status:** Proposto · **Última revisão:** 2026-11-16
+**Status:** Aceito (D-02, D-13) · **Última revisão:** 2026-11-16
 
 Esta arquitetura parte do MVP 0.1 existente (Electron + React + Ghostery) e reorganiza o código para cumprir as diretrizes de Clean Code do projeto. Ela depende das decisões D-02 (base técnica) e D-13 (estrutura em camadas) em [DECISOES-EM-ABERTO.md](../DECISOES-EM-ABERTO.md).
 
@@ -44,7 +44,7 @@ ui (React)  ──►  contracts (tipos + esquemas IPC)  ◄──  main/ipc  �
 | `contracts` | Nomes de canais, tipos e esquemas de validação compartilhados entre principal e UI | biblioteca de validação (D-14) |
 | `ui` | Componentes React, hooks de apresentação, textos | `contracts` (somente tipos) e `window.glove` |
 
-Regras verificáveis (lint de importação, ex.: `eslint-plugin-boundaries` ou `dependency-cruiser`, ver D-13):
+Regras verificáveis por lint de importação (`no-restricted-imports` por pasta em `eslint.config.mjs`, ver ADR-0004):
 
 - `domain` não importa `electron`, `node:*`, React nem Ghostery.
 - `ui` não importa nada de `main/`, `electron` nem `infrastructure`.
@@ -129,7 +129,7 @@ glove-browser/
 | Testes unitários e de integração | Vitest | D-17 |
 | E2E | Playwright com `_electron` | D-17 |
 | Lint/format | ESLint (flat config, `typescript-eslint` strict-type-checked) + Prettier | Já exigido pelas instruções |
-| Fronteiras de camada | `eslint-plugin-boundaries` ou `dependency-cruiser` | D-13 |
+| Fronteiras de camada | `no-restricted-imports` por pasta (sem dependência nova) | D-13 |
 | Empacotamento | `electron-builder` (já no MVP) | D-03 |
 | CI | GitHub Actions: lint, typecheck, test, build por plataforma | Fase 1 |
 

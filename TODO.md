@@ -1,6 +1,6 @@
 # TODO — Plano de desenvolvimento do Glove Browser
 
-**Última revisão:** 2026-11-16 · Metodologia: Spec-Driven Development (ver [docs/README.md](docs/README.md))
+**Última revisão:** 2026-11-16 (Fase 1 em revisão) · Metodologia: Spec-Driven Development (ver [docs/README.md](docs/README.md))
 
 Cada tarefa referencia requisitos (`RF-*`/`RNF-*` em [docs/spec/01-requisitos.md](docs/spec/01-requisitos.md)), decisões (`D-*` em [docs/DECISOES-EM-ABERTO.md](docs/DECISOES-EM-ABERTO.md)) ou ADRs. Uma tarefa só é marcada como concluída quando cumpre a Definição de Pronto (RNF-QUA). Toda feature nova começa por uma spec a partir de [docs/spec/features/_TEMPLATE.md](docs/spec/features/_TEMPLATE.md) e segue o [workflow](docs/WORKFLOW.md).
 
@@ -13,48 +13,48 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` concluído · **P0** crít
 Objetivo: fechar as decisões que bloqueiam a fundação e limpar resíduos.
 
 - [x] **P0** Escrever visão, requisitos, arquitetura, diagnóstico do MVP, modelo de ameaças e ADRs propostos (este PR)
-- [ ] **P0** Revisar e responder as decisões 🔴 em `DECISOES-EM-ABERTO.md` (D-01, D-02, D-13, D-14, D-16, D-17; D-18 já tem o fluxo de branches decidido)
-- [ ] **P0** Atualizar os ADRs decididos de `Proposto` para `Aceito`
+- [x] **P0** Revisar e responder as decisões 🔴 em `DECISOES-EM-ABERTO.md` (D-01, D-02, D-13, D-14, D-16, D-17; D-18 já tem o fluxo de branches decidido)
+- [x] **P0** Atualizar os ADRs decididos de `Proposto` para `Aceito`
 - [x] **P0** Criar a branch `develop` (D-18, ADR-0010)
-- [ ] **P0** Proteger `main` contra push direto via ruleset no GitHub (ação do mantenedor, ADR-0010)
+- [x] **P0** Proteger `main` contra push direto via ruleset no GitHub (feito pelo mantenedor em 2026-11-16)
 - [x] **P0** Definir workflow e templates de spec de feature e de bugfix (`docs/WORKFLOW.md`)
-- [ ] **P1** Limpar o README: remover as linhas `# Glove-Browser` duplicadas e a menção ao nome antigo "Aegis"; apontar para `docs/` (diagnóstico #11)
-- [ ] **P1** Rodar o MVP localmente (`npm install && npm run dev`) e registrar no diagnóstico o que funciona e o que quebra
+- [x] **P1** Limpar o README: remover as linhas `# Glove-Browser` duplicadas e a menção ao nome antigo "Aegis"; apontar para `docs/` (diagnóstico #11)
+- [x] **P1** Rodar o app localmente e registrar o que funciona (feito na Fase 1 com Electron real sob Xvfb; ver PR da Fase 1)
 
 ## Fase 1 — Fundação (qualidade, estrutura e privacidade básica)
 
 Objetivo: o MVP atual reorganizado em camadas, com CI e as proteções de privacidade baratas ligadas. Nenhuma funcionalidade nova de usuário.
 
 ### Ferramentas e CI
-- [ ] **P0** Migrar build para `electron-vite` e remover `concurrently`, `wait-on`, `cross-env` (D-16, ADR-0009)
-- [ ] **P0** Configurar ESLint (flat config, `typescript-eslint` strict-type-checked) + Prettier; scripts `lint`, `format`, `typecheck`
-- [ ] **P0** Migrar testes para Vitest em TypeScript; portar `tests/navigation.test.cjs` (D-17)
-- [ ] **P0** GitHub Actions: `lint` + `typecheck` + `test` + `build` em todo PR (Windows e Linux)
-- [ ] **P1** Renovate ou Dependabot para Electron e dependências (D-04, RNF-SEG-07)
-- [ ] **P1** Regra de fronteiras entre camadas no lint (`eslint-plugin-boundaries` ou `dependency-cruiser`) (ADR-0004)
-- [ ] **P2** Ativar `noUncheckedIndexedAccess` e `exactOptionalPropertyTypes` no `tsconfig`
+- [x] **P0** Migrar build para `electron-vite` e remover `concurrently`, `wait-on`, `cross-env` (D-16, ADR-0009)
+- [x] **P0** Configurar ESLint (flat config, `typescript-eslint` strict-type-checked) + Prettier; scripts `lint`, `format`, `typecheck`
+- [x] **P0** Migrar testes para Vitest em TypeScript; portar `tests/navigation.test.cjs` (D-17)
+- [x] **P0** GitHub Actions: `lint` + `typecheck` + `test` + `build` em todo PR (Windows e Linux)
+- [x] **P1** Renovate ou Dependabot para Electron e dependências (D-04, RNF-SEG-07)
+- [x] **P1** Regra de fronteiras entre camadas no lint (`eslint-plugin-boundaries` ou `dependency-cruiser`) (ADR-0004)
+- [x] **P2** Ativar `noUncheckedIndexedAccess` e `exactOptionalPropertyTypes` no `tsconfig`
 
 ### Refatoração em camadas (ADR-0004, diagnóstico #1–#10)
-- [ ] **P0** Criar a estrutura `src/{main,preload,contracts,ui}` de `02-arquitetura.md` §7
-- [ ] **P0** `contracts`: canais IPC, tipos e esquemas (D-14, ADR-0008)
-- [ ] **P0** Roteador IPC único com autenticação de remetente, validação e `Result<T, GloveError>` (RNF-SEG-03)
-- [ ] **P0** Extrair `TabManager` do `main.ts` (sem estado global de módulo)
-- [ ] **P0** Extrair `BlockerService` atrás da porta `ContentBlocker` (ADR-0003)
-- [ ] **P0** Extrair `PreferencesStore` com esquema versionado e gravação atômica assíncrona (diagnóstico #8, #9)
-- [ ] **P1** Extrair atalhos de teclado para um mapa declarativo testável
-- [ ] **P1** Dividir `App.tsx` em `ui/features/{tabs,address-bar,protection-panel,new-tab,toast}`
-- [ ] **P1** Eliminar a constante `CHROME_HEIGHT` duplicada entre TS e CSS (diagnóstico #7)
-- [ ] **P1** Externalizar textos da UI para `ui/i18n/pt-BR` (RNF-I18N-01)
-- [ ] **P1** Debounce do envio de estado para a UI (diagnóstico #27, RNF-PERF-02)
-- [ ] **P2** Remover `cross-fetch` e usar `fetch` nativo (diagnóstico #12)
+- [x] **P0** Criar a estrutura `src/{main,preload,contracts,ui}` de `02-arquitetura.md` §7
+- [x] **P0** `contracts`: canais IPC, tipos e esquemas (D-14, ADR-0008)
+- [x] **P0** Roteador IPC único com autenticação de remetente, validação e `Result<T, GloveError>` (RNF-SEG-03)
+- [x] **P0** Extrair `TabManager` do `main.ts` (sem estado global de módulo)
+- [x] **P0** Extrair `BlockerService` atrás da porta `ContentBlocker` (ADR-0003)
+- [x] **P0** Extrair `PreferencesStore` com esquema versionado e gravação atômica assíncrona (diagnóstico #8, #9)
+- [x] **P1** Extrair atalhos de teclado para um mapa declarativo testável
+- [x] **P1** Dividir `App.tsx` em `ui/features/{tabs,address-bar,protection-panel,new-tab,toast}`
+- [x] **P1** Eliminar a constante `CHROME_HEIGHT` duplicada entre TS e CSS (diagnóstico #7)
+- [x] **P1** Externalizar textos da UI para `ui/i18n/pt-BR` (RNF-I18N-01)
+- [x] **P1** Debounce do envio de estado para a UI (diagnóstico #27, RNF-PERF-02)
+- [x] **P2** Remover `cross-fetch` e usar `fetch` nativo (diagnóstico #12)
 
 ### Privacidade e segurança básicas
-- [ ] **P0** `SessionHardening` aplicado a toda sessão: UA neutro (RF-PRV-05), WebRTC `disable_non_proxied_udp` (RF-PRV-04), handlers de permissão
-- [ ] **P0** Desligar download de dicionários e pré-busca especulativa (RF-PRV-08, ADR-0005)
-- [ ] **P0** CSP de produção sem `unsafe-inline` em `script-src` (RNF-SEG-04)
+- [x] **P0** `SessionHardening` aplicado a toda sessão: UA neutro (RF-PRV-05), WebRTC `disable_non_proxied_udp` (RF-PRV-04), handlers de permissão
+- [~] **P0** Desligar download de dicionários e pré-busca especulativa (RF-PRV-08, ADR-0005) · dicionários desligados em todas as sessões; o Electron não expõe controle de pré-busca/preconnect, falta pesquisar flags do Chromium
+- [x] **P0** CSP de produção sem `unsafe-inline` em `script-src` (RNF-SEG-04)
 - [ ] **P1** Teste de privacidade automatizado: iniciar o app sob proxy de captura e falhar se houver requisição fora do ADR-0005 (RF-PRV-01)
-- [ ] **P1** Teste que inspeciona `webPreferences` de toda `WebContentsView` (RNF-SEG-01)
-- [ ] **P1** Confirmar que fechar a última janela não deixa processo residente (RF-RES-06)
+- [x] **P1** Teste que inspeciona `webPreferences` de toda `WebContentsView` (RNF-SEG-01)
+- [x] **P1** Fechar a última janela encerra o app (`window-all-closed` → `app.quit()`, RF-RES-06); medir processos residentes entra no benchmark
 
 ### Medição
 - [ ] **P1** Script de benchmark local: memória com 1, 10 e 30 abas; tempo de inicialização. Salvar a linha de base em `docs/benchmarks/` (RNF-PERF-01)

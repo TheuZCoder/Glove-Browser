@@ -68,3 +68,18 @@ Leitura do código atual comparada com a spec e com as diretrizes de Clean Code 
 ## Conclusão
 
 O MVP é uma boa prova de conceito e as escolhas de segurança base estão certas. A recomendação é **evoluir o código existente** (refatorar em camadas na Fase 1) em vez de reescrever do zero, preservando o histórico do Git. Ver D-02 e D-13.
+
+## Situação após a Fase 1 (2026-11-16)
+
+Resolvidos: #1–#10 (camadas, IPC validado, lint, Vitest, CI, constante de layout única, preferências atômicas e versionadas, erros tipados), #11 (README), #12 (`cross-fetch` removido), #14 (UA neutro), #15 (WebRTC), #16 (dicionários), #21 (CSP sem `unsafe-inline` em produção), #23 em parte (Dependabot semanal; política D-04 ainda aberta) e #27 (estado agrupado a cada ~16 ms).
+
+Encontrados ao rodar o app de verdade (Electron sob Xvfb):
+
+| # | Achado | Correção |
+|---|---|---|
+| 29 | `Alt+←` e `Alt+→` nunca funcionaram: o MVP comparava a tecla com `left`/`right`, mas o Electron informa `ArrowLeft`/`ArrowRight` | Mapa de atalhos em `domain/shortcuts.ts` com teste |
+| 30 | Cada nova guia criava uma `WebContentsView` vazia; isso gasta memória e trava o Playwright (que espera todo alvo carregar) | A view nasce só na primeira navegação |
+| 31 | A sessão padrão (usada pela UI) tentava baixar dicionários de `redirector.gvt1.com` | `SessionHardening` aplicado também à sessão padrão |
+| 32 | O renderer saía sem minificar (670 kB) | `minify: true`: 237 kB |
+
+Continuam abertos: #13 (medir bundle de ícones), #17–#20 (Fase 2), #22 (Fuses, Fase 4), #24–#26, #28 e a pré-busca especulativa, que o Electron não expõe.
