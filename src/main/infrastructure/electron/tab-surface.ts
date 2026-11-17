@@ -1,10 +1,20 @@
 import { WebContentsView, type BrowserWindow, type WebContents } from 'electron';
+import type { BrowserWindowConstructorOptions, NavigationEntry } from 'electron';
 import { CHROME_HEIGHT } from '../../../contracts/layout';
-import type { NavigationEntry } from 'electron';
-import type { TabHistory, TabSurface, TabView, TabViewEvents } from '../../application/ports';
+import type {
+  PopupContents,
+  TabHistory,
+  TabSurface,
+  TabView,
+  TabViewEvents,
+} from '../../application/ports';
 import { isSafeWebUrl } from '../../domain/navigation';
+import { isActivatingInput, UserActivation } from '../../domain/popups/popup-policy';
 import type { KeyInput } from '../../domain/shortcuts';
 import { tabWebPreferences } from './web-preferences';
+
+/** Opções que o Electron passa a `createWindow`; levam o WebContents do pop-up, fora dos tipos. */
+type PopupWindowOptions = BrowserWindowConstructorOptions & { webContents?: WebContents };
 
 /** Código do Chromium para navegação cancelada (comum em redirects); não é erro para o usuário. */
 const ERR_ABORTED = -3;
@@ -24,13 +34,23 @@ function isAbortError(error: unknown): boolean {
 
 class ElectronTabView implements TabView {
   readonly contentsId: number;
+  /** O Glove pediu para fechar a página; sem isso, um `destroyed` foi a página se fechando. */
+  closing = false;
+
+  /**
+   * Guardado na criação: depois que a página se fecha, ler `native.webContents` trava o
+   * processo principal no Electron 45, e `isDestroyed()` precisa continuar respondendo.
+   */
+  private readonly contents: WebContents;
 
   constructor(readonly native: WebContentsView) {
-    this.contentsId = native.webContents.id;
+    this.contents = native.webContents;
+    this.contentsId = this.contents.id;
   }
 
-  private get contents(): WebContents {
-    return this.native.webContents;
+  /** Conteúdo web da aba, mesmo depois de destruído. */
+  get webContents(): WebContents {
+    return this.contents;
   }
 
   async load(url: string): Promise<void> {
@@ -66,6 +86,7 @@ class ElectronTabView implements TabView {
     return this.contents.isDestroyed();
   }
   destroy(): void {
+    this.closing = true;
     this.contents.close();
   }
   isAudible(): boolean {
@@ -85,12 +106,14 @@ class ElectronTabView implements TabView {
       };
       // Sem `preventDefault`, a recusa da página vale: ela continua aberta (ADR-0007).
       const refused = () => {
+        this.closing = false;
         finish(null);
       };
       const closed = () => {
         finish({ kind: 'tab-history', state: { entries, index } satisfies SavedHistory });
       };
       const timer = setTimeout(refused, DISCARD_TIMEOUT_MS);
+      this.closing = true;
       contents.once('will-prevent-unload', refused);
       contents.once('destroyed', closed);
       contents.close({ waitForBeforeUnload: true });
@@ -125,14 +148,21 @@ export class ElectronTabSurface implements TabSurface {
     });
   }
 
-  createView(events: TabViewEvents): TabView {
+  createView(events: TabViewEvents, popup?: PopupContents): TabView {
+    // O pop-up já tem um WebContents ligado à página que o abriu (`window.opener`).
+    const popupOptions = popup?.state as PopupWindowOptions | undefined;
     const native = new WebContentsView({
       webPreferences: tabWebPreferences(this.options.partition),
+      ...(popupOptions?.webContents ? { webContents: popupOptions.webContents } : {}),
     });
     const view = new ElectronTabView(native);
     this.views.add(view);
-    this.registerEvents(native.webContents, events);
-    native.webContents.once('destroyed', () => this.views.delete(view));
+    this.registerEvents(view.webContents, events);
+    view.webContents.once('destroyed', () => {
+      // Avisa antes de esquecer a view, para o gerenciador ainda conseguir tirá-la da janela.
+      if (!view.closing) events.onClosedByPage();
+      this.views.delete(view);
+    });
     this.applyBounds(view);
     return view;
   }
@@ -145,14 +175,15 @@ export class ElectronTabSurface implements TabSurface {
   }
 
   hide(view: TabView): void {
-    const native = this.nativeOf(view);
+    // Uma view cuja página já fechou pode ter saído de `views`; tirá-la da janela ainda vale.
+    if (!(view instanceof ElectronTabView)) return;
     if (!this.options.window.isDestroyed()) {
-      this.options.window.contentView.removeChildView(native);
+      this.options.window.contentView.removeChildView(view.native);
     }
   }
 
   async capture(view: TabView): Promise<string> {
-    const image = await this.nativeOf(view).webContents.capturePage();
+    const image = await this.electronViewOf(view).webContents.capturePage();
     return `data:image/jpeg;base64,${image.toJPEG(SNAPSHOT_JPEG_QUALITY).toString('base64')}`;
   }
 
@@ -172,10 +203,14 @@ export class ElectronTabSurface implements TabSurface {
   }
 
   private nativeOf(view: TabView): WebContentsView {
+    return this.electronViewOf(view).native;
+  }
+
+  private electronViewOf(view: TabView): ElectronTabView {
     if (!(view instanceof ElectronTabView) || !this.views.has(view)) {
       throw new Error('Esta aba não pertence a esta janela.');
     }
-    return view.native;
+    return view;
   }
 
   private registerEvents(contents: WebContents, events: TabViewEvents): void {
@@ -207,10 +242,35 @@ export class ElectronTabSurface implements TabSurface {
       events.onLoadFailed(validatedUrl, description);
     });
 
-    // Páginas não criam janelas nem navegam para esquemas privilegiados.
+    // Pop-up só com gesto do usuário, e sempre como aba do Glove, nunca janela (FEAT-009).
+    const activation = new UserActivation();
+    contents.on('input-event', (_event, input) => {
+      const key =
+        'keyCode' in input && typeof input.keyCode === 'string' ? input.keyCode : undefined;
+      if (isActivatingInput(input.type, key)) activation.record(Date.now());
+    });
     contents.setWindowOpenHandler(({ url }) => {
-      if (isSafeWebUrl(url)) events.onOpenRequested(url);
-      return { action: 'deny' };
+      // Páginas não abrem esquemas privilegiados (ex.: `file:`).
+      if (!isSafeWebUrl(url)) return { action: 'deny' };
+      if (!activation.consume(Date.now())) {
+        events.onPopupBlocked(url);
+        return { action: 'deny' };
+      }
+      const accept = events.onPopupRequested(url);
+      if (!accept) return { action: 'deny' };
+      return {
+        action: 'allow',
+        // A aba do pop-up vive por conta própria, mesmo se a aba de origem fechar.
+        outlivesOpener: true,
+        // Mesmas proteções de toda aba, por cima do que a página pedir em `features`.
+        overrideBrowserWindowOptions: {
+          webPreferences: tabWebPreferences(this.options.partition),
+        },
+        createWindow: (options) => {
+          const view = accept({ kind: 'popup-contents', state: options });
+          return this.electronViewOf(view).webContents;
+        },
+      };
     });
     contents.on('will-navigate', (event, url) => {
       if (!isSafeWebUrl(url)) event.preventDefault();

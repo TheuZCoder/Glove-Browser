@@ -8,8 +8,17 @@ import {
 import { siteOf } from '../domain/blocker/site';
 import { GloveFailure } from '../domain/glove-failure';
 import { isSafeWebUrl, resolveNavigation } from '../domain/navigation';
+import { rememberBlockedPopup } from '../domain/popups/popup-policy';
 import { selectTabsToSuspend } from '../domain/resources/tab-suspension';
-import type { Logger, TabHistory, TabSurface, TabView, TabViewEvents } from './ports';
+import type {
+  Logger,
+  PopupAcceptor,
+  PopupContents,
+  TabHistory,
+  TabSurface,
+  TabView,
+  TabViewEvents,
+} from './ports';
 
 type TabRecord = {
   readonly id: number;
@@ -30,6 +39,8 @@ type TabRecord = {
   inactiveSince: number;
   /** A página recusou sair na última tentativa de suspensão; só tenta de novo noutra página. */
   refusedSuspension: boolean;
+  /** Pop-ups que a página tentou abrir sem gesto do usuário (FEAT-009). */
+  blockedPopups: readonly string[];
 };
 
 export type TabManagerOptions = {
@@ -79,6 +90,7 @@ export class TabManager {
       blocked: tab.blocked,
       site: this.siteOf(tab),
       isSuspended: tab.suspended !== null,
+      blockedPopups: tab.blockedPopups,
     }));
   }
 
@@ -96,30 +108,23 @@ export class TabManager {
   /** Abre uma aba e a ativa. Com endereço, ele é validado antes de a aba existir. */
   open(address?: string): void {
     const destination = address === undefined ? undefined : this.resolve(address);
-    if (this.tabs.length >= this.options.maxTabs) {
-      throw new GloveFailure(
-        'TAB_LIMIT_REACHED',
-        `Limite de ${this.options.maxTabs} abas atingido.`,
-      );
-    }
-    const id = this.nextTabId++;
-    const tab: TabRecord = {
-      id,
-      view: null,
-      title: '',
-      url: '',
-      isNewTab: true,
-      isLoading: false,
-      error: null,
-      blocked: EMPTY_BLOCK_COUNT,
-      suspended: null,
-      inactiveSince: this.now(),
-      refusedSuspension: false,
-    };
-    this.tabs.push(tab);
-    this.activate(id);
+    this.ensureRoomForTab();
+    const tab = this.addTab();
     if (destination !== undefined) void this.load(tab, destination);
     this.options.onChange();
+  }
+
+  /**
+   * Abre numa aba nova um pop-up que a aba ativa bloqueou, pela posição em `blockedPopups`
+   * (FEAT-009). Ele sai da lista. Sem `window.opener`: a página que o pediu já seguiu adiante.
+   */
+  openBlockedPopup(index: number): void {
+    const tab = this.active();
+    const url = tab?.blockedPopups[index];
+    if (!tab || url === undefined) return;
+    this.ensureRoomForTab();
+    tab.blockedPopups = tab.blockedPopups.filter((_, position) => position !== index);
+    this.open(url);
   }
 
   activate(id: number): void {
@@ -242,6 +247,7 @@ export class TabManager {
     tab.title = new URL(destination).hostname;
     tab.error = null;
     tab.blocked = EMPTY_BLOCK_COUNT;
+    tab.blockedPopups = [];
     tab.isNewTab = false;
     tab.isLoading = true;
     this.syncVisibility();
@@ -345,7 +351,10 @@ export class TabManager {
       onDocumentNavigationStarted: (navigation) => {
         withTab((tab) => {
           tab.blocked = countAfterNavigation(tab.blocked, navigation);
-          if (!navigation.isSameDocument) tab.refusedSuspension = false;
+          if (!navigation.isSameDocument) {
+            tab.refusedSuspension = false;
+            tab.blockedPopups = [];
+          }
         })();
       },
       onLoadFailed: (url, description) => {
@@ -354,19 +363,68 @@ export class TabManager {
           tab.isLoading = false;
         })();
       },
-      onOpenRequested: (url) => {
-        this.openFromPage(url);
+      onPopupRequested: (url) => this.acceptPopup(url),
+      onPopupBlocked: (url) => {
+        withTab((tab) => (tab.blockedPopups = rememberBlockedPopup(tab.blockedPopups, url)))();
+      },
+      onClosedByPage: () => {
+        this.close(id);
       },
     };
   }
 
-  private openFromPage(url: string): void {
-    try {
-      this.open(url);
-    } catch (error) {
+  private acceptPopup(url: string): PopupAcceptor | null {
+    if (this.tabs.length >= this.options.maxTabs) {
       // Um site não deve conseguir derrubar o principal abrindo janelas demais.
-      this.options.logger.warn('Glove: pedido de nova aba recusado.', error);
+      this.options.logger.warn('Glove: pedido de nova aba recusado: limite de abas atingido.');
+      return null;
     }
+    return (popup) => this.openPopup(url, popup);
+  }
+
+  /** Abre a aba do pop-up já com a view que o Chromium criou, ligada à página de origem. */
+  private openPopup(url: string, popup: PopupContents): TabView {
+    const tab = this.addTab();
+    const view = this.options.surface.createView(this.eventsFor(tab.id), popup);
+    tab.view = view;
+    tab.url = url;
+    tab.title = new URL(url).hostname;
+    tab.isNewTab = false;
+    tab.isLoading = true;
+    this.syncVisibility();
+    this.options.onChange();
+    return view;
+  }
+
+  private ensureRoomForTab(): void {
+    if (this.tabs.length >= this.options.maxTabs) {
+      throw new GloveFailure(
+        'TAB_LIMIT_REACHED',
+        `Limite de ${this.options.maxTabs} abas atingido.`,
+      );
+    }
+  }
+
+  /** Cria uma aba de nova guia e a ativa; quem chama avisa a UI. */
+  private addTab(): TabRecord {
+    const id = this.nextTabId++;
+    const tab: TabRecord = {
+      id,
+      view: null,
+      title: '',
+      url: '',
+      isNewTab: true,
+      isLoading: false,
+      error: null,
+      blocked: EMPTY_BLOCK_COUNT,
+      suspended: null,
+      inactiveSince: this.now(),
+      refusedSuspension: false,
+      blockedPopups: [],
+    };
+    this.tabs.push(tab);
+    this.activate(id);
+    return tab;
   }
 
   private syncUrl(tab: TabRecord): void {
@@ -383,9 +441,8 @@ export class TabManager {
     const tab = this.active();
     const desired = tab?.view && !tab.isNewTab && !tab.error && !this.overlayOpen ? tab.view : null;
     if (desired === this.shownView) return;
-    if (this.shownView && !this.shownView.isDestroyed()) {
-      this.options.surface.hide(this.shownView);
-    }
+    // Mesmo com a página já fechada (pop-up que se fechou), a view precisa sair da janela.
+    if (this.shownView) this.options.surface.hide(this.shownView);
     if (desired) this.options.surface.show(desired);
     this.shownView = desired;
   }

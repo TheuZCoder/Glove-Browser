@@ -15,9 +15,26 @@ export type TabViewEvents = {
   /** O documento principal começou a navegar (não dispara para âncoras/`pushState`). */
   onDocumentNavigationStarted(navigation: { isSameDocument: boolean }): void;
   onLoadFailed(url: string, description: string): void;
-  /** A página pediu uma janela nova (ex.: `target=_blank`). A URL já foi validada. */
-  onOpenRequested(url: string): void;
+  /**
+   * A página abriu uma janela nova logo depois de um gesto do usuário (clique, tecla), como
+   * `target=_blank` ou `window.open` (FEAT-009). A URL já foi validada. Devolve quem recebe o
+   * conteúdo do pop-up numa aba nova, ou `null` se não cabe mais aba.
+   */
+  onPopupRequested(url: string): PopupAcceptor | null;
+  /** A página tentou abrir uma janela sem gesto do usuário, e o Glove bloqueou. */
+  onPopupBlocked(url: string): void;
+  /** A própria página se fechou (`window.close()` num pop-up); a view já não existe. */
+  onClosedByPage(): void;
 };
+
+/**
+ * Conteúdo web que o Chromium já criou para um pop-up, ligado à página que o abriu. Mantê-lo
+ * preserva o `window.opener`, de que logins OAuth dependem. Só a infraestrutura o entende.
+ */
+export type PopupContents = { readonly kind: 'popup-contents'; readonly state: unknown };
+
+/** Coloca o pop-up numa aba nova e devolve a view dela. */
+export type PopupAcceptor = (popup: PopupContents) => TabView;
 
 /**
  * Histórico de uma aba suspensa, para recriá-la como estava (FEAT-007). Só a infraestrutura
@@ -52,7 +69,8 @@ export type TabView = {
 
 /** Cria abas e controla quais aparecem na janela. */
 export type TabSurface = {
-  createView(events: TabViewEvents): TabView;
+  /** Cria a view de uma aba; com `popup`, a view mostra o conteúdo já criado para ele. */
+  createView(events: TabViewEvents, popup?: PopupContents): TabView;
   show(view: TabView): void;
   hide(view: TabView): void;
   /** Foto da página como data URL (JPEG), para a UI desenhar sob um painel. */
