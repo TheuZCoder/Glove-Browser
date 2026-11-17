@@ -52,6 +52,13 @@ export const ptBR = {
       return `${result.activeMatch} de ${result.matches}`;
     },
   },
+  mediaCapture: {
+    label: (kinds: readonly ('camera' | 'microphone')[]) => {
+      if (kinds.length > 1) return 'Câmera e microfone em uso nesta guia';
+      return kinds[0] === 'camera' ? 'Câmera em uso nesta guia' : 'Microfone em uso nesta guia';
+    },
+    hint: 'O aviso some quando você sai da página ou fecha a guia.',
+  },
   popups: {
     buttonTitle: 'Pop-ups bloqueados',
     buttonLabel: (count: number) =>

@@ -224,6 +224,7 @@ function openBrowserWindow(scope: ProtectionScope): void {
     },
     usesCameraOrMicrophone: (contentsId, url) =>
       permissions.usesCameraOrMicrophone(contentsId, url, scope),
+    mediaCaptureOf: (contentsId) => permissions.mediaCaptureOf(contentsId),
     onChange: () => {
       publisher.schedule();
     },
