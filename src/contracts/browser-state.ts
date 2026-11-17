@@ -1,5 +1,7 @@
 /** Estado publicado pelo processo principal para a UI. A UI apenas projeta este estado. */
 
+import type { BlockCount } from './block-count';
+
 export type TabLoadError = {
   url: string;
   description: string;
@@ -15,12 +17,20 @@ export type TabState = {
   canGoBack: boolean;
   canGoForward: boolean;
   error: TabLoadError | null;
+  /** Bloqueios na página atual da aba; zera a cada página nova (FEAT-001). */
+  blocked: BlockCount;
+  /** Domínio registrável da página (ex.: `example.com`); `null` na nova guia ou sem página. */
+  site: string | null;
 };
 
 export type BlockerState = {
   enabled: boolean;
   ready: boolean;
   error: string | null;
+  /** Bloqueios desde que o navegador abriu, inclusive os sem aba (ex.: service workers). */
+  sessionBlocked: BlockCount;
+  /** Sites com a proteção desligada, em ordem alfabética (FEAT-002). */
+  exceptions: readonly string[];
 };
 
 export type BrowserState = {

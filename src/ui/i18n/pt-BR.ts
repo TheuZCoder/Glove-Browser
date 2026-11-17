@@ -36,15 +36,26 @@ export const ptBR = {
     subtitle: 'Anúncios e rastreadores',
     closePanel: 'Fechar painel',
     toggleLabel: 'Bloqueio integrado',
-    footnote: 'O bloqueio é global nesta versão.',
+    siteToggleLabel: 'Proteção neste site',
+    footnote: 'Desligar neste site vale para todas as páginas dele.',
+    buttonLabel: (status: string, blocked: number) =>
+      blocked > 0
+        ? `Proteção: ${status}. ${blocked} ${blocked === 1 ? 'item bloqueado' : 'itens bloqueados'} nesta página`
+        : `Proteção: ${status}`,
+    thisPage: 'Nesta página',
+    ads: 'Anúncios',
+    trackers: 'Rastreadores',
+    session: (total: number) => `${total} bloqueados desde que o Glove abriu`,
     status: {
       disabled: 'Desativado',
+      allowed: 'Liberado',
       unavailable: 'Indisponível',
       active: 'Protegido',
       starting: 'Iniciando',
     },
     description: {
       disabled: 'A proteção de navegação está desativada.',
+      allowed: 'A proteção está desligada neste site. Os outros sites continuam protegidos.',
       unavailable:
         'Não foi possível carregar as listas de filtros. A navegação continua, mas sem bloqueio.',
       active: 'Filtros de rede e cosméticos ativados para as páginas visitadas.',

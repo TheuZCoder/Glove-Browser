@@ -25,6 +25,7 @@
     "lucide-react": "^0.468.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "tldts-experimental": "^7.5.4",
     "valibot": "^1.5.0"
   },
   "devDependencies": {

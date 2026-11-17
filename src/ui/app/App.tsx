@@ -9,6 +9,8 @@ import { useCommand } from '../shared/use-command';
 import { usePageOverlay } from '../shared/use-page-overlay';
 import { useBrowserState } from './use-browser-state';
 
+const NO_BLOCKS = { ads: 0, trackers: 0 } as const;
+
 /** Layout da UI do navegador. Só compõe as features e liga as ações a `window.glove`. */
 export default function App() {
   const toast = useToast();
@@ -60,8 +62,13 @@ export default function App() {
           trailing={
             <ProtectionPanel
               blocker={state.blocker}
+              pageBlocked={activeTab?.blocked ?? NO_BLOCKS}
+              site={activeTab?.site ?? null}
               onToggle={() => {
                 run(blocker.toggle());
+              }}
+              onToggleSite={() => {
+                run(blocker.toggleSite());
               }}
               onOpenChange={overlay.setOverlay}
             />

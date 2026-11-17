@@ -1,3 +1,4 @@
+import type { BlockCategory } from '../../contracts/block-count';
 import type { Preferences } from '../domain/preferences';
 
 /**
@@ -11,6 +12,8 @@ export type TabViewEvents = {
   onLoadingStarted(): void;
   onLoadingStopped(): void;
   onNavigated(): void;
+  /** O documento principal começou a navegar (não dispara para âncoras/`pushState`). */
+  onDocumentNavigationStarted(navigation: { isSameDocument: boolean }): void;
   onLoadFailed(url: string, description: string): void;
   /** A página pediu uma janela nova (ex.: `target=_blank`). A URL já foi validada. */
   onOpenRequested(url: string): void;
@@ -18,6 +21,8 @@ export type TabViewEvents = {
 
 /** Uma aba web isolada (no Electron, uma `WebContentsView`). */
 export type TabView = {
+  /** Identificador do conteúdo web; liga eventos do bloqueador à aba. */
+  readonly contentsId: number;
   load(url: string): Promise<void>;
   reload(): void;
   stop(): void;
@@ -43,6 +48,19 @@ export type TabSurface = {
 export type ContentBlocker = {
   initialize(): Promise<void>;
   setEnabled(enabled: boolean): void;
+  /** Avisado a cada requisição bloqueada, já com a categoria. */
+  onRequestBlocked(listener: (event: BlockedRequest) => void): void;
+  /**
+   * Regra consultada antes de bloquear: recebe a URL do documento principal da página e diz se
+   * a proteção está desligada para ela (FEAT-002).
+   */
+  setExemption(isExempt: (documentUrl: string) => boolean): void;
+};
+
+export type BlockedRequest = {
+  /** Conteúdo web que fez a requisição; `null` quando não há (ex.: service worker). */
+  contentsId: number | null;
+  category: BlockCategory;
 };
 
 export type PreferencesRepository = {

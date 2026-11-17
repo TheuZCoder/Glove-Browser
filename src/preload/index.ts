@@ -56,6 +56,7 @@ const api: GloveAPI = {
   },
   blocker: {
     toggle: () => invoke(InvokeChannel.toggleBlocker),
+    toggleSite: () => invoke(InvokeChannel.toggleSiteProtection),
   },
   ui: {
     setOverlay: (open) => invoke(InvokeChannel.setOverlay, open),
