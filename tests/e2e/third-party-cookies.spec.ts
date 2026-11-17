@@ -84,6 +84,8 @@ test('cookies de terceiros não são enviados nem gravados; os de primeira parte
     await visit('tracker.test', '/read', 'lido');
     expect(received.get('/read')).toBe('first_party=1');
   } finally {
+    // O Chromium mantém conexões abertas (keep-alive); sem derrubá-las, `close` nunca termina.
+    server.closeAllConnections();
     await new Promise((done) => server.close(done));
   }
 });
