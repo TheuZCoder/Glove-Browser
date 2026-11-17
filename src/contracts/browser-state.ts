@@ -7,6 +7,11 @@ import type { SettingsState } from './settings';
 export type TabLoadError = {
   url: string;
   description: string;
+  /**
+   * A página foi pedida em HTTP, o Glove tentou HTTPS e não conseguiu (FEAT-011). É o endereço
+   * HTTP que o usuário pode abrir mesmo assim, depois de confirmar.
+   */
+  insecureUrl?: string;
 };
 
 export type TabState = {

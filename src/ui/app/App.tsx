@@ -150,6 +150,9 @@ export default function App() {
           onRetry={() => {
             navigate(activeTab.error?.url ?? activeTab.url);
           }}
+          onContinueInsecure={() => {
+            run(tabs.continueInsecure());
+          }}
         />
       )}
       {overlay.snapshot && !activeTab?.error && (

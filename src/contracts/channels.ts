@@ -25,6 +25,7 @@ export const InvokeChannel = {
   goForward: 'tabs:forward',
   reload: 'tabs:reload',
   stop: 'tabs:stop',
+  continueInsecure: 'tabs:continue-insecure',
   toggleBlocker: 'blocker:toggle',
   toggleSiteProtection: 'blocker:toggle-site',
   setFilterUpdates: 'blocker:set-filter-updates',
@@ -52,6 +53,8 @@ export type InvokeContract = {
   'tabs:forward': { input: undefined; output: void };
   'tabs:reload': { input: undefined; output: void };
   'tabs:stop': { input: undefined; output: void };
+  /** Abre em HTTP o site da aba ativa que não tem HTTPS, depois do aviso (FEAT-011). */
+  'tabs:continue-insecure': { input: undefined; output: void };
   'blocker:toggle': { input: undefined; output: void };
   'blocker:toggle-site': { input: undefined; output: void };
   'blocker:set-filter-updates': { input: boolean; output: void };

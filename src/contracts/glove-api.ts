@@ -23,6 +23,8 @@ export type GloveAPI = {
     goForward: Command;
     reload: Command;
     stop: Command;
+    /** Abre em HTTP o site sem HTTPS da aba ativa, depois do aviso (FEAT-011). */
+    continueInsecure: Command;
   };
   blocker: {
     toggle: Command;

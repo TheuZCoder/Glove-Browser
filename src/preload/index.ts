@@ -53,6 +53,7 @@ const api: GloveAPI = {
     goForward: () => invoke(InvokeChannel.goForward),
     reload: () => invoke(InvokeChannel.reload),
     stop: () => invoke(InvokeChannel.stop),
+    continueInsecure: () => invoke(InvokeChannel.continueInsecure),
   },
   blocker: {
     toggle: () => invoke(InvokeChannel.toggleBlocker),

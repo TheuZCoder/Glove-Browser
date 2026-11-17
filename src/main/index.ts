@@ -7,6 +7,7 @@ import { executeBrowserCommand } from './application/browser-commands';
 import { PermissionService } from './application/permission-service';
 import type { ProtectionScope } from './application/ports';
 import { recordBlockedRequest } from './application/record-blocked-request';
+import { HttpExceptions } from './domain/https-first';
 import { savePreferences, type PreferencesStore } from './application/save-preferences';
 import { setFilterUpdates } from './application/set-filter-updates';
 import {
@@ -92,6 +93,10 @@ contentBlocker.onRequestBlocked((event) => {
   });
 });
 
+/** HTTP aceito por site (FEAT-011): só na memória; o das janelas privadas some com elas. */
+const httpExceptions = new HttpExceptions();
+let privateHttpExceptions = new HttpExceptions();
+
 function runtimeOf(sender: IpcSender): BrowserRuntime {
   const runtime = runtimes.get(sender.id);
   if (!runtime) throw new Error('A janela do navegador não está aberta.');
@@ -166,7 +171,10 @@ function discardPrivateSession(target: Session): void {
     logger.error('Glove: falha ao limpar a sessão privada.', error);
   });
   const privateWindowsLeft = [...runtimes.values()].some(({ scope }) => scope === 'private');
-  if (!privateWindowsLeft) blocker.forgetPrivateOverrides();
+  if (!privateWindowsLeft) {
+    blocker.forgetPrivateOverrides();
+    privateHttpExceptions = new HttpExceptions();
+  }
 }
 
 function openBrowserWindow(scope: ProtectionScope): void {
@@ -188,6 +196,14 @@ function openBrowserWindow(scope: ProtectionScope): void {
     maxTabs: MAX_TABS,
     beforeNavigate: () => blocker.settled(),
     searchUrl: () => SEARCH_ENGINES[preferences.searchEngine ?? FALLBACK_SEARCH_ENGINE].searchUrl,
+    // Lido a cada uso: a lista privada é trocada quando a última janela privada fecha.
+    httpExceptions: {
+      allow: (host) => {
+        (scope === 'private' ? privateHttpExceptions : httpExceptions).allow(host);
+      },
+      isAllowed: (host) =>
+        (scope === 'private' ? privateHttpExceptions : httpExceptions).isAllowed(host),
+    },
     usesCameraOrMicrophone: (contentsId, url) =>
       permissions.usesCameraOrMicrophone(contentsId, url, scope),
     onChange: () => {
@@ -306,6 +322,9 @@ function registerIpc(): void {
       },
       'tabs:stop': (_input, sender) => {
         runtimeOf(sender).tabs.stop();
+      },
+      'tabs:continue-insecure': (_input, sender) => {
+        runtimeOf(sender).tabs.continueInsecure();
       },
       'ui:set-overlay': async (open, sender) => ({
         snapshot: await runtimeOf(sender).tabs.setOverlay(open),
