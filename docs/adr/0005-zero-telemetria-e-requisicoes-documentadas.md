@@ -12,7 +12,8 @@ O navegador só pode fazer, sem ação explícita do usuário, as requisições 
 
 | Requisição | Destino | Dados enviados | Frequência | Pode desligar |
 |---|---|---|---|---|
-| Atualizar listas de filtros | CDN da Ghostery | Nenhum identificador; apenas o GET do arquivo | Configurável (padrão: 1x/dia) | Sim |
+| Baixar listas de filtros (motor principal) | `raw.githubusercontent.com` (repositório público `ghostery/adblocker`) | Nenhum identificador; apenas o GET dos arquivos | No máximo uma vez a cada 24 h, quando as listas em uso têm mais de 24 h. O instalador traz listas embutidas, então a primeira execução não depende da rede (FEAT-003) | Sim: "Atualizar listas automaticamente" no painel de proteção |
+| Baixar listas de privacidade (classificador do contador, FEAT-001) | Mesmo destino | Mesmo acima: EasyPrivacy e uBO privacy | Junto com a atualização acima | Sim, pelo mesmo interruptor |
 | Verificar atualização do Glove (Fase 4) | GitHub Releases | Versão e plataforma no caminho da URL | Ao iniciar e a cada 24 h | Sim |
 
 Proibido por padrão:
@@ -21,6 +22,8 @@ Proibido por padrão:
 - Pré-busca de DNS e pré-conexão especulativa (`session.setPreconnect`/flags do Chromium), salvo decisão futura.
 - Sugestões de busca enviadas ao buscador enquanto digita (opt-in em RF-DAT-04).
 - Favicons ou miniaturas buscados de serviços de terceiros na nova guia.
+
+> Correção (2026-11-16, FEAT-001): a versão anterior desta tabela dizia "CDN da Ghostery". O `fromPrebuiltAdsAndTracking` da versão 2.x baixa as listas de `raw.githubusercontent.com`.
 
 ## Consequências
 - Teste automatizado de privacidade (Fase 1): inicia o app com proxy de captura, sem abrir sites, e falha se aparecer requisição fora da tabela.

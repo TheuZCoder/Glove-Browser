@@ -1,9 +1,11 @@
+import type { PermissionKind } from '../../contracts/permissions';
 import type { GloveErrorCode } from '../../contracts/result';
 
 /** Textos da interface em pt-BR (RNF-I18N-01). Componentes não têm texto visível fixo. */
 export const ptBR = {
   app: {
     name: 'Glove Browser',
+    privateWindowTitle: 'Glove Browser (janela privada)',
     versionBadge: 'BETA 0.1',
   },
   tabs: {
@@ -12,6 +14,8 @@ export const ptBR = {
     newTabShortcut: 'Nova guia (Ctrl+T)',
     untitled: 'Página sem título',
     close: (title: string) => `Fechar ${title}`,
+    privateBadge: 'Privada',
+    privateBadgeTitle: 'Janela privada: nada desta janela é guardado ao fechar',
   },
   toolbar: {
     back: 'Voltar',
@@ -22,6 +26,8 @@ export const ptBR = {
     reloadShortcut: 'Atualizar (Ctrl+R)',
     stop: 'Parar carregamento',
     home: 'Página inicial',
+    privateWindow: 'Nova janela privada',
+    privateWindowShortcut: 'Nova janela privada (Ctrl+Shift+N)',
   },
   addressBar: {
     label: 'Barra de endereço',
@@ -36,20 +42,55 @@ export const ptBR = {
     subtitle: 'Anúncios e rastreadores',
     closePanel: 'Fechar painel',
     toggleLabel: 'Bloqueio integrado',
-    footnote: 'O bloqueio é global nesta versão.',
+    siteToggleLabel: 'Proteção neste site',
+    filterUpdatesLabel: 'Atualizar listas automaticamente',
+    /** `updatedAt` em ISO 8601, ou `null` enquanto nenhuma lista carregou. */
+    filterLists: (updatedAt: string | null, updateFailed: boolean) => {
+      if (updatedAt === null) return 'Listas de filtros ainda não carregadas';
+      const date = new Date(updatedAt).toLocaleDateString('pt-BR');
+      return updateFailed
+        ? `Não foi possível atualizar. Em uso: listas de ${date}`
+        : `Listas de ${date}`;
+    },
+    footnote: 'Desligar neste site vale para todas as páginas dele.',
+    buttonLabel: (status: string, blocked: number) =>
+      blocked > 0
+        ? `Proteção: ${status}. ${blocked} ${blocked === 1 ? 'item bloqueado' : 'itens bloqueados'} nesta página`
+        : `Proteção: ${status}`,
+    thisPage: 'Nesta página',
+    ads: 'Anúncios',
+    trackers: 'Rastreadores',
+    session: (total: number) => `${total} bloqueados desde que o Glove abriu`,
     status: {
       disabled: 'Desativado',
+      allowed: 'Liberado',
       unavailable: 'Indisponível',
       active: 'Protegido',
       starting: 'Iniciando',
     },
     description: {
       disabled: 'A proteção de navegação está desativada.',
+      allowed: 'A proteção está desligada neste site. Os outros sites continuam protegidos.',
       unavailable:
         'Não foi possível carregar as listas de filtros. A navegação continua, mas sem bloqueio.',
       active: 'Filtros de rede e cosméticos ativados para as páginas visitadas.',
       starting: 'Inicializando o motor de filtros...',
     },
+  },
+  permissions: {
+    wants: 'quer:',
+    kinds: {
+      camera: 'Usar a sua câmera',
+      microphone: 'Usar o seu microfone',
+      geolocation: 'Saber a sua localização',
+      notifications: 'Mostrar notificações',
+      'clipboard-read': 'Ler o que você copiou (área de transferência)',
+      midi: 'Usar os seus dispositivos MIDI',
+    } satisfies Record<PermissionKind, string>,
+    allowOnce: 'Permitir desta vez',
+    allowAlways: 'Sempre neste site',
+    block: 'Bloquear',
+    privateNote: 'Janela privada: a sua escolha não é guardada.',
   },
   newTabPage: {
     heroLabel: 'UMA INTERNET MAIS LIMPA',
@@ -63,6 +104,14 @@ export const ptBR = {
     footerEngine: 'Chromium + Ghostery',
     footerOpenSource: 'Open source',
     footerExperimental: 'Versão experimental',
+    private: {
+      heroLabel: 'JANELA PRIVADA',
+      headline: 'Navegação',
+      headlineHighlight: 'privada.',
+      subtitle: 'Cookies, cache e logins desta janela são apagados quando você a fecha.',
+      notice:
+        'Seu provedor de internet, a rede em que você está e os sites visitados ainda veem a sua navegação e o seu IP. Arquivos que você baixar continuam no computador.',
+    },
   },
   pageError: {
     title: 'Não foi possível abrir esta página',

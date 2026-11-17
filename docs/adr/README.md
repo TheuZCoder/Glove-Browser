@@ -4,7 +4,7 @@
 |---|---|---|
 | [0001](0001-registrar-decisoes-com-adrs.md) | Registrar decisões com ADRs | Aceito |
 | [0002](0002-electron-como-base.md) | Electron como base técnica | Aceito |
-| [0003](0003-ghostery-como-motor-de-bloqueio.md) | Ghostery Adblocker como motor de bloqueio | Proposto |
+| [0003](0003-ghostery-como-motor-de-bloqueio.md) | Ghostery Adblocker como motor de bloqueio | Aceito |
 | [0004](0004-arquitetura-em-camadas.md) | Evoluir o MVP para arquitetura em camadas | Aceito |
 | [0005](0005-zero-telemetria-e-requisicoes-documentadas.md) | Zero telemetria e lista fechada de requisições | Proposto |
 | [0006](0006-protecao-de-ip-e-tor.md) | Proteção de IP em etapas (proxy, depois Tor) | Proposto |
@@ -12,5 +12,6 @@
 | [0008](0008-validacao-de-ipc.md) | Contratos IPC com esquemas de validação | Aceito |
 | [0009](0009-ferramentas-de-build-e-teste.md) | electron-vite, Vitest e Playwright | Aceito |
 | [0010](0010-fluxo-de-git.md) | Fluxo de branches e commits | Aceito |
+| [0011](0011-cookies-de-terceiros.md) | Bloquear cookies de terceiros com a opção do Chromium | Aceito |
 
 Novo ADR: copie [0000-modelo.md](0000-modelo.md) com o próximo número.

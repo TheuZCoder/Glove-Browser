@@ -1,5 +1,6 @@
 import type { BrowserState } from './browser-state';
 import type { OverlayResult } from './channels';
+import type { PermissionAnswer } from './permissions';
 import type { Result } from './result';
 
 export type Unsubscribe = () => void;
@@ -24,6 +25,18 @@ export type GloveAPI = {
   };
   blocker: {
     toggle: Command;
+    /** Liga ou desliga a proteção só no site da aba ativa (FEAT-002). */
+    toggleSite: Command;
+    /** Liga ou desliga a atualização automática das listas de filtros (FEAT-003). */
+    setFilterUpdates(enabled: boolean): Promise<Result<void>>;
+  };
+  windows: {
+    /** Abre uma janela privada, com sessão em memória (FEAT-004). */
+    openPrivate: Command;
+  };
+  permissions: {
+    /** Responde ao diálogo de permissão da aba ativa (FEAT-006). */
+    answer(promptId: number, answer: PermissionAnswer): Promise<Result<void>>;
   };
   ui: {
     /** Avisa que um painel cobre (ou deixou de cobrir) a área da página. */

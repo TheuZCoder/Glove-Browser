@@ -56,6 +56,14 @@ const api: GloveAPI = {
   },
   blocker: {
     toggle: () => invoke(InvokeChannel.toggleBlocker),
+    toggleSite: () => invoke(InvokeChannel.toggleSiteProtection),
+    setFilterUpdates: (enabled) => invoke(InvokeChannel.setFilterUpdates, enabled),
+  },
+  windows: {
+    openPrivate: () => invoke(InvokeChannel.openPrivateWindow),
+  },
+  permissions: {
+    answer: (promptId, answer) => invoke(InvokeChannel.answerPermission, { promptId, answer }),
   },
   ui: {
     setOverlay: (open) => invoke(InvokeChannel.setOverlay, open),

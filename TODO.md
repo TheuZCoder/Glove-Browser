@@ -65,18 +65,18 @@ Objetivo: o MVP atual reorganizado em camadas, com CI e as proteções de privac
 Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diário.
 
 ### Bloqueador
-- [ ] **P0** Contador de bloqueios por aba e por sessão, separado em anúncios/rastreadores (RF-ADB-03) · spec: [FEAT-001](docs/spec/features/001-contador-de-bloqueios.md)
-- [ ] **P0** Exceções por site com persistência e lista nas configurações (RF-ADB-04)
-- [ ] **P0** Lista de filtros embutida no build + atualização periódica desativável (D-05, RF-ADB-05)
+- [x] **P0** Contador de bloqueios por aba e por sessão, separado em anúncios/rastreadores (RF-ADB-03) · spec: [FEAT-001](docs/spec/features/001-contador-de-bloqueios.md)
+- [x] **P0** Exceções por site com persistência (RF-ADB-04) · spec: [FEAT-002](docs/spec/features/002-excecoes-por-site.md). A lista nas configurações entra com o FEAT-008.
+- [x] **P0** Lista de filtros embutida no build + atualização periódica desativável (D-05, RF-ADB-05) · spec: [FEAT-003](docs/spec/features/003-listas-de-filtros.md)
 
 ### Privacidade
-- [ ] **P0** Janela privada com partição em memória descartada ao fechar (RF-PRV-02)
-- [ ] **P0** Spike de 2 dias: técnicas de bloqueio de cookies de terceiros na versão atual do Electron; registrar resultado no ADR de D-09
-- [ ] **P0** Implementar bloqueio de cookies de terceiros conforme o spike (RF-PRV-03)
+- [x] **P0** Janela privada com partição em memória descartada ao fechar (RF-PRV-02) · spec: [FEAT-004](docs/spec/features/004-janela-privada.md)
+- [x] **P0** Spike: técnicas de bloqueio de cookies de terceiros na versão atual do Electron · resultado no [ADR-0011](docs/adr/0011-cookies-de-terceiros.md)
+- [x] **P0** Implementar bloqueio de cookies de terceiros conforme o spike (RF-PRV-03) · spec: [FEAT-005](docs/spec/features/005-cookies-de-terceiros.md). Falta o interruptor na interface (FEAT-008) e exceção por site
 - [ ] **P1** HTTPS por padrão com aviso para HTTP (RF-PRV-06)
 
 ### Permissões
-- [ ] **P0** Diálogo de permissão do Glove com "uma vez / sempre / bloquear" (RF-PRM-01, RF-PRM-02)
+- [x] **P0** Diálogo de permissão do Glove com "uma vez / sempre / bloquear" (RF-PRM-01, RF-PRM-02) · spec: [FEAT-006](docs/spec/features/006-dialogo-de-permissoes.md). USB/HID/Serial continuam negados
 - [ ] **P1** Indicador de câmera/microfone em uso (RF-PRM-04)
 - [ ] **P1** Confirmação para protocolos externos (`mailto:` etc.) (RNF-SEG-05)
 

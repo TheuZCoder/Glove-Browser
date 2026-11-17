@@ -1,7 +1,11 @@
 import type { BrowserState } from './browser-state';
+import type { PermissionAnswer } from './permissions';
 
 /** Foto da página (data URL JPEG) para desenhar sob um painel; `null` se não há página. */
 export type OverlayResult = { snapshot: string | null };
+
+/** Resposta do usuário ao diálogo de permissão `promptId` (FEAT-006). */
+export type PermissionAnswerInput = { promptId: number; answer: PermissionAnswer };
 
 /**
  * Canais IPC `<domínio>:<ação>`, declarados uma única vez (ADR-0008).
@@ -18,7 +22,11 @@ export const InvokeChannel = {
   reload: 'tabs:reload',
   stop: 'tabs:stop',
   toggleBlocker: 'blocker:toggle',
+  toggleSiteProtection: 'blocker:toggle-site',
+  setFilterUpdates: 'blocker:set-filter-updates',
   setOverlay: 'ui:set-overlay',
+  openPrivateWindow: 'window:open-private',
+  answerPermission: 'permissions:answer',
 } as const;
 
 export type InvokeChannelName = (typeof InvokeChannel)[keyof typeof InvokeChannel];
@@ -36,7 +44,11 @@ export type InvokeContract = {
   'tabs:reload': { input: undefined; output: void };
   'tabs:stop': { input: undefined; output: void };
   'blocker:toggle': { input: undefined; output: void };
+  'blocker:toggle-site': { input: undefined; output: void };
+  'blocker:set-filter-updates': { input: boolean; output: void };
   'ui:set-overlay': { input: boolean; output: OverlayResult };
+  'window:open-private': { input: undefined; output: void };
+  'permissions:answer': { input: PermissionAnswerInput; output: void };
 };
 /* eslint-enable @typescript-eslint/no-invalid-void-type */
 

@@ -1,22 +1,30 @@
 import { join } from 'node:path';
-import { app, ipcMain, session, type BrowserWindow } from 'electron';
+import { app, ipcMain, session, type BrowserWindow, type Session } from 'electron';
 import type { BrowserState } from '../contracts/browser-state';
 import { EventChannel } from '../contracts/channels';
 import { BlockerService } from './application/blocker-service';
 import { executeBrowserCommand } from './application/browser-commands';
+import { PermissionService } from './application/permission-service';
+import type { ProtectionScope } from './application/ports';
+import { recordBlockedRequest } from './application/record-blocked-request';
+import { savePreferences, type PreferencesStore } from './application/save-preferences';
+import { setFilterUpdates } from './application/set-filter-updates';
 import { StatePublisher } from './application/state-publisher';
 import { TabManager } from './application/tab-manager';
 import { toggleProtection } from './application/toggle-protection';
+import { toggleSiteProtection } from './application/toggle-site-protection';
+import { FILTER_UPDATE_CHECK_MS } from './domain/blocker/filter-updates';
 import { DEFAULT_PREFERENCES, type Preferences } from './domain/preferences';
 import { commandForKey, type KeyInput } from './domain/shortcuts';
 import { GhosteryBlocker } from './infrastructure/blocker/ghostery-blocker';
 import { consoleLogger as logger } from './infrastructure/console-logger';
 import { hardenApp } from './infrastructure/electron/app-hardening';
 import { createMainWindow } from './infrastructure/electron/main-window';
+import { installPermissionGate } from './infrastructure/electron/permission-gate';
 import { hardenSession } from './infrastructure/electron/session-hardening';
 import { ElectronTabSurface } from './infrastructure/electron/tab-surface';
 import { JsonPreferencesRepository } from './infrastructure/storage/json-preferences-repository';
-import { registerIpcRouter } from './ipc/router';
+import { registerIpcRouter, type IpcSender } from './ipc/router';
 
 /**
  * Composition root: cria os adaptadores, injeta nos casos de uso e liga o ciclo de vida do app.
@@ -24,15 +32,21 @@ import { registerIpcRouter } from './ipc/router';
  */
 
 const BROWSING_PARTITION = 'persist:glove-browsing';
+/** Sem o prefixo `persist:`, o Electron mantém a partição só em memória (FEAT-004). */
+const PRIVATE_PARTITION_PREFIX = 'glove-private-';
 const MAX_TABS = 30;
 
+/** Uma janela do navegador: a UI, as abas dela e a sessão em que as abas navegam. */
 type BrowserRuntime = {
   window: BrowserWindow;
   tabs: TabManager;
   publisher: StatePublisher<BrowserState>;
+  scope: ProtectionScope;
 };
 
-let runtime: BrowserRuntime | null = null;
+/** Janelas abertas, pela id do WebContents da UI de cada uma (o remetente dos pedidos IPC). */
+const runtimes = new Map<number, BrowserRuntime>();
+let privateWindowsOpened = 0;
 let preferences: Preferences = DEFAULT_PREFERENCES;
 
 const preferencesRepository = new JsonPreferencesRepository(
@@ -40,74 +54,137 @@ const preferencesRepository = new JsonPreferencesRepository(
   logger,
 );
 
-function publishState(): void {
-  runtime?.publisher.schedule();
+/** O estado do bloqueador é comum a todas as janelas; todas precisam ser avisadas. */
+function publishState(urgency?: Parameters<StatePublisher<BrowserState>['schedule']>[0]): void {
+  for (const { publisher } of runtimes.values()) publisher.schedule(urgency);
 }
 
-/** Só pode ser chamado depois de `app.whenReady()`: o Electron não cria sessões antes disso. */
-function browsingSession(): Electron.Session {
-  return session.fromPartition(BROWSING_PARTITION);
-}
-
-const blocker = new BlockerService(
-  new GhosteryBlocker(browsingSession, join(app.getPath('userData'), 'adblock-engine.bin')),
+const contentBlocker = new GhosteryBlocker({
+  engineCachePath: join(app.getPath('userData'), 'adblock-engine.bin'),
+  trackerEngineCachePath: join(app.getPath('userData'), 'tracker-engine.bin'),
+  bundledDirectory: app.isPackaged
+    ? join(process.resourcesPath, 'filters')
+    : join(app.getAppPath(), 'resources', 'filters'),
   logger,
-  publishState,
-);
+});
+const blocker = new BlockerService(contentBlocker, logger, publishState);
+contentBlocker.onRequestBlocked((event) => {
+  recordBlockedRequest(event, {
+    blocker,
+    tabs: {
+      recordBlocked: (contentsId, category) =>
+        [...runtimes.values()].some(({ tabs }) => tabs.recordBlocked(contentsId, category)),
+    },
+    publish: publishState,
+  });
+});
 
-function requireRuntime(): BrowserRuntime {
+function runtimeOf(sender: IpcSender): BrowserRuntime {
+  const runtime = runtimes.get(sender.id);
   if (!runtime) throw new Error('A janela do navegador não está aberta.');
   return runtime;
 }
 
-function focusAddressBar(): void {
-  const window = runtime?.window;
-  if (!window || window.isDestroyed()) return;
+function focusAddressBar({ window }: BrowserRuntime): void {
+  if (window.isDestroyed()) return;
   window.webContents.focus();
   window.webContents.send(EventChannel.focusAddress);
 }
 
-function handleKeyInput(input: KeyInput): boolean {
+function handleKeyInput(runtime: BrowserRuntime, input: KeyInput): boolean {
   const command = commandForKey(input);
-  if (!command || !runtime) return false;
-  executeBrowserCommand(command, { tabs: runtime.tabs, focusAddressBar });
+  if (!command) return false;
+  executeBrowserCommand(command, {
+    tabs: runtime.tabs,
+    focusAddressBar: () => {
+      focusAddressBar(runtime);
+    },
+    openPrivateWindow: () => {
+      openBrowserWindow('private');
+    },
+  });
   return true;
 }
 
-function snapshot(tabs: TabManager): BrowserState {
-  return { tabs: tabs.snapshot(), activeTabId: tabs.activeId, blocker: blocker.snapshot() };
+function snapshot({ tabs, scope }: BrowserRuntime): BrowserState {
+  return {
+    tabs: tabs.snapshot(),
+    activeTabId: tabs.activeId,
+    isPrivate: scope === 'private',
+    blocker: blocker.snapshot(scope),
+    permissionPrompt: permissions.promptFor(tabs.activeContentsId()),
+  };
 }
 
-function openBrowserWindow(): void {
+/**
+ * Prepara a sessão em que as abas da janela navegam. Toda sessão recebe o endurecimento e o
+ * bloqueador antes de carregar a primeira página (spec/02-arquitetura.md §5).
+ */
+function prepareBrowsingSession(scope: ProtectionScope): { partition: string; target: Session } {
+  const partition =
+    scope === 'private'
+      ? `${PRIVATE_PARTITION_PREFIX}${++privateWindowsOpened}`
+      : BROWSING_PARTITION;
+  const target = session.fromPartition(partition);
+  // A sessão normal é a mesma para todas as janelas normais; prepará-la de novo é inofensivo.
+  hardenSession(target, { appNames: [app.getName()] });
+  contentBlocker.addSession(target, scope);
+  // Depois do endurecimento, que nega tudo: o portão passa a perguntar pelas sensíveis (FEAT-006).
+  installPermissionGate(target, scope, permissions);
+  return { partition, target };
+}
+
+/** Apaga o que a janela privada deixou em memória e solta a sessão (RF-PRV-02). */
+function discardPrivateSession(target: Session): void {
+  contentBlocker.removeSession(target);
+  Promise.all([
+    target.clearStorageData(),
+    target.clearCache(),
+    target.clearAuthCache(),
+    target.clearHostResolverCache(),
+  ]).catch((error: unknown) => {
+    logger.error('Glove: falha ao limpar a sessão privada.', error);
+  });
+  const privateWindowsLeft = [...runtimes.values()].some(({ scope }) => scope === 'private');
+  if (!privateWindowsLeft) blocker.forgetPrivateOverrides();
+}
+
+function openBrowserWindow(scope: ProtectionScope): void {
   const window = createMainWindow({
     preloadPath: join(__dirname, '../preload/index.js'),
     devServerUrl: process.env.ELECTRON_RENDERER_URL,
     rendererFile: join(__dirname, '../renderer/index.html'),
+    isPrivate: scope === 'private',
   });
+  const { partition, target } = prepareBrowsingSession(scope);
   const surface = new ElectronTabSurface({
     window,
-    partition: BROWSING_PARTITION,
-    onKeyInput: handleKeyInput,
+    partition,
+    onKeyInput: (input) => handleKeyInput(runtime, input),
   });
   const tabs = new TabManager({
     surface,
     logger,
     maxTabs: MAX_TABS,
     beforeNavigate: () => blocker.settled(),
-    onChange: publishState,
+    onChange: () => {
+      publisher.schedule();
+    },
   });
   const publisher = new StatePublisher(
-    () => snapshot(tabs),
+    () => snapshot(runtime),
     (state) => {
       if (!window.isDestroyed() && !window.webContents.isDestroyed()) {
         window.webContents.send(EventChannel.stateChanged, state);
       }
     },
   );
-  runtime = { window, tabs, publisher };
+  const runtime: BrowserRuntime = { window, tabs, publisher, scope };
+  const senderId = window.webContents.id;
+  runtimes.set(senderId, runtime);
 
   window.webContents.on('before-input-event', (event, input) => {
-    if (handleKeyInput(input)) event.preventDefault();
+    if (handleKeyInput(runtime, input)) event.preventDefault();
   });
   window.webContents.on('did-finish-load', () => {
     publisher.flush();
@@ -115,9 +192,29 @@ function openBrowserWindow(): void {
   window.on('closed', () => {
     publisher.dispose();
     tabs.destroyAll();
-    runtime = null;
+    runtimes.delete(senderId);
+    if (scope === 'private') discardPrivateSession(target);
   });
   tabs.open();
+}
+
+const preferencesStore: PreferencesStore = {
+  preferences: preferencesRepository,
+  current: () => preferences,
+  remember: (next) => (preferences = next),
+  logger,
+};
+
+const permissions = new PermissionService({
+  save: (sitePermissions) => savePreferences(preferencesStore, { sitePermissions }),
+  onChange: publishState,
+});
+
+/** Confere as listas logo depois da carga e, daí em diante, de hora em hora (FEAT-003). */
+function scheduleFilterUpdates(): void {
+  const check = () => void blocker.updateFiltersIfDue(Date.now());
+  void blocker.settled().then(check);
+  setInterval(check, FILTER_UPDATE_CHECK_MS).unref();
 }
 
 function registerIpc(): void {
@@ -125,62 +222,88 @@ function registerIpc(): void {
     registrar: ipcMain,
     logger,
     isTrustedSender: (sender) => {
-      const window = runtime?.window;
-      return Boolean(window && !window.isDestroyed() && sender.id === window.webContents.id);
+      const window = runtimes.get(sender.id)?.window;
+      return Boolean(window && !window.isDestroyed());
     },
     handlers: {
-      'browser:get-state': () => snapshot(requireRuntime().tabs),
-      'tabs:open': (address) => {
-        requireRuntime().tabs.open(address);
+      'browser:get-state': (_input, sender) => snapshot(runtimeOf(sender)),
+      'tabs:open': (address, sender) => {
+        runtimeOf(sender).tabs.open(address);
       },
-      'tabs:activate': (tabId) => {
-        requireRuntime().tabs.activate(tabId);
+      'tabs:activate': (tabId, sender) => {
+        runtimeOf(sender).tabs.activate(tabId);
       },
-      'tabs:close': (tabId) => {
-        requireRuntime().tabs.close(tabId);
+      'tabs:close': (tabId, sender) => {
+        runtimeOf(sender).tabs.close(tabId);
       },
-      'tabs:navigate': (address) => requireRuntime().tabs.navigate(address),
-      'tabs:back': () => {
-        requireRuntime().tabs.goBack();
+      'tabs:navigate': (address, sender) => runtimeOf(sender).tabs.navigate(address),
+      'tabs:back': (_input, sender) => {
+        runtimeOf(sender).tabs.goBack();
       },
-      'tabs:forward': () => {
-        requireRuntime().tabs.goForward();
+      'tabs:forward': (_input, sender) => {
+        runtimeOf(sender).tabs.goForward();
       },
-      'tabs:reload': () => {
-        requireRuntime().tabs.reload();
+      'tabs:reload': (_input, sender) => {
+        runtimeOf(sender).tabs.reload();
       },
-      'tabs:stop': () => {
-        requireRuntime().tabs.stop();
+      'tabs:stop': (_input, sender) => {
+        runtimeOf(sender).tabs.stop();
       },
-      'ui:set-overlay': async (open) => ({
-        snapshot: await requireRuntime().tabs.setOverlay(open),
+      'ui:set-overlay': async (open, sender) => ({
+        snapshot: await runtimeOf(sender).tabs.setOverlay(open),
       }),
-      'blocker:toggle': () =>
-        toggleProtection({
+      'window:open-private': () => {
+        openBrowserWindow('private');
+      },
+      'permissions:answer': ({ promptId, answer }, sender) => {
+        // Uma janela só responde ao pedido que ela mesma está mostrando.
+        const shown = permissions.promptFor(runtimeOf(sender).tabs.activeContentsId());
+        return shown?.id === promptId ? permissions.answer(promptId, answer) : undefined;
+      },
+      'blocker:toggle': (_input, sender) => {
+        const { tabs } = runtimeOf(sender);
+        return toggleProtection({
+          ...preferencesStore,
           blocker,
-          preferences: preferencesRepository,
-          current: () => preferences,
-          remember: (next) => (preferences = next),
           reloadActiveTab: () => {
-            runtime?.tabs.reload();
+            tabs.reload();
           },
-          logger,
-        }),
+        });
+      },
+      'blocker:set-filter-updates': (enabled) =>
+        setFilterUpdates({ ...preferencesStore, blocker, now: Date.now }, enabled),
+      'blocker:toggle-site': (_input, sender) => {
+        const { tabs, scope } = runtimeOf(sender);
+        return toggleSiteProtection({
+          ...preferencesStore,
+          blocker,
+          scope,
+          activeSite: () => tabs.activeSite(),
+          reloadActiveTab: () => {
+            tabs.reload();
+          },
+        });
+      },
     },
   });
 }
 
 async function start(): Promise<void> {
-  hardenApp(app);
+  // As preferências vêm antes de `whenReady`: algumas viram opções do Chromium (ADR-0011).
+  preferences = await preferencesRepository.load();
+  hardenApp(app, { blockThirdPartyCookies: preferences.blockThirdPartyCookies });
   await app.whenReady();
   // A sessão padrão é a da UI; endurecê-la evita, por exemplo, o download de dicionários.
-  for (const target of [session.defaultSession, browsingSession()]) {
-    hardenSession(target, { appNames: [app.getName()] });
-  }
-  preferences = await preferencesRepository.load();
+  hardenSession(session.defaultSession, { appNames: [app.getName()] });
   registerIpc();
-  blocker.start(preferences.adblockEnabled);
-  openBrowserWindow();
+  blocker.start({
+    enabled: preferences.adblockEnabled,
+    exceptions: preferences.protectionExceptions,
+    filterUpdatesEnabled: preferences.filterUpdatesEnabled,
+  });
+  permissions.start(preferences.sitePermissions);
+  scheduleFilterUpdates();
+  openBrowserWindow('normal');
 }
 
 // Fechar a última janela encerra o processo: nada fica residente (RF-RES-06).

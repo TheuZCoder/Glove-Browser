@@ -75,14 +75,14 @@ Em 2026-11-16 o mantenedor aceitou todas as recomendações deste bloco: **D-01 
 - **A.** Sempre a última versão estável; atualizar em até 7 dias após correção de segurança do Chromium; Renovate abre PRs automaticamente. **(recomendado)**
 - **B.** Atualizar só a cada versão principal (a cada 8 semanas).
 
-### D-05 — Origem e atualização das listas de filtros
+### D-05 — Origem e atualização das listas de filtros — ✅ B (aceito com o FEAT-003)
 - **A.** Listas pré-compiladas da Ghostery baixadas do CDN deles, com cache local (atual).
 - **B.** Lista embutida no instalador + atualização periódica a partir do CDN da Ghostery, desativável. **(recomendado)**
 - **C.** Somente listas embutidas, atualizadas a cada release do Glove (zero requisições extras).
 
 *Por quê B:* protege já no primeiro uso sem rede, e a atualização periódica mantém a eficácia. A requisição ao CDN é documentada no ADR-0005 e o usuário pode desligar. → **ADR-0003, ADR-0005**
 
-### D-06 — Motor de bloqueio
+### D-06 — Motor de bloqueio — ✅ A (aceito ao iniciar a Fase 2)
 - **A.** `@ghostery/adblocker-electron` (MPL-2.0, já integrado). **(recomendado)**
 - **B.** `adblock-rust` da Brave via módulo nativo (mais rápido, mas exige compilar binário nativo por plataforma).
 
@@ -95,13 +95,15 @@ Em 2026-11-16 o mantenedor aceitou todas as recomendações deste bloco: **D-01 
 
 *Por quê B:* respeita a escolha do usuário sem acordo comercial implícito; não exige conta nem requisição extra.
 
-### D-09 — Como bloquear cookies de terceiros
+### D-09 — Como bloquear cookies de terceiros — ✅ B (aceito em 2026-11-17, depois do spike)
 O Electron não expõe a opção nativa do Chrome. Opções:
 - **A.** Interceptar em `webRequest`: remover `Cookie` de requisições de terceiros e `Set-Cookie` de respostas de terceiros, com lista de exceções para login (OAuth). **(recomendado para começar)**
 - **B.** Ativar flags do Chromium por linha de comando (ex.: particionamento de armazenamento/CHIPS), se disponíveis na versão do Electron; precisa de pesquisa por versão.
 - **C.** Não bloquear na 1.0, apenas os rastreadores via listas.
 
 *Risco de A:* pode quebrar logins integrados; precisa de testes com sites reais. Uma tarefa de pesquisa (spike) na Fase 2 confirma a viabilidade de B.
+
+*Resultado do spike (2026-11-17):* a opção `--test-third-party-cookie-phaseout` bloqueia envio e gravação no Electron 45; A não cobre `document.cookie` em iframes. Detalhes no [ADR-0011](adr/0011-cookies-de-terceiros.md).
 
 ### D-20 — Persistência na janela normal
 - **A.** Cookies e dados persistem entre execuções (como Chrome); limpeza manual. **(atual)**

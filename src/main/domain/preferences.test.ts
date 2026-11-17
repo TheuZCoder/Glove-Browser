@@ -1,28 +1,93 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
 
+const CURRENT = {
+  version: 5,
+  adblockEnabled: false,
+  protectionExceptions: ['a.com'],
+  filterUpdatesEnabled: false,
+  blockThirdPartyCookies: false,
+  sitePermissions: { 'a.com': { camera: 'allow' } },
+};
+
 describe('parsePreferences', () => {
   it('aceita a versão atual', () => {
-    expect(parsePreferences({ version: 1, adblockEnabled: false })).toEqual({
-      status: 'valid',
-      preferences: { version: 1, adblockEnabled: false },
-    });
+    expect(parsePreferences(CURRENT)).toEqual({ status: 'valid', preferences: CURRENT });
   });
 
-  it('migra o arquivo do MVP 0.1, que não tinha versão', () => {
-    expect(parsePreferences({ adblockEnabled: false })).toEqual({
-      status: 'migrated',
-      preferences: { version: 1, adblockEnabled: false },
-    });
+  it('descarta sites inválidos da lista de exceções', () => {
+    expect(
+      parsePreferences({
+        ...CURRENT,
+        protectionExceptions: ['a.com', 42, 'https://b.com/x', 'a.com'],
+      }).preferences.protectionExceptions,
+    ).toEqual(['a.com']);
   });
 
-  it.each([null, [], 'texto', { adblockEnabled: 'sim' }, { version: 99, adblockEnabled: true }])(
-    'volta ao padrão quando o conteúdo é inválido: %o',
+  it.each([{ adblockEnabled: false }, { version: 1, adblockEnabled: false }])(
+    'migra as versões 0 e 1 sem perder a escolha: %o',
     (raw) => {
       expect(parsePreferences(raw)).toEqual({
-        status: 'invalid',
-        preferences: DEFAULT_PREFERENCES,
+        status: 'migrated',
+        preferences: { ...DEFAULT_PREFERENCES, adblockEnabled: false },
       });
     },
   );
+
+  it('migra a versão 2 mantendo os sites liberados', () => {
+    expect(
+      parsePreferences({ version: 2, adblockEnabled: false, protectionExceptions: ['a.com'] }),
+    ).toEqual({
+      status: 'migrated',
+      preferences: {
+        ...CURRENT,
+        filterUpdatesEnabled: true,
+        blockThirdPartyCookies: true,
+        sitePermissions: {},
+      },
+    });
+  });
+
+  it('migra a versão 3 mantendo a escolha sobre as listas', () => {
+    const version3 = {
+      version: 3,
+      adblockEnabled: false,
+      protectionExceptions: ['a.com'],
+      filterUpdatesEnabled: false,
+    };
+    expect(parsePreferences(version3)).toEqual({
+      status: 'migrated',
+      preferences: { ...CURRENT, blockThirdPartyCookies: true, sitePermissions: {} },
+    });
+  });
+
+  it('migra a versão 4 sem permissões lembradas e descarta as inválidas da versão 5', () => {
+    // Um arquivo da versão 4 não tinha o campo; se tiver, é ignorado.
+    expect(parsePreferences({ ...CURRENT, version: 4 })).toEqual({
+      status: 'migrated',
+      preferences: { ...CURRENT, sitePermissions: {} },
+    });
+    expect(
+      parsePreferences({ ...CURRENT, sitePermissions: { 'a.com': { camera: 'talvez' } } })
+        .preferences.sitePermissions,
+    ).toEqual({});
+  });
+
+  it.each([
+    null,
+    [],
+    'texto',
+    { adblockEnabled: 'sim' },
+    { version: 99, adblockEnabled: true },
+    { version: '5', adblockEnabled: true },
+    { version: 2, adblockEnabled: true },
+    { ...CURRENT, protectionExceptions: 'a.com' },
+    { ...CURRENT, filterUpdatesEnabled: undefined },
+    { ...CURRENT, blockThirdPartyCookies: 'sim' },
+  ])('volta ao padrão quando o conteúdo é inválido: %o', (raw) => {
+    expect(parsePreferences(raw)).toEqual({
+      status: 'invalid',
+      preferences: DEFAULT_PREFERENCES,
+    });
+  });
 });

@@ -1,13 +1,19 @@
+import { useCallback, useEffect } from 'react';
+import type { PermissionAnswer } from '../../contracts/permissions';
 import { NewTabPage } from '../features/new-tab/NewTabPage';
 import { PageError } from '../features/page-error/PageError';
+import { PermissionPrompt } from '../features/permission-prompt/PermissionPrompt';
 import { ProtectionPanel } from '../features/protection-panel/ProtectionPanel';
 import { TabStrip } from '../features/tabs/TabStrip';
 import { Toast } from '../features/toast/Toast';
 import { useToast } from '../features/toast/use-toast';
 import { Toolbar } from '../features/toolbar/Toolbar';
 import { useCommand } from '../shared/use-command';
+import { t } from '../i18n';
 import { usePageOverlay } from '../shared/use-page-overlay';
 import { useBrowserState } from './use-browser-state';
+
+const NO_BLOCKS = { ads: 0, trackers: 0 } as const;
 
 /** Layout da UI do navegador. Só compõe as features e liga as ações a `window.glove`. */
 export default function App() {
@@ -15,7 +21,37 @@ export default function App() {
   const state = useBrowserState(toast.showError);
   const run = useCommand(toast.showError);
   const overlay = usePageOverlay(toast.showError);
-  const { tabs, blocker } = window.glove;
+  const { tabs, blocker, windows, permissions } = window.glove;
+  const { setOverlay } = overlay;
+  const prompt = state.permissionPrompt;
+  const promptId = prompt?.id ?? null;
+  const hasPrompt = prompt !== null;
+
+  // O diálogo de permissão precisa da área da página enquanto estiver aberto (BUG-001).
+  useEffect(() => {
+    if (!hasPrompt) return;
+    setOverlay('permission', true);
+    return () => {
+      setOverlay('permission', false);
+    };
+  }, [hasPrompt, setOverlay]);
+
+  const answerPrompt = useCallback(
+    (answer: PermissionAnswer) => {
+      if (promptId !== null) run(permissions.answer(promptId, answer));
+    },
+    [promptId, permissions, run],
+  );
+  const setPanelOverlay = useCallback(
+    (open: boolean) => {
+      setOverlay('panel', open);
+    },
+    [setOverlay],
+  );
+
+  useEffect(() => {
+    document.title = state.isPrivate ? t.app.privateWindowTitle : t.app.name;
+  }, [state.isPrivate]);
 
   const activeTab = state.tabs.find((tab) => tab.id === state.activeTabId);
   const showNewTabPage = activeTab?.isNewTab ?? true;
@@ -24,11 +60,12 @@ export default function App() {
   };
 
   return (
-    <div className="app">
+    <div className={state.isPrivate ? 'app private' : 'app'}>
       <header className="chrome">
         <TabStrip
           tabs={state.tabs}
           activeTabId={state.activeTabId}
+          isPrivate={state.isPrivate}
           onActivate={(tabId) => {
             run(tabs.activate(tabId));
           }}
@@ -57,19 +94,30 @@ export default function App() {
             run(tabs.open());
           }}
           onNavigate={navigate}
+          onOpenPrivateWindow={() => {
+            run(windows.openPrivate());
+          }}
           trailing={
             <ProtectionPanel
               blocker={state.blocker}
+              pageBlocked={activeTab?.blocked ?? NO_BLOCKS}
+              site={activeTab?.site ?? null}
               onToggle={() => {
                 run(blocker.toggle());
               }}
-              onOpenChange={overlay.setOverlay}
+              onToggleSite={() => {
+                run(blocker.toggleSite());
+              }}
+              onSetFilterUpdates={(enabled) => {
+                run(blocker.setFilterUpdates(enabled));
+              }}
+              onOpenChange={setPanelOverlay}
             />
           }
         />
       </header>
 
-      {showNewTabPage && <NewTabPage onNavigate={navigate} />}
+      {showNewTabPage && <NewTabPage isPrivate={state.isPrivate} onNavigate={navigate} />}
       {activeTab?.error && !showNewTabPage && (
         <PageError
           error={activeTab.error}
@@ -81,6 +129,7 @@ export default function App() {
       {overlay.snapshot && !activeTab?.error && (
         <img className="page-snapshot" src={overlay.snapshot} alt="" aria-hidden="true" />
       )}
+      {prompt && <PermissionPrompt prompt={prompt} onAnswer={answerPrompt} />}
       {toast.message && <Toast message={toast.message} onDismiss={toast.dismiss} />}
     </div>
   );

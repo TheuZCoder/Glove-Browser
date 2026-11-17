@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 import { MAX_ADDRESS_LENGTH } from './limits';
 import type { InvokeChannelName, InvokeInput } from './channels';
+import { PERMISSION_ANSWERS } from './permissions';
 
 const noInput = v.undefined();
 const tabId = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(Number.MAX_SAFE_INTEGER));
@@ -22,5 +23,12 @@ export const invokeInputSchemas = {
   'tabs:reload': noInput,
   'tabs:stop': noInput,
   'blocker:toggle': noInput,
+  'blocker:toggle-site': noInput,
+  'blocker:set-filter-updates': v.boolean(),
   'ui:set-overlay': v.boolean(),
+  'window:open-private': noInput,
+  'permissions:answer': v.strictObject({
+    promptId: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(Number.MAX_SAFE_INTEGER)),
+    answer: v.picklist(PERMISSION_ANSWERS),
+  }),
 } satisfies InputSchemas;

@@ -28,17 +28,32 @@ describe('JsonPreferencesRepository', () => {
     expect(logger.error).not.toHaveBeenCalled();
   });
 
-  it('grava e lê de volta, sem deixar arquivo temporário', async () => {
+  it('grava e lê de volta, com os sites liberados, sem deixar arquivo temporário (CA-04)', async () => {
+    const saved = {
+      version: 5,
+      adblockEnabled: false,
+      protectionExceptions: ['example.com'],
+      filterUpdatesEnabled: true,
+      blockThirdPartyCookies: true,
+      sitePermissions: {},
+    } as const;
     const repository = new JsonPreferencesRepository(filePath, logger);
-    await repository.save({ version: 1, adblockEnabled: false });
-    await expect(repository.load()).resolves.toEqual({ version: 1, adblockEnabled: false });
+    await repository.save(saved);
+    await expect(new JsonPreferencesRepository(filePath, logger).load()).resolves.toEqual(saved);
     expect(await fs.readdir(directory)).toEqual(['preferences.json']);
   });
 
   it('migra o arquivo do MVP 0.1', async () => {
     await fs.writeFile(filePath, JSON.stringify({ adblockEnabled: false }));
     const repository = new JsonPreferencesRepository(filePath, logger);
-    await expect(repository.load()).resolves.toEqual({ version: 1, adblockEnabled: false });
+    await expect(repository.load()).resolves.toEqual({
+      version: 5,
+      adblockEnabled: false,
+      protectionExceptions: [],
+      filterUpdatesEnabled: true,
+      blockThirdPartyCookies: true,
+      sitePermissions: {},
+    });
   });
 
   it('registra aviso e usa o padrão quando o JSON está corrompido', async () => {

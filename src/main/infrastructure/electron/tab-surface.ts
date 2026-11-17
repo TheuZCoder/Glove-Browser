@@ -16,7 +16,11 @@ function isAbortError(error: unknown): boolean {
 }
 
 class ElectronTabView implements TabView {
-  constructor(readonly native: WebContentsView) {}
+  readonly contentsId: number;
+
+  constructor(readonly native: WebContentsView) {
+    this.contentsId = native.webContents.id;
+  }
 
   private get contents(): WebContents {
     return this.native.webContents;
@@ -147,6 +151,11 @@ export class ElectronTabSurface implements TabSurface {
     });
     contents.on('did-navigate-in-page', () => {
       events.onNavigated();
+    });
+    contents.on('did-start-navigation', (details) => {
+      if (details.isMainFrame) {
+        events.onDocumentNavigationStarted({ isSameDocument: details.isSameDocument });
+      }
     });
     contents.on('did-fail-load', (_event, code, description, validatedUrl, isMainFrame) => {
       if (code === ERR_ABORTED || !isMainFrame) return;

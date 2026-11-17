@@ -1,4 +1,11 @@
+import type { BlockCategory, BlockCount } from '../../contracts/block-count';
 import type { TabLoadError, TabState } from '../../contracts/browser-state';
+import {
+  countAfterNavigation,
+  EMPTY_BLOCK_COUNT,
+  recordBlock,
+} from '../domain/blocker/block-counter';
+import { siteOf } from '../domain/blocker/site';
 import { GloveFailure } from '../domain/glove-failure';
 import { isSafeWebUrl, resolveNavigation } from '../domain/navigation';
 import type { Logger, TabSurface, TabView, TabViewEvents } from './ports';
@@ -15,6 +22,7 @@ type TabRecord = {
   isNewTab: boolean;
   isLoading: boolean;
   error: TabLoadError | null;
+  blocked: BlockCount;
 };
 
 export type TabManagerOptions = {
@@ -56,7 +64,20 @@ export class TabManager {
       canGoBack: !tab.isNewTab && (tab.view?.canGoBack() ?? false),
       canGoForward: !tab.isNewTab && (tab.view?.canGoForward() ?? false),
       error: tab.error,
+      blocked: tab.blocked,
+      site: this.siteOf(tab),
     }));
+  }
+
+  /** Site da página na aba ativa; `null` na nova guia e na página de erro. */
+  activeSite(): string | null {
+    const tab = this.active();
+    return tab ? this.siteOf(tab) : null;
+  }
+
+  /** Id do conteúdo web da aba ativa; `null` se ela ainda não carregou página. */
+  activeContentsId(): number | null {
+    return this.active()?.view?.contentsId ?? null;
   }
 
   /** Abre uma aba e a ativa. Com endereço, ele é validado antes de a aba existir. */
@@ -77,6 +98,7 @@ export class TabManager {
       isNewTab: true,
       isLoading: false,
       error: null,
+      blocked: EMPTY_BLOCK_COUNT,
     };
     this.tabs.push(tab);
     this.activate(id);
@@ -141,6 +163,17 @@ export class TabManager {
   }
 
   /**
+   * Conta um bloqueio na aba dona do conteúdo. Devolve `false` se nenhuma aba é dona
+   * (ex.: service worker); o bloqueio ainda conta no total da sessão.
+   */
+  recordBlocked(contentsId: number, category: BlockCategory): boolean {
+    const tab = this.tabs.find((candidate) => candidate.view?.contentsId === contentsId);
+    if (!tab) return false;
+    tab.blocked = recordBlock(tab.blocked, category);
+    return true;
+  }
+
+  /**
    * Abre ou fecha uma sobreposição da UI (painel, diálogo) sobre a área da página.
    * Ao abrir, devolve uma foto da página para a UI desenhar por baixo do painel.
    */
@@ -165,6 +198,7 @@ export class TabManager {
     tab.url = destination;
     tab.title = new URL(destination).hostname;
     tab.error = null;
+    tab.blocked = EMPTY_BLOCK_COUNT;
     tab.isNewTab = false;
     tab.isLoading = true;
     this.syncVisibility();
@@ -209,6 +243,9 @@ export class TabManager {
       onNavigated: withTab((tab) => {
         this.syncUrl(tab);
       }),
+      onDocumentNavigationStarted: (navigation) => {
+        withTab((tab) => (tab.blocked = countAfterNavigation(tab.blocked, navigation)))();
+      },
       onLoadFailed: (url, description) => {
         withTab((tab) => {
           tab.error = { url, description };
@@ -266,5 +303,9 @@ export class TabManager {
 
   private find(id: number): TabRecord | undefined {
     return this.tabs.find((tab) => tab.id === id);
+  }
+
+  private siteOf(tab: TabRecord): string | null {
+    return tab.isNewTab || tab.error ? null : siteOf(tab.url);
   }
 }

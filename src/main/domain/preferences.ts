@@ -1,13 +1,28 @@
-export const PREFERENCES_VERSION = 1;
+import { normalizeExceptions, type SiteExceptions } from './blocker/site-exceptions';
+import { normalizeSitePermissions, type SitePermissions } from './permissions/site-permissions';
+
+export const PREFERENCES_VERSION = 5;
 
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
   adblockEnabled: boolean;
+  /** Sites com a proteção desligada (FEAT-002). Desde a versão 2. */
+  protectionExceptions: SiteExceptions;
+  /** Baixar listas de filtros novas periodicamente (FEAT-003, ADR-0005). Desde a versão 3. */
+  filterUpdatesEnabled: boolean;
+  /** Não enviar nem gravar cookies de terceiros (FEAT-005, ADR-0011). Desde a versão 4. */
+  blockThirdPartyCookies: boolean;
+  /** Permissões lembradas por site (FEAT-006). Desde a versão 5. */
+  sitePermissions: SitePermissions;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
   version: PREFERENCES_VERSION,
   adblockEnabled: true,
+  protectionExceptions: [],
+  filterUpdatesEnabled: true,
+  blockThirdPartyCookies: true,
+  sitePermissions: {},
 };
 
 export type ParsedPreferences =
@@ -19,21 +34,51 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+const INVALID: ParsedPreferences = { status: 'invalid', preferences: DEFAULT_PREFERENCES };
+
 /**
  * Interpreta o conteúdo salvo das preferências.
- * - versão atual: usada como está;
- * - MVP 0.1 (sem `version`): migrada para a versão atual;
- * - qualquer outra coisa: inválida, e o chamador decide como registrar. Volta ao padrão.
+ * - versão atual: usada como está, descartando o que for inválido nas listas por site;
+ * - versões anteriores (o MVP 0.1 não tinha `version` e conta como 0): migradas. Cada campo
+ *   vale a partir da versão em que surgiu; antes dela, recebe o padrão;
+ * - qualquer outra coisa, inclusive um campo obrigatório ausente ou de tipo errado: inválida.
+ *   Volta ao padrão, e o chamador decide como registrar.
  */
 export function parsePreferences(raw: unknown): ParsedPreferences {
-  if (!isRecord(raw) || typeof raw.adblockEnabled !== 'boolean') {
-    return { status: 'invalid', preferences: DEFAULT_PREFERENCES };
-  }
-  const preferences: Preferences = {
-    version: PREFERENCES_VERSION,
-    adblockEnabled: raw.adblockEnabled,
+  if (!isRecord(raw)) return INVALID;
+  const version = raw.version ?? 0;
+  if (typeof version !== 'number' || !Number.isInteger(version)) return INVALID;
+  if (version < 0 || version > PREFERENCES_VERSION) return INVALID;
+
+  /** Lê um campo booleano que existe desde `since`; `null` quando deveria existir e não serve. */
+  const flag = (key: keyof Preferences, since: number): boolean | null => {
+    if (version < since) return DEFAULT_PREFERENCES[key] as boolean;
+    const value = raw[key];
+    return typeof value === 'boolean' ? value : null;
   };
-  if (raw.version === PREFERENCES_VERSION) return { status: 'valid', preferences };
-  if (raw.version === undefined) return { status: 'migrated', preferences };
-  return { status: 'invalid', preferences: DEFAULT_PREFERENCES };
+
+  const adblockEnabled = flag('adblockEnabled', 0);
+  const filterUpdatesEnabled = flag('filterUpdatesEnabled', 3);
+  const blockThirdPartyCookies = flag('blockThirdPartyCookies', 4);
+  const exceptions = version < 2 ? [] : raw.protectionExceptions;
+  if (
+    adblockEnabled === null ||
+    filterUpdatesEnabled === null ||
+    blockThirdPartyCookies === null ||
+    !Array.isArray(exceptions)
+  ) {
+    return INVALID;
+  }
+
+  return {
+    status: version === PREFERENCES_VERSION ? 'valid' : 'migrated',
+    preferences: {
+      version: PREFERENCES_VERSION,
+      adblockEnabled,
+      protectionExceptions: normalizeExceptions(exceptions),
+      filterUpdatesEnabled,
+      blockThirdPartyCookies,
+      sitePermissions: version < 5 ? {} : normalizeSitePermissions(raw.sitePermissions),
+    },
+  };
 }

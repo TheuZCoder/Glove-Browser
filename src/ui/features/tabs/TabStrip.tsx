@@ -1,4 +1,4 @@
-import { Globe2, Hand, Plus, RotateCw, X } from 'lucide-react';
+import { EyeOff, Globe2, Hand, Plus, RotateCw, X } from 'lucide-react';
 import type { TabState } from '../../../contracts/browser-state';
 import { t } from '../../i18n';
 import { tabTitle } from './tab-title';
@@ -6,12 +6,20 @@ import { tabTitle } from './tab-title';
 type TabStripProps = {
   tabs: TabState[];
   activeTabId: number | null;
+  isPrivate: boolean;
   onActivate: (tabId: number) => void;
   onClose: (tabId: number) => void;
   onOpen: () => void;
 };
 
-export function TabStrip({ tabs, activeTabId, onActivate, onClose, onOpen }: TabStripProps) {
+export function TabStrip({
+  tabs,
+  activeTabId,
+  isPrivate,
+  onActivate,
+  onClose,
+  onOpen,
+}: TabStripProps) {
   return (
     <div className="tab-strip">
       <div className="logo" title={t.app.name}>
@@ -64,6 +72,11 @@ export function TabStrip({ tabs, activeTabId, onActivate, onClose, onOpen }: Tab
         <Plus size={18} />
       </button>
       <div className="tab-spacer" />
+      {isPrivate && (
+        <div className="private-badge" title={t.tabs.privateBadgeTitle} data-testid="private-badge">
+          <EyeOff size={13} /> {t.tabs.privateBadge}
+        </div>
+      )}
       <div className="version">{t.app.versionBadge}</div>
     </div>
   );

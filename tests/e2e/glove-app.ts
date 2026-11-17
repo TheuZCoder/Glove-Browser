@@ -10,6 +10,7 @@ import {
   type Page,
 } from '@playwright/test';
 import electronPath from 'electron';
+import type { GloveAPI } from '../../src/contracts/glove-api';
 
 const REPOSITORY_ROOT = resolve(__dirname, '../..');
 
@@ -18,8 +19,12 @@ export type TestPages = Record<string, string>;
 
 type GloveFixtures = {
   pages: TestPages;
-  server: { url: (path: string) => string };
-  glove: { app: ElectronApplication; ui: Page };
+  /** Opções de linha de comando a mais para o Glove neste teste. */
+  launchArgs: string[];
+  /** `host` permite simular sites diferentes: todo `*.test` aponta para o servidor local. */
+  server: { url: (path: string, host?: string) => string };
+  /** `userDataDir` é o perfil descartável do teste, para conferir o que foi gravado em disco. */
+  glove: { app: ElectronApplication; ui: Page; userDataDir: string };
 };
 
 function startServer(pages: TestPages): Promise<Server> {
@@ -42,16 +47,16 @@ export const test = base.extend<GloveFixtures>({
     { option: true },
   ],
 
+  launchArgs: [[], { option: true }],
+
   server: async ({ pages }, use) => {
     const server = await startServer(pages);
     const { port } = server.address() as AddressInfo;
-    await use({ url: (path) => `http://127.0.0.1:${port}${path}` });
+    await use({ url: (path, host = '127.0.0.1') => `http://${host}:${port}${path}` });
     await new Promise((done) => server.close(done));
   },
 
-  // O Playwright exige desestruturar as fixtures, mesmo quando nenhuma é usada.
-  // eslint-disable-next-line no-empty-pattern
-  glove: async ({}, use) => {
+  glove: async ({ launchArgs }, use) => {
     // Cada teste usa um perfil novo: nenhuma preferência ou cache vaza entre testes.
     const userDataDir = mkdtempSync(join(tmpdir(), 'glove-e2e-'));
     const runningAsRoot = process.getuid?.() === 0;
@@ -60,19 +65,25 @@ export const test = base.extend<GloveFixtures>({
       args: [
         ...(runningAsRoot ? ['--no-sandbox'] : []),
         `--user-data-dir=${userDataDir}`,
+        // Sites de teste resolvem para o servidor local; qualquer outro host falha na hora, então
+        // o que o bloqueador deixa passar não depende da internet.
+        '--host-resolver-rules=MAP *.test 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
+        ...launchArgs,
         REPOSITORY_ROOT,
       ],
       cwd: REPOSITORY_ROOT,
     });
     const ui = await app.firstWindow();
     await ui.locator('.tab').first().waitFor();
-    await use({ app, ui });
+    await use({ app, ui, userDataDir });
     await app.close();
     rmSync(userDataDir, { recursive: true, force: true });
   },
 });
 
-export { expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+
+export { expect };
 
 /** Quantas views nativas (páginas) estão na janela agora. */
 export function visiblePageViews(app: ElectronApplication): Promise<number> {
@@ -82,7 +93,36 @@ export function visiblePageViews(app: ElectronApplication): Promise<number> {
   });
 }
 
+/** Bloqueios na página da aba ativa, lidos do estado publicado à UI, e se ela ainda carrega. */
+export function activePage(ui: Page): Promise<{ blocked: number; loading: boolean } | null> {
+  return ui.evaluate(async () => {
+    const { glove } = globalThis as unknown as { glove: GloveAPI };
+    const result = await glove.browser.getState();
+    if (!result.ok) return null;
+    const tab = result.value.tabs.find(({ id }) => id === result.value.activeTabId);
+    return tab ? { blocked: tab.blocked.ads + tab.blocked.trackers, loading: tab.isLoading } : null;
+  });
+}
+
 export async function navigate(ui: Page, address: string): Promise<void> {
   await ui.getByLabel('Barra de endereço').fill(address);
   await ui.getByLabel('Barra de endereço').press('Enter');
+}
+
+/** Abre uma janela privada a partir de `ui` e devolve a UI dela. */
+export async function openPrivateWindow(app: ElectronApplication, ui: Page): Promise<Page> {
+  const known = new Set(app.windows());
+  await ui.getByRole('button', { name: 'Nova janela privada' }).click();
+  let opened: Page | undefined;
+  await expect
+    .poll(async () => {
+      for (const candidate of app.windows()) {
+        if (known.has(candidate)) continue;
+        if ((await candidate.getByTestId('private-badge').count()) > 0) opened = candidate;
+      }
+      return opened !== undefined;
+    })
+    .toBe(true);
+  if (!opened) throw new Error('A janela privada não abriu.');
+  return opened;
 }
