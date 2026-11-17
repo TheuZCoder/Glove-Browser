@@ -1,7 +1,8 @@
 import { MAX_ADDRESS_LENGTH } from '../../contracts/limits';
+import { FALLBACK_SEARCH_ENGINE, SEARCH_ENGINES } from '../../contracts/settings';
 import { GloveFailure } from './glove-failure';
 
-const SEARCH_URL = 'https://duckduckgo.com/?q=';
+const DEFAULT_SEARCH_URL = SEARCH_ENGINES[FALLBACK_SEARCH_ENGINE].searchUrl;
 const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/.*)?$/i;
 const LOCAL_HOST_PREFIX = /^(localhost|127\.0\.0\.1|\[::1\])(?::|\/|$)/i;
 const DOMAIN_NAME = /^(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:[/?#].*)?$/i;
@@ -24,8 +25,11 @@ function looksLikeHostname(text: string): boolean {
   return LOCAL_HOST.test(text) || DOMAIN_NAME.test(text) || IPV4_ADDRESS.test(text);
 }
 
-/** Converte domínios em URLs; texto livre vira busca, sem aceitar `javascript:`, `file:` etc. */
-export function resolveNavigation(input: string): string {
+/**
+ * Converte domínios em URLs; texto livre vira busca no buscador escolhido (`searchUrl`, que
+ * termina no parâmetro da consulta). Não aceita `javascript:`, `file:` etc.
+ */
+export function resolveNavigation(input: string, searchUrl: string = DEFAULT_SEARCH_URL): string {
   const text = input.trim();
   if (!text) throw new GloveFailure('INVALID_ADDRESS', 'Endereço vazio.');
   if (text.length > MAX_ADDRESS_LENGTH) {
@@ -46,5 +50,5 @@ export function resolveNavigation(input: string): string {
     if (isSafeWebUrl(url)) return url;
   }
 
-  return `${SEARCH_URL}${encodeURIComponent(text)}`;
+  return `${searchUrl}${encodeURIComponent(text)}`;
 }

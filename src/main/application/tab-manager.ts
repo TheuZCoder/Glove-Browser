@@ -40,6 +40,8 @@ export type TabManagerOptions = {
   beforeNavigate: () => Promise<void>;
   onChange: () => void;
   now?: () => number;
+  /** Endereço de busca do buscador escolhido, terminando no parâmetro da consulta (FEAT-008). */
+  searchUrl?: () => string;
   /** Câmera ou microfone liberados para a página da aba: nunca suspender (RF-RES-02). */
   usesCameraOrMicrophone?: (contentsId: number, url: string) => boolean;
 };
@@ -93,7 +95,7 @@ export class TabManager {
 
   /** Abre uma aba e a ativa. Com endereço, ele é validado antes de a aba existir. */
   open(address?: string): void {
-    const destination = address === undefined ? undefined : resolveNavigation(address);
+    const destination = address === undefined ? undefined : this.resolve(address);
     if (this.tabs.length >= this.options.maxTabs) {
       throw new GloveFailure(
         'TAB_LIMIT_REACHED',
@@ -157,7 +159,7 @@ export class TabManager {
   async navigate(address: string): Promise<void> {
     const tab = this.active();
     if (!tab) return;
-    await this.load(tab, resolveNavigation(address));
+    await this.load(tab, this.resolve(address));
   }
 
   goBack(): void {
@@ -304,6 +306,13 @@ export class TabManager {
       this.syncVisibility();
       this.options.onChange();
     }
+  }
+
+  private resolve(address: string): string {
+    const searchUrl = this.options.searchUrl?.();
+    return searchUrl === undefined
+      ? resolveNavigation(address)
+      : resolveNavigation(address, searchUrl);
   }
 
   private now(): number {

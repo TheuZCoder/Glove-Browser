@@ -3,9 +3,9 @@
  * informa o estado de cada aba e recebe as que podem ser suspensas agora.
  */
 
-export const RESOURCE_PROFILES = ['economy', 'balanced', 'performance'] as const;
+import { RESOURCE_PROFILES, type ResourceProfile } from '../../../contracts/settings';
 
-export type ResourceProfile = (typeof RESOURCE_PROFILES)[number];
+export { RESOURCE_PROFILES, type ResourceProfile };
 
 export const DEFAULT_RESOURCE_PROFILE: ResourceProfile = 'balanced';
 

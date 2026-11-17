@@ -100,13 +100,14 @@ async function run(name, extraArgs, { server, seen }) {
   writeFileSync(
     join(profile, 'preferences.json'),
     JSON.stringify({
-      version: 6,
+      version: 7,
       adblockEnabled: false,
       protectionExceptions: [],
       filterUpdatesEnabled: false,
       blockThirdPartyCookies: false,
       sitePermissions: {},
       resourceProfile: 'balanced',
+      searchEngine: null,
     }),
   );
   const app = await electron.launch({

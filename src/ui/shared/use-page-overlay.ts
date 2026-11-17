@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import type { GloveError } from '../../contracts/result';
 
 /** Quem pede a área da página: o painel de privacidade ou o diálogo de permissão. */
-export type OverlayReason = 'panel' | 'permission';
+export type OverlayReason = 'panel' | 'permission' | 'settings';
 
 /**
  * Painéis da UI não conseguem ficar por cima da página nativa (BUG-001). Enquanto houver algum

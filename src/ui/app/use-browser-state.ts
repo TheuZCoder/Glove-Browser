@@ -15,6 +15,13 @@ const INITIAL_STATE: BrowserState = {
     filters: { updatedAt: null, updatesEnabled: true, updateFailed: false },
   },
   permissionPrompt: null,
+  settings: {
+    searchEngine: null,
+    resourceProfile: 'balanced',
+    blockThirdPartyCookies: true,
+    thirdPartyCookiesBlockedNow: true,
+    sitePermissions: [],
+  },
 };
 
 /** Assina o estado publicado pelo processo principal. */

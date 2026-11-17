@@ -2,6 +2,7 @@
 
 import type { BlockCount } from './block-count';
 import type { PermissionPrompt } from './permissions';
+import type { SettingsState } from './settings';
 
 export type TabLoadError = {
   url: string;
@@ -54,4 +55,5 @@ export type BrowserState = {
   blocker: BlockerState;
   /** Pedido de permissão da aba ativa esperando resposta; `null` se não há (FEAT-006). */
   permissionPrompt: PermissionPrompt | null;
+  settings: SettingsState;
 };

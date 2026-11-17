@@ -24,6 +24,13 @@ const STATE: BrowserState = {
     filters: { updatedAt: null, updatesEnabled: true, updateFailed: false },
   },
   permissionPrompt: null,
+  settings: {
+    searchEngine: null,
+    resourceProfile: 'balanced',
+    blockThirdPartyCookies: true,
+    thirdPartyCookiesBlockedNow: true,
+    sitePermissions: [],
+  },
 };
 
 function setup(overrides: Partial<IpcHandlers> = {}) {
@@ -48,6 +55,11 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'ui:set-overlay': () => ({ snapshot: null }),
     'window:open-private': vi.fn(noop),
     'permissions:answer': vi.fn(() => Promise.resolve(undefined)),
+    'permissions:revoke': vi.fn(() => Promise.resolve(undefined)),
+    'blocker:remove-exception': vi.fn(() => Promise.resolve(undefined)),
+    'settings:set-search-engine': vi.fn(() => Promise.resolve(undefined)),
+    'settings:set-resource-profile': vi.fn(() => Promise.resolve(undefined)),
+    'settings:set-third-party-cookies': vi.fn(() => Promise.resolve(undefined)),
     ...overrides,
   };
   const logger: Logger = { warn: vi.fn(), error: vi.fn() };
@@ -64,7 +76,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
 describe('registerIpcRouter', () => {
   it('registra um handler para cada canal do contrato', () => {
     const { listeners } = setup();
-    expect([...listeners.keys()]).toHaveLength(15);
+    expect([...listeners.keys()]).toHaveLength(20);
   });
 
   it('devolve o valor do caso de uso envolvido em Result', async () => {

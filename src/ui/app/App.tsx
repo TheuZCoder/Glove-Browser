@@ -1,9 +1,10 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { PermissionAnswer } from '../../contracts/permissions';
 import { NewTabPage } from '../features/new-tab/NewTabPage';
 import { PageError } from '../features/page-error/PageError';
 import { PermissionPrompt } from '../features/permission-prompt/PermissionPrompt';
 import { ProtectionPanel } from '../features/protection-panel/ProtectionPanel';
+import { SettingsPage } from '../features/settings/SettingsPage';
 import { TabStrip } from '../features/tabs/TabStrip';
 import { Toast } from '../features/toast/Toast';
 import { useToast } from '../features/toast/use-toast';
@@ -21,7 +22,8 @@ export default function App() {
   const state = useBrowserState(toast.showError);
   const run = useCommand(toast.showError);
   const overlay = usePageOverlay(toast.showError);
-  const { tabs, blocker, windows, permissions } = window.glove;
+  const { tabs, blocker, windows, permissions, settings } = window.glove;
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const { setOverlay } = overlay;
   const prompt = state.permissionPrompt;
   const promptId = prompt?.id ?? null;
@@ -42,6 +44,18 @@ export default function App() {
     },
     [promptId, permissions, run],
   );
+  // A página de configurações cobre a área da página (BUG-001).
+  useEffect(() => {
+    if (!settingsOpen) return;
+    setOverlay('settings', true);
+    return () => {
+      setOverlay('settings', false);
+    };
+  }, [settingsOpen, setOverlay]);
+  const closeSettings = useCallback(() => {
+    setSettingsOpen(false);
+  }, []);
+
   const setPanelOverlay = useCallback(
     (open: boolean) => {
       setOverlay('panel', open);
@@ -97,6 +111,9 @@ export default function App() {
           onOpenPrivateWindow={() => {
             run(windows.openPrivate());
           }}
+          onOpenSettings={() => {
+            setSettingsOpen(true);
+          }}
           trailing={
             <ProtectionPanel
               blocker={state.blocker}
@@ -117,7 +134,16 @@ export default function App() {
         />
       </header>
 
-      {showNewTabPage && <NewTabPage isPrivate={state.isPrivate} onNavigate={navigate} />}
+      {showNewTabPage && (
+        <NewTabPage
+          isPrivate={state.isPrivate}
+          needsSearchEngine={state.settings.searchEngine === null}
+          onNavigate={navigate}
+          onChooseSearchEngine={(id) => {
+            run(settings.setSearchEngine(id));
+          }}
+        />
+      )}
       {activeTab?.error && !showNewTabPage && (
         <PageError
           error={activeTab.error}
@@ -128,6 +154,34 @@ export default function App() {
       )}
       {overlay.snapshot && !activeTab?.error && (
         <img className="page-snapshot" src={overlay.snapshot} alt="" aria-hidden="true" />
+      )}
+      {settingsOpen && (
+        <SettingsPage
+          settings={state.settings}
+          blocker={state.blocker}
+          onClose={closeSettings}
+          onSetSearchEngine={(id) => {
+            run(settings.setSearchEngine(id));
+          }}
+          onSetResourceProfile={(profile) => {
+            run(settings.setResourceProfile(profile));
+          }}
+          onSetThirdPartyCookies={(block) => {
+            run(settings.setThirdPartyCookies(block));
+          }}
+          onToggleBlocker={() => {
+            run(blocker.toggle());
+          }}
+          onSetFilterUpdates={(enabled) => {
+            run(blocker.setFilterUpdates(enabled));
+          }}
+          onRemoveException={(site) => {
+            run(settings.removeSiteException(site));
+          }}
+          onRevokePermission={(site, kind) => {
+            run(permissions.revoke(site, kind));
+          }}
+        />
       )}
       {prompt && <PermissionPrompt prompt={prompt} onAnswer={answerPrompt} />}
       {toast.message && <Toast message={toast.message} onDismiss={toast.dismiss} />}

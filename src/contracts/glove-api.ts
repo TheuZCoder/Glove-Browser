@@ -1,6 +1,7 @@
 import type { BrowserState } from './browser-state';
 import type { OverlayResult } from './channels';
-import type { PermissionAnswer } from './permissions';
+import type { PermissionAnswer, PermissionKind } from './permissions';
+import type { ResourceProfile, SearchEngineId } from './settings';
 import type { Result } from './result';
 
 export type Unsubscribe = () => void;
@@ -37,6 +38,16 @@ export type GloveAPI = {
   permissions: {
     /** Responde ao diálogo de permissão da aba ativa (FEAT-006). */
     answer(promptId: number, answer: PermissionAnswer): Promise<Result<void>>;
+    /** Esquece uma decisão lembrada (FEAT-008, RF-PRM-03). */
+    revoke(site: string, kind: PermissionKind): Promise<Result<void>>;
+  };
+  settings: {
+    setSearchEngine(id: SearchEngineId): Promise<Result<void>>;
+    setResourceProfile(profile: ResourceProfile): Promise<Result<void>>;
+    /** Vale depois de reiniciar o Glove (ADR-0011). */
+    setThirdPartyCookies(block: boolean): Promise<Result<void>>;
+    /** Religa a proteção num site liberado. */
+    removeSiteException(site: string): Promise<Result<void>>;
   };
   ui: {
     /** Avisa que um painel cobre (ou deixou de cobrir) a área da página. */

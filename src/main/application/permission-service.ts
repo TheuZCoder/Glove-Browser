@@ -6,6 +6,7 @@ import type {
 import { siteOf } from '../domain/blocker/site';
 import {
   decidePermission,
+  forgetDecision,
   rememberDecision,
   type SitePermissions,
 } from '../domain/permissions/site-permissions';
@@ -51,6 +52,22 @@ export class PermissionService {
 
   start(saved: SitePermissions): void {
     this.saved = saved;
+  }
+
+  /** Decisões lembradas, para a página de configurações. */
+  get savedDecisions(): SitePermissions {
+    return this.saved;
+  }
+
+  /**
+   * Esquece uma decisão lembrada (RF-PRM-03). Vale na hora: o próximo pedido do site pergunta
+   * de novo. Permissões já entregues a páginas abertas continuam até elas trocarem de página.
+   */
+  async revoke(site: string, kind: PermissionKind): Promise<void> {
+    if (this.saved[site]?.[kind] === undefined) return;
+    this.saved = forgetDecision(this.saved, site, kind);
+    this.options.onChange();
+    await this.options.save(this.saved);
   }
 
   /** Consulta sem perguntar: a página já tem esta permissão? */
