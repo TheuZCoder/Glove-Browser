@@ -5,6 +5,7 @@ import type { GloveError } from '../../contracts/result';
 const INITIAL_STATE: BrowserState = {
   tabs: [],
   activeTabId: null,
+  isPrivate: false,
   blocker: {
     enabled: true,
     ready: false,

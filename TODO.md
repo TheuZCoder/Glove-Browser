@@ -70,7 +70,7 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 - [x] **P0** Lista de filtros embutida no build + atualização periódica desativável (D-05, RF-ADB-05) · spec: [FEAT-003](docs/spec/features/003-listas-de-filtros.md)
 
 ### Privacidade
-- [ ] **P0** Janela privada com partição em memória descartada ao fechar (RF-PRV-02)
+- [x] **P0** Janela privada com partição em memória descartada ao fechar (RF-PRV-02) · spec: [FEAT-004](docs/spec/features/004-janela-privada.md)
 - [ ] **P0** Spike de 2 dias: técnicas de bloqueio de cookies de terceiros na versão atual do Electron; registrar resultado no ADR de D-09
 - [ ] **P0** Implementar bloqueio de cookies de terceiros conforme o spike (RF-PRV-03)
 - [ ] **P1** HTTPS por padrão com aviso para HTTP (RF-PRV-06)

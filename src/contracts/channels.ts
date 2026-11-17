@@ -21,6 +21,7 @@ export const InvokeChannel = {
   toggleSiteProtection: 'blocker:toggle-site',
   setFilterUpdates: 'blocker:set-filter-updates',
   setOverlay: 'ui:set-overlay',
+  openPrivateWindow: 'window:open-private',
 } as const;
 
 export type InvokeChannelName = (typeof InvokeChannel)[keyof typeof InvokeChannel];
@@ -41,6 +42,7 @@ export type InvokeContract = {
   'blocker:toggle-site': { input: undefined; output: void };
   'blocker:set-filter-updates': { input: boolean; output: void };
   'ui:set-overlay': { input: boolean; output: OverlayResult };
+  'window:open-private': { input: undefined; output: void };
 };
 /* eslint-enable @typescript-eslint/no-invalid-void-type */
 

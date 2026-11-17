@@ -2,8 +2,15 @@ import type { BlockCategory } from '../../contracts/block-count';
 import type { BlockerState } from '../../contracts/browser-state';
 import { EMPTY_BLOCK_COUNT, recordBlock } from '../domain/blocker/block-counter';
 import { isFilterUpdateDue } from '../domain/blocker/filter-updates';
-import { isExempt, toggleException, type SiteExceptions } from '../domain/blocker/site-exceptions';
-import type { ContentBlocker, FilterLists, Logger } from './ports';
+import {
+  isExempt,
+  privateExceptions,
+  toggleException,
+  togglePrivateOverride,
+  type PrivateOverrides,
+  type SiteExceptions,
+} from '../domain/blocker/site-exceptions';
+import type { ContentBlocker, FilterLists, Logger, ProtectionScope } from './ports';
 
 /** Quanto a navegação espera pelo motor antes de seguir sem ele (FEAT-003, CA-06). */
 export const NAVIGATION_WAIT_MS = 8000;
@@ -30,19 +37,29 @@ export class BlockerService {
   private initialization: Promise<void> | null = null;
   private updating = false;
   private filtersUpdatedAt: number | null = null;
-  /** Mesma lista de `state.exceptions`, em `Set`: é consultada a cada requisição. */
-  private exemptSites = new Set<string>();
+  /** Ajustes temporários das janelas privadas (FEAT-004); nunca são gravados. */
+  private privateOverrides: PrivateOverrides = new Map();
+  /** As listas de sites liberados por escopo, em `Set`: são consultadas a cada requisição. */
+  private exemptSites: Record<ProtectionScope, ReadonlySet<string>> = {
+    normal: new Set(),
+    private: new Set(),
+  };
 
   constructor(
     private readonly blocker: ContentBlocker,
     private readonly logger: Logger,
     private readonly onChange: () => void,
   ) {
-    blocker.setExemption((documentUrl) => isExempt(this.exemptSites, documentUrl));
+    blocker.setExemption((documentUrl, scope) => isExempt(this.exemptSites[scope], documentUrl));
   }
 
-  snapshot(): BlockerState {
-    return { ...this.state };
+  /** Estado como uma janela deste escopo o vê: as privadas incluem os ajustes temporários. */
+  snapshot(scope: ProtectionScope = 'normal'): BlockerState {
+    if (scope === 'normal') return { ...this.state };
+    return {
+      ...this.state,
+      exceptions: privateExceptions(this.state.exceptions, this.privateOverrides),
+    };
   }
 
   start(options: BlockerStartOptions): void {
@@ -76,11 +93,28 @@ export class BlockerService {
     this.onChange();
   }
 
-  /** Liga ou desliga a proteção só neste site e devolve a nova lista. */
+  /** Liga ou desliga a proteção só neste site e devolve a nova lista, que deve ser salva. */
   toggleSite(site: string): SiteExceptions {
     this.setExceptions(toggleException(this.state.exceptions, site));
     this.onChange();
     return this.state.exceptions;
+  }
+
+  /** O mesmo, mas só para as janelas privadas e sem nada para salvar (FEAT-004). */
+  toggleSiteInPrivate(site: string): void {
+    this.privateOverrides = togglePrivateOverride(
+      this.state.exceptions,
+      this.privateOverrides,
+      site,
+    );
+    this.setExceptions(this.state.exceptions);
+    this.onChange();
+  }
+
+  /** Chamado quando a última janela privada fecha. */
+  forgetPrivateOverrides(): void {
+    this.privateOverrides = new Map();
+    this.setExceptions(this.state.exceptions);
   }
 
   setFilterUpdates(enabled: boolean): void {
@@ -122,7 +156,10 @@ export class BlockerService {
 
   private setExceptions(exceptions: SiteExceptions): void {
     this.state.exceptions = exceptions;
-    this.exemptSites = new Set(exceptions);
+    this.exemptSites = {
+      normal: new Set(exceptions),
+      private: new Set(privateExceptions(exceptions, this.privateOverrides)),
+    };
   }
 
   private useFilters(lists: FilterLists): void {

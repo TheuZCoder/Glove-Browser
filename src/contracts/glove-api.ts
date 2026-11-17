@@ -29,6 +29,10 @@ export type GloveAPI = {
     /** Liga ou desliga a atualização automática das listas de filtros (FEAT-003). */
     setFilterUpdates(enabled: boolean): Promise<Result<void>>;
   };
+  windows: {
+    /** Abre uma janela privada, com sessão em memória (FEAT-004). */
+    openPrivate: Command;
+  };
   ui: {
     /** Avisa que um painel cobre (ou deixou de cobrir) a área da página. */
     setOverlay(open: boolean): Promise<Result<OverlayResult>>;

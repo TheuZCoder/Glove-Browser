@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { NewTabPage } from '../features/new-tab/NewTabPage';
 import { PageError } from '../features/page-error/PageError';
 import { ProtectionPanel } from '../features/protection-panel/ProtectionPanel';
@@ -6,6 +7,7 @@ import { Toast } from '../features/toast/Toast';
 import { useToast } from '../features/toast/use-toast';
 import { Toolbar } from '../features/toolbar/Toolbar';
 import { useCommand } from '../shared/use-command';
+import { t } from '../i18n';
 import { usePageOverlay } from '../shared/use-page-overlay';
 import { useBrowserState } from './use-browser-state';
 
@@ -17,7 +19,11 @@ export default function App() {
   const state = useBrowserState(toast.showError);
   const run = useCommand(toast.showError);
   const overlay = usePageOverlay(toast.showError);
-  const { tabs, blocker } = window.glove;
+  const { tabs, blocker, windows } = window.glove;
+
+  useEffect(() => {
+    document.title = state.isPrivate ? t.app.privateWindowTitle : t.app.name;
+  }, [state.isPrivate]);
 
   const activeTab = state.tabs.find((tab) => tab.id === state.activeTabId);
   const showNewTabPage = activeTab?.isNewTab ?? true;
@@ -26,11 +32,12 @@ export default function App() {
   };
 
   return (
-    <div className="app">
+    <div className={state.isPrivate ? 'app private' : 'app'}>
       <header className="chrome">
         <TabStrip
           tabs={state.tabs}
           activeTabId={state.activeTabId}
+          isPrivate={state.isPrivate}
           onActivate={(tabId) => {
             run(tabs.activate(tabId));
           }}
@@ -59,6 +66,9 @@ export default function App() {
             run(tabs.open());
           }}
           onNavigate={navigate}
+          onOpenPrivateWindow={() => {
+            run(windows.openPrivate());
+          }}
           trailing={
             <ProtectionPanel
               blocker={state.blocker}
@@ -79,7 +89,7 @@ export default function App() {
         />
       </header>
 
-      {showNewTabPage && <NewTabPage onNavigate={navigate} />}
+      {showNewTabPage && <NewTabPage isPrivate={state.isPrivate} onNavigate={navigate} />}
       {activeTab?.error && !showNewTabPage && (
         <PageError
           error={activeTab.error}

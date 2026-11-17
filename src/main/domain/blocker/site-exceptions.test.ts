@@ -3,7 +3,9 @@ import {
   isExempt,
   MAX_PROTECTION_EXCEPTIONS,
   normalizeExceptions,
+  privateExceptions,
   toggleException,
+  togglePrivateOverride,
 } from './site-exceptions';
 
 describe('toggleException', () => {
@@ -45,5 +47,30 @@ describe('isExempt', () => {
 
   it('não vale sem documento conhecido', () => {
     expect(isExempt(exceptions, '')).toBe(false);
+  });
+});
+
+describe('ajustes da janela privada (FEAT-004)', () => {
+  const saved = ['saved.com'];
+
+  it('sem ajustes, a janela privada vê as exceções salvas', () => {
+    expect(privateExceptions(saved, new Map())).toEqual(['saved.com']);
+  });
+
+  it('CA-05: libera um site só para as janelas privadas', () => {
+    const overrides = togglePrivateOverride(saved, new Map(), 'other.org');
+    expect(privateExceptions(saved, overrides)).toEqual(['other.org', 'saved.com']);
+  });
+
+  it('CA-06: religa a proteção de um site salvo só para as janelas privadas', () => {
+    const overrides = togglePrivateOverride(saved, new Map(), 'saved.com');
+    expect(privateExceptions(saved, overrides)).toEqual([]);
+  });
+
+  it('alternar duas vezes volta ao que está salvo e descarta o ajuste', () => {
+    for (const site of ['saved.com', 'other.org']) {
+      const once = togglePrivateOverride(saved, new Map(), site);
+      expect(togglePrivateOverride(saved, once, site).size).toBe(0);
+    }
   });
 });
