@@ -12,5 +12,6 @@
 | [0008](0008-validacao-de-ipc.md) | Contratos IPC com esquemas de validação | Aceito |
 | [0009](0009-ferramentas-de-build-e-teste.md) | electron-vite, Vitest e Playwright | Aceito |
 | [0010](0010-fluxo-de-git.md) | Fluxo de branches e commits | Aceito |
+| [0011](0011-cookies-de-terceiros.md) | Bloquear cookies de terceiros com a opção do Chromium | Proposto |
 
 Novo ADR: copie [0000-modelo.md](0000-modelo.md) com o próximo número.

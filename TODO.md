@@ -71,8 +71,8 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 
 ### Privacidade
 - [x] **P0** Janela privada com partição em memória descartada ao fechar (RF-PRV-02) · spec: [FEAT-004](docs/spec/features/004-janela-privada.md)
-- [ ] **P0** Spike de 2 dias: técnicas de bloqueio de cookies de terceiros na versão atual do Electron; registrar resultado no ADR de D-09
-- [ ] **P0** Implementar bloqueio de cookies de terceiros conforme o spike (RF-PRV-03)
+- [x] **P0** Spike: técnicas de bloqueio de cookies de terceiros na versão atual do Electron · resultado no [ADR-0011](docs/adr/0011-cookies-de-terceiros.md)
+- [x] **P0** Implementar bloqueio de cookies de terceiros conforme o spike (RF-PRV-03) · spec: [FEAT-005](docs/spec/features/005-cookies-de-terceiros.md). Falta o interruptor na interface (FEAT-008) e exceção por site
 - [ ] **P1** HTTPS por padrão com aviso para HTTP (RF-PRV-06)
 
 ### Permissões
