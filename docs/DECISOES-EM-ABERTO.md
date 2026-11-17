@@ -95,7 +95,7 @@ Em 2026-11-16 o mantenedor aceitou todas as recomendações deste bloco: **D-01 
 
 *Por quê B:* respeita a escolha do usuário sem acordo comercial implícito; não exige conta nem requisição extra.
 
-### D-09 — Como bloquear cookies de terceiros — spike feito: B proposta no ADR-0011, aguarda aceite
+### D-09 — Como bloquear cookies de terceiros — ✅ B (aceito em 2026-11-17, depois do spike)
 O Electron não expõe a opção nativa do Chrome. Opções:
 - **A.** Interceptar em `webRequest`: remover `Cookie` de requisições de terceiros e `Set-Cookie` de respostas de terceiros, com lista de exceções para login (OAuth). **(recomendado para começar)**
 - **B.** Ativar flags do Chromium por linha de comando (ex.: particionamento de armazenamento/CHIPS), se disponíveis na versão do Electron; precisa de pesquisa por versão.

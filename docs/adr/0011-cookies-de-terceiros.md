@@ -1,6 +1,6 @@
 # ADR-0011 — Bloquear cookies de terceiros com a opção do serviço de rede do Chromium
 
-**Status:** Proposto
+**Status:** Aceito (Matheus, 2026-11-17)
 **Data:** 2026-11-17
 **Decisão relacionada:** D-09
 **Requisitos afetados:** RF-PRV-03, RF-PRV-02
@@ -33,10 +33,10 @@ Só a opção `--test-third-party-cookie-phaseout` teve efeito. Ela age no servi
    - Contra: vale para o processo inteiro. Mudar a preferência exige reiniciar o Glove, e não há exceção por site.
 3. **C. Não bloquear na 1.0.** Descumpre a RF-PRV-03.
 
-## Decisão (proposta)
+## Decisão
 Opção B, ligada por padrão e controlada pela preferência `blockThirdPartyCookies`.
 
-Isto difere da recomendação original da D-09 (opção A), por causa do resultado do spike. Por isso o status é "Proposto" até o aceite.
+Isto difere da recomendação original da D-09 (opção A), por causa do resultado do spike. O Matheus aceitou a troca em 2026-11-17.
 
 ## Consequências
 - `hardenApp` aplica a opção antes de `app.whenReady()`. As preferências passam a ser lidas antes disso.

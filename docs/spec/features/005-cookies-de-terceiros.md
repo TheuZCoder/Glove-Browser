@@ -7,7 +7,7 @@
 | **Requisitos** | RF-PRV-03 |
 | **Pilar principal** | Privacidade |
 | **Fase do TODO** | Fase 2 |
-| **ADRs relacionados** | ADR-0011 (proposto neste PR) |
+| **ADRs relacionados** | ADR-0011 |
 | **Autor / data** | Glove · 2026-11-17 |
 
 ## 1. Problema
@@ -88,7 +88,7 @@ A técnica e as alternativas estão no ADR-0011.
 
 | # | Pergunta | Opções | Decisão |
 |---|---|---|---|
-| 1 | D-09: técnica | A: `webRequest` · B: opção do Chromium · C: não bloquear | B proposta, por causa do spike. **Aguarda aceite**, porque a recomendação original era A |
+| 1 | D-09: técnica | A: `webRequest` · B: opção do Chromium · C: não bloquear | B, por causa do spike. Aceita pelo Matheus em 2026-11-17 (a recomendação original era A) |
 | 2 | Exceção por site | permissão `storage-access` · lista própria | Em aberto; investigar no FEAT-006 |
 
 ## 11. Homologação
