@@ -6,7 +6,8 @@ export type BrowserCommand =
   | 'close-active-tab'
   | 'reload'
   | 'go-back'
-  | 'go-forward';
+  | 'go-forward'
+  | 'find-in-page';
 
 /** Subconjunto de `Electron.Input` de que a regra precisa; mantém o domínio sem Electron. */
 export type KeyInput = {
@@ -35,6 +36,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { modifier: 'primary', key: 'r', command: 'reload' },
   { modifier: 'alt', key: 'arrowleft', command: 'go-back' },
   { modifier: 'alt', key: 'arrowright', command: 'go-forward' },
+  { modifier: 'primary', key: 'f', command: 'find-in-page' },
 ];
 
 function hasModifier(input: KeyInput, modifier: Shortcut['modifier']): boolean {

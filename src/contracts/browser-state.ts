@@ -9,6 +9,13 @@ export type TabLoadError = {
   description: string;
 };
 
+/** Resultado da busca na página (FEAT-010). */
+export type FindResult = {
+  /** Posição do resultado em destaque, a partir de 1; 0 sem resultados. */
+  activeMatch: number;
+  matches: number;
+};
+
 export type TabState = {
   id: number;
   /** Vazio enquanto a página não informou título; a UI decide o texto de fallback. */
@@ -25,6 +32,8 @@ export type TabState = {
   site: string | null;
   /** A aba foi suspensa para liberar memória; recarrega ao ser ativada (FEAT-007). */
   isSuspended: boolean;
+  /** Resultado da busca na página; `null` sem busca ou enquanto o primeiro não chegou. */
+  find: FindResult | null;
   /** Pop-ups bloqueados na página atual, do mais antigo ao mais novo; zera a cada página (FEAT-009). */
   blockedPopups: readonly string[];
 };

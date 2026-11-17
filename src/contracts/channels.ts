@@ -2,6 +2,9 @@ import type { BrowserState } from './browser-state';
 import type { PermissionAnswer, PermissionKind } from './permissions';
 import type { ResourceProfile, SearchEngineId } from './settings';
 
+/** Busca na página da aba ativa: o mesmo texto vai ao próximo (`forward`) ou anterior (FEAT-010). */
+export type FindInPageInput = { text: string; forward: boolean };
+
 /** Foto da página (data URL JPEG) para desenhar sob um painel; `null` se não há página. */
 export type OverlayResult = { snapshot: string | null };
 
@@ -25,6 +28,8 @@ export const InvokeChannel = {
   goForward: 'tabs:forward',
   reload: 'tabs:reload',
   stop: 'tabs:stop',
+  findInPage: 'tabs:find',
+  stopFindInPage: 'tabs:stop-find',
   openBlockedPopup: 'tabs:open-blocked-popup',
   toggleBlocker: 'blocker:toggle',
   toggleSiteProtection: 'blocker:toggle-site',
@@ -53,6 +58,8 @@ export type InvokeContract = {
   'tabs:forward': { input: undefined; output: void };
   'tabs:reload': { input: undefined; output: void };
   'tabs:stop': { input: undefined; output: void };
+  'tabs:find': { input: FindInPageInput; output: void };
+  'tabs:stop-find': { input: undefined; output: void };
   /** Posição do pop-up em `blockedPopups` da aba ativa (FEAT-009). */
   'tabs:open-blocked-popup': { input: number; output: void };
   'blocker:toggle': { input: undefined; output: void };
@@ -76,4 +83,5 @@ export type InvokeOutput<C extends InvokeChannelName> = InvokeContract[C]['outpu
 export const EventChannel = {
   stateChanged: 'browser:state',
   focusAddress: 'browser:focus-address',
+  openFind: 'browser:open-find',
 } as const;

@@ -13,6 +13,8 @@ export type GloveAPI = {
     getState(): Promise<Result<BrowserState>>;
     onStateChanged(callback: (state: BrowserState) => void): Unsubscribe;
     onFocusAddress(callback: () => void): Unsubscribe;
+    /** Ctrl+F: a UI abre ou foca a barra de busca na página (FEAT-010). */
+    onOpenFind(callback: () => void): Unsubscribe;
   };
   tabs: {
     open(address?: string): Promise<Result<void>>;
@@ -23,6 +25,9 @@ export type GloveAPI = {
     goForward: Command;
     reload: Command;
     stop: Command;
+    /** Busca na página da aba ativa; o mesmo texto vai ao próximo ou anterior (FEAT-010). */
+    findInPage(text: string, forward: boolean): Promise<Result<void>>;
+    stopFindInPage: Command;
     /** Abre numa aba nova um pop-up que a aba ativa bloqueou (FEAT-009). */
     openBlockedPopup(index: number): Promise<Result<void>>;
   };

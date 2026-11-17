@@ -25,6 +25,8 @@ class FakeTabView implements TabView {
   readonly stop = vi.fn();
   readonly goBack = vi.fn();
   readonly goForward = vi.fn();
+  readonly find = vi.fn();
+  readonly stopFind = vi.fn();
   audible = false;
   /** Simula uma página com formulário editado, que recusa sair. */
   refusesToLeave = false;
@@ -584,6 +586,87 @@ describe('TabManager', () => {
       await manager.navigate('https://c.test/');
       expect(surface.view(2).url).toBe('https://c.test/');
       expect(manager.snapshot()[0]?.isSuspended).toBe(false);
+    });
+  });
+
+  describe('busca na página (FEAT-010)', () => {
+    it('texto novo começa uma busca; o mesmo texto vai ao próximo ou ao anterior', () => {
+      const { manager, surface } = setup();
+      manager.open('example.com');
+      manager.findInPage('glove', true);
+      manager.findInPage('glove', true);
+      manager.findInPage('glove', false);
+      expect(surface.view(0).find.mock.calls).toEqual([
+        ['glove', { forward: true, newSession: true }],
+        ['glove', { forward: true, newSession: false }],
+        ['glove', { forward: false, newSession: false }],
+      ]);
+    });
+
+    it('publica o resultado que a página informa', () => {
+      const { manager, surface } = setup();
+      manager.open('example.com');
+      manager.findInPage('glove', true);
+      surface.view(0).events.onFindResult({ activeMatch: 2, matches: 5 });
+      expect(manager.snapshot()[0]?.find).toEqual({ activeMatch: 2, matches: 5 });
+    });
+
+    it('texto novo apaga o resultado anterior até chegar o novo', () => {
+      const { manager, surface } = setup();
+      manager.open('example.com');
+      manager.findInPage('glove', true);
+      surface.view(0).events.onFindResult({ activeMatch: 1, matches: 5 });
+      manager.findInPage('gloves', true);
+      expect(manager.snapshot()[0]?.find).toBeNull();
+    });
+
+    it('ignora resultado que chega depois de a busca acabar', () => {
+      const { manager, surface } = setup();
+      manager.open('example.com');
+      manager.findInPage('glove', true);
+      manager.stopFindInPage();
+      surface.view(0).events.onFindResult({ activeMatch: 1, matches: 5 });
+      expect(manager.snapshot()[0]?.find).toBeNull();
+      expect(surface.view(0).stopFind).toHaveBeenCalledOnce();
+    });
+
+    it('texto vazio encerra a busca', () => {
+      const { manager, surface } = setup();
+      manager.open('example.com');
+      manager.findInPage('glove', true);
+      manager.findInPage('', true);
+      expect(surface.view(0).stopFind).toHaveBeenCalledOnce();
+      expect(surface.view(0).find).toHaveBeenCalledOnce();
+    });
+
+    it('não busca na nova guia nem na página de erro', () => {
+      const { manager, surface } = setup();
+      manager.open();
+      manager.findInPage('glove', true);
+      manager.navigate('example.com').catch(() => undefined);
+      surface.view(0).events.onLoadFailed('https://example.com/', 'ERR_FAILED');
+      manager.findInPage('glove', true);
+      expect(surface.view(0).find).not.toHaveBeenCalled();
+    });
+
+    it('trocar de aba ou de página encerra a busca', () => {
+      const { manager, surface } = setup();
+      manager.open('example.com');
+      manager.findInPage('glove', true);
+      surface.view(0).events.onDocumentNavigationStarted({ isSameDocument: false });
+      surface.view(0).events.onFindResult({ activeMatch: 1, matches: 1 });
+      expect(manager.snapshot()[0]?.find).toBeNull();
+
+      manager.findInPage('glove', true);
+      const firstId = manager.activeId;
+      manager.open('other.example');
+      expect(surface.view(0).stopFind).toHaveBeenCalledOnce();
+      if (firstId !== null) manager.activate(firstId);
+      manager.findInPage('glove', true);
+      expect(surface.view(0).find).toHaveBeenLastCalledWith('glove', {
+        forward: true,
+        newSession: true,
+      });
     });
   });
 });

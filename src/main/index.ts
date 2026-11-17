@@ -104,6 +104,13 @@ function focusAddressBar({ window }: BrowserRuntime): void {
   window.webContents.send(EventChannel.focusAddress);
 }
 
+/** A UI abre a barra de busca e põe o foco nela (FEAT-010). */
+function openFindBar({ window }: BrowserRuntime): void {
+  if (window.isDestroyed()) return;
+  window.webContents.focus();
+  window.webContents.send(EventChannel.openFind);
+}
+
 function handleKeyInput(runtime: BrowserRuntime, input: KeyInput): boolean {
   const command = commandForKey(input);
   if (!command) return false;
@@ -114,6 +121,9 @@ function handleKeyInput(runtime: BrowserRuntime, input: KeyInput): boolean {
     },
     openPrivateWindow: () => {
       openBrowserWindow('private');
+    },
+    openFindBar: () => {
+      openFindBar(runtime);
     },
   });
   return true;
@@ -306,6 +316,12 @@ function registerIpc(): void {
       },
       'tabs:stop': (_input, sender) => {
         runtimeOf(sender).tabs.stop();
+      },
+      'tabs:find': ({ text, forward }, sender) => {
+        runtimeOf(sender).tabs.findInPage(text, forward);
+      },
+      'tabs:stop-find': (_input, sender) => {
+        runtimeOf(sender).tabs.stopFindInPage();
       },
       'tabs:open-blocked-popup': (index, sender) => {
         runtimeOf(sender).tabs.openBlockedPopup(index);

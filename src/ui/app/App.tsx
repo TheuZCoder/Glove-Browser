@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { PermissionAnswer } from '../../contracts/permissions';
+import { FindBar } from '../features/find-bar/FindBar';
 import { BlockedPopups } from '../features/blocked-popups/BlockedPopups';
 import { NewTabPage } from '../features/new-tab/NewTabPage';
 import { PageError } from '../features/page-error/PageError';
@@ -65,6 +66,18 @@ export default function App() {
     [setOverlay],
   );
 
+  // Busca na página (FEAT-010): Ctrl+F abre, ou devolve o foco ao campo se já está aberta.
+  const [findRequest, setFindRequest] = useState(0);
+  const [findOpen, setFindOpen] = useState(false);
+  useEffect(
+    () =>
+      window.glove.browser.onOpenFind(() => {
+        setFindOpen(true);
+        setFindRequest((count) => count + 1);
+      }),
+    [],
+  );
+
   const setPopupsOverlay = useCallback(
     (open: boolean) => {
       setOverlay('popups', open);
@@ -78,6 +91,13 @@ export default function App() {
 
   const activeTab = state.tabs.find((tab) => tab.id === state.activeTabId);
   const showNewTabPage = activeTab?.isNewTab ?? true;
+  // A busca é da página da aba ativa: trocar de aba fecha a barra (o principal já encerrou).
+  const findTarget = activeTab && !activeTab.isNewTab && !activeTab.error ? activeTab.id : null;
+  const [findTargetShown, setFindTargetShown] = useState(findTarget);
+  if (findTargetShown !== findTarget) {
+    setFindTargetShown(findTarget);
+    setFindOpen(false);
+  }
   const navigate = (address: string) => {
     run(tabs.navigate(address));
   };
@@ -123,6 +143,22 @@ export default function App() {
           onOpenSettings={() => {
             setSettingsOpen(true);
           }}
+          findBar={
+            findOpen &&
+            findTarget !== null && (
+              <FindBar
+                result={activeTab?.find ?? null}
+                focusRequest={findRequest}
+                onFind={(text, forward) => {
+                  run(tabs.findInPage(text, forward));
+                }}
+                onClose={() => {
+                  setFindOpen(false);
+                  run(tabs.stopFindInPage());
+                }}
+              />
+            )
+          }
           trailing={
             <>
               <BlockedPopups

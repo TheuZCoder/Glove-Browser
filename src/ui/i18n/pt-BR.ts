@@ -39,6 +39,19 @@ export const ptBR = {
     secure: 'Conexão HTTPS',
     insecure: 'Conexão HTTP',
   },
+  find: {
+    label: 'Buscar na página',
+    placeholder: 'Buscar na página',
+    previous: 'Resultado anterior (Shift+Enter)',
+    next: 'Próximo resultado (Enter)',
+    close: 'Fechar busca (Esc)',
+    /** `null` enquanto o primeiro resultado não chegou. */
+    count: (result: { activeMatch: number; matches: number } | null) => {
+      if (result === null) return '';
+      if (result.matches === 0) return 'Nenhum resultado';
+      return `${result.activeMatch} de ${result.matches}`;
+    },
+  },
   popups: {
     buttonTitle: 'Pop-ups bloqueados',
     buttonLabel: (count: number) =>

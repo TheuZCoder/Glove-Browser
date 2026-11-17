@@ -1,11 +1,12 @@
 import type { BlockCategory, BlockCount } from '../../contracts/block-count';
-import type { TabLoadError, TabState } from '../../contracts/browser-state';
+import type { FindResult, TabLoadError, TabState } from '../../contracts/browser-state';
 import {
   countAfterNavigation,
   EMPTY_BLOCK_COUNT,
   recordBlock,
 } from '../domain/blocker/block-counter';
 import { siteOf } from '../domain/blocker/site';
+import { planFind } from '../domain/find/find-in-page';
 import { GloveFailure } from '../domain/glove-failure';
 import { isSafeWebUrl, resolveNavigation } from '../domain/navigation';
 import { rememberBlockedPopup } from '../domain/popups/popup-policy';
@@ -39,6 +40,9 @@ type TabRecord = {
   inactiveSince: number;
   /** A página recusou sair na última tentativa de suspensão; só tenta de novo noutra página. */
   refusedSuspension: boolean;
+  /** Texto buscado agora na página e o último resultado (FEAT-010). */
+  findText: string | null;
+  find: FindResult | null;
   /** Pop-ups que a página tentou abrir sem gesto do usuário (FEAT-009). */
   blockedPopups: readonly string[];
 };
@@ -90,6 +94,7 @@ export class TabManager {
       blocked: tab.blocked,
       site: this.siteOf(tab),
       isSuspended: tab.suspended !== null,
+      find: tab.find,
       blockedPopups: tab.blockedPopups,
     }));
   }
@@ -131,7 +136,11 @@ export class TabManager {
     const target = this.find(id);
     if (!target || this.activeTabId === id) return;
     const previous = this.active();
-    if (previous) previous.inactiveSince = this.now();
+    if (previous) {
+      previous.inactiveSince = this.now();
+      // A busca é da aba que estava na frente; a barra de busca fecha ao trocar de aba.
+      this.endFind(previous);
+    }
     this.activeTabId = id;
     if (target.suspended) void this.wake(target);
     this.syncVisibility();
@@ -154,6 +163,33 @@ export class TabManager {
       if (neighbor) this.activate(neighbor.id);
       else this.open();
     }
+    this.options.onChange();
+  }
+
+  /**
+   * Busca na página da aba ativa (FEAT-010). O mesmo texto vai ao próximo (ou anterior)
+   * resultado; texto novo recomeça; texto vazio encerra.
+   */
+  findInPage(text: string, forward: boolean): void {
+    const tab = this.active();
+    const view = tab?.view;
+    if (!tab || !view || tab.isNewTab || tab.error) return;
+    const step = planFind(tab.findText, text, forward);
+    if (step.kind === 'stop') {
+      this.stopFindInPage();
+      return;
+    }
+    if (step.newSession) tab.find = null;
+    tab.findText = step.text;
+    view.find(step.text, { forward: step.forward, newSession: step.newSession });
+    this.options.onChange();
+  }
+
+  /** Encerra a busca na aba ativa. */
+  stopFindInPage(): void {
+    const tab = this.active();
+    if (tab?.findText == null) return;
+    this.endFind(tab);
     this.options.onChange();
   }
 
@@ -247,6 +283,7 @@ export class TabManager {
     tab.title = new URL(destination).hostname;
     tab.error = null;
     tab.blocked = EMPTY_BLOCK_COUNT;
+    this.endFind(tab);
     tab.blockedPopups = [];
     tab.isNewTab = false;
     tab.isLoading = true;
@@ -353,6 +390,9 @@ export class TabManager {
           tab.blocked = countAfterNavigation(tab.blocked, navigation);
           if (!navigation.isSameDocument) {
             tab.refusedSuspension = false;
+            // O Chromium encerra a busca quando a página troca.
+            tab.findText = null;
+            tab.find = null;
             tab.blockedPopups = [];
           }
         })();
@@ -361,6 +401,11 @@ export class TabManager {
         withTab((tab) => {
           tab.error = { url, description };
           tab.isLoading = false;
+        })();
+      },
+      onFindResult: (result) => {
+        withTab((tab) => {
+          if (tab.findText !== null) tab.find = result;
         })();
       },
       onPopupRequested: (url) => this.acceptPopup(url),
@@ -421,10 +466,18 @@ export class TabManager {
       inactiveSince: this.now(),
       refusedSuspension: false,
       blockedPopups: [],
+      findText: null,
+      find: null,
     };
     this.tabs.push(tab);
     this.activate(id);
     return tab;
+  }
+
+  private endFind(tab: TabRecord): void {
+    if (tab.findText !== null && tab.view && !tab.view.isDestroyed()) tab.view.stopFind();
+    tab.findText = null;
+    tab.find = null;
   }
 
   private syncUrl(tab: TabRecord): void {
