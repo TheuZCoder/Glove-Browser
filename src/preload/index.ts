@@ -57,6 +57,9 @@ const api: GloveAPI = {
   blocker: {
     toggle: () => invoke(InvokeChannel.toggleBlocker),
   },
+  ui: {
+    setOverlay: (open) => invoke(InvokeChannel.setOverlay, open),
+  },
 };
 
 contextBridge.exposeInMainWorld('glove', api);

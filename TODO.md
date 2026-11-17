@@ -94,7 +94,7 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 - [ ] **P2** Reordenar abas arrastando, Ctrl+Tab (RF-NAV-02)
 
 ### Testes
-- [ ] **P0** E2E: abrir aba, navegar, bloquear anúncio numa página de teste servida localmente, modo privado não persiste cookies
+- [~] **P0** E2E: abrir aba, navegar, bloquear anúncio numa página de teste servida localmente, modo privado não persiste cookies · base de E2E (Playwright + Electron, servidor local, perfil temporário) entrou com o BUG-001
 
 ## Fase 3 — Dados do usuário
 

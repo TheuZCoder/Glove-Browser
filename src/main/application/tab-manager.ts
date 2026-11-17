@@ -26,11 +26,19 @@ export type TabManagerOptions = {
   onChange: () => void;
 };
 
-/** Ciclo de vida das abas: abrir, ativar, fechar, navegar e publicar o estado. */
+/**
+ * Ciclo de vida das abas: abrir, ativar, fechar, navegar e publicar o estado.
+ *
+ * Também decide quando a view da aba ativa fica na janela. O Electron desenha views nativas
+ * sempre por cima da UI React, então a view sai da janela sempre que a UI precisa da área da
+ * página: nova guia, página de erro ou um painel aberto (BUG-001).
+ */
 export class TabManager {
   private readonly tabs: TabRecord[] = [];
   private activeTabId: number | null = null;
   private nextTabId = 1;
+  private overlayOpen = false;
+  private shownView: TabView | null = null;
 
   constructor(private readonly options: TabManagerOptions) {}
 
@@ -79,9 +87,8 @@ export class TabManager {
   activate(id: number): void {
     const target = this.find(id);
     if (!target || this.activeTabId === id) return;
-    this.hideActive();
     this.activeTabId = id;
-    if (target.view && !target.isNewTab) this.options.surface.show(target.view);
+    this.syncVisibility();
     this.options.onChange();
   }
 
@@ -90,11 +97,13 @@ export class TabManager {
     const tab = this.tabs[index];
     if (!tab) return;
     const wasActive = this.activeTabId === id;
-    if (wasActive) this.hideActive();
     this.tabs.splice(index, 1);
-    this.destroyView(tab);
     if (wasActive) {
       this.activeTabId = null;
+      this.syncVisibility();
+    }
+    this.destroyView(tab);
+    if (wasActive) {
       const neighbor = this.tabs[Math.min(index, this.tabs.length - 1)];
       if (neighbor) this.activate(neighbor.id);
       else this.open();
@@ -131,11 +140,24 @@ export class TabManager {
     this.active()?.view?.stop();
   }
 
+  /**
+   * Abre ou fecha uma sobreposição da UI (painel, diálogo) sobre a área da página.
+   * Ao abrir, devolve uma foto da página para a UI desenhar por baixo do painel.
+   */
+  async setOverlay(open: boolean): Promise<string | null> {
+    const view = this.shownView;
+    const snapshot = open && view ? await this.options.surface.capture(view) : null;
+    this.overlayOpen = open;
+    this.syncVisibility();
+    return snapshot;
+  }
+
   /** Encerra todas as abas; usado quando a janela é fechada. */
   destroyAll(): void {
     for (const tab of this.tabs) this.destroyView(tab);
     this.tabs.length = 0;
     this.activeTabId = null;
+    this.shownView = null;
   }
 
   private async load(tab: TabRecord, destination: string): Promise<void> {
@@ -143,9 +165,9 @@ export class TabManager {
     tab.url = destination;
     tab.title = new URL(destination).hostname;
     tab.error = null;
-    if (tab.isNewTab && this.activeTabId === tab.id) this.options.surface.show(view);
     tab.isNewTab = false;
     tab.isLoading = true;
+    this.syncVisibility();
     this.options.onChange();
 
     await this.options.beforeNavigate();
@@ -159,6 +181,7 @@ export class TabManager {
         description: error instanceof Error ? error.message : 'Falha na navegação.',
       };
       tab.isLoading = false;
+      this.syncVisibility();
       this.options.onChange();
     }
   }
@@ -168,6 +191,7 @@ export class TabManager {
       const tab = this.find(id);
       if (!tab) return;
       update(tab);
+      this.syncVisibility();
       this.options.onChange();
     };
     return {
@@ -215,12 +239,23 @@ export class TabManager {
     }
   }
 
-  private hideActive(): void {
-    const view = this.active()?.view;
-    if (view && !this.active()?.isNewTab) this.options.surface.hide(view);
+  /** Coloca na janela apenas a view que deve aparecer agora (no máximo uma). */
+  private syncVisibility(): void {
+    const tab = this.active();
+    const desired = tab?.view && !tab.isNewTab && !tab.error && !this.overlayOpen ? tab.view : null;
+    if (desired === this.shownView) return;
+    if (this.shownView && !this.shownView.isDestroyed()) {
+      this.options.surface.hide(this.shownView);
+    }
+    if (desired) this.options.surface.show(desired);
+    this.shownView = desired;
   }
 
   private destroyView(tab: TabRecord): void {
+    if (tab.view && tab.view === this.shownView) {
+      this.options.surface.hide(tab.view);
+      this.shownView = null;
+    }
     if (tab.view && !tab.view.isDestroyed()) tab.view.destroy();
     tab.view = null;
   }

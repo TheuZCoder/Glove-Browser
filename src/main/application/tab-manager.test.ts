@@ -50,6 +50,9 @@ class FakeSurface implements TabSurface {
   hide(view: TabView): void {
     this.visible.delete(view);
   }
+  capture(view: TabView): Promise<string> {
+    return Promise.resolve(`foto:${view.currentUrl()}`);
+  }
   view(index: number): FakeTabView {
     const view = this.views[index];
     if (!view) throw new Error(`Sem view ${index}`);
@@ -231,5 +234,65 @@ describe('TabManager', () => {
     manager.destroyAll();
     expect(surface.views.every((view) => view.destroyed)).toBe(true);
     expect(manager.snapshot()).toEqual([]);
+  });
+
+  describe('visibilidade da view (BUG-001)', () => {
+    it('tira a view da janela quando o carregamento falha e a recoloca ao tentar de novo', async () => {
+      const { manager, surface } = setup();
+      manager.open();
+      await manager.navigate('example.com');
+      const view = surface.view(0);
+      expect(surface.visible.has(view)).toBe(true);
+
+      view.events.onLoadFailed('https://example.com/', 'ERR_NAME_NOT_RESOLVED');
+      expect(surface.visible.has(view)).toBe(false);
+
+      view.events.onLoadingStarted();
+      expect(surface.visible.has(view)).toBe(true);
+    });
+
+    it('abrir sobreposição devolve a foto e tira a view; fechar recoloca', async () => {
+      const { manager, surface } = setup();
+      manager.open();
+      await manager.navigate('example.com');
+      const view = surface.view(0);
+
+      await expect(manager.setOverlay(true)).resolves.toBe('foto:https://example.com/');
+      expect(surface.visible.size).toBe(0);
+
+      await expect(manager.setOverlay(false)).resolves.toBeNull();
+      expect(surface.visible.has(view)).toBe(true);
+    });
+
+    it('sobreposição na nova guia não tira foto', async () => {
+      const { manager } = setup();
+      manager.open();
+      await expect(manager.setOverlay(true)).resolves.toBeNull();
+    });
+
+    it('trocar de aba com sobreposição aberta mantém a página fora da janela', async () => {
+      const { manager, surface } = setup();
+      manager.open('a.com');
+      manager.open('b.com');
+      await Promise.resolve();
+      await manager.setOverlay(true);
+      manager.activate(1);
+      expect(surface.visible.size).toBe(0);
+      await manager.setOverlay(false);
+      expect([...surface.visible]).toEqual([surface.view(0)]);
+    });
+
+    it('nunca deixa mais de uma view na janela', async () => {
+      const { manager, surface } = setup();
+      manager.open('a.com');
+      manager.open('b.com');
+      manager.open('c.com');
+      await Promise.resolve();
+      manager.activate(1);
+      manager.activate(3);
+      manager.close(3);
+      expect(surface.visible.size).toBe(1);
+      expect(surface.visible.has(surface.view(1))).toBe(true);
+    });
   });
 });

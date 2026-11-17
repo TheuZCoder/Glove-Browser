@@ -1,5 +1,8 @@
 import type { BrowserState } from './browser-state';
 
+/** Foto da página (data URL JPEG) para desenhar sob um painel; `null` se não há página. */
+export type OverlayResult = { snapshot: string | null };
+
 /**
  * Canais IPC `<domínio>:<ação>`, declarados uma única vez (ADR-0008).
  * Este arquivo não depende de biblioteca de validação para que o preload continue mínimo.
@@ -15,6 +18,7 @@ export const InvokeChannel = {
   reload: 'tabs:reload',
   stop: 'tabs:stop',
   toggleBlocker: 'blocker:toggle',
+  setOverlay: 'ui:set-overlay',
 } as const;
 
 export type InvokeChannelName = (typeof InvokeChannel)[keyof typeof InvokeChannel];
@@ -32,6 +36,7 @@ export type InvokeContract = {
   'tabs:reload': { input: undefined; output: void };
   'tabs:stop': { input: undefined; output: void };
   'blocker:toggle': { input: undefined; output: void };
+  'ui:set-overlay': { input: boolean; output: OverlayResult };
 };
 /* eslint-enable @typescript-eslint/no-invalid-void-type */
 

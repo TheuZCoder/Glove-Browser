@@ -29,6 +29,7 @@ Qualidade (os mesmos passos rodam na CI em todo PR):
 npm run lint         # ESLint (strict-type-checked) + fronteiras entre camadas
 npm run typecheck    # TypeScript strict nos dois projetos (node e web)
 npm test             # Vitest
+npm run test:e2e     # build + Playwright no Electron real (Linux: use xvfb-run)
 npm run format       # Prettier
 npm run check        # tudo acima, sem alterar arquivos
 ```

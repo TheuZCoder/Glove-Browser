@@ -35,6 +35,8 @@ export type TabSurface = {
   createView(events: TabViewEvents): TabView;
   show(view: TabView): void;
   hide(view: TabView): void;
+  /** Foto da página como data URL (JPEG), para a UI desenhar sob um painel. */
+  capture(view: TabView): Promise<string>;
 };
 
 /** Motor de bloqueio de anúncios e rastreadores (ADR-0003). */

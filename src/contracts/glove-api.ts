@@ -1,4 +1,5 @@
 import type { BrowserState } from './browser-state';
+import type { OverlayResult } from './channels';
 import type { Result } from './result';
 
 export type Unsubscribe = () => void;
@@ -23,5 +24,9 @@ export type GloveAPI = {
   };
   blocker: {
     toggle: Command;
+  };
+  ui: {
+    /** Avisa que um painel cobre (ou deixou de cobrir) a área da página. */
+    setOverlay(open: boolean): Promise<Result<OverlayResult>>;
   };
 };

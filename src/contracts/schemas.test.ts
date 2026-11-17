@@ -24,6 +24,11 @@ describe('invokeInputSchemas', () => {
     expect(v.is(invokeInputSchemas['tabs:open'], undefined)).toBe(true);
   });
 
+  it('ui:set-overlay aceita apenas booleano', () => {
+    expect(v.is(invokeInputSchemas['ui:set-overlay'], true)).toBe(true);
+    expect(v.is(invokeInputSchemas['ui:set-overlay'], 'true')).toBe(false);
+  });
+
   it('rejeita payload em canais sem entrada', () => {
     expect(v.is(invokeInputSchemas['blocker:toggle'], { enabled: false })).toBe(false);
   });
