@@ -23,6 +23,8 @@ export type GloveAPI = {
     goForward: Command;
     reload: Command;
     stop: Command;
+    /** Abre numa aba nova um pop-up que a aba ativa bloqueou (FEAT-009). */
+    openBlockedPopup(index: number): Promise<Result<void>>;
   };
   blocker: {
     toggle: Command;

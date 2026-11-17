@@ -25,6 +25,8 @@ export type TabState = {
   site: string | null;
   /** A aba foi suspensa para liberar memória; recarrega ao ser ativada (FEAT-007). */
   isSuspended: boolean;
+  /** Pop-ups bloqueados na página atual, do mais antigo ao mais novo; zera a cada página (FEAT-009). */
+  blockedPopups: readonly string[];
 };
 
 /** Listas de filtros em uso (FEAT-003). */

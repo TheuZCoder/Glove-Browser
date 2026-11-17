@@ -25,6 +25,7 @@ export const InvokeChannel = {
   goForward: 'tabs:forward',
   reload: 'tabs:reload',
   stop: 'tabs:stop',
+  openBlockedPopup: 'tabs:open-blocked-popup',
   toggleBlocker: 'blocker:toggle',
   toggleSiteProtection: 'blocker:toggle-site',
   setFilterUpdates: 'blocker:set-filter-updates',
@@ -52,6 +53,8 @@ export type InvokeContract = {
   'tabs:forward': { input: undefined; output: void };
   'tabs:reload': { input: undefined; output: void };
   'tabs:stop': { input: undefined; output: void };
+  /** Posição do pop-up em `blockedPopups` da aba ativa (FEAT-009). */
+  'tabs:open-blocked-popup': { input: number; output: void };
   'blocker:toggle': { input: undefined; output: void };
   'blocker:toggle-site': { input: undefined; output: void };
   'blocker:set-filter-updates': { input: boolean; output: void };

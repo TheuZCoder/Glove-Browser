@@ -39,6 +39,17 @@ export const ptBR = {
     secure: 'Conexão HTTPS',
     insecure: 'Conexão HTTP',
   },
+  popups: {
+    buttonTitle: 'Pop-ups bloqueados',
+    buttonLabel: (count: number) =>
+      count === 1 ? '1 pop-up bloqueado nesta página' : `${count} pop-ups bloqueados nesta página`,
+    title: 'Pop-ups bloqueados',
+    subtitle: 'A página tentou abrir sem você clicar',
+    close: 'Fechar lista de pop-ups',
+    open: 'Abrir',
+    openLabel: (url: string) => `Abrir pop-up ${url}`,
+    footnote: 'Abre numa aba nova. Pop-ups que você pede com um clique abrem sozinhos.',
+  },
   protection: {
     buttonTitle: 'Painel de privacidade',
     title: 'Proteção Glove',

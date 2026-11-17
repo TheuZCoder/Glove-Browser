@@ -25,6 +25,7 @@ export const invokeInputSchemas = {
   'tabs:forward': noInput,
   'tabs:reload': noInput,
   'tabs:stop': noInput,
+  'tabs:open-blocked-popup': v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(99)),
   'blocker:toggle': noInput,
   'blocker:toggle-site': noInput,
   'blocker:set-filter-updates': v.boolean(),
