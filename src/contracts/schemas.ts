@@ -41,6 +41,10 @@ export const invokeInputSchemas = {
     promptId: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(Number.MAX_SAFE_INTEGER)),
     answer: v.picklist(PERMISSION_ANSWERS),
   }),
+  'protocols:answer': v.strictObject({
+    promptId: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(Number.MAX_SAFE_INTEGER)),
+    open: v.boolean(),
+  }),
   'permissions:revoke': v.strictObject({ site, kind: v.picklist(PERMISSION_KINDS) }),
   'blocker:remove-exception': site,
   'settings:set-search-engine': v.picklist(SEARCH_ENGINE_IDS),

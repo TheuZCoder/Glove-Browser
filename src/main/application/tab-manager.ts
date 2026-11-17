@@ -1,11 +1,13 @@
 import type { BlockCategory, BlockCount } from '../../contracts/block-count';
 import type { FindResult, TabLoadError, TabState } from '../../contracts/browser-state';
+import type { ExternalProtocolPrompt } from '../../contracts/external-protocols';
 import {
   countAfterNavigation,
   EMPTY_BLOCK_COUNT,
   recordBlock,
 } from '../domain/blocker/block-counter';
 import { siteOf } from '../domain/blocker/site';
+import { externalSchemeOf } from '../domain/external-protocols';
 import { planFind } from '../domain/find/find-in-page';
 import { GloveFailure } from '../domain/glove-failure';
 import { HttpExceptions, httpsUpgradeOf } from '../domain/https-first';
@@ -43,6 +45,8 @@ type TabRecord = {
   refusedSuspension: boolean;
   /** Endereço HTTP trocado por HTTPS na última navegação; `null` se não houve troca (FEAT-011). */
   upgradedFrom: string | null;
+  /** Pedido para abrir outro aplicativo esperando o usuário (FEAT-012). */
+  externalPrompt: ExternalProtocolPrompt | null;
   /** Texto buscado agora na página e o último resultado (FEAT-010). */
   findText: string | null;
   find: FindResult | null;
@@ -65,6 +69,8 @@ export type TabManagerOptions = {
    * (normal ou privada); sem ele, a lista é só desta janela.
    */
   httpExceptions?: Pick<HttpExceptions, 'allow' | 'isAllowed'>;
+  /** Entrega a outro aplicativo um endereço confirmado pelo usuário (FEAT-012). */
+  openExternal?: (url: string) => void;
   /** Câmera ou microfone liberados para a página da aba: nunca suspender (RF-RES-02). */
   usesCameraOrMicrophone?: (contentsId: number, url: string) => boolean;
 };
@@ -81,6 +87,7 @@ export class TabManager {
   private activeTabId: number | null = null;
   private nextTabId = 1;
   private overlayOpen = false;
+  private nextPromptId = 1;
   private shownView: TabView | null = null;
   private readonly httpExceptions: Pick<HttpExceptions, 'allow' | 'isAllowed'>;
 
@@ -213,6 +220,21 @@ export class TabManager {
     const tab = this.active();
     if (tab?.findText == null) return;
     this.endFind(tab);
+    this.options.onChange();
+  }
+
+  /** Pedido da aba ativa para abrir outro aplicativo, se houver (FEAT-012). */
+  activeExternalPrompt(): ExternalProtocolPrompt | null {
+    return this.active()?.externalPrompt ?? null;
+  }
+
+  /** Resposta ao pedido da aba ativa; outro `promptId` (pedido antigo ou de outra aba) é ignorado. */
+  answerExternalProtocol(promptId: number, open: boolean): void {
+    const tab = this.active();
+    const prompt = tab?.externalPrompt;
+    if (!tab || prompt?.id !== promptId) return;
+    tab.externalPrompt = null;
+    if (open) this.options.openExternal?.(prompt.url);
     this.options.onChange();
   }
 
@@ -432,6 +454,7 @@ export class TabManager {
           tab.blocked = countAfterNavigation(tab.blocked, navigation);
           if (!navigation.isSameDocument) {
             tab.refusedSuspension = false;
+            tab.externalPrompt = null;
             // O Chromium encerra a busca quando a página troca.
             tab.findText = null;
             tab.find = null;
@@ -450,6 +473,15 @@ export class TabManager {
         if (!tab || this.httpsUpgradeOf(url) === null) return false;
         void this.load(tab, url);
         return true;
+      },
+      onExternalProtocol: (url) => {
+        const scheme = externalSchemeOf(url);
+        if (scheme === null) return;
+        withTab((tab) => {
+          // O pedido mais novo substitui o anterior: só um diálogo por aba.
+          const site = tab.isNewTab ? null : siteOf(tab.url);
+          tab.externalPrompt = { id: this.nextPromptId++, site, scheme, url };
+        })();
       },
       onFindResult: (result) => {
         withTab((tab) => {
@@ -517,6 +549,7 @@ export class TabManager {
       findText: null,
       find: null,
       upgradedFrom: null,
+      externalPrompt: null,
     };
     this.tabs.push(tab);
     this.activate(id);

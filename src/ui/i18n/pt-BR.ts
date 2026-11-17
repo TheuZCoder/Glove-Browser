@@ -104,6 +104,25 @@ export const ptBR = {
       starting: 'Inicializando o motor de filtros...',
     },
   },
+  externalProtocol: {
+    /** Nome amigável do aplicativo pelo esquema; sem nome conhecido, mostra o esquema. */
+    app: (scheme: string) =>
+      (
+        ({
+          mailto: 'o seu aplicativo de e-mail',
+          tel: 'o aplicativo de telefone',
+          sms: 'o aplicativo de mensagens',
+          callto: 'o aplicativo de chamadas',
+          magnet: 'o seu aplicativo de torrent',
+          webcal: 'o seu calendário',
+        }) as Record<string, string | undefined>
+      )[scheme] ?? `um aplicativo (${scheme}:)`,
+    title: (site: string | null, app: string) =>
+      site === null ? `Esta página quer abrir ${app}` : `${site} quer abrir ${app}`,
+    note: 'O Glove não sabe o que o outro aplicativo vai fazer com este endereço.',
+    open: 'Abrir',
+    cancel: 'Cancelar',
+  },
   permissions: {
     wants: 'quer:',
     kinds: {

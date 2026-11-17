@@ -1,6 +1,7 @@
 /** Estado publicado pelo processo principal para a UI. A UI apenas projeta este estado. */
 
 import type { BlockCount } from './block-count';
+import type { ExternalProtocolPrompt } from './external-protocols';
 import type { PermissionPrompt } from './permissions';
 import type { SettingsState } from './settings';
 
@@ -71,5 +72,7 @@ export type BrowserState = {
   blocker: BlockerState;
   /** Pedido de permissão da aba ativa esperando resposta; `null` se não há (FEAT-006). */
   permissionPrompt: PermissionPrompt | null;
+  /** Pedido da aba ativa para abrir outro aplicativo; `null` se não há (FEAT-012). */
+  externalProtocolPrompt: ExternalProtocolPrompt | null;
   settings: SettingsState;
 };

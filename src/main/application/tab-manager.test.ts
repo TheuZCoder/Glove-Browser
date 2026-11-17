@@ -761,4 +761,72 @@ describe('TabManager', () => {
       });
     });
   });
+
+  describe('protocolos externos (FEAT-012)', () => {
+    function withOpener() {
+      const openExternal = vi.fn();
+      const surface = new FakeSurface();
+      const manager = new TabManager({
+        surface,
+        logger: { warn: vi.fn(), error: vi.fn() },
+        maxTabs: 5,
+        beforeNavigate: () => Promise.resolve(),
+        onChange: vi.fn(),
+        openExternal,
+      });
+      manager.open('news.example.com');
+      return { manager, surface, openExternal };
+    }
+
+    it('mostra o pedido com o site e só abre depois de confirmado', () => {
+      const { manager, surface, openExternal } = withOpener();
+      surface.view(0).events.onExternalProtocol('mailto:a@example.com');
+      const prompt = manager.activeExternalPrompt();
+      expect(prompt).toMatchObject({
+        site: 'example.com',
+        scheme: 'mailto',
+        url: 'mailto:a@example.com',
+      });
+      expect(openExternal).not.toHaveBeenCalled();
+      manager.answerExternalProtocol(prompt?.id ?? 0, true);
+      expect(openExternal).toHaveBeenCalledWith('mailto:a@example.com');
+      expect(manager.activeExternalPrompt()).toBeNull();
+    });
+
+    it('cancelar não abre nada', () => {
+      const { manager, surface, openExternal } = withOpener();
+      surface.view(0).events.onExternalProtocol('tel:123');
+      manager.answerExternalProtocol(manager.activeExternalPrompt()?.id ?? 0, false);
+      expect(openExternal).not.toHaveBeenCalled();
+      expect(manager.activeExternalPrompt()).toBeNull();
+    });
+
+    it('resposta a um pedido antigo é ignorada', () => {
+      const { manager, surface, openExternal } = withOpener();
+      surface.view(0).events.onExternalProtocol('tel:1');
+      const old = manager.activeExternalPrompt()?.id ?? 0;
+      surface.view(0).events.onExternalProtocol('tel:2');
+      manager.answerExternalProtocol(old, true);
+      expect(openExternal).not.toHaveBeenCalled();
+      expect(manager.activeExternalPrompt()?.url).toBe('tel:2');
+    });
+
+    it('esquema fora da lista é ignorado', () => {
+      const { manager, surface } = withOpener();
+      surface.view(0).events.onExternalProtocol('ms-msdt:/id x');
+      expect(manager.activeExternalPrompt()).toBeNull();
+    });
+
+    it('o pedido some quando a página troca e é da aba que pediu', () => {
+      const { manager, surface } = withOpener();
+      surface.view(0).events.onExternalProtocol('tel:1');
+      manager.open();
+      expect(manager.activeExternalPrompt()).toBeNull();
+      const first = manager.snapshot()[0]?.id ?? 0;
+      manager.activate(first);
+      expect(manager.activeExternalPrompt()?.url).toBe('tel:1');
+      surface.view(0).events.onDocumentNavigationStarted({ isSameDocument: false });
+      expect(manager.activeExternalPrompt()).toBeNull();
+    });
+  });
 });

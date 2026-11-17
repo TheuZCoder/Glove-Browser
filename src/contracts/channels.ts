@@ -1,4 +1,5 @@
 import type { BrowserState } from './browser-state';
+import type { ExternalProtocolAnswerInput } from './external-protocols';
 import type { PermissionAnswer, PermissionKind } from './permissions';
 import type { ResourceProfile, SearchEngineId } from './settings';
 
@@ -38,6 +39,7 @@ export const InvokeChannel = {
   setOverlay: 'ui:set-overlay',
   openPrivateWindow: 'window:open-private',
   answerPermission: 'permissions:answer',
+  answerExternalProtocol: 'protocols:answer',
   revokePermission: 'permissions:revoke',
   removeSiteException: 'blocker:remove-exception',
   setSearchEngine: 'settings:set-search-engine',
@@ -71,6 +73,7 @@ export type InvokeContract = {
   'ui:set-overlay': { input: boolean; output: OverlayResult };
   'window:open-private': { input: undefined; output: void };
   'permissions:answer': { input: PermissionAnswerInput; output: void };
+  'protocols:answer': { input: ExternalProtocolAnswerInput; output: void };
   'permissions:revoke': { input: PermissionRevokeInput; output: void };
   'blocker:remove-exception': { input: string; output: void };
   'settings:set-search-engine': { input: SearchEngineId; output: void };

@@ -16,6 +16,11 @@ export type TabViewEvents = {
   onDocumentNavigationStarted(navigation: { isSameDocument: boolean }): void;
   onLoadFailed(url: string, description: string): void;
   /**
+   * A página, depois de um gesto do usuário, quer abrir um endereço em outro aplicativo
+   * (`mailto:` etc.). O esquema já foi conferido; nada é aberto sem confirmação (FEAT-012).
+   */
+  onExternalProtocol(url: string): void;
+  /**
    * A página quer ir para um endereço HTTP (link, script ou redirecionamento). Devolve `true`
    * se o gerenciador assumiu a navegação, para tentar HTTPS; aí a original deve ser cancelada.
    */
