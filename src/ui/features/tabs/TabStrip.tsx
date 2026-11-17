@@ -2,6 +2,7 @@ import { EyeOff, Globe2, Hand, Moon, Plus, RotateCw, X } from 'lucide-react';
 import { useState, type DragEvent } from 'react';
 import type { TabState } from '../../../contracts/browser-state';
 import { t } from '../../i18n';
+import { MediaCaptureIndicator } from '../media-capture/MediaCaptureIndicator';
 import { dropPosition, slotAt } from './tab-order';
 import { tabTitle } from './tab-title';
 
@@ -115,6 +116,7 @@ export function TabStrip({
             >
               <TabIcon tab={tab} />
               <span className="tab-label">{title}</span>
+              <MediaCaptureIndicator kinds={tab.mediaCapture} variant="tab" />
               <button
                 type="button"
                 className="close-tab"

@@ -1,6 +1,7 @@
 import type { BlockCategory, BlockCount } from '../../contracts/block-count';
 import type { FindResult, TabLoadError, TabState } from '../../contracts/browser-state';
 import type { ExternalProtocolPrompt } from '../../contracts/external-protocols';
+import type { MediaCaptureKind } from '../../contracts/permissions';
 import {
   countAfterNavigation,
   EMPTY_BLOCK_COUNT,
@@ -11,6 +12,7 @@ import { externalSchemeOf } from '../domain/external-protocols';
 import { planFind } from '../domain/find/find-in-page';
 import { GloveFailure } from '../domain/glove-failure';
 import { HttpExceptions, httpsUpgradeOf } from '../domain/https-first';
+import { classifyLoadError, netErrorCode } from '../domain/load-errors';
 import { isSafeWebUrl, resolveNavigation } from '../domain/navigation';
 import { rememberBlockedPopup } from '../domain/popups/popup-policy';
 import { selectTabsToSuspend } from '../domain/resources/tab-suspension';
@@ -23,6 +25,8 @@ import type {
   TabView,
   TabViewEvents,
 } from './ports';
+
+const NO_MEDIA_CAPTURE: readonly MediaCaptureKind[] = [];
 
 type TabRecord = {
   readonly id: number;
@@ -73,6 +77,8 @@ export type TabManagerOptions = {
   openExternal?: (url: string) => void;
   /** Câmera ou microfone liberados para a página da aba: nunca suspender (RF-RES-02). */
   usesCameraOrMicrophone?: (contentsId: number, url: string) => boolean;
+  /** Câmera e microfone que a página da aba começou a usar (RF-PRM-04). */
+  mediaCaptureOf?: (contentsId: number) => readonly MediaCaptureKind[];
 };
 
 /**
@@ -114,7 +120,14 @@ export class TabManager {
       isSuspended: tab.suspended !== null,
       find: tab.find,
       blockedPopups: tab.blockedPopups,
+      mediaCapture: this.mediaCaptureOf(tab),
     }));
+  }
+
+  private mediaCaptureOf(tab: TabRecord): readonly MediaCaptureKind[] {
+    const view = tab.view && !tab.view.isDestroyed() ? tab.view : null;
+    if (!view || tab.isNewTab) return NO_MEDIA_CAPTURE;
+    return this.options.mediaCaptureOf?.(view.contentsId) ?? NO_MEDIA_CAPTURE;
   }
 
   /** Site da página na aba ativa; `null` na nova guia e na página de erro. */
@@ -394,12 +407,14 @@ export class TabManager {
   }
 
   /** Erro da aba; se falhou o HTTPS tentado no lugar do HTTP pedido, oferece o HTTP. */
-  private loadError(tab: TabRecord, url: string, description: string): TabLoadError {
+  private loadError(tab: TabRecord, url: string, message: string): TabLoadError {
     const insecureUrl = tab.upgradedFrom;
+    const kind = classifyLoadError(message);
+    const description = netErrorCode(message) ?? message;
     if (insecureUrl !== null && url === httpsUpgradeOf(insecureUrl, () => false)) {
-      return { url, description, insecureUrl };
+      return { url, description, kind, insecureUrl };
     }
-    return { url, description };
+    return { url, description, kind };
   }
 
   private async suspend(id: number): Promise<void> {
@@ -437,9 +452,11 @@ export class TabManager {
       await view.restore(history);
     } catch (error) {
       if (view.isDestroyed()) return;
+      const message = error instanceof Error ? error.message : 'Falha ao reabrir a aba.';
       tab.error ??= {
         url: tab.url,
-        description: error instanceof Error ? error.message : 'Falha ao reabrir a aba.',
+        description: netErrorCode(message) ?? message,
+        kind: classifyLoadError(message),
       };
       tab.isLoading = false;
       this.syncVisibility();

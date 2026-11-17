@@ -2,12 +2,27 @@
 
 import type { BlockCount } from './block-count';
 import type { ExternalProtocolPrompt } from './external-protocols';
-import type { PermissionPrompt } from './permissions';
+import type { MediaCaptureKind, PermissionPrompt } from './permissions';
 import type { SettingsState } from './settings';
+
+/** O que deu errado ao abrir a página, para a página de erro explicar (RF-NAV-09). */
+export const LOAD_ERROR_KINDS = [
+  'dns',
+  'offline',
+  'connection',
+  'timeout',
+  'tls',
+  'blocked',
+  'unknown',
+] as const;
+
+export type LoadErrorKind = (typeof LOAD_ERROR_KINDS)[number];
 
 export type TabLoadError = {
   url: string;
+  /** Código do Chromium (`ERR_NAME_NOT_RESOLVED`...), mostrado como detalhe técnico. */
   description: string;
+  kind: LoadErrorKind;
   /**
    * A página foi pedida em HTTP, o Glove tentou HTTPS e não conseguiu (FEAT-011). É o endereço
    * HTTP que o usuário pode abrir mesmo assim, depois de confirmar.
@@ -42,6 +57,11 @@ export type TabState = {
   find: FindResult | null;
   /** Pop-ups bloqueados na página atual, do mais antigo ao mais novo; zera a cada página (FEAT-009). */
   blockedPopups: readonly string[];
+  /**
+   * Câmera e microfone que a página começou a usar (RF-PRM-04). O Electron não avisa quando a
+   * captura termina: a marca fica até a aba trocar de página ou fechar (FEAT-013).
+   */
+  mediaCapture: readonly MediaCaptureKind[];
 };
 
 /** Listas de filtros em uso (FEAT-003). */

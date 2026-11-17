@@ -108,6 +108,54 @@ describe('PermissionService', () => {
     expect(save).not.toHaveBeenCalled();
   });
 
+  describe('câmera e microfone em uso (RF-PRM-04)', () => {
+    const microphone: PermissionRequest = { ...camera, kinds: ['microphone'] };
+
+    it('marca a aba quando a página recebe câmera ou microfone, não quando só pede', async () => {
+      const { service, ask, onChange } = setup();
+      const { result, prompt } = ask({ ...camera, kinds: ['microphone', 'camera'] });
+      expect(service.mediaCaptureOf(TAB)).toEqual([]);
+      onChange.mockClear();
+      await service.answer(prompt.id, 'allow-once');
+      await result;
+      expect(service.mediaCaptureOf(TAB)).toEqual(['camera', 'microphone']);
+      expect(onChange).toHaveBeenCalled();
+      expect(service.mediaCaptureOf(99)).toEqual([]);
+    });
+
+    it('marca também o que já estava liberado, sem diálogo', async () => {
+      const { service } = setup({ 'example.com': { microphone: 'allow' } });
+      await expect(service.request(microphone)).resolves.toBe(true);
+      expect(service.mediaCaptureOf(TAB)).toEqual(['microphone']);
+    });
+
+    it('não marca o que foi negado nem outras permissões', async () => {
+      const { service, ask } = setup({ 'example.com': { camera: 'block' } });
+      await service.request(camera);
+      const { result, prompt } = ask({ ...camera, kinds: ['geolocation'] });
+      await service.answer(prompt.id, 'allow-once');
+      await result;
+      expect(service.mediaCaptureOf(TAB)).toEqual([]);
+    });
+
+    it('desmarca quando a aba troca de página ou fecha', async () => {
+      const { service, onChange } = setup({ 'example.com': { camera: 'allow' } });
+      await service.request(camera);
+      onChange.mockClear();
+      service.resetTab(TAB);
+      expect(service.mediaCaptureOf(TAB)).toEqual([]);
+      expect(onChange).toHaveBeenCalledOnce();
+    });
+
+    it('não avisa a UI de novo quando a página pede o mesmo dispositivo outra vez', async () => {
+      const { service, onChange } = setup({ 'example.com': { camera: 'allow' } });
+      await service.request(camera);
+      onChange.mockClear();
+      await service.request(camera);
+      expect(onChange).not.toHaveBeenCalled();
+    });
+  });
+
   describe('janela privada (RF-PRM-02)', () => {
     const privateCamera: PermissionRequest = { ...camera, scope: 'private' };
 

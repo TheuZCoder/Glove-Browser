@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { MediaCaptureKind } from '../../contracts/permissions';
 import { GloveFailure } from '../domain/glove-failure';
 import type {
   Logger,
@@ -97,6 +98,7 @@ type SetupOptions = {
   beforeNavigate?: () => Promise<void>;
   now?: () => number;
   usesCameraOrMicrophone?: (contentsId: number, url: string) => boolean;
+  mediaCaptureOf?: (contentsId: number) => readonly MediaCaptureKind[];
 };
 
 function setup(options: SetupOptions = {}) {
@@ -113,6 +115,7 @@ function setup(options: SetupOptions = {}) {
     ...(options.usesCameraOrMicrophone && {
       usesCameraOrMicrophone: options.usesCameraOrMicrophone,
     }),
+    ...(options.mediaCaptureOf && { mediaCaptureOf: options.mediaCaptureOf }),
   });
   return { manager, surface, logger, onChange };
 }
@@ -203,6 +206,22 @@ describe('TabManager', () => {
       manager.moveActive(-1);
       expect(order()).toEqual([3, 1, 2]);
     });
+  });
+
+  it('publica a câmera e o microfone que a página da aba usa (RF-PRM-04)', async () => {
+    const capturing = new Map<number, readonly MediaCaptureKind[]>();
+    const { manager, surface } = setup({
+      mediaCaptureOf: (contentsId) => capturing.get(contentsId) ?? [],
+    });
+    manager.open();
+    expect(manager.snapshot()[0]?.mediaCapture).toEqual([]);
+    await manager.navigate('meet.example.com');
+    capturing.set(surface.view(0).contentsId, ['camera', 'microphone']);
+    manager.open();
+    expect(manager.snapshot().map((tab) => tab.mediaCapture)).toEqual([
+      ['camera', 'microphone'],
+      [],
+    ]);
   });
 
   it('espera o bloqueador antes de carregar a página', async () => {
@@ -400,11 +419,16 @@ describe('TabManager', () => {
     const { manager, surface } = setup();
     manager.open('example.com');
     await Promise.resolve();
-    surface.view(0).load.mockRejectedValueOnce(new Error('ERR_CONNECTION_REFUSED'));
+    surface
+      .view(0)
+      .load.mockRejectedValueOnce(
+        new Error("ERR_CONNECTION_REFUSED (-102) loading 'http://localhost:1/'"),
+      );
     await manager.navigate('localhost:1');
     expect(manager.snapshot()[0]?.error).toEqual({
       url: 'http://localhost:1/',
       description: 'ERR_CONNECTION_REFUSED',
+      kind: 'connection',
     });
   });
 
@@ -677,6 +701,7 @@ describe('TabManager', () => {
       expect(manager.snapshot()[0]?.error).toEqual({
         url: 'https://example.com/a',
         description: 'ERR_SSL_PROTOCOL_ERROR',
+        kind: 'tls',
         insecureUrl: 'http://example.com/a',
       });
     });

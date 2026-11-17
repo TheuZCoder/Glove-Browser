@@ -119,6 +119,20 @@ button:disabled {
 .tab.drop-after {
   box-shadow: inset -2px 0 0 #8fa8ff;
 }
+/* Câmera ou microfone em uso (FEAT-013): vermelho, como nos outros navegadores. */
+.media-capture {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  color: #ff6b6b;
+}
+.media-capture-toolbar {
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: rgba(255, 107, 107, 0.14);
+}
 /* Aba suspensa (FEAT-007): mais apagada, volta ao normal quando é aberta. */
 .tab.suspended:not(.selected) {
   opacity: 0.6;

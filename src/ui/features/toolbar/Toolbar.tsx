@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowRight, EyeOff, Home, RotateCw, Settings, X } from 'luci
 import type { ReactNode } from 'react';
 import type { TabState } from '../../../contracts/browser-state';
 import { t } from '../../i18n';
+import { MediaCaptureIndicator } from '../media-capture/MediaCaptureIndicator';
 import { AddressBar } from './AddressBar';
 
 type ToolbarProps = {
@@ -67,6 +68,7 @@ export function Toolbar(props: ToolbarProps) {
         </button>
       </div>
       <AddressBar activeTab={activeTab} onNavigate={props.onNavigate} />
+      {activeTab && <MediaCaptureIndicator kinds={activeTab.mediaCapture} variant="toolbar" />}
       {props.findBar}
       <button
         type="button"

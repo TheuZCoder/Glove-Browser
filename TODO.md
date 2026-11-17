@@ -77,7 +77,7 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 
 ### Permissões
 - [x] **P0** Diálogo de permissão do Glove com "uma vez / sempre / bloquear" (RF-PRM-01, RF-PRM-02) · spec: [FEAT-006](docs/spec/features/006-dialogo-de-permissoes.md). USB/HID/Serial continuam negados
-- [ ] **P1** Indicador de câmera/microfone em uso (RF-PRM-04)
+- [x] **P1** Indicador de câmera/microfone em uso (RF-PRM-04)
 - [x] **P1** Confirmação para protocolos externos (`mailto:` etc.) (RNF-SEG-05) · spec: [FEAT-012](docs/spec/features/012-protocolos-externos.md)
 
 ### Recursos
@@ -90,7 +90,7 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 - [x] **P0** Escolha de buscador (RF-NAV-10, D-07) · FEAT-008
 - [x] **P1** Buscar na página (RF-NAV-07) · spec: [FEAT-010](docs/spec/features/010-buscar-na-pagina.md)
 - [x] **P1** Bloqueio de pop-ups sem gesto e suporte a fluxos OAuth (RF-NAV-04) · spec: [FEAT-009](docs/spec/features/009-bloqueio-de-pop-ups.md)
-- [ ] **P1** Páginas de erro próprias (RF-NAV-09)
+- [x] **P1** Páginas de erro próprias (RF-NAV-09)
 - [x] **P2** Reordenar abas arrastando, Ctrl+Tab (RF-NAV-02) · spec: [FEAT-015](docs/spec/features/015-reordenar-abas.md)
 
 ### Testes

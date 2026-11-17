@@ -10,6 +10,9 @@ export const PERMISSION_KINDS = [
 
 export type PermissionKind = (typeof PERMISSION_KINDS)[number];
 
+/** Dispositivos que a barra mostra quando a página começou a usar (RF-PRM-04). */
+export type MediaCaptureKind = Extract<PermissionKind, 'camera' | 'microphone'>;
+
 /** Resposta do usuário ao diálogo. `dismiss` é fechar sem escolher: nega só desta vez. */
 export const PERMISSION_ANSWERS = ['allow-once', 'allow-always', 'block', 'dismiss'] as const;
 
