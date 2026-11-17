@@ -9,6 +9,14 @@ import type { ProtectionScope } from './application/ports';
 import { recordBlockedRequest } from './application/record-blocked-request';
 import { savePreferences, type PreferencesStore } from './application/save-preferences';
 import { setFilterUpdates } from './application/set-filter-updates';
+import {
+  removeSiteException,
+  revokePermission,
+  setResourceProfile,
+  setSearchEngine,
+  setThirdPartyCookies,
+  type SettingsDependencies,
+} from './application/settings-commands';
 import { StatePublisher } from './application/state-publisher';
 import { TabManager } from './application/tab-manager';
 import { toggleProtection } from './application/toggle-protection';
@@ -16,6 +24,8 @@ import { toggleSiteProtection } from './application/toggle-site-protection';
 import { FILTER_UPDATE_CHECK_MS } from './domain/blocker/filter-updates';
 import { SUSPEND_AFTER_MS, SUSPENSION_CHECK_MS } from './domain/resources/tab-suspension';
 import { DEFAULT_PREFERENCES, type Preferences } from './domain/preferences';
+import { listDecisions } from './domain/permissions/site-permissions';
+import { FALLBACK_SEARCH_ENGINE, SEARCH_ENGINES } from '../contracts/settings';
 import { commandForKey, type KeyInput } from './domain/shortcuts';
 import { GhosteryBlocker } from './infrastructure/blocker/ghostery-blocker';
 import { consoleLogger as logger } from './infrastructure/console-logger';
@@ -49,6 +59,8 @@ type BrowserRuntime = {
 const runtimes = new Map<number, BrowserRuntime>();
 let privateWindowsOpened = 0;
 let preferences: Preferences = DEFAULT_PREFERENCES;
+/** O que vale nesta execução para cookies de terceiros: só muda ao reiniciar (ADR-0011). */
+let thirdPartyCookiesBlockedNow = DEFAULT_PREFERENCES.blockThirdPartyCookies;
 
 const preferencesRepository = new JsonPreferencesRepository(
   join(app.getPath('userData'), 'preferences.json'),
@@ -114,6 +126,13 @@ function snapshot({ tabs, scope }: BrowserRuntime): BrowserState {
     isPrivate: scope === 'private',
     blocker: blocker.snapshot(scope),
     permissionPrompt: permissions.promptFor(tabs.activeContentsId()),
+    settings: {
+      searchEngine: preferences.searchEngine,
+      resourceProfile: preferences.resourceProfile,
+      blockThirdPartyCookies: preferences.blockThirdPartyCookies,
+      thirdPartyCookiesBlockedNow,
+      sitePermissions: listDecisions(permissions.savedDecisions),
+    },
   };
 }
 
@@ -168,6 +187,7 @@ function openBrowserWindow(scope: ProtectionScope): void {
     logger,
     maxTabs: MAX_TABS,
     beforeNavigate: () => blocker.settled(),
+    searchUrl: () => SEARCH_ENGINES[preferences.searchEngine ?? FALLBACK_SEARCH_ENGINE].searchUrl,
     usesCameraOrMicrophone: (contentsId, url) =>
       permissions.usesCameraOrMicrophone(contentsId, url, scope),
     onChange: () => {
@@ -246,6 +266,15 @@ function scheduleTabSuspension(): void {
   setInterval(check, testLimit === null ? SUSPENSION_CHECK_MS : Math.min(testLimit, 250)).unref();
 }
 
+const settingsDeps = (): SettingsDependencies => ({
+  ...preferencesStore,
+  blocker,
+  permissions,
+  publish: () => {
+    publishState();
+  },
+});
+
 function registerIpc(): void {
   registerIpcRouter({
     registrar: ipcMain,
@@ -289,6 +318,11 @@ function registerIpc(): void {
         const shown = permissions.promptFor(runtimeOf(sender).tabs.activeContentsId());
         return shown?.id === promptId ? permissions.answer(promptId, answer) : undefined;
       },
+      'permissions:revoke': ({ site, kind }) => revokePermission(settingsDeps(), site, kind),
+      'blocker:remove-exception': (site) => removeSiteException(settingsDeps(), site),
+      'settings:set-search-engine': (id) => setSearchEngine(settingsDeps(), id),
+      'settings:set-resource-profile': (profile) => setResourceProfile(settingsDeps(), profile),
+      'settings:set-third-party-cookies': (block) => setThirdPartyCookies(settingsDeps(), block),
       'blocker:toggle': (_input, sender) => {
         const { tabs } = runtimeOf(sender);
         return toggleProtection({
@@ -320,7 +354,8 @@ function registerIpc(): void {
 async function start(): Promise<void> {
   // As preferências vêm antes de `whenReady`: algumas viram opções do Chromium (ADR-0011).
   preferences = await preferencesRepository.load();
-  hardenApp(app, { blockThirdPartyCookies: preferences.blockThirdPartyCookies });
+  thirdPartyCookiesBlockedNow = preferences.blockThirdPartyCookies;
+  hardenApp(app, { blockThirdPartyCookies: thirdPartyCookiesBlockedNow });
   await app.whenReady();
   // A sessão padrão é a da UI; endurecê-la evita, por exemplo, o download de dicionários.
   hardenSession(session.defaultSession, { appNames: [app.getName()] });

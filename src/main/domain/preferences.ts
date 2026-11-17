@@ -5,8 +5,9 @@ import {
   isResourceProfile,
   type ResourceProfile,
 } from './resources/tab-suspension';
+import { SEARCH_ENGINES, type SearchEngineId } from '../../contracts/settings';
 
-export const PREFERENCES_VERSION = 6;
+export const PREFERENCES_VERSION = 7;
 
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
@@ -21,6 +22,8 @@ export type Preferences = {
   sitePermissions: SitePermissions;
   /** Perfil de recursos: quando suspender abas inativas (FEAT-007, D-21). Desde a versão 6. */
   resourceProfile: ResourceProfile;
+  /** Buscador escolhido; `null` até o usuário escolher (FEAT-008, D-07). Desde a versão 7. */
+  searchEngine: SearchEngineId | null;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -31,12 +34,17 @@ export const DEFAULT_PREFERENCES: Preferences = {
   blockThirdPartyCookies: true,
   sitePermissions: {},
   resourceProfile: DEFAULT_RESOURCE_PROFILE,
+  searchEngine: null,
 };
 
 export type ParsedPreferences =
   | { status: 'valid'; preferences: Preferences }
   | { status: 'migrated'; preferences: Preferences }
   | { status: 'invalid'; preferences: Preferences };
+
+function isSearchEngine(value: unknown): value is SearchEngineId {
+  return typeof value === 'string' && Object.hasOwn(SEARCH_ENGINES, value);
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -70,12 +78,14 @@ export function parsePreferences(raw: unknown): ParsedPreferences {
   const blockThirdPartyCookies = flag('blockThirdPartyCookies', 4);
   const exceptions = version < 2 ? [] : raw.protectionExceptions;
   const resourceProfile = version < 6 ? DEFAULT_RESOURCE_PROFILE : raw.resourceProfile;
+  const searchEngine = version < 7 ? null : raw.searchEngine;
   if (
     adblockEnabled === null ||
     filterUpdatesEnabled === null ||
     blockThirdPartyCookies === null ||
     !Array.isArray(exceptions) ||
-    !isResourceProfile(resourceProfile)
+    !isResourceProfile(resourceProfile) ||
+    (searchEngine !== null && !isSearchEngine(searchEngine))
   ) {
     return INVALID;
   }
@@ -90,6 +100,7 @@ export function parsePreferences(raw: unknown): ParsedPreferences {
       blockThirdPartyCookies,
       sitePermissions: version < 5 ? {} : normalizeSitePermissions(raw.sitePermissions),
       resourceProfile,
+      searchEngine,
     },
   };
 }

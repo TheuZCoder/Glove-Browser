@@ -1,5 +1,6 @@
 import type { PermissionKind } from '../../contracts/permissions';
 import type { GloveErrorCode } from '../../contracts/result';
+import type { ResourceProfile } from '../../contracts/settings';
 
 /** Textos da interface em pt-BR (RNF-I18N-01). Componentes não têm texto visível fixo. */
 export const ptBR = {
@@ -29,6 +30,7 @@ export const ptBR = {
     home: 'Página inicial',
     privateWindow: 'Nova janela privada',
     privateWindowShortcut: 'Nova janela privada (Ctrl+Shift+N)',
+    settings: 'Configurações',
   },
   addressBar: {
     label: 'Barra de endereço',
@@ -93,7 +95,53 @@ export const ptBR = {
     block: 'Bloquear',
     privateNote: 'Janela privada: a sua escolha não é guardada.',
   },
+  settings: {
+    title: 'Configurações',
+    close: 'Fechar configurações',
+    search: { title: 'Buscador' },
+    resources: {
+      title: 'Uso de memória',
+      profiles: {
+        economy: { name: 'Economia', hint: 'Suspende abas paradas há 5 minutos' },
+        balanced: { name: 'Equilíbrio', hint: 'Suspende abas paradas há 30 minutos' },
+        performance: { name: 'Desempenho', hint: 'Nunca suspende abas' },
+      } satisfies Record<ResourceProfile, { name: string; hint: string }>,
+    },
+    privacy: {
+      title: 'Privacidade',
+      thirdPartyCookies: 'Bloquear cookies de terceiros',
+      thirdPartyCookiesHint: 'Alguns logins embutidos em outros sites podem deixar de funcionar.',
+      restartNotice: 'Reinicie o Glove para a mudança valer.',
+    },
+    blocker: {
+      title: 'Bloqueador',
+      exceptions: 'Sites com a proteção desligada',
+      noExceptions: 'Nenhum site liberado.',
+      protectAgain: (site: string) => `Proteger ${site} de novo`,
+      protectAgainShort: 'Proteger',
+    },
+    permissions: {
+      title: 'Permissões lembradas',
+      empty: 'Nenhuma permissão lembrada.',
+      kinds: {
+        camera: 'Câmera',
+        microphone: 'Microfone',
+        geolocation: 'Localização',
+        notifications: 'Notificações',
+        'clipboard-read': 'Área de transferência',
+        midi: 'MIDI',
+      } satisfies Record<PermissionKind, string>,
+      decision: { allow: 'permitida', block: 'bloqueada' },
+      forget: (site: string, kind: string) => `Esquecer ${kind} de ${site}`,
+      forgetShort: 'Esquecer',
+    },
+  },
   newTabPage: {
+    engineChoice: {
+      title: 'Qual buscador você quer usar?',
+      subtitle:
+        'O que você digitar na barra de endereço é pesquisado nele. Dá para trocar depois nas configurações.',
+    },
     heroLabel: 'UMA INTERNET MAIS LIMPA',
     headline: 'Navegue com',
     headlineHighlight: 'liberdade.',

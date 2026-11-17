@@ -100,6 +100,15 @@ export class BlockerService {
     return this.state.exceptions;
   }
 
+  /** Religa a proteção num site liberado (página de configurações) e devolve a nova lista. */
+  removeException(site: string): SiteExceptions {
+    if (this.state.exceptions.includes(site)) {
+      this.setExceptions(this.state.exceptions.filter((candidate) => candidate !== site));
+      this.onChange();
+    }
+    return this.state.exceptions;
+  }
+
   /** O mesmo, mas só para as janelas privadas e sem nada para salvar (FEAT-004). */
   toggleSiteInPrivate(site: string): void {
     this.privateOverrides = togglePrivateOverride(

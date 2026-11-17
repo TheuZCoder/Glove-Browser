@@ -1,11 +1,24 @@
 import { ArrowRight, ArrowUpRight, Check, Hand, Search, Sparkles, Zap } from 'lucide-react';
 import { useState, type SubmitEvent } from 'react';
 import { t } from '../../i18n';
+import type { SearchEngineId } from '../../../contracts/settings';
 import { QUICK_LINKS } from './quick-links';
+import { SearchEngineChoice } from './SearchEngineChoice';
 
-type NewTabPageProps = { isPrivate: boolean; onNavigate: (address: string) => void };
+type NewTabPageProps = {
+  isPrivate: boolean;
+  /** `true` enquanto o usuário não escolheu um buscador (D-07). */
+  needsSearchEngine: boolean;
+  onNavigate: (address: string) => void;
+  onChooseSearchEngine: (id: SearchEngineId) => void;
+};
 
-export function NewTabPage({ isPrivate, onNavigate }: NewTabPageProps) {
+export function NewTabPage({
+  isPrivate,
+  needsSearchEngine,
+  onNavigate,
+  onChooseSearchEngine,
+}: NewTabPageProps) {
   const [query, setQuery] = useState('');
   const text = isPrivate ? t.newTabPage.private : t.newTabPage;
 
@@ -32,6 +45,7 @@ export function NewTabPage({ isPrivate, onNavigate }: NewTabPageProps) {
         </h1>
         <p className="hero-subtitle">{text.subtitle}</p>
         {isPrivate && <p className="private-notice">{t.newTabPage.private.notice}</p>}
+        {needsSearchEngine && <SearchEngineChoice onChoose={onChooseSearchEngine} />}
         <form className="home-search" onSubmit={submit}>
           <Search size={20} />
           <input

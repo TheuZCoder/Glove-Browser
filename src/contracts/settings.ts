@@ -1,0 +1,41 @@
+import type { PermissionKind } from './permissions';
+
+/** Buscadores oferecidos (RF-NAV-10, D-07). A ordem é a da tela de escolha. */
+export const SEARCH_ENGINES = {
+  duckduckgo: { name: 'DuckDuckGo', searchUrl: 'https://duckduckgo.com/?q=' },
+  brave: { name: 'Brave Search', searchUrl: 'https://search.brave.com/search?q=' },
+  startpage: { name: 'Startpage', searchUrl: 'https://www.startpage.com/do/search?query=' },
+  mojeek: { name: 'Mojeek', searchUrl: 'https://www.mojeek.com/search?q=' },
+  google: { name: 'Google', searchUrl: 'https://www.google.com/search?q=' },
+} as const;
+
+export type SearchEngineId = keyof typeof SEARCH_ENGINES;
+
+export const SEARCH_ENGINE_IDS = Object.keys(SEARCH_ENGINES) as SearchEngineId[];
+
+/** Enquanto o usuário não escolhe, a busca usa este (o mesmo do MVP). */
+export const FALLBACK_SEARCH_ENGINE: SearchEngineId = 'duckduckgo';
+
+/** Perfis de recursos (RF-RES-03, D-21). */
+export const RESOURCE_PROFILES = ['economy', 'balanced', 'performance'] as const;
+
+export type ResourceProfile = (typeof RESOURCE_PROFILES)[number];
+
+export type SavedPermission = {
+  site: string;
+  kind: PermissionKind;
+  decision: 'allow' | 'block';
+};
+
+/** O que a página de configurações mostra (FEAT-008). */
+export type SettingsState = {
+  /** `null` até o usuário escolher: a nova guia mostra a escolha (D-07). */
+  searchEngine: SearchEngineId | null;
+  resourceProfile: ResourceProfile;
+  /** Preferência salva para cookies de terceiros. */
+  blockThirdPartyCookies: boolean;
+  /** O que vale nesta execução: a opção do Chromium só muda ao reiniciar (ADR-0011). */
+  thirdPartyCookiesBlockedNow: boolean;
+  /** Decisões de permissão lembradas, por site e permissão, em ordem alfabética. */
+  sitePermissions: SavedPermission[];
+};

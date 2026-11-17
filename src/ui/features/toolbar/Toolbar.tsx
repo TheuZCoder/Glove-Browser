@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, EyeOff, Home, RotateCw, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, EyeOff, Home, RotateCw, Settings, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { TabState } from '../../../contracts/browser-state';
 import { t } from '../../i18n';
@@ -13,6 +13,7 @@ type ToolbarProps = {
   onHome: () => void;
   onNavigate: (address: string) => void;
   onOpenPrivateWindow: () => void;
+  onOpenSettings: () => void;
   /** Conteúdo à direita da barra de endereço (painel de proteção). */
   trailing: ReactNode;
 };
@@ -72,6 +73,15 @@ export function Toolbar(props: ToolbarProps) {
         onClick={props.onOpenPrivateWindow}
       >
         <EyeOff size={18} />
+      </button>
+      <button
+        type="button"
+        className="icon-button"
+        title={t.toolbar.settings}
+        aria-label={t.toolbar.settings}
+        onClick={props.onOpenSettings}
+      >
+        <Settings size={18} />
       </button>
       {props.trailing}
     </div>

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { PermissionKind } from '../../../contracts/permissions';
 import {
   decidePermission,
+  forgetDecision,
+  listDecisions,
   normalizeSitePermissions,
   rememberDecision,
   type PermissionQuestion,
@@ -75,5 +77,30 @@ describe('normalizeSitePermissions', () => {
 
   it.each([null, [], 'texto', 42])('devolve vazio para %o', (raw) => {
     expect(normalizeSitePermissions(raw)).toEqual({});
+  });
+});
+
+describe('forgetDecision e listDecisions (RF-PRM-03)', () => {
+  const saved = {
+    'b.test': { camera: 'allow' },
+    'a.test': { microphone: 'block', camera: 'allow' },
+  } as const;
+
+  it('esquece só a permissão pedida e remove o site sem decisões', () => {
+    expect(forgetDecision(saved, 'a.test', 'camera')).toEqual({
+      'a.test': { microphone: 'block' },
+      'b.test': { camera: 'allow' },
+    });
+    expect(forgetDecision(saved, 'b.test', 'camera')).toEqual({
+      'a.test': { microphone: 'block', camera: 'allow' },
+    });
+  });
+
+  it('lista em ordem de site e de permissão', () => {
+    expect(listDecisions(saved)).toEqual([
+      { site: 'a.test', kind: 'camera', decision: 'allow' },
+      { site: 'a.test', kind: 'microphone', decision: 'block' },
+      { site: 'b.test', kind: 'camera', decision: 'allow' },
+    ]);
   });
 });

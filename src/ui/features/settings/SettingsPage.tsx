@@ -1,0 +1,215 @@
+import { X } from 'lucide-react';
+import { useEffect } from 'react';
+import type { BlockerState } from '../../../contracts/browser-state';
+import type { PermissionKind } from '../../../contracts/permissions';
+import {
+  RESOURCE_PROFILES,
+  SEARCH_ENGINE_IDS,
+  SEARCH_ENGINES,
+  type ResourceProfile,
+  type SearchEngineId,
+  type SettingsState,
+} from '../../../contracts/settings';
+import { t } from '../../i18n';
+import { Switch } from '../../shared/Switch';
+
+export type SettingsActions = {
+  onClose: () => void;
+  onSetSearchEngine: (id: SearchEngineId) => void;
+  onSetResourceProfile: (profile: ResourceProfile) => void;
+  onSetThirdPartyCookies: (block: boolean) => void;
+  onToggleBlocker: () => void;
+  onSetFilterUpdates: (enabled: boolean) => void;
+  onRemoveException: (site: string) => void;
+  onRevokePermission: (site: string, kind: PermissionKind) => void;
+};
+
+type SettingsPageProps = SettingsActions & {
+  settings: SettingsState;
+  blocker: BlockerState;
+};
+
+/**
+ * Página de configurações (FEAT-008, RF-DAT-05). Desenhada pela UI por cima da área da
+ * página, como os painéis (BUG-001). Toda mudança vale na hora, exceto cookies de terceiros.
+ */
+export function SettingsPage(props: SettingsPageProps) {
+  const { settings, blocker, onClose } = props;
+  const text = t.settings;
+
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => {
+      window.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [onClose]);
+
+  return (
+    <main className="settings-page" aria-labelledby="settings-title">
+      <div className="settings-content">
+        <header className="settings-head">
+          <h1 id="settings-title">{text.title}</h1>
+          <button type="button" className="icon-button" aria-label={text.close} onClick={onClose}>
+            <X size={18} />
+          </button>
+        </header>
+
+        <section aria-labelledby="settings-search">
+          <h2 id="settings-search">{text.search.title}</h2>
+          <div role="radiogroup" aria-labelledby="settings-search" className="settings-options">
+            {SEARCH_ENGINE_IDS.map((id) => (
+              <Choice
+                key={id}
+                label={SEARCH_ENGINES[id].name}
+                checked={settings.searchEngine === id}
+                onSelect={() => {
+                  props.onSetSearchEngine(id);
+                }}
+              />
+            ))}
+          </div>
+        </section>
+
+        <section aria-labelledby="settings-resources">
+          <h2 id="settings-resources">{text.resources.title}</h2>
+          <div role="radiogroup" aria-labelledby="settings-resources" className="settings-options">
+            {RESOURCE_PROFILES.map((profile) => (
+              <Choice
+                key={profile}
+                label={text.resources.profiles[profile].name}
+                hint={text.resources.profiles[profile].hint}
+                checked={settings.resourceProfile === profile}
+                onSelect={() => {
+                  props.onSetResourceProfile(profile);
+                }}
+              />
+            ))}
+          </div>
+        </section>
+
+        <section aria-labelledby="settings-privacy">
+          <h2 id="settings-privacy">{text.privacy.title}</h2>
+          <div className="settings-row">
+            <span>
+              {text.privacy.thirdPartyCookies}
+              <small>{text.privacy.thirdPartyCookiesHint}</small>
+              {settings.blockThirdPartyCookies !== settings.thirdPartyCookiesBlockedNow && (
+                <small className="settings-warning" data-testid="restart-notice">
+                  {text.privacy.restartNotice}
+                </small>
+              )}
+            </span>
+            <Switch
+              label={text.privacy.thirdPartyCookies}
+              checked={settings.blockThirdPartyCookies}
+              onChange={props.onSetThirdPartyCookies}
+            />
+          </div>
+        </section>
+
+        <section aria-labelledby="settings-blocker">
+          <h2 id="settings-blocker">{text.blocker.title}</h2>
+          <div className="settings-row">
+            <span>{t.protection.toggleLabel}</span>
+            <Switch
+              label={t.protection.toggleLabel}
+              checked={blocker.enabled}
+              onChange={props.onToggleBlocker}
+            />
+          </div>
+          <div className="settings-row">
+            <span>
+              {t.protection.filterUpdatesLabel}
+              <small>
+                {t.protection.filterLists(blocker.filters.updatedAt, blocker.filters.updateFailed)}
+              </small>
+            </span>
+            <Switch
+              label={t.protection.filterUpdatesLabel}
+              checked={blocker.filters.updatesEnabled}
+              onChange={props.onSetFilterUpdates}
+            />
+          </div>
+          <h3>{text.blocker.exceptions}</h3>
+          {blocker.exceptions.length === 0 ? (
+            <p className="settings-empty">{text.blocker.noExceptions}</p>
+          ) : (
+            <ul className="settings-list" aria-label={text.blocker.exceptions}>
+              {blocker.exceptions.map((site) => (
+                <li key={site}>
+                  <span>{site}</span>
+                  <button
+                    type="button"
+                    aria-label={text.blocker.protectAgain(site)}
+                    onClick={() => {
+                      props.onRemoveException(site);
+                    }}
+                  >
+                    {text.blocker.protectAgainShort}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section aria-labelledby="settings-permissions">
+          <h2 id="settings-permissions">{text.permissions.title}</h2>
+          {settings.sitePermissions.length === 0 ? (
+            <p className="settings-empty">{text.permissions.empty}</p>
+          ) : (
+            <ul className="settings-list" aria-label={text.permissions.title}>
+              {settings.sitePermissions.map(({ site, kind, decision }) => (
+                <li key={`${site}:${kind}`}>
+                  <span>
+                    {site}
+                    <small>
+                      {text.permissions.kinds[kind]}: {text.permissions.decision[decision]}
+                    </small>
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={text.permissions.forget(site, text.permissions.kinds[kind])}
+                    onClick={() => {
+                      props.onRevokePermission(site, kind);
+                    }}
+                  >
+                    {text.permissions.forgetShort}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}
+
+function Choice({
+  label,
+  hint,
+  checked,
+  onSelect,
+}: {
+  label: string;
+  hint?: string;
+  checked: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={checked}
+      className={`settings-choice ${checked ? 'checked' : ''}`}
+      onClick={onSelect}
+    >
+      <strong>{label}</strong>
+      {hint && <small>{hint}</small>}
+    </button>
+  );
+}

@@ -43,6 +43,32 @@ export function rememberDecision(
   return normalizeSitePermissions({ ...saved, [site]: decisions });
 }
 
+/** Esquece a decisão lembrada de uma permissão num site (RF-PRM-03). */
+export function forgetDecision(
+  saved: SitePermissions,
+  site: string,
+  kind: PermissionKind,
+): SitePermissions {
+  const decisions = Object.fromEntries(
+    Object.entries(saved[site] ?? {}).filter(([candidate]) => candidate !== kind),
+  );
+  return normalizeSitePermissions({ ...saved, [site]: decisions });
+}
+
+/** As decisões lembradas como lista, em ordem de site e de permissão. */
+export function listDecisions(
+  saved: SitePermissions,
+): { site: string; kind: PermissionKind; decision: SavedDecision }[] {
+  return Object.keys(saved)
+    .sort()
+    .flatMap((site) =>
+      PERMISSION_KINDS.flatMap((kind) => {
+        const decision = saved[site]?.[kind];
+        return decision ? [{ site, kind, decision }] : [];
+      }),
+    );
+}
+
 export type PermissionVerdict = 'granted' | 'blocked' | 'ask';
 
 export type PermissionQuestion = {

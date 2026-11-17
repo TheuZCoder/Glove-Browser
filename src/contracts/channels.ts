@@ -1,11 +1,15 @@
 import type { BrowserState } from './browser-state';
-import type { PermissionAnswer } from './permissions';
+import type { PermissionAnswer, PermissionKind } from './permissions';
+import type { ResourceProfile, SearchEngineId } from './settings';
 
 /** Foto da página (data URL JPEG) para desenhar sob um painel; `null` se não há página. */
 export type OverlayResult = { snapshot: string | null };
 
 /** Resposta do usuário ao diálogo de permissão `promptId` (FEAT-006). */
 export type PermissionAnswerInput = { promptId: number; answer: PermissionAnswer };
+
+/** Permissão lembrada que o usuário quer esquecer (FEAT-008). */
+export type PermissionRevokeInput = { site: string; kind: PermissionKind };
 
 /**
  * Canais IPC `<domínio>:<ação>`, declarados uma única vez (ADR-0008).
@@ -27,6 +31,11 @@ export const InvokeChannel = {
   setOverlay: 'ui:set-overlay',
   openPrivateWindow: 'window:open-private',
   answerPermission: 'permissions:answer',
+  revokePermission: 'permissions:revoke',
+  removeSiteException: 'blocker:remove-exception',
+  setSearchEngine: 'settings:set-search-engine',
+  setResourceProfile: 'settings:set-resource-profile',
+  setThirdPartyCookies: 'settings:set-third-party-cookies',
 } as const;
 
 export type InvokeChannelName = (typeof InvokeChannel)[keyof typeof InvokeChannel];
@@ -49,6 +58,11 @@ export type InvokeContract = {
   'ui:set-overlay': { input: boolean; output: OverlayResult };
   'window:open-private': { input: undefined; output: void };
   'permissions:answer': { input: PermissionAnswerInput; output: void };
+  'permissions:revoke': { input: PermissionRevokeInput; output: void };
+  'blocker:remove-exception': { input: string; output: void };
+  'settings:set-search-engine': { input: SearchEngineId; output: void };
+  'settings:set-resource-profile': { input: ResourceProfile; output: void };
+  'settings:set-third-party-cookies': { input: boolean; output: void };
 };
 /* eslint-enable @typescript-eslint/no-invalid-void-type */
 

@@ -64,6 +64,13 @@ const api: GloveAPI = {
   },
   permissions: {
     answer: (promptId, answer) => invoke(InvokeChannel.answerPermission, { promptId, answer }),
+    revoke: (site, kind) => invoke(InvokeChannel.revokePermission, { site, kind }),
+  },
+  settings: {
+    setSearchEngine: (id) => invoke(InvokeChannel.setSearchEngine, id),
+    setResourceProfile: (profile) => invoke(InvokeChannel.setResourceProfile, profile),
+    setThirdPartyCookies: (block) => invoke(InvokeChannel.setThirdPartyCookies, block),
+    removeSiteException: (site) => invoke(InvokeChannel.removeSiteException, site),
   },
   ui: {
     setOverlay: (open) => invoke(InvokeChannel.setOverlay, open),
