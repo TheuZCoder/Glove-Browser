@@ -15,6 +15,7 @@ const INITIAL_STATE: BrowserState = {
     filters: { updatedAt: null, updatesEnabled: true, updateFailed: false },
   },
   permissionPrompt: null,
+  externalProtocolPrompt: null,
   settings: {
     searchEngine: null,
     resourceProfile: 'balanced',

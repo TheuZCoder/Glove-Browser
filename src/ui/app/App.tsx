@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { PermissionAnswer } from '../../contracts/permissions';
+import { ExternalProtocolPrompt } from '../features/external-protocol/ExternalProtocolPrompt';
 import { FindBar } from '../features/find-bar/FindBar';
 import { BlockedPopups } from '../features/blocked-popups/BlockedPopups';
 import { NewTabPage } from '../features/new-tab/NewTabPage';
@@ -25,7 +26,7 @@ export default function App() {
   const state = useBrowserState(toast.showError);
   const run = useCommand(toast.showError);
   const overlay = usePageOverlay(toast.showError);
-  const { tabs, blocker, windows, permissions, settings } = window.glove;
+  const { tabs, blocker, windows, permissions, protocols, settings } = window.glove;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const { setOverlay } = overlay;
   const prompt = state.permissionPrompt;
@@ -47,6 +48,23 @@ export default function App() {
     },
     [promptId, permissions, run],
   );
+  // O pedido de outro aplicativo também precisa da área da página (BUG-001, FEAT-012).
+  const protocolPrompt = state.externalProtocolPrompt;
+  const protocolPromptId = protocolPrompt?.id ?? null;
+  useEffect(() => {
+    if (protocolPromptId === null) return;
+    setOverlay('protocol', true);
+    return () => {
+      setOverlay('protocol', false);
+    };
+  }, [protocolPromptId, setOverlay]);
+  const answerProtocol = useCallback(
+    (open: boolean) => {
+      if (protocolPromptId !== null) run(protocols.answer(protocolPromptId, open));
+    },
+    [protocolPromptId, protocols, run],
+  );
+
   // A página de configurações cobre a área da página (BUG-001).
   useEffect(() => {
     if (!settingsOpen) return;
@@ -241,6 +259,9 @@ export default function App() {
         />
       )}
       {prompt && <PermissionPrompt prompt={prompt} onAnswer={answerPrompt} />}
+      {!prompt && protocolPrompt && (
+        <ExternalProtocolPrompt prompt={protocolPrompt} onAnswer={answerProtocol} />
+      )}
       {toast.message && <Toast message={toast.message} onDismiss={toast.dismiss} />}
     </div>
   );

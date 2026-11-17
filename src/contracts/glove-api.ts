@@ -50,6 +50,10 @@ export type GloveAPI = {
     /** Esquece uma decisão lembrada (FEAT-008, RF-PRM-03). */
     revoke(site: string, kind: PermissionKind): Promise<Result<void>>;
   };
+  protocols: {
+    /** Responde ao pedido da aba ativa para abrir outro aplicativo (FEAT-012). */
+    answer(promptId: number, open: boolean): Promise<Result<void>>;
+  };
   settings: {
     setSearchEngine(id: SearchEngineId): Promise<Result<void>>;
     setResourceProfile(profile: ResourceProfile): Promise<Result<void>>;

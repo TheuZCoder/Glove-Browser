@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { app, ipcMain, session, type BrowserWindow, type Session } from 'electron';
+import { app, ipcMain, session, shell, type BrowserWindow, type Session } from 'electron';
 import type { BrowserState } from '../contracts/browser-state';
 import { EventChannel } from '../contracts/channels';
 import { BlockerService } from './application/blocker-service';
@@ -141,6 +141,7 @@ function snapshot({ tabs, scope }: BrowserRuntime): BrowserState {
     isPrivate: scope === 'private',
     blocker: blocker.snapshot(scope),
     permissionPrompt: permissions.promptFor(tabs.activeContentsId()),
+    externalProtocolPrompt: tabs.activeExternalPrompt(),
     settings: {
       searchEngine: preferences.searchEngine,
       resourceProfile: preferences.resourceProfile,
@@ -205,6 +206,13 @@ function openBrowserWindow(scope: ProtectionScope): void {
     logger,
     maxTabs: MAX_TABS,
     beforeNavigate: () => blocker.settled(),
+    openExternal: (url) => {
+      // O esquema foi conferido pela lista do FEAT-012 e o usuário confirmou.
+      // O erro não vai para o log: ele traz o endereço, que pode ter e-mail ou telefone.
+      shell.openExternal(url).catch(() => {
+        logger.warn('Glove: nenhum aplicativo abriu o endereço externo.');
+      });
+    },
     searchUrl: () => SEARCH_ENGINES[preferences.searchEngine ?? FALLBACK_SEARCH_ENGINE].searchUrl,
     // Lido a cada uso: a lista privada é trocada quando a última janela privada fecha.
     httpExceptions: {
@@ -350,6 +358,9 @@ function registerIpc(): void {
       }),
       'window:open-private': () => {
         openBrowserWindow('private');
+      },
+      'protocols:answer': ({ promptId, open }, sender) => {
+        runtimeOf(sender).tabs.answerExternalProtocol(promptId, open);
       },
       'permissions:answer': ({ promptId, answer }, sender) => {
         // Uma janela só responde ao pedido que ela mesma está mostrando.

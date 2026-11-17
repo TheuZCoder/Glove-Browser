@@ -8,6 +8,7 @@ import type {
   TabView,
   TabViewEvents,
 } from '../../application/ports';
+import { externalSchemeOf } from '../../domain/external-protocols';
 import { isSafeWebUrl } from '../../domain/navigation';
 import { isActivatingInput, UserActivation } from '../../domain/popups/popup-policy';
 import type { KeyInput } from '../../domain/shortcuts';
@@ -259,9 +260,18 @@ export class ElectronTabSurface implements TabSurface {
         'keyCode' in input && typeof input.keyCode === 'string' ? input.keyCode : undefined;
       if (isActivatingInput(input.type, key)) activation.record(Date.now());
     });
+    // Fora da web, só esquemas da lista e com gesto, e o usuário confirma (FEAT-012). O resto
+    // (`file:`, `javascript:`...) é ignorado.
+    const requestExternal = (url: string) => {
+      if (externalSchemeOf(url) !== null && activation.consume(Date.now())) {
+        events.onExternalProtocol(url);
+      }
+    };
     contents.setWindowOpenHandler(({ url }) => {
-      // Páginas não abrem esquemas privilegiados (ex.: `file:`).
-      if (!isSafeWebUrl(url)) return { action: 'deny' };
+      if (!isSafeWebUrl(url)) {
+        requestExternal(url);
+        return { action: 'deny' };
+      }
       if (!activation.consume(Date.now())) {
         events.onPopupBlocked(url);
         return { action: 'deny' };
@@ -284,7 +294,10 @@ export class ElectronTabSurface implements TabSurface {
     });
     // Links, scripts e redirecionamentos para HTTP passam pelo HTTPS por padrão (FEAT-011).
     contents.on('will-navigate', (event) => {
-      if (!isSafeWebUrl(event.url) || events.onInsecureNavigation(event.url)) {
+      if (!isSafeWebUrl(event.url)) {
+        event.preventDefault();
+        requestExternal(event.url);
+      } else if (events.onInsecureNavigation(event.url)) {
         event.preventDefault();
       }
     });

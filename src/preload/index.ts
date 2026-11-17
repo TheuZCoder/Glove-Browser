@@ -74,6 +74,9 @@ const api: GloveAPI = {
     answer: (promptId, answer) => invoke(InvokeChannel.answerPermission, { promptId, answer }),
     revoke: (site, kind) => invoke(InvokeChannel.revokePermission, { site, kind }),
   },
+  protocols: {
+    answer: (promptId, open) => invoke(InvokeChannel.answerExternalProtocol, { promptId, open }),
+  },
   settings: {
     setSearchEngine: (id) => invoke(InvokeChannel.setSearchEngine, id),
     setResourceProfile: (profile) => invoke(InvokeChannel.setResourceProfile, profile),
