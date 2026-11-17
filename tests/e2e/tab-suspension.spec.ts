@@ -65,23 +65,41 @@ test('CA-04: a aba com formulário editado não é suspensa', async ({
 }) => {
   await navigate(ui, server.url('/form'));
   await expect(tab(ui, 'Formulario')).toBeVisible();
-  // Digitar de verdade na página: o Chromium só respeita o `beforeunload` depois de um gesto.
+  // Clicar e digitar de verdade na página: o Chromium só respeita o `beforeunload` depois de um
+  // gesto do usuário. O clique também dá o foco ao campo, o que `focus()` sozinho não garante no
+  // Windows.
   await app.evaluate(async ({ webContents }) => {
     const page = webContents.getAllWebContents().find((c) => c.getURL().endsWith('/form'));
     if (!page) throw new Error('Página do formulário não encontrada.');
-    page.focus();
+    // Conta as recusas da página, para distinguir "recusou sair" de "nem foi tentado".
+    const counter = globalThis as unknown as { refusals: number };
+    counter.refusals = 0;
+    page.on('will-prevent-unload', () => (counter.refusals += 1));
+
+    const center: unknown = await page.executeJavaScript(`(() => {
+      const box = document.getElementById('campo').getBoundingClientRect();
+      return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
+    })()`);
+    const { x, y } = center as { x: number; y: number };
+    page.sendInputEvent({ type: 'mouseDown', x, y, button: 'left', clickCount: 1 });
+    page.sendInputEvent({ type: 'mouseUp', x, y, button: 'left', clickCount: 1 });
     for (const keyCode of ['a', 'b']) {
       page.sendInputEvent({ type: 'keyDown', keyCode });
       page.sendInputEvent({ type: 'char', keyCode });
       page.sendInputEvent({ type: 'keyUp', keyCode });
     }
-    const value: unknown = await page.executeJavaScript("document.getElementById('campo').value");
-    if (value !== 'ab') throw new Error(`O campo recebeu "${String(value)}".`);
-    // Conta as recusas da página, para distinguir "recusou sair" de "nem foi tentado".
-    const counter = globalThis as unknown as { refusals: number };
-    counter.refusals = 0;
-    page.on('will-prevent-unload', () => (counter.refusals += 1));
   });
+  // Os eventos de entrada chegam à página de forma assíncrona.
+  await expect
+    .poll(() =>
+      app.evaluate(({ webContents }) =>
+        webContents
+          .getAllWebContents()
+          .find((c) => c.getURL().endsWith('/form'))
+          ?.executeJavaScript("document.getElementById('campo').value"),
+      ),
+    )
+    .toBe('ab');
 
   // O Playwright também enxerga a página da aba e, sem um ouvinte, tenta fechar sozinho o
   // aviso de `beforeunload`, que o Glove já recusou. O ouvinte só evita essa interferência.
