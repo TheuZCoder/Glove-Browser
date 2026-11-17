@@ -12,6 +12,7 @@ import { externalSchemeOf } from '../domain/external-protocols';
 import { planFind } from '../domain/find/find-in-page';
 import { GloveFailure } from '../domain/glove-failure';
 import { HttpExceptions, httpsUpgradeOf } from '../domain/https-first';
+import { classifyLoadError, netErrorCode } from '../domain/load-errors';
 import { isSafeWebUrl, resolveNavigation } from '../domain/navigation';
 import { rememberBlockedPopup } from '../domain/popups/popup-policy';
 import { selectTabsToSuspend } from '../domain/resources/tab-suspension';
@@ -374,12 +375,14 @@ export class TabManager {
   }
 
   /** Erro da aba; se falhou o HTTPS tentado no lugar do HTTP pedido, oferece o HTTP. */
-  private loadError(tab: TabRecord, url: string, description: string): TabLoadError {
+  private loadError(tab: TabRecord, url: string, message: string): TabLoadError {
     const insecureUrl = tab.upgradedFrom;
+    const kind = classifyLoadError(message);
+    const description = netErrorCode(message) ?? message;
     if (insecureUrl !== null && url === httpsUpgradeOf(insecureUrl, () => false)) {
-      return { url, description, insecureUrl };
+      return { url, description, kind, insecureUrl };
     }
-    return { url, description };
+    return { url, description, kind };
   }
 
   private async suspend(id: number): Promise<void> {
@@ -417,9 +420,11 @@ export class TabManager {
       await view.restore(history);
     } catch (error) {
       if (view.isDestroyed()) return;
+      const message = error instanceof Error ? error.message : 'Falha ao reabrir a aba.';
       tab.error ??= {
         url: tab.url,
-        description: error instanceof Error ? error.message : 'Falha ao reabrir a aba.',
+        description: netErrorCode(message) ?? message,
+        kind: classifyLoadError(message),
       };
       tab.isLoading = false;
       this.syncVisibility();

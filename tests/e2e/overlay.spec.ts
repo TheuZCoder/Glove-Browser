@@ -25,7 +25,7 @@ test('erro de carregamento mostra a página de erro do Glove no lugar da página
 }) => {
   // Porta 1 em loopback: conexão recusada na hora, sem depender de rede externa.
   await navigate(ui, 'http://127.0.0.1:1/');
-  await expect(ui.getByText('Não foi possível abrir esta página')).toBeVisible();
+  await expect(ui.getByRole('alert')).toBeVisible();
   await expect(ui.getByRole('button', { name: 'Tentar novamente' })).toBeVisible();
   await expect.poll(() => visiblePageViews(app)).toBe(0);
 });
