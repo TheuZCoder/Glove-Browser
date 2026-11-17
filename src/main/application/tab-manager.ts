@@ -1,6 +1,7 @@
 import type { BlockCategory, BlockCount } from '../../contracts/block-count';
 import type { FindResult, TabLoadError, TabState } from '../../contracts/browser-state';
 import type { ExternalProtocolPrompt } from '../../contracts/external-protocols';
+import type { MediaCaptureKind } from '../../contracts/permissions';
 import {
   countAfterNavigation,
   EMPTY_BLOCK_COUNT,
@@ -23,6 +24,8 @@ import type {
   TabView,
   TabViewEvents,
 } from './ports';
+
+const NO_MEDIA_CAPTURE: readonly MediaCaptureKind[] = [];
 
 type TabRecord = {
   readonly id: number;
@@ -73,6 +76,8 @@ export type TabManagerOptions = {
   openExternal?: (url: string) => void;
   /** Câmera ou microfone liberados para a página da aba: nunca suspender (RF-RES-02). */
   usesCameraOrMicrophone?: (contentsId: number, url: string) => boolean;
+  /** Câmera e microfone que a página da aba começou a usar (RF-PRM-04). */
+  mediaCaptureOf?: (contentsId: number) => readonly MediaCaptureKind[];
 };
 
 /**
@@ -114,7 +119,14 @@ export class TabManager {
       isSuspended: tab.suspended !== null,
       find: tab.find,
       blockedPopups: tab.blockedPopups,
+      mediaCapture: this.mediaCaptureOf(tab),
     }));
+  }
+
+  private mediaCaptureOf(tab: TabRecord): readonly MediaCaptureKind[] {
+    const view = tab.view && !tab.view.isDestroyed() ? tab.view : null;
+    if (!view || tab.isNewTab) return NO_MEDIA_CAPTURE;
+    return this.options.mediaCaptureOf?.(view.contentsId) ?? NO_MEDIA_CAPTURE;
   }
 
   /** Site da página na aba ativa; `null` na nova guia e na página de erro. */

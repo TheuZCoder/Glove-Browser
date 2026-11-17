@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { MediaCaptureKind } from '../../contracts/permissions';
 import { GloveFailure } from '../domain/glove-failure';
 import type {
   Logger,
@@ -97,6 +98,7 @@ type SetupOptions = {
   beforeNavigate?: () => Promise<void>;
   now?: () => number;
   usesCameraOrMicrophone?: (contentsId: number, url: string) => boolean;
+  mediaCaptureOf?: (contentsId: number) => readonly MediaCaptureKind[];
 };
 
 function setup(options: SetupOptions = {}) {
@@ -113,6 +115,7 @@ function setup(options: SetupOptions = {}) {
     ...(options.usesCameraOrMicrophone && {
       usesCameraOrMicrophone: options.usesCameraOrMicrophone,
     }),
+    ...(options.mediaCaptureOf && { mediaCaptureOf: options.mediaCaptureOf }),
   });
   return { manager, surface, logger, onChange };
 }
@@ -139,6 +142,22 @@ describe('TabManager', () => {
       isNewTab: false,
       isLoading: true,
     });
+  });
+
+  it('publica a câmera e o microfone que a página da aba usa (RF-PRM-04)', async () => {
+    const capturing = new Map<number, readonly MediaCaptureKind[]>();
+    const { manager, surface } = setup({
+      mediaCaptureOf: (contentsId) => capturing.get(contentsId) ?? [],
+    });
+    manager.open();
+    expect(manager.snapshot()[0]?.mediaCapture).toEqual([]);
+    await manager.navigate('meet.example.com');
+    capturing.set(surface.view(0).contentsId, ['camera', 'microphone']);
+    manager.open();
+    expect(manager.snapshot().map((tab) => tab.mediaCapture)).toEqual([
+      ['camera', 'microphone'],
+      [],
+    ]);
   });
 
   it('espera o bloqueador antes de carregar a página', async () => {

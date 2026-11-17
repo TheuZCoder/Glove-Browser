@@ -1,4 +1,5 @@
 import type {
+  MediaCaptureKind,
   PermissionAnswer,
   PermissionKind,
   PermissionPrompt,
@@ -27,6 +28,12 @@ export type PermissionServiceOptions = {
   onChange: () => void;
 };
 
+const MEDIA_CAPTURE_KINDS: readonly MediaCaptureKind[] = ['camera', 'microphone'];
+
+function isMediaCapture(kind: PermissionKind): kind is MediaCaptureKind {
+  return (MEDIA_CAPTURE_KINDS as readonly PermissionKind[]).includes(kind);
+}
+
 type Pending = PermissionPrompt & {
   contentsId: number;
   resolve: (granted: boolean) => void;
@@ -44,6 +51,12 @@ export class PermissionService {
   private readonly pending = new Map<number, Pending[]>();
   /** Permissões dadas "desta vez": valem para a aba enquanto ela não troca de página. */
   private readonly grantedOnce = new Map<number, { site: string; kinds: Set<PermissionKind> }>();
+
+  /**
+   * Câmera e microfone que a página da aba pediu e recebeu desde que abriu (FEAT-013). O
+   * Electron não avisa quando a captura termina, então vale até a aba trocar de página.
+   */
+  private readonly capturing = new Map<number, Set<MediaCaptureKind>>();
 
   /** "Bloquear" na janela privada: vale para a aba até ela trocar de página, sem gravar. */
   private readonly blockedOnce = new Map<number, { site: string; kinds: Set<PermissionKind> }>();
@@ -83,8 +96,21 @@ export class PermissionService {
     );
   }
 
+  /** Câmera e microfone que a página da aba começou a usar, nesta ordem (RF-PRM-04). */
+  mediaCaptureOf(contentsId: number): MediaCaptureKind[] {
+    const kinds = this.capturing.get(contentsId);
+    if (!kinds) return [];
+    return MEDIA_CAPTURE_KINDS.filter((kind) => kinds.has(kind));
+  }
+
   /** Resolve com a decisão; se for preciso, mostra o diálogo e espera a resposta. */
-  request(request: PermissionRequest): Promise<boolean> {
+  async request(request: PermissionRequest): Promise<boolean> {
+    const granted = await this.decide(request);
+    if (granted) this.recordCapture(request);
+    return granted;
+  }
+
+  private decide(request: PermissionRequest): Promise<boolean> {
     const site = siteOf(request.url);
     if (site === null || request.kinds.length === 0) return Promise.resolve(false);
     const verdict = this.verdict(site, request);
@@ -146,8 +172,23 @@ export class PermissionService {
     this.pending.delete(contentsId);
     this.grantedOnce.delete(contentsId);
     this.blockedOnce.delete(contentsId);
+    const wasCapturing = this.capturing.delete(contentsId);
     for (const prompt of queue) prompt.resolve(false);
-    if (queue.length > 0) this.options.onChange();
+    if (queue.length > 0 || wasCapturing) this.options.onChange();
+  }
+
+  /**
+   * O Chromium pede câmera e microfone a cada `getUserMedia`: um pedido concedido é uma
+   * captura que começou.
+   */
+  private recordCapture(request: PermissionRequest): void {
+    const started = request.kinds.filter(isMediaCapture);
+    if (started.length === 0) return;
+    const kinds = this.capturing.get(request.contentsId) ?? new Set<MediaCaptureKind>();
+    const before = kinds.size;
+    for (const kind of started) kinds.add(kind);
+    this.capturing.set(request.contentsId, kinds);
+    if (kinds.size !== before) this.options.onChange();
   }
 
   private verdict(site: string, request: PermissionRequest) {

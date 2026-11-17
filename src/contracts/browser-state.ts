@@ -2,7 +2,7 @@
 
 import type { BlockCount } from './block-count';
 import type { ExternalProtocolPrompt } from './external-protocols';
-import type { PermissionPrompt } from './permissions';
+import type { MediaCaptureKind, PermissionPrompt } from './permissions';
 import type { SettingsState } from './settings';
 
 export type TabLoadError = {
@@ -42,6 +42,11 @@ export type TabState = {
   find: FindResult | null;
   /** Pop-ups bloqueados na página atual, do mais antigo ao mais novo; zera a cada página (FEAT-009). */
   blockedPopups: readonly string[];
+  /**
+   * Câmera e microfone que a página começou a usar (RF-PRM-04). O Electron não avisa quando a
+   * captura termina: a marca fica até a aba trocar de página ou fechar (FEAT-013).
+   */
+  mediaCapture: readonly MediaCaptureKind[];
 };
 
 /** Listas de filtros em uso (FEAT-003). */
