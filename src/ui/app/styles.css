@@ -732,6 +732,30 @@ button:disabled {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.page-error-icon.insecure {
+  color: #f2c879;
+}
+.page-error-text {
+  margin: 0;
+  max-width: 520px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #bcc5d7;
+}
+.page-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.page-error button.secondary {
+  background: none;
+  border: 1px solid #485068;
+  color: #c9d1e4;
+}
+.page-error button.secondary:hover {
+  background: #2a3142;
+}
 .page-error-detail {
   margin: 0;
   font-size: 12px;

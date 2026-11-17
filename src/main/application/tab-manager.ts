@@ -8,6 +8,7 @@ import {
 import { siteOf } from '../domain/blocker/site';
 import { planFind } from '../domain/find/find-in-page';
 import { GloveFailure } from '../domain/glove-failure';
+import { HttpExceptions, httpsUpgradeOf } from '../domain/https-first';
 import { isSafeWebUrl, resolveNavigation } from '../domain/navigation';
 import { rememberBlockedPopup } from '../domain/popups/popup-policy';
 import { selectTabsToSuspend } from '../domain/resources/tab-suspension';
@@ -40,6 +41,8 @@ type TabRecord = {
   inactiveSince: number;
   /** A página recusou sair na última tentativa de suspensão; só tenta de novo noutra página. */
   refusedSuspension: boolean;
+  /** Endereço HTTP trocado por HTTPS na última navegação; `null` se não houve troca (FEAT-011). */
+  upgradedFrom: string | null;
   /** Texto buscado agora na página e o último resultado (FEAT-010). */
   findText: string | null;
   find: FindResult | null;
@@ -57,6 +60,11 @@ export type TabManagerOptions = {
   now?: () => number;
   /** Endereço de busca do buscador escolhido, terminando no parâmetro da consulta (FEAT-008). */
   searchUrl?: () => string;
+  /**
+   * Hosts em que o usuário aceitou HTTP (FEAT-011). Compartilhado pelas janelas do mesmo tipo
+   * (normal ou privada); sem ele, a lista é só desta janela.
+   */
+  httpExceptions?: Pick<HttpExceptions, 'allow' | 'isAllowed'>;
   /** Câmera ou microfone liberados para a página da aba: nunca suspender (RF-RES-02). */
   usesCameraOrMicrophone?: (contentsId: number, url: string) => boolean;
 };
@@ -74,8 +82,11 @@ export class TabManager {
   private nextTabId = 1;
   private overlayOpen = false;
   private shownView: TabView | null = null;
+  private readonly httpExceptions: Pick<HttpExceptions, 'allow' | 'isAllowed'>;
 
-  constructor(private readonly options: TabManagerOptions) {}
+  constructor(private readonly options: TabManagerOptions) {
+    this.httpExceptions = options.httpExceptions ?? new HttpExceptions();
+  }
 
   get activeId(): number | null {
     return this.activeTabId;
@@ -164,6 +175,18 @@ export class TabManager {
       else this.open();
     }
     this.options.onChange();
+  }
+
+  /**
+   * O site da aba ativa não tem HTTPS e o usuário confirmou abrir em HTTP (FEAT-011). O host
+   * passa a abrir em HTTP sem aviso enquanto o Glove estiver aberto.
+   */
+  continueInsecure(): void {
+    const tab = this.active();
+    const insecureUrl = tab?.error?.insecureUrl;
+    if (!tab || insecureUrl === undefined) return;
+    this.httpExceptions.allow(new URL(insecureUrl).hostname);
+    void this.load(tab, insecureUrl);
   }
 
   /**
@@ -276,7 +299,12 @@ export class TabManager {
     this.shownView = null;
   }
 
-  private async load(tab: TabRecord, destination: string): Promise<void> {
+  private async load(tab: TabRecord, requested: string): Promise<void> {
+    // HTTPS por padrão (RF-PRV-06): o HTTP pedido só vale depois que o HTTPS falhar e o
+    // usuário confirmar.
+    const upgraded = this.httpsUpgradeOf(requested);
+    tab.upgradedFrom = upgraded === null ? null : requested;
+    const destination = upgraded ?? requested;
     const view = (tab.view ??= this.options.surface.createView(this.eventsFor(tab.id)));
     tab.suspended = null;
     tab.url = destination;
@@ -296,14 +324,28 @@ export class TabManager {
       await view.load(destination);
     } catch (error) {
       if (view.isDestroyed()) return;
-      tab.error ??= {
-        url: destination,
-        description: error instanceof Error ? error.message : 'Falha na navegação.',
-      };
+      tab.error ??= this.loadError(
+        tab,
+        destination,
+        error instanceof Error ? error.message : 'Falha na navegação.',
+      );
       tab.isLoading = false;
       this.syncVisibility();
       this.options.onChange();
     }
+  }
+
+  private httpsUpgradeOf(url: string): string | null {
+    return httpsUpgradeOf(url, (host) => this.httpExceptions.isAllowed(host));
+  }
+
+  /** Erro da aba; se falhou o HTTPS tentado no lugar do HTTP pedido, oferece o HTTP. */
+  private loadError(tab: TabRecord, url: string, description: string): TabLoadError {
+    const insecureUrl = tab.upgradedFrom;
+    if (insecureUrl !== null && url === httpsUpgradeOf(insecureUrl, () => false)) {
+      return { url, description, insecureUrl };
+    }
+    return { url, description };
   }
 
   private async suspend(id: number): Promise<void> {
@@ -399,9 +441,15 @@ export class TabManager {
       },
       onLoadFailed: (url, description) => {
         withTab((tab) => {
-          tab.error = { url, description };
+          tab.error = this.loadError(tab, url, description);
           tab.isLoading = false;
         })();
+      },
+      onInsecureNavigation: (url) => {
+        const tab = this.find(id);
+        if (!tab || this.httpsUpgradeOf(url) === null) return false;
+        void this.load(tab, url);
+        return true;
       },
       onFindResult: (result) => {
         withTab((tab) => {
@@ -468,6 +516,7 @@ export class TabManager {
       blockedPopups: [],
       findText: null,
       find: null,
+      upgradedFrom: null,
     };
     this.tabs.push(tab);
     this.activate(id);

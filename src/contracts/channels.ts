@@ -28,6 +28,7 @@ export const InvokeChannel = {
   goForward: 'tabs:forward',
   reload: 'tabs:reload',
   stop: 'tabs:stop',
+  continueInsecure: 'tabs:continue-insecure',
   findInPage: 'tabs:find',
   stopFindInPage: 'tabs:stop-find',
   openBlockedPopup: 'tabs:open-blocked-popup',
@@ -58,6 +59,8 @@ export type InvokeContract = {
   'tabs:forward': { input: undefined; output: void };
   'tabs:reload': { input: undefined; output: void };
   'tabs:stop': { input: undefined; output: void };
+  /** Abre em HTTP o site da aba ativa que não tem HTTPS, depois do aviso (FEAT-011). */
+  'tabs:continue-insecure': { input: undefined; output: void };
   'tabs:find': { input: FindInPageInput; output: void };
   'tabs:stop-find': { input: undefined; output: void };
   /** Posição do pop-up em `blockedPopups` da aba ativa (FEAT-009). */

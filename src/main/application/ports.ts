@@ -15,6 +15,11 @@ export type TabViewEvents = {
   /** O documento principal começou a navegar (não dispara para âncoras/`pushState`). */
   onDocumentNavigationStarted(navigation: { isSameDocument: boolean }): void;
   onLoadFailed(url: string, description: string): void;
+  /**
+   * A página quer ir para um endereço HTTP (link, script ou redirecionamento). Devolve `true`
+   * se o gerenciador assumiu a navegação, para tentar HTTPS; aí a original deve ser cancelada.
+   */
+  onInsecureNavigation(url: string): boolean;
   /** Chegou (ou mudou) o resultado da busca na página (FEAT-010). */
   onFindResult(result: { activeMatch: number; matches: number }): void;
   /**

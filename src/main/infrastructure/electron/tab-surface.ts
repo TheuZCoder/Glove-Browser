@@ -282,11 +282,18 @@ export class ElectronTabSurface implements TabSurface {
         },
       };
     });
-    contents.on('will-navigate', (event, url) => {
-      if (!isSafeWebUrl(url)) event.preventDefault();
+    // Links, scripts e redirecionamentos para HTTP passam pelo HTTPS por padrão (FEAT-011).
+    contents.on('will-navigate', (event) => {
+      if (!isSafeWebUrl(event.url) || events.onInsecureNavigation(event.url)) {
+        event.preventDefault();
+      }
     });
-    contents.on('will-redirect', (event, url) => {
-      if (!isSafeWebUrl(url)) event.preventDefault();
+    contents.on('will-redirect', (event) => {
+      if (!isSafeWebUrl(event.url)) {
+        event.preventDefault();
+      } else if (event.isMainFrame && events.onInsecureNavigation(event.url)) {
+        event.preventDefault();
+      }
     });
     contents.on('before-input-event', (event, input) => {
       if (this.options.onKeyInput(input)) event.preventDefault();

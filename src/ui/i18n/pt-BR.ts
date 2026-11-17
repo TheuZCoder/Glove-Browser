@@ -189,6 +189,11 @@ export const ptBR = {
   pageError: {
     title: 'Não foi possível abrir esta página',
     retry: 'Tentar novamente',
+    httpsUnavailableTitle: 'Este site não oferece conexão segura',
+    httpsUnavailableText:
+      'O Glove tentou abrir o site com HTTPS e não conseguiu. Em HTTP, quem estiver na mesma rede pode ver e alterar o que você envia e recebe, como senhas e formulários.',
+    retryHttps: 'Tentar de novo com HTTPS',
+    continueInsecure: 'Continuar em HTTP (não seguro)',
   },
   toast: {
     close: 'Fechar alerta',

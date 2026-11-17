@@ -57,6 +57,7 @@ const api: GloveAPI = {
     goForward: () => invoke(InvokeChannel.goForward),
     reload: () => invoke(InvokeChannel.reload),
     stop: () => invoke(InvokeChannel.stop),
+    continueInsecure: () => invoke(InvokeChannel.continueInsecure),
     findInPage: (text, forward) => invoke(InvokeChannel.findInPage, { text, forward }),
     stopFindInPage: () => invoke(InvokeChannel.stopFindInPage),
     openBlockedPopup: (index) => invoke(InvokeChannel.openBlockedPopup, index),

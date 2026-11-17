@@ -73,7 +73,7 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 - [x] **P0** Janela privada com partição em memória descartada ao fechar (RF-PRV-02) · spec: [FEAT-004](docs/spec/features/004-janela-privada.md)
 - [x] **P0** Spike: técnicas de bloqueio de cookies de terceiros na versão atual do Electron · resultado no [ADR-0011](docs/adr/0011-cookies-de-terceiros.md)
 - [x] **P0** Implementar bloqueio de cookies de terceiros conforme o spike (RF-PRV-03) · spec: [FEAT-005](docs/spec/features/005-cookies-de-terceiros.md). Interruptor nas configurações (FEAT-008); falta exceção por site
-- [ ] **P1** HTTPS por padrão com aviso para HTTP (RF-PRV-06)
+- [x] **P1** HTTPS por padrão com aviso para HTTP (RF-PRV-06) · spec: [FEAT-011](docs/spec/features/011-https-por-padrao.md)
 
 ### Permissões
 - [x] **P0** Diálogo de permissão do Glove com "uma vez / sempre / bloquear" (RF-PRM-01, RF-PRM-02) · spec: [FEAT-006](docs/spec/features/006-dialogo-de-permissoes.md). USB/HID/Serial continuam negados

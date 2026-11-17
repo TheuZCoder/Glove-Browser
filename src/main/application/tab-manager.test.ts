@@ -589,6 +589,98 @@ describe('TabManager', () => {
     });
   });
 
+  describe('HTTPS por padrão (FEAT-011)', () => {
+    it('tenta HTTPS no lugar do HTTP digitado', async () => {
+      const { manager, surface } = setup();
+      manager.open('http://example.com/a');
+      await Promise.resolve();
+      expect(surface.view(0).load).toHaveBeenCalledWith('https://example.com/a');
+      expect(manager.snapshot()[0]?.url).toBe('https://example.com/a');
+    });
+
+    it('endereço local continua em HTTP', async () => {
+      const { manager, surface } = setup();
+      manager.open('http://localhost:3000/');
+      await Promise.resolve();
+      expect(surface.view(0).load).toHaveBeenCalledWith('http://localhost:3000/');
+    });
+
+    it('se o HTTPS falhar, o erro oferece o HTTP pedido', async () => {
+      const { manager, surface } = setup();
+      manager.open('http://example.com/a');
+      await Promise.resolve();
+      surface.view(0).events.onLoadFailed('https://example.com/a', 'ERR_SSL_PROTOCOL_ERROR');
+      expect(manager.snapshot()[0]?.error).toEqual({
+        url: 'https://example.com/a',
+        description: 'ERR_SSL_PROTOCOL_ERROR',
+        insecureUrl: 'http://example.com/a',
+      });
+    });
+
+    it('erro de outra página não oferece HTTP', async () => {
+      const { manager, surface } = setup();
+      manager.open('example.com');
+      await Promise.resolve();
+      surface.view(0).events.onLoadFailed('https://example.com/', 'ERR_CONNECTION_REFUSED');
+      expect(manager.snapshot()[0]?.error).not.toHaveProperty('insecureUrl');
+    });
+
+    it('confirmar abre em HTTP e o host não é mais trocado', async () => {
+      const { manager, surface } = setup();
+      manager.open('http://example.com/a');
+      await Promise.resolve();
+      surface.view(0).events.onLoadFailed('https://example.com/a', 'ERR_SSL_PROTOCOL_ERROR');
+      manager.continueInsecure();
+      await Promise.resolve();
+      expect(surface.view(0).load).toHaveBeenLastCalledWith('http://example.com/a');
+      expect(manager.snapshot()[0]?.error).toBeNull();
+
+      await manager.navigate('http://example.com/b');
+      expect(surface.view(0).load).toHaveBeenLastCalledWith('http://example.com/b');
+      await manager.navigate('http://other.example.com/');
+      expect(surface.view(0).load).toHaveBeenLastCalledWith('https://other.example.com/');
+    });
+
+    it('sem o aviso na tela, confirmar não faz nada', async () => {
+      const { manager, surface } = setup();
+      manager.open('example.com');
+      await Promise.resolve();
+      manager.continueInsecure();
+      expect(surface.view(0).load).toHaveBeenCalledOnce();
+    });
+
+    it('link ou redirecionamento para HTTP é assumido e vai para HTTPS', async () => {
+      const { manager, surface } = setup();
+      manager.open('example.com');
+      await Promise.resolve();
+      const events = surface.view(0).events;
+      expect(events.onInsecureNavigation('http://news.example.com/x')).toBe(true);
+      await Promise.resolve();
+      expect(surface.view(0).load).toHaveBeenLastCalledWith('https://news.example.com/x');
+      expect(events.onInsecureNavigation('https://news.example.com/x')).toBe(false);
+      expect(events.onInsecureNavigation('http://192.168.0.1/')).toBe(false);
+    });
+
+    it('usa a lista de hosts aceitos recebida', async () => {
+      const allowed = new Set(['legacy.example.com']);
+      const surface = new FakeSurface();
+      const manager = new TabManager({
+        surface,
+        logger: { warn: vi.fn(), error: vi.fn() },
+        maxTabs: 5,
+        beforeNavigate: () => Promise.resolve(),
+        onChange: vi.fn(),
+        httpExceptions: {
+          allow: (host) => allowed.add(host),
+          isAllowed: (host) => allowed.has(host),
+        },
+      });
+      manager.open('http://legacy.example.com/');
+      await Promise.resolve();
+      expect(surface.view(0).load).toHaveBeenCalledWith('http://legacy.example.com/');
+    });
+  });
+
   describe('busca na página (FEAT-010)', () => {
     it('texto novo começa uma busca; o mesmo texto vai ao próximo ou ao anterior', () => {
       const { manager, surface } = setup();
