@@ -70,6 +70,9 @@ export default function App() {
               onToggleSite={() => {
                 run(blocker.toggleSite());
               }}
+              onSetFilterUpdates={(enabled) => {
+                run(blocker.setFilterUpdates(enabled));
+              }}
               onOpenChange={overlay.setOverlay}
             />
           }

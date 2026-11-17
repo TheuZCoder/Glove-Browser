@@ -6,10 +6,12 @@ import { BlockerService } from './application/blocker-service';
 import { executeBrowserCommand } from './application/browser-commands';
 import { recordBlockedRequest } from './application/record-blocked-request';
 import type { PreferencesStore } from './application/save-preferences';
+import { setFilterUpdates } from './application/set-filter-updates';
 import { StatePublisher } from './application/state-publisher';
 import { TabManager } from './application/tab-manager';
 import { toggleProtection } from './application/toggle-protection';
 import { toggleSiteProtection } from './application/toggle-site-protection';
+import { FILTER_UPDATE_CHECK_MS } from './domain/blocker/filter-updates';
 import { DEFAULT_PREFERENCES, type Preferences } from './domain/preferences';
 import { commandForKey, type KeyInput } from './domain/shortcuts';
 import { GhosteryBlocker } from './infrastructure/blocker/ghostery-blocker';
@@ -56,6 +58,9 @@ const contentBlocker = new GhosteryBlocker({
   session: browsingSession,
   engineCachePath: join(app.getPath('userData'), 'adblock-engine.bin'),
   trackerEngineCachePath: join(app.getPath('userData'), 'tracker-engine.bin'),
+  bundledDirectory: app.isPackaged
+    ? join(process.resourcesPath, 'filters')
+    : join(app.getAppPath(), 'resources', 'filters'),
   logger,
 });
 const blocker = new BlockerService(contentBlocker, logger, publishState);
@@ -143,6 +148,13 @@ function reloadActiveTab(): void {
   runtime?.tabs.reload();
 }
 
+/** Confere as listas logo depois da carga e, daí em diante, de hora em hora (FEAT-003). */
+function scheduleFilterUpdates(): void {
+  const check = () => void blocker.updateFiltersIfDue(Date.now());
+  void blocker.settled().then(check);
+  setInterval(check, FILTER_UPDATE_CHECK_MS).unref();
+}
+
 function registerIpc(): void {
   registerIpcRouter({
     registrar: ipcMain,
@@ -179,6 +191,8 @@ function registerIpc(): void {
         snapshot: await requireRuntime().tabs.setOverlay(open),
       }),
       'blocker:toggle': () => toggleProtection({ ...preferencesStore, blocker, reloadActiveTab }),
+      'blocker:set-filter-updates': (enabled) =>
+        setFilterUpdates({ ...preferencesStore, blocker, now: Date.now }, enabled),
       'blocker:toggle-site': () =>
         toggleSiteProtection({
           ...preferencesStore,
@@ -199,7 +213,12 @@ async function start(): Promise<void> {
   }
   preferences = await preferencesRepository.load();
   registerIpc();
-  blocker.start(preferences.adblockEnabled, preferences.protectionExceptions);
+  blocker.start({
+    enabled: preferences.adblockEnabled,
+    exceptions: preferences.protectionExceptions,
+    filterUpdatesEnabled: preferences.filterUpdatesEnabled,
+  });
+  scheduleFilterUpdates();
   openBrowserWindow();
 }
 

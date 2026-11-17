@@ -11,6 +11,7 @@ const INITIAL_STATE: BrowserState = {
     error: null,
     sessionBlocked: { ads: 0, trackers: 0 },
     exceptions: [],
+    filters: { updatedAt: null, updatesEnabled: true, updateFailed: false },
   },
 };
 

@@ -13,6 +13,7 @@ type ProtectionPanelProps = {
   site: string | null;
   onToggle: () => void;
   onToggleSite: () => void;
+  onSetFilterUpdates: (enabled: boolean) => void;
   /** Avisado quando o painel abre ou fecha, para a página sair da frente (BUG-001). */
   onOpenChange: (open: boolean) => void;
 };
@@ -23,6 +24,7 @@ export function ProtectionPanel({
   site,
   onToggle,
   onToggleSite,
+  onSetFilterUpdates,
   onOpenChange,
 }: ProtectionPanelProps) {
   const [open, setOpenState] = useState(false);
@@ -138,6 +140,26 @@ export function ProtectionPanel({
               </button>
             </div>
           )}
+          <div className="protection-row">
+            <span>
+              {t.protection.filterUpdatesLabel}
+              <small className="protection-site" data-testid="filter-lists">
+                {t.protection.filterLists(blocker.filters.updatedAt, blocker.filters.updateFailed)}
+              </small>
+            </span>
+            <button
+              type="button"
+              className={`switch ${blocker.filters.updatesEnabled ? 'on' : ''}`}
+              role="switch"
+              aria-checked={blocker.filters.updatesEnabled}
+              aria-label={t.protection.filterUpdatesLabel}
+              onClick={() => {
+                onSetFilterUpdates(!blocker.filters.updatesEnabled);
+              }}
+            >
+              <span />
+            </button>
+          </div>
           <div className="popover-foot">
             <CircleHelp size={14} /> {t.protection.footnote}
           </div>

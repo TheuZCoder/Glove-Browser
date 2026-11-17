@@ -12,8 +12,8 @@ O navegador só pode fazer, sem ação explícita do usuário, as requisições 
 
 | Requisição | Destino | Dados enviados | Frequência | Pode desligar |
 |---|---|---|---|---|
-| Baixar listas de filtros (motor principal) | `raw.githubusercontent.com` (repositório público `ghostery/adblocker`) | Nenhum identificador; apenas o GET dos arquivos | Hoje: na primeira execução, depois cache local. FEAT-003: lista embutida + atualização configurável | Sim (FEAT-003) |
-| Baixar listas de privacidade (classificador do contador, FEAT-001) | Mesmo destino | Mesmo acima: EasyPrivacy e uBO privacy | Primeira execução, depois cache local | Sim (FEAT-003) |
+| Baixar listas de filtros (motor principal) | `raw.githubusercontent.com` (repositório público `ghostery/adblocker`) | Nenhum identificador; apenas o GET dos arquivos | No máximo uma vez a cada 24 h, quando as listas em uso têm mais de 24 h. O instalador traz listas embutidas, então a primeira execução não depende da rede (FEAT-003) | Sim: "Atualizar listas automaticamente" no painel de proteção |
+| Baixar listas de privacidade (classificador do contador, FEAT-001) | Mesmo destino | Mesmo acima: EasyPrivacy e uBO privacy | Junto com a atualização acima | Sim, pelo mesmo interruptor |
 | Verificar atualização do Glove (Fase 4) | GitHub Releases | Versão e plataforma no caminho da URL | Ao iniciar e a cada 24 h | Sim |
 
 Proibido por padrão:

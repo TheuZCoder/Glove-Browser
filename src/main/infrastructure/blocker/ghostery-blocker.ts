@@ -1,6 +1,5 @@
-import { promises as fs } from 'node:fs';
 import type { Request } from '@ghostery/adblocker-electron';
-import { ElectronBlocker, FiltersEngine } from '@ghostery/adblocker-electron';
+import { adsAndTrackingLists, ElectronBlocker, FiltersEngine } from '@ghostery/adblocker-electron';
 import type {
   OnBeforeRequestListenerDetails,
   OnHeadersReceivedListenerDetails,
@@ -8,29 +7,42 @@ import type {
   WebFrameMain,
 } from 'electron';
 import type { BlockCategory } from '../../../contracts/block-count';
-import type { BlockedRequest, ContentBlocker, Logger } from '../../application/ports';
+import type { BlockedRequest, ContentBlocker, FilterLists, Logger } from '../../application/ports';
+import { BUNDLED_FILES, bundledEngine, cachedEngine, writeAtomically } from './engine-files';
+import { loadEngine, type LoadedEngine } from './engine-source';
 
 /**
  * Listas de privacidade usadas só para classificar um bloqueio como "rastreador" (FEAT-001).
  * O motor principal mistura todas as listas e não guarda de qual lista veio cada regra; por
  * isso um segundo motor, só com regras de rede de privacidade (~6 MB), responde à pergunta
  * "isto é rastreador?". O que ele não reconhece conta como anúncio.
+ * `scripts/build-filter-engines.mjs` usa as mesmas listas e a mesma configuração.
  */
-const TRACKER_LISTS = [
-  'https://raw.githubusercontent.com/ghostery/adblocker/master/packages/adblocker/assets/easylist/easyprivacy.txt',
-  'https://raw.githubusercontent.com/ghostery/adblocker/master/packages/adblocker/assets/ublock-origin/privacy.txt',
-];
+const TRACKER_LISTS = adsAndTrackingLists.filter((url) =>
+  /\/(easyprivacy|privacy)\.txt$/.test(url),
+);
+const TRACKER_ENGINE_CONFIG = { loadCosmeticFilters: false, loadCSPFilters: false };
+
+const DOWNLOAD_TIMEOUT_MS = 30_000;
 
 export type GhosteryBlockerOptions = {
   /** A sessão só existe depois de `app.whenReady()`, por isso é obtida sob demanda. */
   session: () => Session;
   engineCachePath: string;
   trackerEngineCachePath: string;
+  /** Pasta com as listas embutidas no instalador (FEAT-003); pode não existir em desenvolvimento. */
+  bundledDirectory: string;
   logger: Logger;
 };
 
-function cache(path: string) {
-  return { path, read: fs.readFile, write: fs.writeFile };
+/**
+ * O `fetch` do Ghostery lê o corpo sem conferir o status. Sem esta checagem, uma página de erro
+ * do servidor viraria uma lista de filtros vazia e apagaria a proteção.
+ */
+async function fetchList(url: string): Promise<Response> {
+  const response = await fetch(url, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
+  if (!response.ok) throw new Error(`Lista de filtros indisponível (HTTP ${response.status}).`);
+  return response;
 }
 
 /** URL da página principal do frame; um frame já descartado lança ao ser lido. */
@@ -56,20 +68,41 @@ export class GhosteryBlocker implements ContentBlocker {
 
   constructor(private readonly options: GhosteryBlockerOptions) {}
 
-  async initialize(): Promise<void> {
-    const [engine] = await Promise.all([
-      ElectronBlocker.fromPrebuiltAdsAndTracking(fetch, cache(this.options.engineCachePath)),
-      this.loadTrackerEngine(),
+  async initialize({ allowDownload }: { allowDownload: boolean }): Promise<FilterLists> {
+    const { engineCachePath, bundledDirectory } = this.options;
+    const deserialize = (bytes: Uint8Array) => ElectronBlocker.deserialize(bytes);
+    const [{ engine, updatedAt }] = await Promise.all([
+      loadEngine({
+        stored: [
+          cachedEngine(engineCachePath, deserialize),
+          bundledEngine(bundledDirectory, BUNDLED_FILES.engine, deserialize),
+        ],
+        download: () => this.downloadEngine(),
+        allowDownload,
+      }),
+      this.loadTrackerEngine(allowDownload),
     ]);
-    // Algumas regras não cancelam a requisição: trocam o script por uma versão inofensiva
-    // (`$redirect`, ex.: analytics.js, gpt.js). Para o usuário, ambos são bloqueios.
-    for (const event of ['request-blocked', 'request-redirected'] as const) {
-      engine.on(event, (request) => {
-        this.emit(request);
-      });
-    }
-    this.guardWithExceptions(engine);
-    this.engine = engine;
+    this.attach(engine);
+    return { updatedAt };
+  }
+
+  async update(): Promise<FilterLists> {
+    const [{ engine, updatedAt }] = await Promise.all([
+      this.downloadEngine(),
+      // Sem o classificador novo, o antigo continua servindo.
+      this.downloadTrackerEngine()
+        .then(({ engine: trackers }) => (this.trackerEngine = trackers))
+        .catch((error: unknown) => {
+          this.options.logger.warn('Glove: classificador de rastreadores não atualizado.', error);
+        }),
+    ]);
+    const session = this.options.session();
+    const previous = this.engine;
+    const wasBlocking = previous?.isBlockingEnabled(session) ?? false;
+    if (wasBlocking) previous?.disableBlockingInSession(session);
+    this.attach(engine);
+    if (wasBlocking) engine.enableBlockingInSession(session);
+    return { updatedAt };
   }
 
   setExemption(isExempt: (documentUrl: string) => boolean): void {
@@ -86,6 +119,31 @@ export class GhosteryBlocker implements ContentBlocker {
 
   onRequestBlocked(listener: (event: BlockedRequest) => void): void {
     this.listeners.push(listener);
+  }
+
+  /** Passa a usar este motor: liga os eventos de bloqueio e a checagem de exceções. */
+  private attach(engine: ElectronBlocker): void {
+    // Algumas regras não cancelam a requisição: trocam o script por uma versão inofensiva
+    // (`$redirect`, ex.: analytics.js, gpt.js). Para o usuário, ambos são bloqueios.
+    for (const event of ['request-blocked', 'request-redirected'] as const) {
+      engine.on(event, (request) => {
+        this.emit(request);
+      });
+    }
+    this.guardWithExceptions(engine);
+    this.engine = engine;
+  }
+
+  private async downloadEngine(): Promise<LoadedEngine<ElectronBlocker>> {
+    const engine = await ElectronBlocker.fromLists(fetchList, adsAndTrackingLists);
+    await writeAtomically(this.options.engineCachePath, engine.serialize());
+    return { engine, updatedAt: Date.now() };
+  }
+
+  private async downloadTrackerEngine(): Promise<LoadedEngine<FiltersEngine>> {
+    const engine = await FiltersEngine.fromLists(fetchList, TRACKER_LISTS, TRACKER_ENGINE_CONFIG);
+    await writeAtomically(this.options.trackerEngineCachePath, engine.serialize());
+    return { engine, updatedAt: Date.now() };
   }
 
   /**
@@ -156,14 +214,18 @@ export class GhosteryBlocker implements ContentBlocker {
   }
 
   /** Falhar aqui não impede o bloqueio: tudo passa a contar como anúncio. */
-  private async loadTrackerEngine(): Promise<void> {
+  private async loadTrackerEngine(allowDownload: boolean): Promise<void> {
+    const deserialize = (bytes: Uint8Array) => FiltersEngine.deserialize(bytes);
     try {
-      this.trackerEngine = await FiltersEngine.fromLists(
-        fetch,
-        TRACKER_LISTS,
-        { loadCosmeticFilters: false, loadCSPFilters: false },
-        cache(this.options.trackerEngineCachePath),
-      );
+      const { engine } = await loadEngine({
+        stored: [
+          cachedEngine(this.options.trackerEngineCachePath, deserialize),
+          bundledEngine(this.options.bundledDirectory, BUNDLED_FILES.trackerEngine, deserialize),
+        ],
+        download: () => this.downloadTrackerEngine(),
+        allowDownload,
+      });
+      this.trackerEngine = engine;
     } catch (error) {
       this.options.logger.warn(
         'Glove: classificador de rastreadores indisponível; bloqueios contam como anúncio.',

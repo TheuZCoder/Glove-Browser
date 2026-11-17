@@ -75,7 +75,7 @@ Em 2026-11-16 o mantenedor aceitou todas as recomendações deste bloco: **D-01 
 - **A.** Sempre a última versão estável; atualizar em até 7 dias após correção de segurança do Chromium; Renovate abre PRs automaticamente. **(recomendado)**
 - **B.** Atualizar só a cada versão principal (a cada 8 semanas).
 
-### D-05 — Origem e atualização das listas de filtros
+### D-05 — Origem e atualização das listas de filtros — ✅ B (aceito com o FEAT-003)
 - **A.** Listas pré-compiladas da Ghostery baixadas do CDN deles, com cache local (atual).
 - **B.** Lista embutida no instalador + atualização periódica a partir do CDN da Ghostery, desativável. **(recomendado)**
 - **C.** Somente listas embutidas, atualizadas a cada release do Glove (zero requisições extras).

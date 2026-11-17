@@ -19,6 +19,7 @@ export const InvokeChannel = {
   stop: 'tabs:stop',
   toggleBlocker: 'blocker:toggle',
   toggleSiteProtection: 'blocker:toggle-site',
+  setFilterUpdates: 'blocker:set-filter-updates',
   setOverlay: 'ui:set-overlay',
 } as const;
 
@@ -38,6 +39,7 @@ export type InvokeContract = {
   'tabs:stop': { input: undefined; output: void };
   'blocker:toggle': { input: undefined; output: void };
   'blocker:toggle-site': { input: undefined; output: void };
+  'blocker:set-filter-updates': { input: boolean; output: void };
   'ui:set-overlay': { input: boolean; output: OverlayResult };
 };
 /* eslint-enable @typescript-eslint/no-invalid-void-type */

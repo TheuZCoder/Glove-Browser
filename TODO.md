@@ -67,7 +67,7 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 ### Bloqueador
 - [x] **P0** Contador de bloqueios por aba e por sessão, separado em anúncios/rastreadores (RF-ADB-03) · spec: [FEAT-001](docs/spec/features/001-contador-de-bloqueios.md)
 - [x] **P0** Exceções por site com persistência (RF-ADB-04) · spec: [FEAT-002](docs/spec/features/002-excecoes-por-site.md). A lista nas configurações entra com o FEAT-008.
-- [ ] **P0** Lista de filtros embutida no build + atualização periódica desativável (D-05, RF-ADB-05)
+- [x] **P0** Lista de filtros embutida no build + atualização periódica desativável (D-05, RF-ADB-05) · spec: [FEAT-003](docs/spec/features/003-listas-de-filtros.md)
 
 ### Privacidade
 - [ ] **P0** Janela privada com partição em memória descartada ao fechar (RF-PRV-02)

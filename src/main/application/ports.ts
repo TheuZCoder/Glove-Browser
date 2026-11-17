@@ -46,7 +46,13 @@ export type TabSurface = {
 
 /** Motor de bloqueio de anúncios e rastreadores (ADR-0003). */
 export type ContentBlocker = {
-  initialize(): Promise<void>;
+  /**
+   * Carrega as listas: cache, depois as embutidas e, só se `allowDownload`, a rede (FEAT-003).
+   * Rejeita quando nenhuma fonte funciona.
+   */
+  initialize(options: { allowDownload: boolean }): Promise<FilterLists>;
+  /** Baixa listas novas e passa a usá-las. Se rejeitar, as listas atuais continuam valendo. */
+  update(): Promise<FilterLists>;
   setEnabled(enabled: boolean): void;
   /** Avisado a cada requisição bloqueada, já com a categoria. */
   onRequestBlocked(listener: (event: BlockedRequest) => void): void;
@@ -55,6 +61,11 @@ export type ContentBlocker = {
    * a proteção está desligada para ela (FEAT-002).
    */
   setExemption(isExempt: (documentUrl: string) => boolean): void;
+};
+
+export type FilterLists = {
+  /** Quando as listas em uso foram geradas ou baixadas (ms desde 1970). */
+  updatedAt: number;
 };
 
 export type BlockedRequest = {

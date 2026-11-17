@@ -21,7 +21,8 @@ type GloveFixtures = {
   pages: TestPages;
   /** `host` permite simular sites diferentes: todo `*.test` aponta para o servidor local. */
   server: { url: (path: string, host?: string) => string };
-  glove: { app: ElectronApplication; ui: Page };
+  /** `userDataDir` é o perfil descartável do teste, para conferir o que foi gravado em disco. */
+  glove: { app: ElectronApplication; ui: Page; userDataDir: string };
 };
 
 function startServer(pages: TestPages): Promise<Server> {
@@ -71,7 +72,7 @@ export const test = base.extend<GloveFixtures>({
     });
     const ui = await app.firstWindow();
     await ui.locator('.tab').first().waitFor();
-    await use({ app, ui });
+    await use({ app, ui, userDataDir });
     await app.close();
     rmSync(userDataDir, { recursive: true, force: true });
   },
