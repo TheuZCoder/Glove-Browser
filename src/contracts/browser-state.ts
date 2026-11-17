@@ -34,6 +34,8 @@ export type TabState = {
   isSuspended: boolean;
   /** Resultado da busca na página; `null` sem busca ou enquanto o primeiro não chegou. */
   find: FindResult | null;
+  /** Pop-ups bloqueados na página atual, do mais antigo ao mais novo; zera a cada página (FEAT-009). */
+  blockedPopups: readonly string[];
 };
 
 /** Listas de filtros em uso (FEAT-003). */

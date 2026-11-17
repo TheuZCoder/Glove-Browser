@@ -28,6 +28,8 @@ export type GloveAPI = {
     /** Busca na página da aba ativa; o mesmo texto vai ao próximo ou anterior (FEAT-010). */
     findInPage(text: string, forward: boolean): Promise<Result<void>>;
     stopFindInPage: Command;
+    /** Abre numa aba nova um pop-up que a aba ativa bloqueou (FEAT-009). */
+    openBlockedPopup(index: number): Promise<Result<void>>;
   };
   blocker: {
     toggle: Command;

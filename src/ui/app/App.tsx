@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { PermissionAnswer } from '../../contracts/permissions';
 import { FindBar } from '../features/find-bar/FindBar';
+import { BlockedPopups } from '../features/blocked-popups/BlockedPopups';
 import { NewTabPage } from '../features/new-tab/NewTabPage';
 import { PageError } from '../features/page-error/PageError';
 import { PermissionPrompt } from '../features/permission-prompt/PermissionPrompt';
@@ -16,6 +17,7 @@ import { usePageOverlay } from '../shared/use-page-overlay';
 import { useBrowserState } from './use-browser-state';
 
 const NO_BLOCKS = { ads: 0, trackers: 0 } as const;
+const NO_POPUPS: readonly string[] = [];
 
 /** Layout da UI do navegador. Só compõe as features e liga as ações a `window.glove`. */
 export default function App() {
@@ -74,6 +76,13 @@ export default function App() {
         setFindRequest((count) => count + 1);
       }),
     [],
+  );
+
+  const setPopupsOverlay = useCallback(
+    (open: boolean) => {
+      setOverlay('popups', open);
+    },
+    [setOverlay],
   );
 
   useEffect(() => {
@@ -151,21 +160,30 @@ export default function App() {
             )
           }
           trailing={
-            <ProtectionPanel
-              blocker={state.blocker}
-              pageBlocked={activeTab?.blocked ?? NO_BLOCKS}
-              site={activeTab?.site ?? null}
-              onToggle={() => {
-                run(blocker.toggle());
-              }}
-              onToggleSite={() => {
-                run(blocker.toggleSite());
-              }}
-              onSetFilterUpdates={(enabled) => {
-                run(blocker.setFilterUpdates(enabled));
-              }}
-              onOpenChange={setPanelOverlay}
-            />
+            <>
+              <BlockedPopups
+                popups={activeTab?.blockedPopups ?? NO_POPUPS}
+                onOpenPopup={(index) => {
+                  run(tabs.openBlockedPopup(index));
+                }}
+                onOpenChange={setPopupsOverlay}
+              />
+              <ProtectionPanel
+                blocker={state.blocker}
+                pageBlocked={activeTab?.blocked ?? NO_BLOCKS}
+                site={activeTab?.site ?? null}
+                onToggle={() => {
+                  run(blocker.toggle());
+                }}
+                onToggleSite={() => {
+                  run(blocker.toggleSite());
+                }}
+                onSetFilterUpdates={(enabled) => {
+                  run(blocker.setFilterUpdates(enabled));
+                }}
+                onOpenChange={setPanelOverlay}
+              />
+            </>
           }
         />
       </header>

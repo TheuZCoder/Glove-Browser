@@ -323,6 +323,9 @@ function registerIpc(): void {
       'tabs:stop-find': (_input, sender) => {
         runtimeOf(sender).tabs.stopFindInPage();
       },
+      'tabs:open-blocked-popup': (index, sender) => {
+        runtimeOf(sender).tabs.openBlockedPopup(index);
+      },
       'ui:set-overlay': async (open, sender) => ({
         snapshot: await runtimeOf(sender).tabs.setOverlay(open),
       }),

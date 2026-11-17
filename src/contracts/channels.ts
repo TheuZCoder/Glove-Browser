@@ -30,6 +30,7 @@ export const InvokeChannel = {
   stop: 'tabs:stop',
   findInPage: 'tabs:find',
   stopFindInPage: 'tabs:stop-find',
+  openBlockedPopup: 'tabs:open-blocked-popup',
   toggleBlocker: 'blocker:toggle',
   toggleSiteProtection: 'blocker:toggle-site',
   setFilterUpdates: 'blocker:set-filter-updates',
@@ -59,6 +60,8 @@ export type InvokeContract = {
   'tabs:stop': { input: undefined; output: void };
   'tabs:find': { input: FindInPageInput; output: void };
   'tabs:stop-find': { input: undefined; output: void };
+  /** Posição do pop-up em `blockedPopups` da aba ativa (FEAT-009). */
+  'tabs:open-blocked-popup': { input: number; output: void };
   'blocker:toggle': { input: undefined; output: void };
   'blocker:toggle-site': { input: undefined; output: void };
   'blocker:set-filter-updates': { input: boolean; output: void };

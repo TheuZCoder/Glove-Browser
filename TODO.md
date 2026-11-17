@@ -88,8 +88,8 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 ### Navegação e UI
 - [x] **P0** Página interna de configurações (RF-DAT-05) · spec: [FEAT-008](docs/spec/features/008-configuracoes-e-buscador.md)
 - [x] **P0** Escolha de buscador (RF-NAV-10, D-07) · FEAT-008
-- [ ] **P1** Bloqueio de pop-ups sem gesto e suporte a fluxos OAuth (RF-NAV-04)
 - [x] **P1** Buscar na página (RF-NAV-07) · spec: [FEAT-010](docs/spec/features/010-buscar-na-pagina.md)
+- [x] **P1** Bloqueio de pop-ups sem gesto e suporte a fluxos OAuth (RF-NAV-04) · spec: [FEAT-009](docs/spec/features/009-bloqueio-de-pop-ups.md)
 - [ ] **P1** Páginas de erro próprias (RF-NAV-09)
 - [ ] **P2** Reordenar abas arrastando, Ctrl+Tab (RF-NAV-02)
 
