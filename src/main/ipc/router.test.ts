@@ -23,6 +23,7 @@ const STATE: BrowserState = {
     exceptions: [],
     filters: { updatedAt: null, updatesEnabled: true, updateFailed: false },
   },
+  permissionPrompt: null,
 };
 
 function setup(overrides: Partial<IpcHandlers> = {}) {
@@ -46,6 +47,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'blocker:set-filter-updates': vi.fn(() => Promise.resolve(undefined)),
     'ui:set-overlay': () => ({ snapshot: null }),
     'window:open-private': vi.fn(noop),
+    'permissions:answer': vi.fn(() => Promise.resolve(undefined)),
     ...overrides,
   };
   const logger: Logger = { warn: vi.fn(), error: vi.fn() };
@@ -62,7 +64,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
 describe('registerIpcRouter', () => {
   it('registra um handler para cada canal do contrato', () => {
     const { listeners } = setup();
-    expect([...listeners.keys()]).toHaveLength(14);
+    expect([...listeners.keys()]).toHaveLength(15);
   });
 
   it('devolve o valor do caso de uso envolvido em Result', async () => {

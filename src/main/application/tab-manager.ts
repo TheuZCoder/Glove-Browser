@@ -75,6 +75,11 @@ export class TabManager {
     return tab ? this.siteOf(tab) : null;
   }
 
+  /** Id do conteúdo web da aba ativa; `null` se ela ainda não carregou página. */
+  activeContentsId(): number | null {
+    return this.active()?.view?.contentsId ?? null;
+  }
+
   /** Abre uma aba e a ativa. Com endereço, ele é validado antes de a aba existir. */
   open(address?: string): void {
     const destination = address === undefined ? undefined : resolveNavigation(address);

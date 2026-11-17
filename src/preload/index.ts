@@ -62,6 +62,9 @@ const api: GloveAPI = {
   windows: {
     openPrivate: () => invoke(InvokeChannel.openPrivateWindow),
   },
+  permissions: {
+    answer: (promptId, answer) => invoke(InvokeChannel.answerPermission, { promptId, answer }),
+  },
   ui: {
     setOverlay: (open) => invoke(InvokeChannel.setOverlay, open),
   },

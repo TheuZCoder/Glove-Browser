@@ -1,6 +1,8 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
+import type { PermissionAnswer } from '../../contracts/permissions';
 import { NewTabPage } from '../features/new-tab/NewTabPage';
 import { PageError } from '../features/page-error/PageError';
+import { PermissionPrompt } from '../features/permission-prompt/PermissionPrompt';
 import { ProtectionPanel } from '../features/protection-panel/ProtectionPanel';
 import { TabStrip } from '../features/tabs/TabStrip';
 import { Toast } from '../features/toast/Toast';
@@ -19,7 +21,33 @@ export default function App() {
   const state = useBrowserState(toast.showError);
   const run = useCommand(toast.showError);
   const overlay = usePageOverlay(toast.showError);
-  const { tabs, blocker, windows } = window.glove;
+  const { tabs, blocker, windows, permissions } = window.glove;
+  const { setOverlay } = overlay;
+  const prompt = state.permissionPrompt;
+  const promptId = prompt?.id ?? null;
+  const hasPrompt = prompt !== null;
+
+  // O diálogo de permissão precisa da área da página enquanto estiver aberto (BUG-001).
+  useEffect(() => {
+    if (!hasPrompt) return;
+    setOverlay('permission', true);
+    return () => {
+      setOverlay('permission', false);
+    };
+  }, [hasPrompt, setOverlay]);
+
+  const answerPrompt = useCallback(
+    (answer: PermissionAnswer) => {
+      if (promptId !== null) run(permissions.answer(promptId, answer));
+    },
+    [promptId, permissions, run],
+  );
+  const setPanelOverlay = useCallback(
+    (open: boolean) => {
+      setOverlay('panel', open);
+    },
+    [setOverlay],
+  );
 
   useEffect(() => {
     document.title = state.isPrivate ? t.app.privateWindowTitle : t.app.name;
@@ -83,7 +111,7 @@ export default function App() {
               onSetFilterUpdates={(enabled) => {
                 run(blocker.setFilterUpdates(enabled));
               }}
-              onOpenChange={overlay.setOverlay}
+              onOpenChange={setPanelOverlay}
             />
           }
         />
@@ -101,6 +129,7 @@ export default function App() {
       {overlay.snapshot && !activeTab?.error && (
         <img className="page-snapshot" src={overlay.snapshot} alt="" aria-hidden="true" />
       )}
+      {prompt && <PermissionPrompt prompt={prompt} onAnswer={answerPrompt} />}
       {toast.message && <Toast message={toast.message} onDismiss={toast.dismiss} />}
     </div>
   );

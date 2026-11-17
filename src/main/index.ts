@@ -4,9 +4,10 @@ import type { BrowserState } from '../contracts/browser-state';
 import { EventChannel } from '../contracts/channels';
 import { BlockerService } from './application/blocker-service';
 import { executeBrowserCommand } from './application/browser-commands';
+import { PermissionService } from './application/permission-service';
 import type { ProtectionScope } from './application/ports';
 import { recordBlockedRequest } from './application/record-blocked-request';
-import type { PreferencesStore } from './application/save-preferences';
+import { savePreferences, type PreferencesStore } from './application/save-preferences';
 import { setFilterUpdates } from './application/set-filter-updates';
 import { StatePublisher } from './application/state-publisher';
 import { TabManager } from './application/tab-manager';
@@ -19,6 +20,7 @@ import { GhosteryBlocker } from './infrastructure/blocker/ghostery-blocker';
 import { consoleLogger as logger } from './infrastructure/console-logger';
 import { hardenApp } from './infrastructure/electron/app-hardening';
 import { createMainWindow } from './infrastructure/electron/main-window';
+import { installPermissionGate } from './infrastructure/electron/permission-gate';
 import { hardenSession } from './infrastructure/electron/session-hardening';
 import { ElectronTabSurface } from './infrastructure/electron/tab-surface';
 import { JsonPreferencesRepository } from './infrastructure/storage/json-preferences-repository';
@@ -110,6 +112,7 @@ function snapshot({ tabs, scope }: BrowserRuntime): BrowserState {
     activeTabId: tabs.activeId,
     isPrivate: scope === 'private',
     blocker: blocker.snapshot(scope),
+    permissionPrompt: permissions.promptFor(tabs.activeContentsId()),
   };
 }
 
@@ -126,6 +129,8 @@ function prepareBrowsingSession(scope: ProtectionScope): { partition: string; ta
   // A sessão normal é a mesma para todas as janelas normais; prepará-la de novo é inofensivo.
   hardenSession(target, { appNames: [app.getName()] });
   contentBlocker.addSession(target, scope);
+  // Depois do endurecimento, que nega tudo: o portão passa a perguntar pelas sensíveis (FEAT-006).
+  installPermissionGate(target, scope, permissions);
   return { partition, target };
 }
 
@@ -200,6 +205,11 @@ const preferencesStore: PreferencesStore = {
   logger,
 };
 
+const permissions = new PermissionService({
+  save: (sitePermissions) => savePreferences(preferencesStore, { sitePermissions }),
+  onChange: publishState,
+});
+
 /** Confere as listas logo depois da carga e, daí em diante, de hora em hora (FEAT-003). */
 function scheduleFilterUpdates(): void {
   const check = () => void blocker.updateFiltersIfDue(Date.now());
@@ -245,6 +255,11 @@ function registerIpc(): void {
       'window:open-private': () => {
         openBrowserWindow('private');
       },
+      'permissions:answer': ({ promptId, answer }, sender) => {
+        // Uma janela só responde ao pedido que ela mesma está mostrando.
+        const shown = permissions.promptFor(runtimeOf(sender).tabs.activeContentsId());
+        return shown?.id === promptId ? permissions.answer(promptId, answer) : undefined;
+      },
       'blocker:toggle': (_input, sender) => {
         const { tabs } = runtimeOf(sender);
         return toggleProtection({
@@ -286,6 +301,7 @@ async function start(): Promise<void> {
     exceptions: preferences.protectionExceptions,
     filterUpdatesEnabled: preferences.filterUpdatesEnabled,
   });
+  permissions.start(preferences.sitePermissions);
   scheduleFilterUpdates();
   openBrowserWindow('normal');
 }

@@ -1,5 +1,5 @@
-import type { ElectronApplication, Page } from '@playwright/test';
-import { expect, navigate, test } from './glove-app';
+import type { Page } from '@playwright/test';
+import { expect, navigate, openPrivateWindow, test } from './glove-app';
 
 // FEAT-004. A página mostra no título o cookie que recebeu e depois grava um, então a segunda
 // visita na mesma sessão mostra "visita=1".
@@ -15,24 +15,6 @@ test.use({
     '/anuncios': `<title>Anuncios</title><body><script src="${AD}"></script></body>`,
   },
 });
-
-/** Abre uma janela privada a partir de `ui` e devolve a UI dela. */
-async function openPrivateWindow(app: ElectronApplication, ui: Page): Promise<Page> {
-  const known = new Set(app.windows());
-  await ui.getByRole('button', { name: 'Nova janela privada' }).click();
-  let opened: Page | undefined;
-  await expect
-    .poll(async () => {
-      for (const candidate of app.windows()) {
-        if (known.has(candidate)) continue;
-        if ((await candidate.getByTestId('private-badge').count()) > 0) opened = candidate;
-      }
-      return opened !== undefined;
-    })
-    .toBe(true);
-  if (!opened) throw new Error('A janela privada não abriu.');
-  return opened;
-}
 
 async function visitCookiePage(ui: Page, url: string, expected: string): Promise<void> {
   await navigate(ui, url);

@@ -1,6 +1,7 @@
 import { normalizeExceptions, type SiteExceptions } from './blocker/site-exceptions';
+import { normalizeSitePermissions, type SitePermissions } from './permissions/site-permissions';
 
-export const PREFERENCES_VERSION = 4;
+export const PREFERENCES_VERSION = 5;
 
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
@@ -11,6 +12,8 @@ export type Preferences = {
   filterUpdatesEnabled: boolean;
   /** Não enviar nem gravar cookies de terceiros (FEAT-005, ADR-0011). Desde a versão 4. */
   blockThirdPartyCookies: boolean;
+  /** Permissões lembradas por site (FEAT-006). Desde a versão 5. */
+  sitePermissions: SitePermissions;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -19,6 +22,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   protectionExceptions: [],
   filterUpdatesEnabled: true,
   blockThirdPartyCookies: true,
+  sitePermissions: {},
 };
 
 export type ParsedPreferences =
@@ -34,7 +38,7 @@ const INVALID: ParsedPreferences = { status: 'invalid', preferences: DEFAULT_PRE
 
 /**
  * Interpreta o conteúdo salvo das preferências.
- * - versão atual: usada como está, descartando sites inválidos da lista de exceções;
+ * - versão atual: usada como está, descartando o que for inválido nas listas por site;
  * - versões anteriores (o MVP 0.1 não tinha `version` e conta como 0): migradas. Cada campo
  *   vale a partir da versão em que surgiu; antes dela, recebe o padrão;
  * - qualquer outra coisa, inclusive um campo obrigatório ausente ou de tipo errado: inválida.
@@ -74,6 +78,7 @@ export function parsePreferences(raw: unknown): ParsedPreferences {
       protectionExceptions: normalizeExceptions(exceptions),
       filterUpdatesEnabled,
       blockThirdPartyCookies,
+      sitePermissions: version < 5 ? {} : normalizeSitePermissions(raw.sitePermissions),
     },
   };
 }

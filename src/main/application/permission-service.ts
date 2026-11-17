@@ -1,0 +1,167 @@
+import type {
+  PermissionAnswer,
+  PermissionKind,
+  PermissionPrompt,
+} from '../../contracts/permissions';
+import { siteOf } from '../domain/blocker/site';
+import {
+  decidePermission,
+  rememberDecision,
+  type SitePermissions,
+} from '../domain/permissions/site-permissions';
+import type { ProtectionScope } from './ports';
+
+export type PermissionRequest = {
+  /** Aba (conteúdo web) que pediu. */
+  contentsId: number;
+  /** URL do documento que pediu; a decisão é por site (domínio registrável). */
+  url: string;
+  kinds: readonly PermissionKind[];
+  scope: ProtectionScope;
+};
+
+export type PermissionServiceOptions = {
+  /** Grava as decisões lembradas. Se rejeitar, a decisão vale só nesta sessão. */
+  save: (permissions: SitePermissions) => Promise<void>;
+  onChange: () => void;
+};
+
+type Pending = PermissionPrompt & {
+  contentsId: number;
+  resolve: (granted: boolean) => void;
+};
+
+/**
+ * Permissões sensíveis (RF-PRM-01/02). Nada é concedido sem uma decisão do usuário: salva
+ * ("sempre neste site"), dada nesta aba ("desta vez") ou respondida agora no diálogo. Sem
+ * resposta, o pedido fica pendente e a página não recebe a permissão.
+ */
+export class PermissionService {
+  private saved: SitePermissions = {};
+  private nextPromptId = 1;
+  /** Pedidos esperando resposta, por aba, na ordem em que chegaram. */
+  private readonly pending = new Map<number, Pending[]>();
+  /** Permissões dadas "desta vez": valem para a aba enquanto ela não troca de página. */
+  private readonly grantedOnce = new Map<number, { site: string; kinds: Set<PermissionKind> }>();
+
+  /** "Bloquear" na janela privada: vale para a aba até ela trocar de página, sem gravar. */
+  private readonly blockedOnce = new Map<number, { site: string; kinds: Set<PermissionKind> }>();
+
+  constructor(private readonly options: PermissionServiceOptions) {}
+
+  start(saved: SitePermissions): void {
+    this.saved = saved;
+  }
+
+  /** Consulta sem perguntar: a página já tem esta permissão? */
+  isGranted(request: PermissionRequest): boolean {
+    const site = siteOf(request.url);
+    return site !== null && this.verdict(site, request) === 'granted';
+  }
+
+  /** Resolve com a decisão; se for preciso, mostra o diálogo e espera a resposta. */
+  request(request: PermissionRequest): Promise<boolean> {
+    const site = siteOf(request.url);
+    if (site === null || request.kinds.length === 0) return Promise.resolve(false);
+    const verdict = this.verdict(site, request);
+    if (verdict !== 'ask') return Promise.resolve(verdict === 'granted');
+
+    return new Promise((resolve) => {
+      const queue = this.pending.get(request.contentsId) ?? [];
+      queue.push({
+        id: this.nextPromptId++,
+        contentsId: request.contentsId,
+        site,
+        kinds: [...request.kinds],
+        canRemember: request.scope === 'normal',
+        resolve,
+      });
+      this.pending.set(request.contentsId, queue);
+      this.options.onChange();
+    });
+  }
+
+  /** O pedido que a aba deve mostrar agora, se houver. */
+  promptFor(contentsId: number | null): PermissionPrompt | null {
+    const first = contentsId === null ? undefined : this.pending.get(contentsId)?.[0];
+    if (!first) return null;
+    const { id, site, kinds, canRemember } = first;
+    return { id, site, kinds, canRemember };
+  }
+
+  /** Aplica a resposta do usuário ao diálogo. Ignora respostas a pedidos que já não existem. */
+  async answer(promptId: number, answer: PermissionAnswer): Promise<void> {
+    const prompt = [...this.pending.values()].flat().find(({ id }) => id === promptId);
+    if (!prompt) return;
+    this.removePending(prompt);
+
+    // "Sempre" numa janela privada não existe; se chegar, vale como "desta vez".
+    const remember = prompt.canRemember && (answer === 'allow-always' || answer === 'block');
+    const granted = answer === 'allow-once' || answer === 'allow-always';
+    if (granted && !remember) this.grantOnce(prompt);
+    if (answer === 'block' && !remember) this.blockUntilNavigation(prompt);
+    if (remember) {
+      this.saved = rememberDecision(
+        this.saved,
+        prompt.site,
+        prompt.kinds,
+        granted ? 'allow' : 'block',
+      );
+    }
+    prompt.resolve(granted);
+    this.options.onChange();
+    if (remember) await this.options.save(this.saved);
+  }
+
+  /**
+   * A aba trocou de página ou fechou: pedidos pendentes são negados e as permissões "desta vez"
+   * acabam.
+   */
+  resetTab(contentsId: number): void {
+    const queue = this.pending.get(contentsId) ?? [];
+    this.pending.delete(contentsId);
+    this.grantedOnce.delete(contentsId);
+    this.blockedOnce.delete(contentsId);
+    for (const prompt of queue) prompt.resolve(false);
+    if (queue.length > 0) this.options.onChange();
+  }
+
+  private verdict(site: string, request: PermissionRequest) {
+    const blocked = this.blockedOnce.get(request.contentsId);
+    if (blocked?.site === site && request.kinds.some((kind) => blocked.kinds.has(kind))) {
+      return 'blocked';
+    }
+    const once = this.grantedOnce.get(request.contentsId);
+    return decidePermission({
+      site,
+      kinds: request.kinds,
+      saved: this.saved,
+      grantedOnce: once?.site === site ? once.kinds : new Set(),
+      isPrivate: request.scope === 'private',
+    });
+  }
+
+  private grantOnce(prompt: Pending): void {
+    this.addTo(this.grantedOnce, prompt);
+  }
+
+  private blockUntilNavigation(prompt: Pending): void {
+    this.addTo(this.blockedOnce, prompt);
+  }
+
+  private addTo(
+    target: Map<number, { site: string; kinds: Set<PermissionKind> }>,
+    prompt: Pending,
+  ): void {
+    const current = target.get(prompt.contentsId);
+    const kinds = current?.site === prompt.site ? current.kinds : new Set<PermissionKind>();
+    for (const kind of prompt.kinds) kinds.add(kind);
+    target.set(prompt.contentsId, { site: prompt.site, kinds });
+  }
+
+  private removePending(prompt: Pending): void {
+    const queue = (this.pending.get(prompt.contentsId) ?? []).filter(({ id }) => id !== prompt.id);
+    if (queue.length > 0) this.pending.set(prompt.contentsId, queue);
+    else this.pending.delete(prompt.contentsId);
+  }
+}

@@ -76,7 +76,7 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 - [ ] **P1** HTTPS por padrão com aviso para HTTP (RF-PRV-06)
 
 ### Permissões
-- [ ] **P0** Diálogo de permissão do Glove com "uma vez / sempre / bloquear" (RF-PRM-01, RF-PRM-02)
+- [x] **P0** Diálogo de permissão do Glove com "uma vez / sempre / bloquear" (RF-PRM-01, RF-PRM-02) · spec: [FEAT-006](docs/spec/features/006-dialogo-de-permissoes.md). USB/HID/Serial continuam negados
 - [ ] **P1** Indicador de câmera/microfone em uso (RF-PRM-04)
 - [ ] **P1** Confirmação para protocolos externos (`mailto:` etc.) (RNF-SEG-05)
 

@@ -1,5 +1,6 @@
 import type { BrowserState } from './browser-state';
 import type { OverlayResult } from './channels';
+import type { PermissionAnswer } from './permissions';
 import type { Result } from './result';
 
 export type Unsubscribe = () => void;
@@ -32,6 +33,10 @@ export type GloveAPI = {
   windows: {
     /** Abre uma janela privada, com sessão em memória (FEAT-004). */
     openPrivate: Command;
+  };
+  permissions: {
+    /** Responde ao diálogo de permissão da aba ativa (FEAT-006). */
+    answer(promptId: number, answer: PermissionAnswer): Promise<Result<void>>;
   };
   ui: {
     /** Avisa que um painel cobre (ou deixou de cobrir) a área da página. */
