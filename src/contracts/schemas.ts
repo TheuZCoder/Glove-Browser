@@ -1,10 +1,13 @@
 import * as v from 'valibot';
 import { MAX_ADDRESS_LENGTH } from './limits';
 import type { InvokeChannelName, InvokeInput } from './channels';
-import { PERMISSION_ANSWERS } from './permissions';
+import { PERMISSION_ANSWERS, PERMISSION_KINDS } from './permissions';
+import { RESOURCE_PROFILES, SEARCH_ENGINE_IDS } from './settings';
 
 const noInput = v.undefined();
 const tabId = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(Number.MAX_SAFE_INTEGER));
+/** Domínio registrável, como o principal guarda (ver `domain/blocker/site.ts`). */
+const site = v.pipe(v.string(), v.maxLength(253), v.regex(/^[a-z0-9.:-]+$/));
 const addressInput = v.pipe(v.string(), v.maxLength(MAX_ADDRESS_LENGTH));
 
 type InputSchemas = {
@@ -31,4 +34,9 @@ export const invokeInputSchemas = {
     promptId: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(Number.MAX_SAFE_INTEGER)),
     answer: v.picklist(PERMISSION_ANSWERS),
   }),
+  'permissions:revoke': v.strictObject({ site, kind: v.picklist(PERMISSION_KINDS) }),
+  'blocker:remove-exception': site,
+  'settings:set-search-engine': v.picklist(SEARCH_ENGINE_IDS),
+  'settings:set-resource-profile': v.picklist(RESOURCE_PROFILES),
+  'settings:set-third-party-cookies': v.boolean(),
 } satisfies InputSchemas;

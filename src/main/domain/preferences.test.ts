@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
 
 const CURRENT = {
-  version: 6,
+  version: 7,
   adblockEnabled: false,
   protectionExceptions: ['a.com'],
   filterUpdatesEnabled: false,
   blockThirdPartyCookies: false,
   sitePermissions: { 'a.com': { camera: 'allow' } },
   resourceProfile: 'economy',
+  searchEngine: 'mojeek',
 };
 
 describe('parsePreferences', () => {
@@ -46,6 +47,7 @@ describe('parsePreferences', () => {
         blockThirdPartyCookies: true,
         sitePermissions: {},
         resourceProfile: 'balanced',
+        searchEngine: null,
       },
     });
   });
@@ -64,6 +66,7 @@ describe('parsePreferences', () => {
         blockThirdPartyCookies: true,
         sitePermissions: {},
         resourceProfile: 'balanced',
+        searchEngine: null,
       },
     });
   });
@@ -72,7 +75,12 @@ describe('parsePreferences', () => {
     // Um arquivo da versão 4 não tinha o campo; se tiver, é ignorado.
     expect(parsePreferences({ ...CURRENT, version: 4 })).toEqual({
       status: 'migrated',
-      preferences: { ...CURRENT, sitePermissions: {}, resourceProfile: 'balanced' },
+      preferences: {
+        ...CURRENT,
+        sitePermissions: {},
+        resourceProfile: 'balanced',
+        searchEngine: null,
+      },
     });
     expect(
       parsePreferences({ ...CURRENT, sitePermissions: { 'a.com': { camera: 'talvez' } } })
@@ -80,10 +88,18 @@ describe('parsePreferences', () => {
     ).toEqual({});
   });
 
+  it('migra a versão 6 sem buscador escolhido e aceita `null` na versão 7', () => {
+    expect(parsePreferences({ ...CURRENT, version: 6 })).toEqual({
+      status: 'migrated',
+      preferences: { ...CURRENT, searchEngine: null },
+    });
+    expect(parsePreferences({ ...CURRENT, searchEngine: null }).status).toBe('valid');
+  });
+
   it('migra a versão 5 para o perfil de recursos padrão', () => {
     expect(parsePreferences({ ...CURRENT, version: 5 })).toEqual({
       status: 'migrated',
-      preferences: { ...CURRENT, resourceProfile: 'balanced' },
+      preferences: { ...CURRENT, resourceProfile: 'balanced', searchEngine: null },
     });
   });
 
@@ -99,6 +115,8 @@ describe('parsePreferences', () => {
     { ...CURRENT, filterUpdatesEnabled: undefined },
     { ...CURRENT, blockThirdPartyCookies: 'sim' },
     { ...CURRENT, resourceProfile: 'turbo' },
+    { ...CURRENT, searchEngine: 'bing' },
+    { ...CURRENT, searchEngine: 'toString' },
   ])('volta ao padrão quando o conteúdo é inválido: %o', (raw) => {
     expect(parsePreferences(raw)).toEqual({
       status: 'invalid',

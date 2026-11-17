@@ -88,7 +88,7 @@ Em 2026-11-16 o mantenedor aceitou todas as recomendações deste bloco: **D-01 
 
 → **ADR-0003**
 
-### D-07 — Buscador padrão
+### D-07 — Buscador padrão — ✅ B (aceito ao iniciar o FEAT-008)
 - **A.** DuckDuckGo fixo como padrão, com opção de trocar. **(atual)**
 - **B.** Tela de escolha no primeiro uso (DuckDuckGo, Brave Search, Startpage, Mojeek, Google). **(recomendado)**
 - **C.** Brave Search como padrão.

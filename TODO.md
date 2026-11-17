@@ -72,7 +72,7 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 ### Privacidade
 - [x] **P0** Janela privada com partição em memória descartada ao fechar (RF-PRV-02) · spec: [FEAT-004](docs/spec/features/004-janela-privada.md)
 - [x] **P0** Spike: técnicas de bloqueio de cookies de terceiros na versão atual do Electron · resultado no [ADR-0011](docs/adr/0011-cookies-de-terceiros.md)
-- [x] **P0** Implementar bloqueio de cookies de terceiros conforme o spike (RF-PRV-03) · spec: [FEAT-005](docs/spec/features/005-cookies-de-terceiros.md). Falta o interruptor na interface (FEAT-008) e exceção por site
+- [x] **P0** Implementar bloqueio de cookies de terceiros conforme o spike (RF-PRV-03) · spec: [FEAT-005](docs/spec/features/005-cookies-de-terceiros.md). Interruptor nas configurações (FEAT-008); falta exceção por site
 - [ ] **P1** HTTPS por padrão com aviso para HTTP (RF-PRV-06)
 
 ### Permissões
@@ -83,11 +83,11 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 ### Recursos
 - [x] **P0** Função pura `selectTabsToSuspend` com testes cobrindo todas as exceções (RF-RES-01, RF-RES-02, ADR-0007) · spec: [FEAT-007](docs/spec/features/007-suspensao-de-abas.md)
 - [x] **P0** Adaptador de descarte/restauração de aba e indicador visual de aba suspensa · FEAT-007
-- [~] **P1** Perfis Economia / Equilíbrio / Desempenho (RF-RES-03, D-21) · regras e preferência no FEAT-007; a escolha na interface entra com a página de configurações
+- [x] **P1** Perfis Economia / Equilíbrio / Desempenho (RF-RES-03, D-21) · regras no FEAT-007, escolha na interface no FEAT-008
 
 ### Navegação e UI
-- [ ] **P0** Página interna de configurações (RF-DAT-05)
-- [ ] **P0** Escolha de buscador (RF-NAV-10, D-07)
+- [x] **P0** Página interna de configurações (RF-DAT-05) · spec: [FEAT-008](docs/spec/features/008-configuracoes-e-buscador.md)
+- [x] **P0** Escolha de buscador (RF-NAV-10, D-07) · FEAT-008
 - [ ] **P1** Bloqueio de pop-ups sem gesto e suporte a fluxos OAuth (RF-NAV-04)
 - [ ] **P1** Buscar na página (RF-NAV-07)
 - [ ] **P1** Páginas de erro próprias (RF-NAV-09)
@@ -104,7 +104,7 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 - [ ] **P0** Gerenciador de downloads (RF-DAT-03)
 - [ ] **P1** Sugestões locais na barra de endereço (RF-DAT-04)
 - [ ] **P1** Limpar dados de navegação por período e por site (RF-PRV-07)
-- [ ] **P1** Revisar/revogar permissões por site (RF-PRM-03)
+- [x] **P1** Revisar/revogar permissões por site (RF-PRM-03) · adiantado no FEAT-008
 - [ ] **P1** Restaurar sessão (opcional) e reabrir aba fechada (RF-NAV-05, RF-NAV-06)
 - [ ] **P2** Zoom por site, remoção de parâmetros de rastreio (RF-NAV-08, RF-PRV-09)
 - [ ] **P2** Limitar timers em segundo plano (RF-RES-04)

@@ -15,6 +15,15 @@ describe('resolveNavigation', () => {
     expect(resolveNavigation('  http://example.org/a?b=1 ')).toBe('http://example.org/a?b=1');
   });
 
+  it('pesquisa no buscador escolhido (FEAT-008)', () => {
+    expect(resolveNavigation('gatos e cães', 'https://www.mojeek.com/search?q=')).toBe(
+      'https://www.mojeek.com/search?q=gatos%20e%20c%C3%A3es',
+    );
+    expect(resolveNavigation('example.com', 'https://www.mojeek.com/search?q=')).toBe(
+      'https://example.com/',
+    );
+  });
+
   it('transforma texto livre em pesquisa', () => {
     expect(resolveNavigation('como bloquear anuncios')).toBe(
       'https://duckduckgo.com/?q=como%20bloquear%20anuncios',

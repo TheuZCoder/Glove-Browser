@@ -816,3 +816,145 @@ button:disabled {
   background: #5f58c9;
   border-color: #7776f1;
 }
+
+/* Página de configurações (FEAT-008): cobre a área da página, abaixo da moldura. */
+.settings-page {
+  position: absolute;
+  top: var(--chrome-height);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 80;
+  overflow-y: auto;
+  background: #10141e;
+}
+.settings-content {
+  width: min(680px, calc(100% - 32px));
+  margin: 28px auto 48px;
+}
+.settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.settings-head h1 {
+  font-size: 24px;
+  margin: 0;
+}
+.settings-page section {
+  margin-top: 26px;
+  padding: 18px;
+  background: #191d29;
+  border: 1px solid #323746;
+  border-radius: 14px;
+}
+.settings-page h2 {
+  font-size: 15px;
+  margin: 0 0 12px;
+}
+.settings-page h3 {
+  font-size: 13px;
+  margin: 18px 0 8px;
+  color: #bcc5d7;
+}
+.settings-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.settings-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  color: #d5dbea;
+  background: #232937;
+  border: 1px solid #394052;
+  border-radius: 10px;
+  padding: 9px 13px;
+  font-size: 13px;
+  text-align: left;
+}
+.settings-choice small,
+.settings-row small,
+.settings-list small {
+  display: block;
+  font-size: 11px;
+  color: #a1aaca;
+  margin-top: 3px;
+}
+.settings-choice.checked {
+  border-color: #7776f1;
+  background: #2e2c52;
+  color: #fff;
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  font-size: 13px;
+}
+.settings-row + .settings-row {
+  border-top: 1px solid #2c3242;
+}
+.settings-warning.settings-warning {
+  color: #f2c46d;
+}
+.settings-empty {
+  font-size: 12px;
+  color: #a1aaca;
+  margin: 0;
+}
+.settings-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.settings-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.settings-list li + li {
+  border-top: 1px solid #2c3242;
+}
+.settings-list button,
+.engine-choice-options button {
+  color: #d5dbea;
+  background: #323a4d;
+  border: 1px solid #47516a;
+  border-radius: 9px;
+  padding: 6px 11px;
+  font-size: 12px;
+  font-weight: 650;
+}
+/* Escolha do buscador no primeiro uso (D-07), na nova guia. */
+.engine-choice {
+  margin: 26px 0 0;
+  max-width: 670px;
+  padding: 14px 16px;
+  background: #1c2130;
+  border: 1px solid #3a3560;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+.engine-choice small {
+  font-size: 12px;
+  color: #a1aaca;
+}
+.engine-choice-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
