@@ -1,0 +1,80 @@
+import { describe, expect, it, vi } from 'vitest';
+import { DEFAULT_PREFERENCES, type Preferences } from '../domain/preferences';
+import { BlockerService } from './blocker-service';
+import type { ContentBlocker, Logger, PreferencesRepository } from './ports';
+import { toggleSiteProtection } from './toggle-site-protection';
+
+function setup(options: { site?: string | null; save?: PreferencesRepository['save'] } = {}) {
+  const logger: Logger = { warn: vi.fn(), error: vi.fn() };
+  let exemption: (url: string) => boolean = () => false;
+  const engine: ContentBlocker = {
+    initialize: () => Promise.resolve(),
+    setEnabled: vi.fn(),
+    onRequestBlocked: vi.fn(),
+    setExemption: (rule) => (exemption = rule),
+  };
+  const blocker = new BlockerService(engine, logger, vi.fn());
+  let stored: Preferences = DEFAULT_PREFERENCES;
+  const repository: PreferencesRepository = {
+    load: () => Promise.resolve(stored),
+    save: vi.fn(options.save ?? (() => Promise.resolve())),
+  };
+  const reloadActiveTab = vi.fn();
+  const deps = {
+    blocker,
+    preferences: repository,
+    current: () => stored,
+    remember: (next: Preferences) => (stored = next),
+    activeSite: () => (options.site === undefined ? 'example.com' : options.site),
+    reloadActiveTab,
+    logger,
+  };
+  return {
+    deps,
+    blocker,
+    repository,
+    reloadActiveTab,
+    current: () => stored,
+    isExempt: (url: string) => exemption(url),
+  };
+}
+
+describe('toggleSiteProtection', () => {
+  it('libera o site da aba ativa, salva a lista e recarrega a aba', async () => {
+    const { deps, blocker, repository, reloadActiveTab, isExempt } = setup();
+    await toggleSiteProtection(deps);
+    expect(blocker.snapshot().exceptions).toEqual(['example.com']);
+    expect(repository.save).toHaveBeenCalledWith({
+      version: 2,
+      adblockEnabled: true,
+      protectionExceptions: ['example.com'],
+    });
+    expect(reloadActiveTab).toHaveBeenCalledOnce();
+    expect(isExempt('https://shop.example.com/')).toBe(true);
+    expect(isExempt('https://other.org/')).toBe(false);
+  });
+
+  it('religa a proteção num site já liberado (CA-05)', async () => {
+    const { deps, current, isExempt } = setup();
+    await toggleSiteProtection(deps);
+    await toggleSiteProtection(deps);
+    expect(current().protectionExceptions).toEqual([]);
+    expect(isExempt('https://example.com/')).toBe(false);
+  });
+
+  it('não faz nada quando a aba não tem site', async () => {
+    const { deps, repository, reloadActiveTab } = setup({ site: null });
+    await toggleSiteProtection(deps);
+    expect(repository.save).not.toHaveBeenCalled();
+    expect(reloadActiveTab).not.toHaveBeenCalled();
+  });
+
+  it('mantém a exceção na sessão e devolve erro tipado se a gravação falhar', async () => {
+    const { deps, isExempt } = setup({ save: () => Promise.reject(new Error('disco cheio')) });
+    await expect(toggleSiteProtection(deps)).rejects.toMatchObject({
+      code: 'PREFERENCES_WRITE_FAILED',
+    });
+    expect(isExempt('https://example.com/')).toBe(true);
+    expect(deps.logger.error).toHaveBeenCalledOnce();
+  });
+});

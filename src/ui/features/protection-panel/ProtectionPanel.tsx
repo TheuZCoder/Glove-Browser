@@ -3,13 +3,16 @@ import { useEffect, useState } from 'react';
 import type { BlockCount } from '../../../contracts/block-count';
 import type { BlockerState } from '../../../contracts/browser-state';
 import { t } from '../../i18n';
-import { blockedBadge, protectionStatus } from './protection-status';
+import { blockedBadge, protectionStatus, showsSiteSwitch } from './protection-status';
 
 type ProtectionPanelProps = {
   blocker: BlockerState;
   /** Bloqueios na página da aba ativa. */
   pageBlocked: BlockCount;
+  /** Site da aba ativa; `null` na nova guia ou na página de erro. */
+  site: string | null;
   onToggle: () => void;
+  onToggleSite: () => void;
   /** Avisado quando o painel abre ou fecha, para a página sair da frente (BUG-001). */
   onOpenChange: (open: boolean) => void;
 };
@@ -17,12 +20,14 @@ type ProtectionPanelProps = {
 export function ProtectionPanel({
   blocker,
   pageBlocked,
+  site,
   onToggle,
+  onToggleSite,
   onOpenChange,
 }: ProtectionPanelProps) {
   const [open, setOpenState] = useState(false);
-  const status = protectionStatus(blocker);
-  const Icon = blocker.enabled ? ShieldCheck : ShieldOff;
+  const status = protectionStatus(blocker, site);
+  const Icon = status === 'disabled' || status === 'allowed' ? ShieldOff : ShieldCheck;
   const badge = blockedBadge(status, pageBlocked);
   const pageTotal = pageBlocked.ads + pageBlocked.trackers;
   const sessionTotal = blocker.sessionBlocked.ads + blocker.sessionBlocked.trackers;
@@ -115,6 +120,24 @@ export function ProtectionPanel({
               <span />
             </button>
           </div>
+          {showsSiteSwitch(blocker, site) && (
+            <div className="protection-row">
+              <span>
+                {t.protection.siteToggleLabel}
+                <small className="protection-site">{site}</small>
+              </span>
+              <button
+                type="button"
+                className={`switch ${status === 'allowed' ? '' : 'on'}`}
+                role="switch"
+                aria-checked={status !== 'allowed'}
+                aria-label={t.protection.siteToggleLabel}
+                onClick={onToggleSite}
+              >
+                <span />
+              </button>
+            </div>
+          )}
           <div className="popover-foot">
             <CircleHelp size={14} /> {t.protection.footnote}
           </div>

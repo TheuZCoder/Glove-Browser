@@ -5,7 +5,13 @@ import type { GloveError } from '../../contracts/result';
 const INITIAL_STATE: BrowserState = {
   tabs: [],
   activeTabId: null,
-  blocker: { enabled: true, ready: false, error: null, sessionBlocked: { ads: 0, trackers: 0 } },
+  blocker: {
+    enabled: true,
+    ready: false,
+    error: null,
+    sessionBlocked: { ads: 0, trackers: 0 },
+    exceptions: [],
+  },
 };
 
 /** Assina o estado publicado pelo processo principal. */
