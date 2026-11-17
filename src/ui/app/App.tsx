@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { PermissionAnswer } from '../../contracts/permissions';
+import { FindBar } from '../features/find-bar/FindBar';
+import { BlockedPopups } from '../features/blocked-popups/BlockedPopups';
 import { NewTabPage } from '../features/new-tab/NewTabPage';
 import { PageError } from '../features/page-error/PageError';
 import { PermissionPrompt } from '../features/permission-prompt/PermissionPrompt';
@@ -15,6 +17,7 @@ import { usePageOverlay } from '../shared/use-page-overlay';
 import { useBrowserState } from './use-browser-state';
 
 const NO_BLOCKS = { ads: 0, trackers: 0 } as const;
+const NO_POPUPS: readonly string[] = [];
 
 /** Layout da UI do navegador. Só compõe as features e liga as ações a `window.glove`. */
 export default function App() {
@@ -63,12 +66,38 @@ export default function App() {
     [setOverlay],
   );
 
+  // Busca na página (FEAT-010): Ctrl+F abre, ou devolve o foco ao campo se já está aberta.
+  const [findRequest, setFindRequest] = useState(0);
+  const [findOpen, setFindOpen] = useState(false);
+  useEffect(
+    () =>
+      window.glove.browser.onOpenFind(() => {
+        setFindOpen(true);
+        setFindRequest((count) => count + 1);
+      }),
+    [],
+  );
+
+  const setPopupsOverlay = useCallback(
+    (open: boolean) => {
+      setOverlay('popups', open);
+    },
+    [setOverlay],
+  );
+
   useEffect(() => {
     document.title = state.isPrivate ? t.app.privateWindowTitle : t.app.name;
   }, [state.isPrivate]);
 
   const activeTab = state.tabs.find((tab) => tab.id === state.activeTabId);
   const showNewTabPage = activeTab?.isNewTab ?? true;
+  // A busca é da página da aba ativa: trocar de aba fecha a barra (o principal já encerrou).
+  const findTarget = activeTab && !activeTab.isNewTab && !activeTab.error ? activeTab.id : null;
+  const [findTargetShown, setFindTargetShown] = useState(findTarget);
+  if (findTargetShown !== findTarget) {
+    setFindTargetShown(findTarget);
+    setFindOpen(false);
+  }
   const navigate = (address: string) => {
     run(tabs.navigate(address));
   };
@@ -114,22 +143,47 @@ export default function App() {
           onOpenSettings={() => {
             setSettingsOpen(true);
           }}
+          findBar={
+            findOpen &&
+            findTarget !== null && (
+              <FindBar
+                result={activeTab?.find ?? null}
+                focusRequest={findRequest}
+                onFind={(text, forward) => {
+                  run(tabs.findInPage(text, forward));
+                }}
+                onClose={() => {
+                  setFindOpen(false);
+                  run(tabs.stopFindInPage());
+                }}
+              />
+            )
+          }
           trailing={
-            <ProtectionPanel
-              blocker={state.blocker}
-              pageBlocked={activeTab?.blocked ?? NO_BLOCKS}
-              site={activeTab?.site ?? null}
-              onToggle={() => {
-                run(blocker.toggle());
-              }}
-              onToggleSite={() => {
-                run(blocker.toggleSite());
-              }}
-              onSetFilterUpdates={(enabled) => {
-                run(blocker.setFilterUpdates(enabled));
-              }}
-              onOpenChange={setPanelOverlay}
-            />
+            <>
+              <BlockedPopups
+                popups={activeTab?.blockedPopups ?? NO_POPUPS}
+                onOpenPopup={(index) => {
+                  run(tabs.openBlockedPopup(index));
+                }}
+                onOpenChange={setPopupsOverlay}
+              />
+              <ProtectionPanel
+                blocker={state.blocker}
+                pageBlocked={activeTab?.blocked ?? NO_BLOCKS}
+                site={activeTab?.site ?? null}
+                onToggle={() => {
+                  run(blocker.toggle());
+                }}
+                onToggleSite={() => {
+                  run(blocker.toggleSite());
+                }}
+                onSetFilterUpdates={(enabled) => {
+                  run(blocker.setFilterUpdates(enabled));
+                }}
+                onOpenChange={setPanelOverlay}
+              />
+            </>
           }
         />
       </header>

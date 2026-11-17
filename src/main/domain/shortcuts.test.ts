@@ -22,6 +22,7 @@ describe('commandForKey', () => {
     [key({ key: 'r', control: true }), 'reload'],
     [key({ key: 'ArrowLeft', alt: true }), 'go-back'],
     [key({ key: 'ArrowRight', alt: true }), 'go-forward'],
+    [key({ key: 'f', control: true }), 'find-in-page'],
   ] as const)('mapeia o atalho %o para %s', (input, command) => {
     expect(commandForKey(input)).toBe(command);
   });

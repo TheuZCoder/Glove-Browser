@@ -14,6 +14,8 @@ type ToolbarProps = {
   onNavigate: (address: string) => void;
   onOpenPrivateWindow: () => void;
   onOpenSettings: () => void;
+  /** Barra de busca na página, quando aberta (FEAT-010). */
+  findBar: ReactNode;
   /** Conteúdo à direita da barra de endereço (painel de proteção). */
   trailing: ReactNode;
 };
@@ -65,6 +67,7 @@ export function Toolbar(props: ToolbarProps) {
         </button>
       </div>
       <AddressBar activeTab={activeTab} onNavigate={props.onNavigate} />
+      {props.findBar}
       <button
         type="button"
         className="icon-button"

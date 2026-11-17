@@ -261,6 +261,55 @@ button:disabled {
 .address-clear:hover {
   color: #fff;
 }
+.find-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  flex: 0 1 300px;
+  min-width: 190px;
+  padding: 0 6px 0 12px;
+  border-radius: 11px;
+  background: #121721;
+  border: 1px solid #7384f0;
+}
+.find-icon {
+  color: #778198;
+  flex: none;
+}
+.find-bar input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  color: #e9edfb;
+  border: 0;
+  outline: 0;
+  font-size: 13px;
+  margin-left: 4px;
+}
+.find-count {
+  flex: none;
+  font-size: 11px;
+  color: #929cb5;
+  white-space: nowrap;
+}
+.find-button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: #b9c2d7;
+}
+.find-button:hover:not(:disabled) {
+  background: #2a3142;
+}
+.find-button:disabled {
+  opacity: 0.4;
+}
 .protection-wrap {
   position: relative;
 }
@@ -284,6 +333,66 @@ button:disabled {
   color: #88e6ba;
   background: #24433d;
   border-color: #315c4f;
+}
+.popup-button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: #f2c879;
+  background: #3d3423;
+  border: 1px solid #5c4b2c;
+  padding: 9px 11px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.popup-button:hover {
+  background: #4a3f2a;
+}
+.popover-shield.popup-shield {
+  background: #4a3f2a;
+  color: #f2c879;
+}
+.popup-button .blocked-badge {
+  background: #f2c879;
+  color: #2b2414;
+}
+.popup-list {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.popup-list li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+.popup-url {
+  font-size: 12px;
+  color: #bcc5d7;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.popup-open {
+  flex: none;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  color: #dfe5f2;
+  background: #343b4d;
+  border: 1px solid #485068;
+  border-radius: 8px;
+  padding: 6px 9px;
+  font-size: 12px;
+}
+.popup-open:hover {
+  background: #3e465b;
 }
 .protection-popover {
   z-index: 100;

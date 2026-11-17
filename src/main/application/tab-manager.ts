@@ -1,16 +1,26 @@
 import type { BlockCategory, BlockCount } from '../../contracts/block-count';
-import type { TabLoadError, TabState } from '../../contracts/browser-state';
+import type { FindResult, TabLoadError, TabState } from '../../contracts/browser-state';
 import {
   countAfterNavigation,
   EMPTY_BLOCK_COUNT,
   recordBlock,
 } from '../domain/blocker/block-counter';
 import { siteOf } from '../domain/blocker/site';
+import { planFind } from '../domain/find/find-in-page';
 import { GloveFailure } from '../domain/glove-failure';
 import { HttpExceptions, httpsUpgradeOf } from '../domain/https-first';
 import { isSafeWebUrl, resolveNavigation } from '../domain/navigation';
+import { rememberBlockedPopup } from '../domain/popups/popup-policy';
 import { selectTabsToSuspend } from '../domain/resources/tab-suspension';
-import type { Logger, TabHistory, TabSurface, TabView, TabViewEvents } from './ports';
+import type {
+  Logger,
+  PopupAcceptor,
+  PopupContents,
+  TabHistory,
+  TabSurface,
+  TabView,
+  TabViewEvents,
+} from './ports';
 
 type TabRecord = {
   readonly id: number;
@@ -33,6 +43,11 @@ type TabRecord = {
   refusedSuspension: boolean;
   /** Endereço HTTP trocado por HTTPS na última navegação; `null` se não houve troca (FEAT-011). */
   upgradedFrom: string | null;
+  /** Texto buscado agora na página e o último resultado (FEAT-010). */
+  findText: string | null;
+  find: FindResult | null;
+  /** Pop-ups que a página tentou abrir sem gesto do usuário (FEAT-009). */
+  blockedPopups: readonly string[];
 };
 
 export type TabManagerOptions = {
@@ -90,6 +105,8 @@ export class TabManager {
       blocked: tab.blocked,
       site: this.siteOf(tab),
       isSuspended: tab.suspended !== null,
+      find: tab.find,
+      blockedPopups: tab.blockedPopups,
     }));
   }
 
@@ -107,38 +124,34 @@ export class TabManager {
   /** Abre uma aba e a ativa. Com endereço, ele é validado antes de a aba existir. */
   open(address?: string): void {
     const destination = address === undefined ? undefined : this.resolve(address);
-    if (this.tabs.length >= this.options.maxTabs) {
-      throw new GloveFailure(
-        'TAB_LIMIT_REACHED',
-        `Limite de ${this.options.maxTabs} abas atingido.`,
-      );
-    }
-    const id = this.nextTabId++;
-    const tab: TabRecord = {
-      id,
-      view: null,
-      title: '',
-      url: '',
-      isNewTab: true,
-      isLoading: false,
-      error: null,
-      blocked: EMPTY_BLOCK_COUNT,
-      suspended: null,
-      inactiveSince: this.now(),
-      refusedSuspension: false,
-      upgradedFrom: null,
-    };
-    this.tabs.push(tab);
-    this.activate(id);
+    this.ensureRoomForTab();
+    const tab = this.addTab();
     if (destination !== undefined) void this.load(tab, destination);
     this.options.onChange();
+  }
+
+  /**
+   * Abre numa aba nova um pop-up que a aba ativa bloqueou, pela posição em `blockedPopups`
+   * (FEAT-009). Ele sai da lista. Sem `window.opener`: a página que o pediu já seguiu adiante.
+   */
+  openBlockedPopup(index: number): void {
+    const tab = this.active();
+    const url = tab?.blockedPopups[index];
+    if (!tab || url === undefined) return;
+    this.ensureRoomForTab();
+    tab.blockedPopups = tab.blockedPopups.filter((_, position) => position !== index);
+    this.open(url);
   }
 
   activate(id: number): void {
     const target = this.find(id);
     if (!target || this.activeTabId === id) return;
     const previous = this.active();
-    if (previous) previous.inactiveSince = this.now();
+    if (previous) {
+      previous.inactiveSince = this.now();
+      // A busca é da aba que estava na frente; a barra de busca fecha ao trocar de aba.
+      this.endFind(previous);
+    }
     this.activeTabId = id;
     if (target.suspended) void this.wake(target);
     this.syncVisibility();
@@ -174,6 +187,33 @@ export class TabManager {
     if (!tab || insecureUrl === undefined) return;
     this.httpExceptions.allow(new URL(insecureUrl).hostname);
     void this.load(tab, insecureUrl);
+  }
+
+  /**
+   * Busca na página da aba ativa (FEAT-010). O mesmo texto vai ao próximo (ou anterior)
+   * resultado; texto novo recomeça; texto vazio encerra.
+   */
+  findInPage(text: string, forward: boolean): void {
+    const tab = this.active();
+    const view = tab?.view;
+    if (!tab || !view || tab.isNewTab || tab.error) return;
+    const step = planFind(tab.findText, text, forward);
+    if (step.kind === 'stop') {
+      this.stopFindInPage();
+      return;
+    }
+    if (step.newSession) tab.find = null;
+    tab.findText = step.text;
+    view.find(step.text, { forward: step.forward, newSession: step.newSession });
+    this.options.onChange();
+  }
+
+  /** Encerra a busca na aba ativa. */
+  stopFindInPage(): void {
+    const tab = this.active();
+    if (tab?.findText == null) return;
+    this.endFind(tab);
+    this.options.onChange();
   }
 
   closeActive(): void {
@@ -271,6 +311,8 @@ export class TabManager {
     tab.title = new URL(destination).hostname;
     tab.error = null;
     tab.blocked = EMPTY_BLOCK_COUNT;
+    this.endFind(tab);
+    tab.blockedPopups = [];
     tab.isNewTab = false;
     tab.isLoading = true;
     this.syncVisibility();
@@ -388,7 +430,13 @@ export class TabManager {
       onDocumentNavigationStarted: (navigation) => {
         withTab((tab) => {
           tab.blocked = countAfterNavigation(tab.blocked, navigation);
-          if (!navigation.isSameDocument) tab.refusedSuspension = false;
+          if (!navigation.isSameDocument) {
+            tab.refusedSuspension = false;
+            // O Chromium encerra a busca quando a página troca.
+            tab.findText = null;
+            tab.find = null;
+            tab.blockedPopups = [];
+          }
         })();
       },
       onLoadFailed: (url, description) => {
@@ -403,19 +451,82 @@ export class TabManager {
         void this.load(tab, url);
         return true;
       },
-      onOpenRequested: (url) => {
-        this.openFromPage(url);
+      onFindResult: (result) => {
+        withTab((tab) => {
+          if (tab.findText !== null) tab.find = result;
+        })();
+      },
+      onPopupRequested: (url) => this.acceptPopup(url),
+      onPopupBlocked: (url) => {
+        withTab((tab) => (tab.blockedPopups = rememberBlockedPopup(tab.blockedPopups, url)))();
+      },
+      onClosedByPage: () => {
+        this.close(id);
       },
     };
   }
 
-  private openFromPage(url: string): void {
-    try {
-      this.open(url);
-    } catch (error) {
+  private acceptPopup(url: string): PopupAcceptor | null {
+    if (this.tabs.length >= this.options.maxTabs) {
       // Um site não deve conseguir derrubar o principal abrindo janelas demais.
-      this.options.logger.warn('Glove: pedido de nova aba recusado.', error);
+      this.options.logger.warn('Glove: pedido de nova aba recusado: limite de abas atingido.');
+      return null;
     }
+    return (popup) => this.openPopup(url, popup);
+  }
+
+  /** Abre a aba do pop-up já com a view que o Chromium criou, ligada à página de origem. */
+  private openPopup(url: string, popup: PopupContents): TabView {
+    const tab = this.addTab();
+    const view = this.options.surface.createView(this.eventsFor(tab.id), popup);
+    tab.view = view;
+    tab.url = url;
+    tab.title = new URL(url).hostname;
+    tab.isNewTab = false;
+    tab.isLoading = true;
+    this.syncVisibility();
+    this.options.onChange();
+    return view;
+  }
+
+  private ensureRoomForTab(): void {
+    if (this.tabs.length >= this.options.maxTabs) {
+      throw new GloveFailure(
+        'TAB_LIMIT_REACHED',
+        `Limite de ${this.options.maxTabs} abas atingido.`,
+      );
+    }
+  }
+
+  /** Cria uma aba de nova guia e a ativa; quem chama avisa a UI. */
+  private addTab(): TabRecord {
+    const id = this.nextTabId++;
+    const tab: TabRecord = {
+      id,
+      view: null,
+      title: '',
+      url: '',
+      isNewTab: true,
+      isLoading: false,
+      error: null,
+      blocked: EMPTY_BLOCK_COUNT,
+      suspended: null,
+      inactiveSince: this.now(),
+      refusedSuspension: false,
+      blockedPopups: [],
+      findText: null,
+      find: null,
+      upgradedFrom: null,
+    };
+    this.tabs.push(tab);
+    this.activate(id);
+    return tab;
+  }
+
+  private endFind(tab: TabRecord): void {
+    if (tab.findText !== null && tab.view && !tab.view.isDestroyed()) tab.view.stopFind();
+    tab.findText = null;
+    tab.find = null;
   }
 
   private syncUrl(tab: TabRecord): void {
@@ -432,9 +543,8 @@ export class TabManager {
     const tab = this.active();
     const desired = tab?.view && !tab.isNewTab && !tab.error && !this.overlayOpen ? tab.view : null;
     if (desired === this.shownView) return;
-    if (this.shownView && !this.shownView.isDestroyed()) {
-      this.options.surface.hide(this.shownView);
-    }
+    // Mesmo com a página já fechada (pop-up que se fechou), a view precisa sair da janela.
+    if (this.shownView) this.options.surface.hide(this.shownView);
     if (desired) this.options.surface.show(desired);
     this.shownView = desired;
   }

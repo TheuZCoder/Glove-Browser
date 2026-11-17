@@ -43,6 +43,10 @@ const api: GloveAPI = {
       subscribe(EventChannel.focusAddress, () => {
         callback();
       }),
+    onOpenFind: (callback) =>
+      subscribe(EventChannel.openFind, () => {
+        callback();
+      }),
   },
   tabs: {
     open: (address) => invoke(InvokeChannel.openTab, address),
@@ -54,6 +58,9 @@ const api: GloveAPI = {
     reload: () => invoke(InvokeChannel.reload),
     stop: () => invoke(InvokeChannel.stop),
     continueInsecure: () => invoke(InvokeChannel.continueInsecure),
+    findInPage: (text, forward) => invoke(InvokeChannel.findInPage, { text, forward }),
+    stopFindInPage: () => invoke(InvokeChannel.stopFindInPage),
+    openBlockedPopup: (index) => invoke(InvokeChannel.openBlockedPopup, index),
   },
   blocker: {
     toggle: () => invoke(InvokeChannel.toggleBlocker),
