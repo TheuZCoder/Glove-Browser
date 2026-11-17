@@ -90,7 +90,7 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 - [x] **P0** Escolha de buscador (RF-NAV-10, D-07) · FEAT-008
 - [x] **P1** Buscar na página (RF-NAV-07) · spec: [FEAT-010](docs/spec/features/010-buscar-na-pagina.md)
 - [x] **P1** Bloqueio de pop-ups sem gesto e suporte a fluxos OAuth (RF-NAV-04) · spec: [FEAT-009](docs/spec/features/009-bloqueio-de-pop-ups.md)
-- [ ] **P1** Páginas de erro próprias (RF-NAV-09)
+- [x] **P1** Páginas de erro próprias (RF-NAV-09)
 - [ ] **P2** Reordenar abas arrastando, Ctrl+Tab (RF-NAV-02)
 
 ### Testes

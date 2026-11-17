@@ -1,3 +1,4 @@
+import type { LoadErrorKind } from '../../contracts/browser-state';
 import type { PermissionKind } from '../../contracts/permissions';
 import type { GloveErrorCode } from '../../contracts/result';
 import type { ResourceProfile } from '../../contracts/settings';
@@ -208,6 +209,37 @@ export const ptBR = {
   pageError: {
     title: 'Não foi possível abrir esta página',
     retry: 'Tentar novamente',
+    /** Título e explicação por tipo de falha (RF-NAV-09). */
+    kinds: {
+      dns: {
+        title: 'Este site não foi encontrado',
+        text: 'O endereço não corresponde a nenhum site. Confira se está escrito certo. Se estiver, a internet ou o DNS podem estar com problema.',
+      },
+      offline: {
+        title: 'Sem conexão com a internet',
+        text: 'Confira o Wi-Fi ou o cabo de rede. O Glove tenta de novo sozinho quando a conexão voltar.',
+      },
+      connection: {
+        title: 'Não foi possível conectar ao site',
+        text: 'O site recusou ou interrompeu a conexão. Ele pode estar fora do ar, ou um firewall ou proxy pode estar bloqueando o acesso.',
+      },
+      timeout: {
+        title: 'O site demorou demais para responder',
+        text: 'O site pode estar sobrecarregado ou a conexão está lenta. Tente de novo em alguns instantes.',
+      },
+      tls: {
+        title: 'A conexão com este site não é segura',
+        text: 'O Glove não conseguiu confirmar a identidade do site: o certificado é inválido, venceu ou a conexão foi alterada no caminho. Para proteger seus dados, a página não foi aberta.',
+      },
+      blocked: {
+        title: 'Esta página foi bloqueada',
+        text: 'O endereço está nas listas de anúncios e rastreadores que o Glove bloqueia, por isso a página não foi aberta.',
+      },
+      unknown: {
+        title: 'Não foi possível abrir esta página',
+        text: 'Algo deu errado ao carregar a página. Tente de novo.',
+      },
+    } satisfies Record<LoadErrorKind, { title: string; text: string }>,
     httpsUnavailableTitle: 'Este site não oferece conexão segura',
     httpsUnavailableText:
       'O Glove tentou abrir o site com HTTPS e não conseguiu. Em HTTP, quem estiver na mesma rede pode ver e alterar o que você envia e recebe, como senhas e formulários.',

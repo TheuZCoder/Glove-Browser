@@ -336,11 +336,16 @@ describe('TabManager', () => {
     const { manager, surface } = setup();
     manager.open('example.com');
     await Promise.resolve();
-    surface.view(0).load.mockRejectedValueOnce(new Error('ERR_CONNECTION_REFUSED'));
+    surface
+      .view(0)
+      .load.mockRejectedValueOnce(
+        new Error("ERR_CONNECTION_REFUSED (-102) loading 'http://localhost:1/'"),
+      );
     await manager.navigate('localhost:1');
     expect(manager.snapshot()[0]?.error).toEqual({
       url: 'http://localhost:1/',
       description: 'ERR_CONNECTION_REFUSED',
+      kind: 'connection',
     });
   });
 
@@ -613,6 +618,7 @@ describe('TabManager', () => {
       expect(manager.snapshot()[0]?.error).toEqual({
         url: 'https://example.com/a',
         description: 'ERR_SSL_PROTOCOL_ERROR',
+        kind: 'tls',
         insecureUrl: 'http://example.com/a',
       });
     });
