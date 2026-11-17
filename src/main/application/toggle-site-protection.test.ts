@@ -59,11 +59,12 @@ describe('toggleSiteProtection', () => {
     await toggleSiteProtection(deps);
     expect(blocker.snapshot().exceptions).toEqual(['example.com']);
     expect(repository.save).toHaveBeenCalledWith({
-      version: 4,
+      version: 5,
       adblockEnabled: true,
       protectionExceptions: ['example.com'],
       filterUpdatesEnabled: true,
       blockThirdPartyCookies: true,
+      sitePermissions: {},
     });
     expect(reloadActiveTab).toHaveBeenCalledOnce();
     expect(isExempt('https://shop.example.com/')).toBe(true);

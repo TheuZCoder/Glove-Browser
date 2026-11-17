@@ -40,11 +40,12 @@ describe('toggleProtection', () => {
     await toggleProtection(deps);
     expect(blocker.snapshot().enabled).toBe(false);
     expect(repository.save).toHaveBeenCalledWith({
-      version: 4,
+      version: 5,
       adblockEnabled: false,
       protectionExceptions: [],
       filterUpdatesEnabled: true,
       blockThirdPartyCookies: true,
+      sitePermissions: {},
     });
     expect(current().adblockEnabled).toBe(false);
     expect(reloadActiveTab).toHaveBeenCalledOnce();

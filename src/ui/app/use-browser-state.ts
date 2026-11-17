@@ -14,6 +14,7 @@ const INITIAL_STATE: BrowserState = {
     exceptions: [],
     filters: { updatedAt: null, updatesEnabled: true, updateFailed: false },
   },
+  permissionPrompt: null,
 };
 
 /** Assina o estado publicado pelo processo principal. */

@@ -1,6 +1,7 @@
 /** Estado publicado pelo processo principal para a UI. A UI apenas projeta este estado. */
 
 import type { BlockCount } from './block-count';
+import type { PermissionPrompt } from './permissions';
 
 export type TabLoadError = {
   url: string;
@@ -49,4 +50,6 @@ export type BrowserState = {
   /** Janela privada: sessão em memória, apagada ao fechar (FEAT-004). */
   isPrivate: boolean;
   blocker: BlockerState;
+  /** Pedido de permissão da aba ativa esperando resposta; `null` se não há (FEAT-006). */
+  permissionPrompt: PermissionPrompt | null;
 };

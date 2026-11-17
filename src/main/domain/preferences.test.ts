@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
 
 const CURRENT = {
-  version: 4,
+  version: 5,
   adblockEnabled: false,
   protectionExceptions: ['a.com'],
   filterUpdatesEnabled: false,
   blockThirdPartyCookies: false,
+  sitePermissions: { 'a.com': { camera: 'allow' } },
 };
 
 describe('parsePreferences', () => {
@@ -38,7 +39,12 @@ describe('parsePreferences', () => {
       parsePreferences({ version: 2, adblockEnabled: false, protectionExceptions: ['a.com'] }),
     ).toEqual({
       status: 'migrated',
-      preferences: { ...CURRENT, filterUpdatesEnabled: true, blockThirdPartyCookies: true },
+      preferences: {
+        ...CURRENT,
+        filterUpdatesEnabled: true,
+        blockThirdPartyCookies: true,
+        sitePermissions: {},
+      },
     });
   });
 
@@ -51,8 +57,20 @@ describe('parsePreferences', () => {
     };
     expect(parsePreferences(version3)).toEqual({
       status: 'migrated',
-      preferences: { ...CURRENT, blockThirdPartyCookies: true },
+      preferences: { ...CURRENT, blockThirdPartyCookies: true, sitePermissions: {} },
     });
+  });
+
+  it('migra a versão 4 sem permissões lembradas e descarta as inválidas da versão 5', () => {
+    // Um arquivo da versão 4 não tinha o campo; se tiver, é ignorado.
+    expect(parsePreferences({ ...CURRENT, version: 4 })).toEqual({
+      status: 'migrated',
+      preferences: { ...CURRENT, sitePermissions: {} },
+    });
+    expect(
+      parsePreferences({ ...CURRENT, sitePermissions: { 'a.com': { camera: 'talvez' } } })
+        .preferences.sitePermissions,
+    ).toEqual({});
   });
 
   it.each([
@@ -61,7 +79,7 @@ describe('parsePreferences', () => {
     'texto',
     { adblockEnabled: 'sim' },
     { version: 99, adblockEnabled: true },
-    { version: '4', adblockEnabled: true },
+    { version: '5', adblockEnabled: true },
     { version: 2, adblockEnabled: true },
     { ...CURRENT, protectionExceptions: 'a.com' },
     { ...CURRENT, filterUpdatesEnabled: undefined },

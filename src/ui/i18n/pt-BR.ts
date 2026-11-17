@@ -1,3 +1,4 @@
+import type { PermissionKind } from '../../contracts/permissions';
 import type { GloveErrorCode } from '../../contracts/result';
 
 /** Textos da interface em pt-BR (RNF-I18N-01). Componentes não têm texto visível fixo. */
@@ -75,6 +76,21 @@ export const ptBR = {
       active: 'Filtros de rede e cosméticos ativados para as páginas visitadas.',
       starting: 'Inicializando o motor de filtros...',
     },
+  },
+  permissions: {
+    wants: 'quer:',
+    kinds: {
+      camera: 'Usar a sua câmera',
+      microphone: 'Usar o seu microfone',
+      geolocation: 'Saber a sua localização',
+      notifications: 'Mostrar notificações',
+      'clipboard-read': 'Ler o que você copiou (área de transferência)',
+      midi: 'Usar os seus dispositivos MIDI',
+    } satisfies Record<PermissionKind, string>,
+    allowOnce: 'Permitir desta vez',
+    allowAlways: 'Sempre neste site',
+    block: 'Bloquear',
+    privateNote: 'Janela privada: a sua escolha não é guardada.',
   },
   newTabPage: {
     heroLabel: 'UMA INTERNET MAIS LIMPA',

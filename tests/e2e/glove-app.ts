@@ -81,7 +81,9 @@ export const test = base.extend<GloveFixtures>({
   },
 });
 
-export { expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+
+export { expect };
 
 /** Quantas views nativas (páginas) estão na janela agora. */
 export function visiblePageViews(app: ElectronApplication): Promise<number> {
@@ -105,4 +107,22 @@ export function activePage(ui: Page): Promise<{ blocked: number; loading: boolea
 export async function navigate(ui: Page, address: string): Promise<void> {
   await ui.getByLabel('Barra de endereço').fill(address);
   await ui.getByLabel('Barra de endereço').press('Enter');
+}
+
+/** Abre uma janela privada a partir de `ui` e devolve a UI dela. */
+export async function openPrivateWindow(app: ElectronApplication, ui: Page): Promise<Page> {
+  const known = new Set(app.windows());
+  await ui.getByRole('button', { name: 'Nova janela privada' }).click();
+  let opened: Page | undefined;
+  await expect
+    .poll(async () => {
+      for (const candidate of app.windows()) {
+        if (known.has(candidate)) continue;
+        if ((await candidate.getByTestId('private-badge').count()) > 0) opened = candidate;
+      }
+      return opened !== undefined;
+    })
+    .toBe(true);
+  if (!opened) throw new Error('A janela privada não abriu.');
+  return opened;
 }
