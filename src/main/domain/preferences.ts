@@ -1,7 +1,12 @@
 import { normalizeExceptions, type SiteExceptions } from './blocker/site-exceptions';
 import { normalizeSitePermissions, type SitePermissions } from './permissions/site-permissions';
+import {
+  DEFAULT_RESOURCE_PROFILE,
+  isResourceProfile,
+  type ResourceProfile,
+} from './resources/tab-suspension';
 
-export const PREFERENCES_VERSION = 5;
+export const PREFERENCES_VERSION = 6;
 
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
@@ -14,6 +19,8 @@ export type Preferences = {
   blockThirdPartyCookies: boolean;
   /** Permissões lembradas por site (FEAT-006). Desde a versão 5. */
   sitePermissions: SitePermissions;
+  /** Perfil de recursos: quando suspender abas inativas (FEAT-007, D-21). Desde a versão 6. */
+  resourceProfile: ResourceProfile;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -23,6 +30,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   filterUpdatesEnabled: true,
   blockThirdPartyCookies: true,
   sitePermissions: {},
+  resourceProfile: DEFAULT_RESOURCE_PROFILE,
 };
 
 export type ParsedPreferences =
@@ -61,11 +69,13 @@ export function parsePreferences(raw: unknown): ParsedPreferences {
   const filterUpdatesEnabled = flag('filterUpdatesEnabled', 3);
   const blockThirdPartyCookies = flag('blockThirdPartyCookies', 4);
   const exceptions = version < 2 ? [] : raw.protectionExceptions;
+  const resourceProfile = version < 6 ? DEFAULT_RESOURCE_PROFILE : raw.resourceProfile;
   if (
     adblockEnabled === null ||
     filterUpdatesEnabled === null ||
     blockThirdPartyCookies === null ||
-    !Array.isArray(exceptions)
+    !Array.isArray(exceptions) ||
+    !isResourceProfile(resourceProfile)
   ) {
     return INVALID;
   }
@@ -79,6 +89,7 @@ export function parsePreferences(raw: unknown): ParsedPreferences {
       filterUpdatesEnabled,
       blockThirdPartyCookies,
       sitePermissions: version < 5 ? {} : normalizeSitePermissions(raw.sitePermissions),
+      resourceProfile,
     },
   };
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { GloveFailure } from '../domain/glove-failure';
-import type { Logger, TabSurface, TabView, TabViewEvents } from './ports';
+import type { Logger, TabHistory, TabSurface, TabView, TabViewEvents } from './ports';
 import { TabManager } from './tab-manager';
 
 let nextContentsId = 100;
@@ -18,6 +18,10 @@ class FakeTabView implements TabView {
   readonly stop = vi.fn();
   readonly goBack = vi.fn();
   readonly goForward = vi.fn();
+  audible = false;
+  /** Simula uma página com formulário editado, que recusa sair. */
+  refusesToLeave = false;
+  restoredFrom: TabHistory | null = null;
 
   constructor(readonly events: TabViewEvents) {}
 
@@ -35,6 +39,19 @@ class FakeTabView implements TabView {
   }
   destroy(): void {
     this.destroyed = true;
+  }
+  isAudible(): boolean {
+    return this.audible;
+  }
+  discard(): Promise<TabHistory | null> {
+    if (this.refusesToLeave) return Promise.resolve(null);
+    this.destroyed = true;
+    return Promise.resolve({ kind: 'tab-history', state: this.url });
+  }
+  restore(history: TabHistory): Promise<void> {
+    this.restoredFrom = history;
+    this.url = history.state as string;
+    return Promise.resolve();
   }
 }
 
@@ -63,7 +80,14 @@ class FakeSurface implements TabSurface {
   }
 }
 
-function setup(options: { maxTabs?: number; beforeNavigate?: () => Promise<void> } = {}) {
+type SetupOptions = {
+  maxTabs?: number;
+  beforeNavigate?: () => Promise<void>;
+  now?: () => number;
+  usesCameraOrMicrophone?: (contentsId: number, url: string) => boolean;
+};
+
+function setup(options: SetupOptions = {}) {
   const surface = new FakeSurface();
   const logger: Logger = { warn: vi.fn(), error: vi.fn() };
   const onChange = vi.fn();
@@ -73,6 +97,10 @@ function setup(options: { maxTabs?: number; beforeNavigate?: () => Promise<void>
     maxTabs: options.maxTabs ?? 5,
     beforeNavigate: options.beforeNavigate ?? (() => Promise.resolve()),
     onChange,
+    ...(options.now && { now: options.now }),
+    ...(options.usesCameraOrMicrophone && {
+      usesCameraOrMicrophone: options.usesCameraOrMicrophone,
+    }),
   });
   return { manager, surface, logger, onChange };
 }
@@ -351,6 +379,115 @@ describe('TabManager', () => {
       const [first, second] = manager.snapshot();
       expect(first?.blocked).toEqual({ ads: 5, trackers: 0 });
       expect(second?.blocked).toEqual({ ads: 0, trackers: 2 });
+    });
+  });
+
+  describe('suspensão de abas inativas (FEAT-007)', () => {
+    const LIMIT = 1_000;
+
+    /** Duas abas com página; a primeira fica em segundo plano desde `t = 0`. */
+    async function twoTabs(options: SetupOptions = {}) {
+      let time = 0;
+      const context = setup({ now: () => time, ...options });
+      context.manager.open('https://a.test/');
+      await Promise.resolve();
+      context.manager.open('https://b.test/');
+      await Promise.resolve();
+      for (const view of context.surface.views) view.events.onLoadingStopped();
+      const advance = (ms: number) => (time += ms);
+      return { ...context, advance, background: context.surface.view(0) };
+    }
+
+    it('CA-01: suspende a aba em segundo plano depois do limite e libera a view', async () => {
+      const { manager, advance, background } = await twoTabs();
+      advance(LIMIT - 1);
+      await manager.suspendInactive(LIMIT);
+      expect(manager.snapshot()[0]?.isSuspended).toBe(false);
+
+      advance(1);
+      await manager.suspendInactive(LIMIT);
+      expect(background.isDestroyed()).toBe(true);
+      expect(manager.snapshot()[0]).toMatchObject({
+        isSuspended: true,
+        url: 'https://a.test/',
+        site: 'a.test',
+      });
+      expect(manager.snapshot()[1]?.isSuspended).toBe(false);
+    });
+
+    it('CA-02: ativar a aba suspensa recria a view com o histórico guardado', async () => {
+      const { manager, surface, advance } = await twoTabs();
+      advance(LIMIT);
+      await manager.suspendInactive(LIMIT);
+      const firstId = manager.snapshot()[0]?.id ?? 0;
+
+      manager.activate(firstId);
+      await Promise.resolve();
+      const restored = surface.view(2);
+      expect(restored.restoredFrom).toEqual({ kind: 'tab-history', state: 'https://a.test/' });
+      expect(surface.visible.has(restored)).toBe(true);
+      expect(manager.snapshot()[0]?.isSuspended).toBe(false);
+    });
+
+    it('CA-03: não suspende a aba que toca áudio ou usa câmera/microfone', async () => {
+      const inCall = vi.fn(() => true);
+      const { manager, advance, background } = await twoTabs({ usesCameraOrMicrophone: inCall });
+      advance(LIMIT);
+      await manager.suspendInactive(LIMIT);
+      expect(inCall).toHaveBeenCalledWith(background.contentsId, 'https://a.test/');
+      expect(background.isDestroyed()).toBe(false);
+
+      inCall.mockReturnValue(false);
+      background.audible = true;
+      await manager.suspendInactive(LIMIT);
+      expect(background.isDestroyed()).toBe(false);
+    });
+
+    it('CA-04: se a página recusa sair, ela continua aberta e não é tentada de novo', async () => {
+      const { manager, advance, background } = await twoTabs();
+      background.refusesToLeave = true;
+      const discard = vi.spyOn(background, 'discard');
+      advance(LIMIT);
+      await manager.suspendInactive(LIMIT);
+      await manager.suspendInactive(LIMIT);
+      expect(discard).toHaveBeenCalledOnce();
+      expect(manager.snapshot()[0]?.isSuspended).toBe(false);
+
+      // Outra página na mesma aba pode ser suspensa.
+      background.refusesToLeave = false;
+      background.events.onDocumentNavigationStarted({ isSameDocument: false });
+      await manager.suspendInactive(LIMIT);
+      expect(manager.snapshot()[0]?.isSuspended).toBe(true);
+    });
+
+    it('conta o tempo a partir de quando a aba deixou de ser a ativa', async () => {
+      const { manager, advance } = await twoTabs();
+      const [first, second] = manager.snapshot();
+      advance(LIMIT * 5);
+      manager.activate(first?.id ?? 0);
+      advance(LIMIT - 1);
+      await manager.suspendInactive(LIMIT);
+      expect(manager.snapshot().find(({ id }) => id === second?.id)?.isSuspended).toBe(false);
+    });
+
+    it('nunca suspende a aba ativa nem a nova guia', async () => {
+      const { manager, advance } = await twoTabs();
+      manager.open();
+      advance(LIMIT * 10);
+      await manager.suspendInactive(LIMIT);
+      const [, second, newTab] = manager.snapshot();
+      expect(second?.isSuspended).toBe(true);
+      expect(newTab?.isSuspended).toBe(false);
+    });
+
+    it('navegar numa aba suspensa cria uma view nova', async () => {
+      const { manager, surface, advance } = await twoTabs();
+      advance(LIMIT);
+      await manager.suspendInactive(LIMIT);
+      manager.activate(manager.snapshot()[0]?.id ?? 0);
+      await manager.navigate('https://c.test/');
+      expect(surface.view(2).url).toBe('https://c.test/');
+      expect(manager.snapshot()[0]?.isSuspended).toBe(false);
     });
   });
 });

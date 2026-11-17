@@ -59,6 +59,13 @@ export class PermissionService {
     return site !== null && this.verdict(site, request) === 'granted';
   }
 
+  /** A página tem câmera ou microfone liberados: pode estar numa chamada (FEAT-007). */
+  usesCameraOrMicrophone(contentsId: number, url: string, scope: ProtectionScope): boolean {
+    return (['camera', 'microphone'] as const).some((kind) =>
+      this.isGranted({ contentsId, url, kinds: [kind], scope }),
+    );
+  }
+
   /** Resolve com a decisão; se for preciso, mostra o diálogo e espera a resposta. */
   request(request: PermissionRequest): Promise<boolean> {
     const site = siteOf(request.url);

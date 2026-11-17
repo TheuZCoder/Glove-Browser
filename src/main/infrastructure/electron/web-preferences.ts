@@ -16,6 +16,8 @@ export function tabWebPreferences(partition: string): WebPreferences {
     webviewTag: false,
     // O corretor ortográfico baixa dicionários de um CDN do Google (RF-PRV-08).
     spellcheck: false,
+    // Timers e animações de abas em segundo plano andam mais devagar (RF-RES-04, ADR-0007).
+    backgroundThrottling: true,
   };
 }
 

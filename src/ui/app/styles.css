@@ -109,6 +109,10 @@ button:disabled {
   color: #f0f3fb;
   border-color: #3c4558;
 }
+/* Aba suspensa (FEAT-007): mais apagada, volta ao normal quando é aberta. */
+.tab.suspended:not(.selected) {
+  opacity: 0.6;
+}
 .tab svg {
   flex-shrink: 0;
 }

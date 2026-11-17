@@ -1,12 +1,19 @@
 import { WebContentsView, type BrowserWindow, type WebContents } from 'electron';
 import { CHROME_HEIGHT } from '../../../contracts/layout';
-import type { TabSurface, TabView, TabViewEvents } from '../../application/ports';
+import type { NavigationEntry } from 'electron';
+import type { TabHistory, TabSurface, TabView, TabViewEvents } from '../../application/ports';
 import { isSafeWebUrl } from '../../domain/navigation';
 import type { KeyInput } from '../../domain/shortcuts';
 import { tabWebPreferences } from './web-preferences';
 
 /** Código do Chromium para navegação cancelada (comum em redirects); não é erro para o usuário. */
 const ERR_ABORTED = -3;
+
+/** Histórico guardado de uma aba suspensa; o Electron recria a aba a partir dele. */
+type SavedHistory = { entries: NavigationEntry[]; index: number };
+
+/** Quanto esperar a página aceitar ou recusar sair antes de desistir de suspendê-la. */
+const DISCARD_TIMEOUT_MS = 5_000;
 
 /** Qualidade da foto da página exibida sob painéis; só precisa parecer a página. */
 const SNAPSHOT_JPEG_QUALITY = 75;
@@ -60,6 +67,44 @@ class ElectronTabView implements TabView {
   }
   destroy(): void {
     this.contents.close();
+  }
+  isAudible(): boolean {
+    return this.contents.isCurrentlyAudible();
+  }
+
+  discard(): Promise<TabHistory | null> {
+    const contents = this.contents;
+    const entries = contents.navigationHistory.getAllEntries();
+    const index = contents.navigationHistory.getActiveIndex();
+    return new Promise((resolve) => {
+      const finish = (history: TabHistory | null) => {
+        clearTimeout(timer);
+        contents.off('will-prevent-unload', refused);
+        contents.off('destroyed', closed);
+        resolve(history);
+      };
+      // Sem `preventDefault`, a recusa da página vale: ela continua aberta (ADR-0007).
+      const refused = () => {
+        finish(null);
+      };
+      const closed = () => {
+        finish({ kind: 'tab-history', state: { entries, index } satisfies SavedHistory });
+      };
+      const timer = setTimeout(refused, DISCARD_TIMEOUT_MS);
+      contents.once('will-prevent-unload', refused);
+      contents.once('destroyed', closed);
+      contents.close({ waitForBeforeUnload: true });
+    });
+  }
+
+  async restore(history: TabHistory): Promise<void> {
+    // Só este adaptador cria `TabHistory`, sempre com um `SavedHistory` dentro.
+    const saved = history.state as SavedHistory;
+    try {
+      await this.contents.navigationHistory.restore(saved);
+    } catch (error) {
+      if (!isAbortError(error)) throw error;
+    }
   }
 }
 
