@@ -8,7 +8,8 @@ import {
 import { siteOf } from '../domain/blocker/site';
 import { GloveFailure } from '../domain/glove-failure';
 import { isSafeWebUrl, resolveNavigation } from '../domain/navigation';
-import type { Logger, TabSurface, TabView, TabViewEvents } from './ports';
+import { selectTabsToSuspend } from '../domain/resources/tab-suspension';
+import type { Logger, TabHistory, TabSurface, TabView, TabViewEvents } from './ports';
 
 type TabRecord = {
   readonly id: number;
@@ -23,6 +24,12 @@ type TabRecord = {
   isLoading: boolean;
   error: TabLoadError | null;
   blocked: BlockCount;
+  /** Histórico da aba suspensa; com ele, `view` é `null` e o processo da página foi liberado. */
+  suspended: TabHistory | null;
+  /** Quando a aba deixou de ser a ativa (ms desde 1970). */
+  inactiveSince: number;
+  /** A página recusou sair na última tentativa de suspensão; só tenta de novo noutra página. */
+  refusedSuspension: boolean;
 };
 
 export type TabManagerOptions = {
@@ -32,6 +39,9 @@ export type TabManagerOptions = {
   /** Aguardado antes de cada navegação; usado para não abrir páginas antes do bloqueador. */
   beforeNavigate: () => Promise<void>;
   onChange: () => void;
+  now?: () => number;
+  /** Câmera ou microfone liberados para a página da aba: nunca suspender (RF-RES-02). */
+  usesCameraOrMicrophone?: (contentsId: number, url: string) => boolean;
 };
 
 /**
@@ -66,6 +76,7 @@ export class TabManager {
       error: tab.error,
       blocked: tab.blocked,
       site: this.siteOf(tab),
+      isSuspended: tab.suspended !== null,
     }));
   }
 
@@ -99,6 +110,9 @@ export class TabManager {
       isLoading: false,
       error: null,
       blocked: EMPTY_BLOCK_COUNT,
+      suspended: null,
+      inactiveSince: this.now(),
+      refusedSuspension: false,
     };
     this.tabs.push(tab);
     this.activate(id);
@@ -109,7 +123,10 @@ export class TabManager {
   activate(id: number): void {
     const target = this.find(id);
     if (!target || this.activeTabId === id) return;
+    const previous = this.active();
+    if (previous) previous.inactiveSince = this.now();
     this.activeTabId = id;
+    if (target.suspended) void this.wake(target);
     this.syncVisibility();
     this.options.onChange();
   }
@@ -185,6 +202,29 @@ export class TabManager {
     return snapshot;
   }
 
+  /**
+   * Suspende as abas em segundo plano há mais de `suspendAfterMs` (FEAT-007). A aba some da
+   * memória e volta, recarregando, quando o usuário a ativa.
+   */
+  async suspendInactive(suspendAfterMs: number | null): Promise<void> {
+    const candidates = this.tabs.map((tab) => {
+      const view = tab.view && !tab.view.isDestroyed() ? tab.view : null;
+      return {
+        id: tab.id,
+        isActive: tab.id === this.activeTabId,
+        hasPage: view !== null && !tab.isNewTab && !tab.error && !tab.refusedSuspension,
+        isLoading: tab.isLoading,
+        inactiveSince: tab.inactiveSince,
+        isAudible: view?.isAudible() ?? false,
+        usesCameraOrMicrophone:
+          view !== null &&
+          (this.options.usesCameraOrMicrophone?.(view.contentsId, tab.url) ?? false),
+      };
+    });
+    const ids = selectTabsToSuspend(candidates, this.now(), suspendAfterMs);
+    await Promise.all(ids.map((id) => this.suspend(id)));
+  }
+
   /** Encerra todas as abas; usado quando a janela é fechada. */
   destroyAll(): void {
     for (const tab of this.tabs) this.destroyView(tab);
@@ -195,6 +235,7 @@ export class TabManager {
 
   private async load(tab: TabRecord, destination: string): Promise<void> {
     const view = (tab.view ??= this.options.surface.createView(this.eventsFor(tab.id)));
+    tab.suspended = null;
     tab.url = destination;
     tab.title = new URL(destination).hostname;
     tab.error = null;
@@ -218,6 +259,55 @@ export class TabManager {
       this.syncVisibility();
       this.options.onChange();
     }
+  }
+
+  private async suspend(id: number): Promise<void> {
+    const tab = this.find(id);
+    const view = tab?.view;
+    if (!tab || !view) return;
+    const history = await view.discard();
+    if (this.find(id) !== tab || tab.view !== view) return;
+    if (!history) {
+      tab.refusedSuspension = true;
+      return;
+    }
+    tab.view = null;
+    tab.suspended = history;
+    tab.isLoading = false;
+    tab.blocked = EMPTY_BLOCK_COUNT;
+    // O usuário pode ter voltado para a aba enquanto ela saía.
+    if (tab.id === this.activeTabId) void this.wake(tab);
+    this.syncVisibility();
+    this.options.onChange();
+  }
+
+  /** Recria a aba suspensa e recarrega a página em que ela estava. */
+  private async wake(tab: TabRecord): Promise<void> {
+    const history = tab.suspended;
+    if (!history) return;
+    const view = this.options.surface.createView(this.eventsFor(tab.id));
+    tab.view = view;
+    tab.suspended = null;
+    tab.refusedSuspension = false;
+    tab.isLoading = true;
+    this.syncVisibility();
+    this.options.onChange();
+    try {
+      await view.restore(history);
+    } catch (error) {
+      if (view.isDestroyed()) return;
+      tab.error ??= {
+        url: tab.url,
+        description: error instanceof Error ? error.message : 'Falha ao reabrir a aba.',
+      };
+      tab.isLoading = false;
+      this.syncVisibility();
+      this.options.onChange();
+    }
+  }
+
+  private now(): number {
+    return (this.options.now ?? Date.now)();
   }
 
   private eventsFor(id: number): TabViewEvents {
@@ -244,7 +334,10 @@ export class TabManager {
         this.syncUrl(tab);
       }),
       onDocumentNavigationStarted: (navigation) => {
-        withTab((tab) => (tab.blocked = countAfterNavigation(tab.blocked, navigation)))();
+        withTab((tab) => {
+          tab.blocked = countAfterNavigation(tab.blocked, navigation);
+          if (!navigation.isSameDocument) tab.refusedSuspension = false;
+        })();
       },
       onLoadFailed: (url, description) => {
         withTab((tab) => {

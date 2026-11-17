@@ -17,6 +17,7 @@ describe('webPreferences', () => {
     expect(preferences).toMatchObject({ ...REQUIRED, partition: 'persist:teste' });
     expect(preferences.preload).toBeUndefined();
     expect(preferences.nodeIntegrationInSubFrames).toBe(false);
+    expect(preferences.backgroundThrottling).toBe(true);
   });
 
   it('a UI do navegador tem as mesmas proteções e só o preload a mais', () => {

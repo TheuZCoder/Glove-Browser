@@ -110,7 +110,7 @@ O Electron não expõe a opção nativa do Chrome. Opções:
 - **B.** Persistem, mas com opção "limpar ao sair" por site ou global. **(recomendado)**
 - **C.** Tudo é apagado ao sair por padrão (máxima privacidade, mais logins repetidos).
 
-### D-21 — Valores iniciais dos perfis de recursos
+### D-21 — Valores iniciais dos perfis de recursos — ✅ Equilíbrio como padrão (aceito ao iniciar o FEAT-007)
 | Perfil | Suspender aba inativa após | Proposta |
 |---|---|---|
 | Economia | 5 min | |

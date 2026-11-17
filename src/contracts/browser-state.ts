@@ -22,6 +22,8 @@ export type TabState = {
   blocked: BlockCount;
   /** Domínio registrável da página (ex.: `example.com`); `null` na nova guia ou sem página. */
   site: string | null;
+  /** A aba foi suspensa para liberar memória; recarrega ao ser ativada (FEAT-007). */
+  isSuspended: boolean;
 };
 
 /** Listas de filtros em uso (FEAT-003). */

@@ -14,6 +14,7 @@ import { TabManager } from './application/tab-manager';
 import { toggleProtection } from './application/toggle-protection';
 import { toggleSiteProtection } from './application/toggle-site-protection';
 import { FILTER_UPDATE_CHECK_MS } from './domain/blocker/filter-updates';
+import { SUSPEND_AFTER_MS, SUSPENSION_CHECK_MS } from './domain/resources/tab-suspension';
 import { DEFAULT_PREFERENCES, type Preferences } from './domain/preferences';
 import { commandForKey, type KeyInput } from './domain/shortcuts';
 import { GhosteryBlocker } from './infrastructure/blocker/ghostery-blocker';
@@ -167,6 +168,8 @@ function openBrowserWindow(scope: ProtectionScope): void {
     logger,
     maxTabs: MAX_TABS,
     beforeNavigate: () => blocker.settled(),
+    usesCameraOrMicrophone: (contentsId, url) =>
+      permissions.usesCameraOrMicrophone(contentsId, url, scope),
     onChange: () => {
       publisher.schedule();
     },
@@ -215,6 +218,32 @@ function scheduleFilterUpdates(): void {
   const check = () => void blocker.updateFiltersIfDue(Date.now());
   void blocker.settled().then(check);
   setInterval(check, FILTER_UPDATE_CHECK_MS).unref();
+}
+
+/**
+ * Opção só para os testes E2E (fora do app empacotado): suspende abas depois de poucos
+ * milissegundos em vez de esperar o perfil.
+ */
+const TEST_SUSPEND_SWITCH = 'glove-test-suspend-after-ms';
+
+function testSuspendAfterMs(): number | null {
+  if (app.isPackaged || !app.commandLine.hasSwitch(TEST_SUSPEND_SWITCH)) return null;
+  const value = Number(app.commandLine.getSwitchValue(TEST_SUSPEND_SWITCH));
+  return Number.isInteger(value) && value > 0 ? value : null;
+}
+
+/** Confere periodicamente se há abas inativas para suspender, em todas as janelas (FEAT-007). */
+function scheduleTabSuspension(): void {
+  const testLimit = testSuspendAfterMs();
+  const check = () => {
+    const limit = testLimit ?? SUSPEND_AFTER_MS[preferences.resourceProfile];
+    for (const { tabs } of runtimes.values()) {
+      tabs.suspendInactive(limit).catch((error: unknown) => {
+        logger.error('Glove: falha ao suspender abas.', error);
+      });
+    }
+  };
+  setInterval(check, testLimit === null ? SUSPENSION_CHECK_MS : Math.min(testLimit, 250)).unref();
 }
 
 function registerIpc(): void {
@@ -303,6 +332,7 @@ async function start(): Promise<void> {
   });
   permissions.start(preferences.sitePermissions);
   scheduleFilterUpdates();
+  scheduleTabSuspension();
   openBrowserWindow('normal');
 }
 

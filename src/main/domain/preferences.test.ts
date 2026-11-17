@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
 
 const CURRENT = {
-  version: 5,
+  version: 6,
   adblockEnabled: false,
   protectionExceptions: ['a.com'],
   filterUpdatesEnabled: false,
   blockThirdPartyCookies: false,
   sitePermissions: { 'a.com': { camera: 'allow' } },
+  resourceProfile: 'economy',
 };
 
 describe('parsePreferences', () => {
@@ -44,6 +45,7 @@ describe('parsePreferences', () => {
         filterUpdatesEnabled: true,
         blockThirdPartyCookies: true,
         sitePermissions: {},
+        resourceProfile: 'balanced',
       },
     });
   });
@@ -57,7 +59,12 @@ describe('parsePreferences', () => {
     };
     expect(parsePreferences(version3)).toEqual({
       status: 'migrated',
-      preferences: { ...CURRENT, blockThirdPartyCookies: true, sitePermissions: {} },
+      preferences: {
+        ...CURRENT,
+        blockThirdPartyCookies: true,
+        sitePermissions: {},
+        resourceProfile: 'balanced',
+      },
     });
   });
 
@@ -65,12 +72,19 @@ describe('parsePreferences', () => {
     // Um arquivo da versão 4 não tinha o campo; se tiver, é ignorado.
     expect(parsePreferences({ ...CURRENT, version: 4 })).toEqual({
       status: 'migrated',
-      preferences: { ...CURRENT, sitePermissions: {} },
+      preferences: { ...CURRENT, sitePermissions: {}, resourceProfile: 'balanced' },
     });
     expect(
       parsePreferences({ ...CURRENT, sitePermissions: { 'a.com': { camera: 'talvez' } } })
         .preferences.sitePermissions,
     ).toEqual({});
+  });
+
+  it('migra a versão 5 para o perfil de recursos padrão', () => {
+    expect(parsePreferences({ ...CURRENT, version: 5 })).toEqual({
+      status: 'migrated',
+      preferences: { ...CURRENT, resourceProfile: 'balanced' },
+    });
   });
 
   it.each([
@@ -84,6 +98,7 @@ describe('parsePreferences', () => {
     { ...CURRENT, protectionExceptions: 'a.com' },
     { ...CURRENT, filterUpdatesEnabled: undefined },
     { ...CURRENT, blockThirdPartyCookies: 'sim' },
+    { ...CURRENT, resourceProfile: 'turbo' },
   ])('volta ao padrão quando o conteúdo é inválido: %o', (raw) => {
     expect(parsePreferences(raw)).toEqual({
       status: 'invalid',

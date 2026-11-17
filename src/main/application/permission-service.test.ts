@@ -138,4 +138,15 @@ describe('PermissionService', () => {
       expect(service.isGranted(camera)).toBe(true);
     });
   });
+
+  it('diz se a aba tem câmera ou microfone liberados (FEAT-007)', async () => {
+    const { service, ask } = setup({ 'example.com': { microphone: 'allow' } });
+    expect(service.usesCameraOrMicrophone(TAB, camera.url, 'normal')).toBe(true);
+    expect(service.usesCameraOrMicrophone(TAB, 'https://other.test/', 'normal')).toBe(false);
+    expect(service.usesCameraOrMicrophone(TAB, camera.url, 'private')).toBe(false);
+
+    const { prompt } = ask({ ...camera, url: 'https://other.test/', scope: 'private' });
+    await service.answer(prompt.id, 'allow-once');
+    expect(service.usesCameraOrMicrophone(TAB, 'https://other.test/', 'private')).toBe(true);
+  });
 });

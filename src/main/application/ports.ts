@@ -19,6 +19,12 @@ export type TabViewEvents = {
   onOpenRequested(url: string): void;
 };
 
+/**
+ * Histórico de uma aba suspensa, para recriá-la como estava (FEAT-007). Só a infraestrutura
+ * entende o conteúdo; aqui é opaco.
+ */
+export type TabHistory = { readonly kind: 'tab-history'; readonly state: unknown };
+
 /** Uma aba web isolada (no Electron, uma `WebContentsView`). */
 export type TabView = {
   /** Identificador do conteúdo web; liga eventos do bloqueador à aba. */
@@ -33,6 +39,15 @@ export type TabView = {
   currentUrl(): string;
   isDestroyed(): boolean;
   destroy(): void;
+  /** A página está tocando som agora. */
+  isAudible(): boolean;
+  /**
+   * Fecha a página para liberar o processo, guardando o histórico (FEAT-007). Devolve `null`, e
+   * a página continua aberta, se ela recusar sair (ex.: formulário editado, via `beforeunload`).
+   */
+  discard(): Promise<TabHistory | null>;
+  /** Recarrega numa view nova o histórico guardado por `discard`. */
+  restore(history: TabHistory): Promise<void>;
 };
 
 /** Cria abas e controla quais aparecem na janela. */

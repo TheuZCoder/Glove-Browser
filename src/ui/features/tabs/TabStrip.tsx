@@ -1,4 +1,4 @@
-import { EyeOff, Globe2, Hand, Plus, RotateCw, X } from 'lucide-react';
+import { EyeOff, Globe2, Hand, Moon, Plus, RotateCw, X } from 'lucide-react';
 import type { TabState } from '../../../contracts/browser-state';
 import { t } from '../../i18n';
 import { tabTitle } from './tab-title';
@@ -36,16 +36,17 @@ export function TabStrip({
               role="tab"
               aria-selected={selected}
               tabIndex={selected ? 0 : -1}
-              className={`tab ${selected ? 'selected' : ''}`}
+              className={`tab ${selected ? 'selected' : ''} ${tab.isSuspended ? 'suspended' : ''}`}
+              data-suspended={tab.isSuspended}
               onClick={() => {
                 onActivate(tab.id);
               }}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') onActivate(tab.id);
               }}
-              title={tab.url || title}
+              title={tab.isSuspended ? t.tabs.suspended(tab.url) : tab.url || title}
             >
-              {tab.isLoading ? <RotateCw className="spin" size={14} /> : <Globe2 size={14} />}
+              <TabIcon tab={tab} />
               <span className="tab-label">{title}</span>
               <button
                 type="button"
@@ -80,4 +81,10 @@ export function TabStrip({
       <div className="version">{t.app.versionBadge}</div>
     </div>
   );
+}
+
+function TabIcon({ tab }: { tab: TabState }) {
+  if (tab.isLoading) return <RotateCw className="spin" size={14} />;
+  if (tab.isSuspended) return <Moon size={14} aria-hidden="true" />;
+  return <Globe2 size={14} />;
 }

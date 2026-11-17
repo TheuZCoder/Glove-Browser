@@ -81,9 +81,9 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 - [ ] **P1** Confirmação para protocolos externos (`mailto:` etc.) (RNF-SEG-05)
 
 ### Recursos
-- [ ] **P0** Função pura `selectTabsToSuspend` com testes cobrindo todas as exceções (RF-RES-01, RF-RES-02, ADR-0007)
-- [ ] **P0** Adaptador de descarte/restauração de aba e indicador visual de aba suspensa
-- [ ] **P1** Perfis Economia / Equilíbrio / Desempenho (RF-RES-03, D-21)
+- [x] **P0** Função pura `selectTabsToSuspend` com testes cobrindo todas as exceções (RF-RES-01, RF-RES-02, ADR-0007) · spec: [FEAT-007](docs/spec/features/007-suspensao-de-abas.md)
+- [x] **P0** Adaptador de descarte/restauração de aba e indicador visual de aba suspensa · FEAT-007
+- [~] **P1** Perfis Economia / Equilíbrio / Desempenho (RF-RES-03, D-21) · regras e preferência no FEAT-007; a escolha na interface entra com a página de configurações
 
 ### Navegação e UI
 - [ ] **P0** Página interna de configurações (RF-DAT-05)
