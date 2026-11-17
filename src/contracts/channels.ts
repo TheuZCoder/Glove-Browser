@@ -24,6 +24,7 @@ export const InvokeChannel = {
   openTab: 'tabs:open',
   activateTab: 'tabs:activate',
   closeTab: 'tabs:close',
+  moveTab: 'tabs:move',
   navigate: 'tabs:navigate',
   goBack: 'tabs:back',
   goForward: 'tabs:forward',
@@ -49,6 +50,8 @@ export const InvokeChannel = {
 
 export type InvokeChannelName = (typeof InvokeChannel)[keyof typeof InvokeChannel];
 
+export type MoveTabInput = { tabId: number; toIndex: number };
+
 /* eslint-disable @typescript-eslint/no-invalid-void-type -- `void` aqui é o retorno de comandos sem valor. */
 /** Entrada e saída de cada canal. Os esquemas em `schemas.ts` precisam concordar com estes tipos. */
 export type InvokeContract = {
@@ -56,6 +59,8 @@ export type InvokeContract = {
   'tabs:open': { input: string | undefined; output: void };
   'tabs:activate': { input: number; output: void };
   'tabs:close': { input: number; output: void };
+  /** Arrastar na barra de abas: a aba vai para a posição `toIndex`, a partir de 0 (FEAT-015). */
+  'tabs:move': { input: MoveTabInput; output: void };
   'tabs:navigate': { input: string; output: void };
   'tabs:back': { input: undefined; output: void };
   'tabs:forward': { input: undefined; output: void };

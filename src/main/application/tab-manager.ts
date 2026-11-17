@@ -178,6 +178,38 @@ export class TabManager {
     this.options.onChange();
   }
 
+  /** Ctrl+Tab e Ctrl+Shift+Tab: a aba ao lado, dando a volta nas pontas (RF-NAV-02). */
+  activateNext(step: 1 | -1): void {
+    const index = this.tabs.findIndex((tab) => tab.id === this.activeTabId);
+    if (index === -1 || this.tabs.length < 2) return;
+    const next = this.tabs[(index + step + this.tabs.length) % this.tabs.length];
+    if (next) this.activate(next.id);
+  }
+
+  /**
+   * Põe a aba na posição `toIndex` (arrastar na barra de abas, RF-NAV-02). Posições fora da
+   * lista vão para a ponta mais próxima.
+   */
+  move(id: number, toIndex: number): void {
+    const from = this.tabs.findIndex((tab) => tab.id === id);
+    const tab = this.tabs[from];
+    if (!tab) return;
+    const to = Math.max(0, Math.min(toIndex, this.tabs.length - 1));
+    if (to === from) return;
+    this.tabs.splice(from, 1);
+    this.tabs.splice(to, 0, tab);
+    this.options.onChange();
+  }
+
+  /** Ctrl+Shift+PageUp/PageDown: move a aba ativa uma posição, sem dar a volta. */
+  moveActive(step: 1 | -1): void {
+    const index = this.tabs.findIndex((tab) => tab.id === this.activeTabId);
+    if (index === -1) return;
+    const to = index + step;
+    if (to < 0 || to >= this.tabs.length || this.activeTabId === null) return;
+    this.move(this.activeTabId, to);
+  }
+
   close(id: number): void {
     const index = this.tabs.findIndex((tab) => tab.id === id);
     const tab = this.tabs[index];

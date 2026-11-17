@@ -7,7 +7,11 @@ export type BrowserCommand =
   | 'reload'
   | 'go-back'
   | 'go-forward'
-  | 'find-in-page';
+  | 'find-in-page'
+  | 'next-tab'
+  | 'previous-tab'
+  | 'move-tab-left'
+  | 'move-tab-right';
 
 /** Subconjunto de `Electron.Input` de que a regra precisa; mantém o domínio sem Electron. */
 export type KeyInput = {
@@ -37,6 +41,13 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { modifier: 'alt', key: 'arrowleft', command: 'go-back' },
   { modifier: 'alt', key: 'arrowright', command: 'go-forward' },
   { modifier: 'primary', key: 'f', command: 'find-in-page' },
+  // Alternar e reordenar abas (FEAT-015), com as mesmas teclas dos outros navegadores.
+  { modifier: 'primary', key: 'tab', command: 'next-tab' },
+  { modifier: 'primary', key: 'tab', shift: true, command: 'previous-tab' },
+  { modifier: 'primary', key: 'pagedown', command: 'next-tab' },
+  { modifier: 'primary', key: 'pageup', command: 'previous-tab' },
+  { modifier: 'primary', key: 'pagedown', shift: true, command: 'move-tab-right' },
+  { modifier: 'primary', key: 'pageup', shift: true, command: 'move-tab-left' },
 ];
 
 function hasModifier(input: KeyInput, modifier: Shortcut['modifier']): boolean {

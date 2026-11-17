@@ -91,7 +91,7 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 - [x] **P1** Buscar na página (RF-NAV-07) · spec: [FEAT-010](docs/spec/features/010-buscar-na-pagina.md)
 - [x] **P1** Bloqueio de pop-ups sem gesto e suporte a fluxos OAuth (RF-NAV-04) · spec: [FEAT-009](docs/spec/features/009-bloqueio-de-pop-ups.md)
 - [x] **P1** Páginas de erro próprias (RF-NAV-09)
-- [ ] **P2** Reordenar abas arrastando, Ctrl+Tab (RF-NAV-02)
+- [x] **P2** Reordenar abas arrastando, Ctrl+Tab (RF-NAV-02) · spec: [FEAT-015](docs/spec/features/015-reordenar-abas.md)
 
 ### Testes
 - [~] **P0** E2E: abrir aba, navegar, bloquear anúncio numa página de teste servida localmente, modo privado não persiste cookies · base de E2E (Playwright + Electron, servidor local, perfil temporário) entrou com o BUG-001

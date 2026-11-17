@@ -144,6 +144,70 @@ describe('TabManager', () => {
     });
   });
 
+  describe('alternar e reordenar abas (FEAT-015)', () => {
+    function threeTabs() {
+      const context = setup();
+      context.manager.open();
+      context.manager.open();
+      context.manager.open();
+      context.onChange.mockClear();
+      const order = () => context.manager.snapshot().map((tab) => tab.id);
+      return { ...context, order };
+    }
+
+    it('Ctrl+Tab e Ctrl+Shift+Tab ativam a aba ao lado, dando a volta nas pontas', () => {
+      const { manager } = threeTabs();
+      expect(manager.activeId).toBe(3);
+      manager.activateNext(1);
+      expect(manager.activeId).toBe(1);
+      manager.activateNext(-1);
+      expect(manager.activeId).toBe(3);
+      manager.activateNext(-1);
+      expect(manager.activeId).toBe(2);
+    });
+
+    it('com uma aba só, alternar não faz nada', () => {
+      const { manager, onChange } = setup();
+      manager.open();
+      onChange.mockClear();
+      manager.activateNext(1);
+      expect(manager.activeId).toBe(1);
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('arrastar põe a aba na posição pedida e mantém a aba ativa', () => {
+      const { manager, order, onChange } = threeTabs();
+      manager.move(3, 0);
+      expect(order()).toEqual([3, 1, 2]);
+      expect(manager.activeId).toBe(3);
+      expect(onChange).toHaveBeenCalledOnce();
+      manager.move(3, 2);
+      expect(order()).toEqual([1, 2, 3]);
+    });
+
+    it('posição fora da lista vai para a ponta; aba inexistente ou mesma posição não muda nada', () => {
+      const { manager, order, onChange } = threeTabs();
+      manager.move(1, 99);
+      expect(order()).toEqual([2, 3, 1]);
+      onChange.mockClear();
+      manager.move(1, 2);
+      manager.move(42, 0);
+      expect(order()).toEqual([2, 3, 1]);
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('Ctrl+Shift+PageUp/PageDown move a aba ativa uma casa, sem dar a volta', () => {
+      const { manager, order } = threeTabs();
+      manager.moveActive(1);
+      expect(order()).toEqual([1, 2, 3]);
+      manager.moveActive(-1);
+      expect(order()).toEqual([1, 3, 2]);
+      manager.moveActive(-1);
+      manager.moveActive(-1);
+      expect(order()).toEqual([3, 1, 2]);
+    });
+  });
+
   it('publica a câmera e o microfone que a página da aba usa (RF-PRM-04)', async () => {
     const capturing = new Map<number, readonly MediaCaptureKind[]>();
     const { manager, surface } = setup({

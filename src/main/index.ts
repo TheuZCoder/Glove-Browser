@@ -329,6 +329,9 @@ function registerIpc(): void {
       'tabs:close': (tabId, sender) => {
         runtimeOf(sender).tabs.close(tabId);
       },
+      'tabs:move': ({ tabId, toIndex }, sender) => {
+        runtimeOf(sender).tabs.move(tabId, toIndex);
+      },
       'tabs:navigate': (address, sender) => runtimeOf(sender).tabs.navigate(address),
       'tabs:back': (_input, sender) => {
         runtimeOf(sender).tabs.goBack();

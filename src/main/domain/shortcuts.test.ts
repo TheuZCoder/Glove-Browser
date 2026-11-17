@@ -23,6 +23,12 @@ describe('commandForKey', () => {
     [key({ key: 'ArrowLeft', alt: true }), 'go-back'],
     [key({ key: 'ArrowRight', alt: true }), 'go-forward'],
     [key({ key: 'f', control: true }), 'find-in-page'],
+    [key({ key: 'Tab', control: true }), 'next-tab'],
+    [key({ key: 'Tab', control: true, shift: true }), 'previous-tab'],
+    [key({ key: 'PageDown', control: true }), 'next-tab'],
+    [key({ key: 'PageUp', control: true }), 'previous-tab'],
+    [key({ key: 'PageDown', control: true, shift: true }), 'move-tab-right'],
+    [key({ key: 'PageUp', control: true, shift: true }), 'move-tab-left'],
   ] as const)('mapeia o atalho %o para %s', (input, command) => {
     expect(commandForKey(input)).toBe(command);
   });
@@ -30,6 +36,8 @@ describe('commandForKey', () => {
   it('ignora teclas sem o modificador certo', () => {
     expect(commandForKey(key({ key: 't' }))).toBeNull();
     expect(commandForKey(key({ key: 'ArrowLeft', control: true }))).toBeNull();
+    // Tab sozinho continua mudando o foco.
+    expect(commandForKey(key({ key: 'Tab' }))).toBeNull();
   });
 
   it('diferencia atalhos com e sem Shift', () => {
