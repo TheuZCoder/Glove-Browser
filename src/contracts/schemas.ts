@@ -20,6 +20,10 @@ export const invokeInputSchemas = {
   'tabs:open': v.optional(addressInput),
   'tabs:activate': tabId,
   'tabs:close': tabId,
+  'tabs:move': v.strictObject({
+    tabId,
+    toIndex: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(Number.MAX_SAFE_INTEGER)),
+  }),
   'tabs:navigate': addressInput,
   'tabs:back': noInput,
   'tabs:forward': noInput,

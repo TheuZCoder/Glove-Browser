@@ -109,6 +109,16 @@ button:disabled {
   color: #f0f3fb;
   border-color: #3c4558;
 }
+/* Arrastar abas (FEAT-015): a aba arrastada fica apagada e uma linha marca onde ela cai. */
+.tab.dragging {
+  opacity: 0.45;
+}
+.tab.drop-before {
+  box-shadow: inset 2px 0 0 #8fa8ff;
+}
+.tab.drop-after {
+  box-shadow: inset -2px 0 0 #8fa8ff;
+}
 /* Aba suspensa (FEAT-007): mais apagada, volta ao normal quando é aberta. */
 .tab.suspended:not(.selected) {
   opacity: 0.6;

@@ -20,6 +20,15 @@ describe('invokeInputSchemas', () => {
     expect(v.is(invokeInputSchemas['tabs:navigate'], 'example.com')).toBe(true);
   });
 
+  it('tabs:move aceita só id de aba e posição inteira não negativa', () => {
+    const schema = invokeInputSchemas['tabs:move'];
+    expect(v.is(schema, { tabId: 2, toIndex: 0 })).toBe(true);
+    expect(v.is(schema, { tabId: 2, toIndex: -1 })).toBe(false);
+    expect(v.is(schema, { tabId: 0, toIndex: 1 })).toBe(false);
+    expect(v.is(schema, { tabId: 2, toIndex: 1.5 })).toBe(false);
+    expect(v.is(schema, { tabId: 2, toIndex: 1, extra: true })).toBe(false);
+  });
+
   it('aceita abrir aba sem endereço', () => {
     expect(v.is(invokeInputSchemas['tabs:open'], undefined)).toBe(true);
   });

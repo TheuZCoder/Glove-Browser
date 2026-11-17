@@ -20,6 +20,8 @@ export type GloveAPI = {
     open(address?: string): Promise<Result<void>>;
     activate(tabId: number): Promise<Result<void>>;
     close(tabId: number): Promise<Result<void>>;
+    /** Põe a aba na posição `toIndex`, a partir de 0 (FEAT-015). */
+    move(tabId: number, toIndex: number): Promise<Result<void>>;
     navigate(address: string): Promise<Result<void>>;
     goBack: Command;
     goForward: Command;

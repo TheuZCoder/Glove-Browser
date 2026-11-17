@@ -2,7 +2,10 @@ import type { BrowserCommand } from '../domain/shortcuts';
 import type { TabManager } from './tab-manager';
 
 export type BrowserCommandDependencies = {
-  tabs: Pick<TabManager, 'open' | 'closeActive' | 'reload' | 'goBack' | 'goForward'>;
+  tabs: Pick<
+    TabManager,
+    'open' | 'closeActive' | 'reload' | 'goBack' | 'goForward' | 'activateNext' | 'moveActive'
+  >;
   focusAddressBar: () => void;
   openPrivateWindow: () => void;
   /** Abre (ou foca) a barra de busca na página (FEAT-010). */
@@ -38,6 +41,18 @@ export function executeBrowserCommand(
       return;
     case 'find-in-page':
       openFindBar();
+      return;
+    case 'next-tab':
+      tabs.activateNext(1);
+      return;
+    case 'previous-tab':
+      tabs.activateNext(-1);
+      return;
+    case 'move-tab-left':
+      tabs.moveActive(-1);
+      return;
+    case 'move-tab-right':
+      tabs.moveActive(1);
       return;
   }
 }

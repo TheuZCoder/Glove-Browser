@@ -133,6 +133,9 @@ export default function App() {
           onClose={(tabId) => {
             run(tabs.close(tabId));
           }}
+          onMove={(tabId, toIndex) => {
+            run(tabs.move(tabId, toIndex));
+          }}
           onOpen={() => {
             run(tabs.open());
           }}
