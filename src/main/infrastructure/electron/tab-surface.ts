@@ -71,6 +71,13 @@ class ElectronTabView implements TabView {
   isAudible(): boolean {
     return this.contents.isCurrentlyAudible();
   }
+  find(text: string, { forward, newSession }: { forward: boolean; newSession: boolean }): void {
+    // No Electron, `findNext: true` é que começa uma busca nova.
+    this.contents.findInPage(text, { forward, findNext: newSession });
+  }
+  stopFind(): void {
+    this.contents.stopFindInPage('keepSelection');
+  }
 
   discard(): Promise<TabHistory | null> {
     const contents = this.contents;
@@ -201,6 +208,9 @@ export class ElectronTabSurface implements TabSurface {
       if (details.isMainFrame) {
         events.onDocumentNavigationStarted({ isSameDocument: details.isSameDocument });
       }
+    });
+    contents.on('found-in-page', (_event, result) => {
+      events.onFindResult({ activeMatch: result.activeMatchOrdinal, matches: result.matches });
     });
     contents.on('did-fail-load', (_event, code, description, validatedUrl, isMainFrame) => {
       if (code === ERR_ABORTED || !isMainFrame) return;

@@ -5,12 +5,14 @@ export type BrowserCommandDependencies = {
   tabs: Pick<TabManager, 'open' | 'closeActive' | 'reload' | 'goBack' | 'goForward'>;
   focusAddressBar: () => void;
   openPrivateWindow: () => void;
+  /** Abre (ou foca) a barra de busca na página (FEAT-010). */
+  openFindBar: () => void;
 };
 
 /** Executa o comando de um atalho de teclado. */
 export function executeBrowserCommand(
   command: BrowserCommand,
-  { tabs, focusAddressBar, openPrivateWindow }: BrowserCommandDependencies,
+  { tabs, focusAddressBar, openPrivateWindow, openFindBar }: BrowserCommandDependencies,
 ): void {
   switch (command) {
     case 'focus-address':
@@ -33,6 +35,9 @@ export function executeBrowserCommand(
       return;
     case 'go-forward':
       tabs.goForward();
+      return;
+    case 'find-in-page':
+      openFindBar();
       return;
   }
 }

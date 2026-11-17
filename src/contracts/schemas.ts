@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import { MAX_ADDRESS_LENGTH } from './limits';
+import { MAX_ADDRESS_LENGTH, MAX_FIND_TEXT_LENGTH } from './limits';
 import type { InvokeChannelName, InvokeInput } from './channels';
 import { PERMISSION_ANSWERS, PERMISSION_KINDS } from './permissions';
 import { RESOURCE_PROFILES, SEARCH_ENGINE_IDS } from './settings';
@@ -25,6 +25,11 @@ export const invokeInputSchemas = {
   'tabs:forward': noInput,
   'tabs:reload': noInput,
   'tabs:stop': noInput,
+  'tabs:find': v.strictObject({
+    text: v.pipe(v.string(), v.maxLength(MAX_FIND_TEXT_LENGTH)),
+    forward: v.boolean(),
+  }),
+  'tabs:stop-find': noInput,
   'blocker:toggle': noInput,
   'blocker:toggle-site': noInput,
   'blocker:set-filter-updates': v.boolean(),

@@ -261,6 +261,55 @@ button:disabled {
 .address-clear:hover {
   color: #fff;
 }
+.find-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  flex: 0 1 300px;
+  min-width: 190px;
+  padding: 0 6px 0 12px;
+  border-radius: 11px;
+  background: #121721;
+  border: 1px solid #7384f0;
+}
+.find-icon {
+  color: #778198;
+  flex: none;
+}
+.find-bar input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  color: #e9edfb;
+  border: 0;
+  outline: 0;
+  font-size: 13px;
+  margin-left: 4px;
+}
+.find-count {
+  flex: none;
+  font-size: 11px;
+  color: #929cb5;
+  white-space: nowrap;
+}
+.find-button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: #b9c2d7;
+}
+.find-button:hover:not(:disabled) {
+  background: #2a3142;
+}
+.find-button:disabled {
+  opacity: 0.4;
+}
 .protection-wrap {
   position: relative;
 }

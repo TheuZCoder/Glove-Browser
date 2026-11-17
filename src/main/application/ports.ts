@@ -15,6 +15,8 @@ export type TabViewEvents = {
   /** O documento principal começou a navegar (não dispara para âncoras/`pushState`). */
   onDocumentNavigationStarted(navigation: { isSameDocument: boolean }): void;
   onLoadFailed(url: string, description: string): void;
+  /** Chegou (ou mudou) o resultado da busca na página (FEAT-010). */
+  onFindResult(result: { activeMatch: number; matches: number }): void;
   /** A página pediu uma janela nova (ex.: `target=_blank`). A URL já foi validada. */
   onOpenRequested(url: string): void;
 };
@@ -39,6 +41,10 @@ export type TabView = {
   currentUrl(): string;
   isDestroyed(): boolean;
   destroy(): void;
+  /** Busca o texto na página e destaca o resultado; a resposta vem em `onFindResult`. */
+  find(text: string, options: { forward: boolean; newSession: boolean }): void;
+  /** Encerra a busca na página. */
+  stopFind(): void;
   /** A página está tocando som agora. */
   isAudible(): boolean;
   /**
