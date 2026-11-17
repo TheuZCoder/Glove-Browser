@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
 
 const CURRENT = {
-  version: 3,
+  version: 4,
   adblockEnabled: false,
   protectionExceptions: ['a.com'],
   filterUpdatesEnabled: false,
+  blockThirdPartyCookies: false,
 };
 
 describe('parsePreferences', () => {
@@ -37,7 +38,20 @@ describe('parsePreferences', () => {
       parsePreferences({ version: 2, adblockEnabled: false, protectionExceptions: ['a.com'] }),
     ).toEqual({
       status: 'migrated',
-      preferences: { ...CURRENT, filterUpdatesEnabled: true },
+      preferences: { ...CURRENT, filterUpdatesEnabled: true, blockThirdPartyCookies: true },
+    });
+  });
+
+  it('migra a versão 3 mantendo a escolha sobre as listas', () => {
+    const version3 = {
+      version: 3,
+      adblockEnabled: false,
+      protectionExceptions: ['a.com'],
+      filterUpdatesEnabled: false,
+    };
+    expect(parsePreferences(version3)).toEqual({
+      status: 'migrated',
+      preferences: { ...CURRENT, blockThirdPartyCookies: true },
     });
   });
 
@@ -47,9 +61,11 @@ describe('parsePreferences', () => {
     'texto',
     { adblockEnabled: 'sim' },
     { version: 99, adblockEnabled: true },
+    { version: '4', adblockEnabled: true },
     { version: 2, adblockEnabled: true },
-    { version: 3, adblockEnabled: true, protectionExceptions: 'a.com', filterUpdatesEnabled: true },
-    { version: 3, adblockEnabled: true, protectionExceptions: [] },
+    { ...CURRENT, protectionExceptions: 'a.com' },
+    { ...CURRENT, filterUpdatesEnabled: undefined },
+    { ...CURRENT, blockThirdPartyCookies: 'sim' },
   ])('volta ao padrão quando o conteúdo é inválido: %o', (raw) => {
     expect(parsePreferences(raw)).toEqual({
       status: 'invalid',

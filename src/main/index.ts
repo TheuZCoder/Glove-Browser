@@ -274,11 +274,12 @@ function registerIpc(): void {
 }
 
 async function start(): Promise<void> {
-  hardenApp(app);
+  // As preferências vêm antes de `whenReady`: algumas viram opções do Chromium (ADR-0011).
+  preferences = await preferencesRepository.load();
+  hardenApp(app, { blockThirdPartyCookies: preferences.blockThirdPartyCookies });
   await app.whenReady();
   // A sessão padrão é a da UI; endurecê-la evita, por exemplo, o download de dicionários.
   hardenSession(session.defaultSession, { appNames: [app.getName()] });
-  preferences = await preferencesRepository.load();
   registerIpc();
   blocker.start({
     enabled: preferences.adblockEnabled,

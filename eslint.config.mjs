@@ -34,7 +34,9 @@ export default tseslint.config(
   {
     languageOptions: {
       parserOptions: {
-        projectService: { allowDefaultProject: ['eslint.config.mjs', 'scripts/*.mjs'] },
+        projectService: {
+          allowDefaultProject: ['eslint.config.mjs', 'scripts/*.mjs', 'scripts/spikes/*.mjs'],
+        },
         tsconfigRootDir: import.meta.dirname,
       },
     },
@@ -47,7 +49,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['eslint.config.mjs', 'scripts/*.mjs'],
+    files: ['eslint.config.mjs', 'scripts/**/*.mjs'],
     ...tseslint.configs.disableTypeChecked,
     languageOptions: { globals: globals.node },
   },

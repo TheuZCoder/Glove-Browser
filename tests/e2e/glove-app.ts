@@ -19,6 +19,8 @@ export type TestPages = Record<string, string>;
 
 type GloveFixtures = {
   pages: TestPages;
+  /** Opções de linha de comando a mais para o Glove neste teste. */
+  launchArgs: string[];
   /** `host` permite simular sites diferentes: todo `*.test` aponta para o servidor local. */
   server: { url: (path: string, host?: string) => string };
   /** `userDataDir` é o perfil descartável do teste, para conferir o que foi gravado em disco. */
@@ -45,6 +47,8 @@ export const test = base.extend<GloveFixtures>({
     { option: true },
   ],
 
+  launchArgs: [[], { option: true }],
+
   server: async ({ pages }, use) => {
     const server = await startServer(pages);
     const { port } = server.address() as AddressInfo;
@@ -52,9 +56,7 @@ export const test = base.extend<GloveFixtures>({
     await new Promise((done) => server.close(done));
   },
 
-  // O Playwright exige desestruturar as fixtures, mesmo quando nenhuma é usada.
-  // eslint-disable-next-line no-empty-pattern
-  glove: async ({}, use) => {
+  glove: async ({ launchArgs }, use) => {
     // Cada teste usa um perfil novo: nenhuma preferência ou cache vaza entre testes.
     const userDataDir = mkdtempSync(join(tmpdir(), 'glove-e2e-'));
     const runningAsRoot = process.getuid?.() === 0;
@@ -66,6 +68,7 @@ export const test = base.extend<GloveFixtures>({
         // Sites de teste resolvem para o servidor local; qualquer outro host falha na hora, então
         // o que o bloqueador deixa passar não depende da internet.
         '--host-resolver-rules=MAP *.test 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
+        ...launchArgs,
         REPOSITORY_ROOT,
       ],
       cwd: REPOSITORY_ROOT,
