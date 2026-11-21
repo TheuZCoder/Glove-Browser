@@ -59,6 +59,8 @@ export class SqliteHistoryRepository implements HistoryRepository {
       const database = new DatabaseSync(options.path);
       database.exec('PRAGMA journal_mode = WAL');
       database.exec('PRAGMA synchronous = NORMAL');
+      // Cache de no máximo 512 KiB (o padrão é 2 MiB): as consultas são poucas e pequenas.
+      database.exec('PRAGMA cache_size = -512');
       // Páginas apagadas são sobrescritas no arquivo, não só marcadas como livres.
       database.exec('PRAGMA secure_delete = ON');
       database.exec(SCHEMA);

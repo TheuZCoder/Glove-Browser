@@ -80,7 +80,7 @@ O Glove não lembra por onde o usuário passou. Achar de novo uma página de ont
 | Grava em disco? Modo privado? | Sim, `history.sqlite` no perfil, só das janelas normais. A janela privada nunca recebe a porta de gravação. Usuário e senha da URL nunca são gravados. Após 90 dias a entrada é apagada. |
 | Expõe algo novo via IPC? | Três canais, com esquema estrito e só para a UI do navegador. Nenhuma página web os alcança. |
 | Permissão sensível? | Não. |
-| Memória/CPU | Uma linha por navegação, síncrona e curta. Busca com `LIKE` limitada a 100 linhas e 8 palavras. |
+| Memória/CPU | Uma linha por navegação, síncrona e curta, sem `fsync` a cada gravação (WAL com `synchronous = NORMAL`). Cache do SQLite limitado a 512 KiB. Busca com `LIKE` limitada a 100 linhas e 8 palavras, só quando a página de histórico está aberta, 150 ms depois da última tecla. Nada fica rodando em segundo plano. |
 | Log | Só falhas de abrir, gravar ou buscar, sem endereços. |
 
 ## 8. Plano de testes
