@@ -103,6 +103,15 @@ describe('DownloadList (RF-DAT-03)', () => {
     expect(list.snapshot()[0]?.fileName).toBe('contrato.pdf');
   });
 
+  it('progresso só em bytes vai à UI sem pressa; mudança de estado vai na hora', () => {
+    const { list, onChange } = setup();
+    const id = list.add(handle(), 'a.pdf', 100);
+    onChange.mockClear();
+    list.progress(id, { ...running, receivedBytes: 10 });
+    list.progress(id, { ...running, receivedBytes: 20, paused: true });
+    expect(onChange.mock.calls).toEqual([['background'], []]);
+  });
+
   it('remove sem rastro quando o "salvar como" foi cancelado', () => {
     const { list, onChange } = setup();
     const id = list.add(handle(), 'a.pdf', 100);

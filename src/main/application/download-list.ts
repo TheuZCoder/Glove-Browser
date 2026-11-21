@@ -1,4 +1,5 @@
 import type { DownloadState, DownloadStateName } from '../../contracts/downloads';
+import type { PublishUrgency } from './state-publisher';
 
 /** O download no Electron, visto pela lista. Mantém a aplicação sem Electron. */
 export type DownloadHandle = {
@@ -37,7 +38,11 @@ export class DownloadList {
   private readonly entries = new Map<number, Entry>();
   private nextId = 1;
 
-  constructor(private readonly onChange: () => void) {}
+  /**
+   * `onChange` recebe `background` quando só o progresso em bytes mudou: o Electron avisa a
+   * cada pedaço recebido, e a UI não precisa de mais que 4 atualizações por segundo.
+   */
+  constructor(private readonly onChange: (urgency?: PublishUrgency) => void) {}
 
   /** Um download começou. Devolve o id que a UI usa nos comandos. */
   add(handle: DownloadHandle, fileName: string, totalBytes: number): number {
@@ -62,6 +67,7 @@ export class DownloadList {
     const entry = this.entries.get(id);
     if (!entry || FINISHED.has(entry.state.state)) return;
     const { handle, state } = entry;
+    const previous = state.state;
     entry.state = {
       ...state,
       fileName: progress.fileName ?? state.fileName,
@@ -70,7 +76,9 @@ export class DownloadList {
       state: progress.interrupted ? 'interrupted' : progress.paused ? 'paused' : 'progressing',
       canResume: progress.interrupted && handle.canResume(),
     };
-    this.onChange();
+    const onlyBytes = entry.state.state === previous && entry.state.fileName === state.fileName;
+    if (onlyBytes) this.onChange('background');
+    else this.onChange();
   }
 
   finish(id: number, outcome: DownloadOutcome, receivedBytes?: number): void {

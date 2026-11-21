@@ -420,7 +420,8 @@ export class TabManager {
     try {
       await view.load(destination);
     } catch (error) {
-      if (view.isDestroyed() || tab.downloading) return;
+      // `downloadStarted` pode ter marcado a aba enquanto o carregamento esperava.
+      if (view.isDestroyed() || isDownloading(tab)) return;
       tab.error ??= this.loadError(
         tab,
         destination,
@@ -684,4 +685,9 @@ export class TabManager {
   private siteOf(tab: TabRecord): string | null {
     return tab.isNewTab || tab.error ? null : siteOf(tab.url);
   }
+}
+
+/** Lido por função: o TypeScript não sabe que `downloading` muda durante um `await`. */
+function isDownloading(tab: TabRecord): boolean {
+  return tab.downloading;
 }
