@@ -11,7 +11,8 @@ export type BrowserCommand =
   | 'next-tab'
   | 'previous-tab'
   | 'move-tab-left'
-  | 'move-tab-right';
+  | 'move-tab-right'
+  | 'reopen-closed-tab';
 
 /** Subconjunto de `Electron.Input` de que a regra precisa; mantém o domínio sem Electron. */
 export type KeyInput = {
@@ -35,6 +36,7 @@ type Shortcut = {
 export const SHORTCUTS: readonly Shortcut[] = [
   { modifier: 'primary', key: 'l', command: 'focus-address' },
   { modifier: 'primary', key: 't', command: 'open-tab' },
+  { modifier: 'primary', key: 't', shift: true, command: 'reopen-closed-tab' },
   { modifier: 'primary', key: 'n', shift: true, command: 'open-private-window' },
   { modifier: 'primary', key: 'w', command: 'close-active-tab' },
   { modifier: 'primary', key: 'r', command: 'reload' },

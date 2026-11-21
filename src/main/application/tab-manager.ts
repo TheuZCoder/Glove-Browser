@@ -26,6 +26,17 @@ import type {
   TabViewEvents,
 } from './ports';
 
+/** Abas fechadas que Ctrl+Shift+T ainda reabre, por janela (RF-NAV-06). */
+export const MAX_CLOSED_TABS = 25;
+
+/** O que fica de uma aba fechada para reabri-la, só na memória da janela. */
+type ClosedTab = {
+  index: number;
+  title: string;
+  url: string;
+  history: TabHistory | null;
+};
+
 const NO_MEDIA_CAPTURE: readonly MediaCaptureKind[] = [];
 
 type TabRecord = {
@@ -96,6 +107,7 @@ export class TabManager {
   private nextPromptId = 1;
   private shownView: TabView | null = null;
   private readonly httpExceptions: Pick<HttpExceptions, 'allow' | 'isAllowed'>;
+  private readonly closedTabs: ClosedTab[] = [];
 
   constructor(private readonly options: TabManagerOptions) {
     this.httpExceptions = options.httpExceptions ?? new HttpExceptions();
@@ -178,6 +190,34 @@ export class TabManager {
     this.options.onChange();
   }
 
+  /** Há aba fechada para Ctrl+Shift+T reabrir. */
+  get canReopenClosed(): boolean {
+    return this.closedTabs.length > 0;
+  }
+
+  /**
+   * Ctrl+Shift+T: reabre a última aba fechada nesta janela, no lugar em que estava e com o
+   * histórico de voltar e avançar (RF-NAV-06). No limite de abas, não faz nada.
+   */
+  reopenClosed(): void {
+    const closed = this.closedTabs.at(-1);
+    if (!closed || this.tabs.length >= this.options.maxTabs) return;
+    this.closedTabs.pop();
+    const tab = this.addTab();
+    this.move(tab.id, closed.index);
+    tab.isNewTab = false;
+    tab.title = closed.title;
+    tab.url = closed.url;
+    if (closed.history) {
+      // O mesmo caminho da aba suspensa (FEAT-007): a view nova recebe o histórico.
+      tab.suspended = closed.history;
+      void this.wake(tab);
+    } else {
+      void this.load(tab, closed.url);
+    }
+    this.options.onChange();
+  }
+
   /** Ctrl+Tab e Ctrl+Shift+Tab: a aba ao lado, dando a volta nas pontas (RF-NAV-02). */
   activateNext(step: 1 | -1): void {
     const index = this.tabs.findIndex((tab) => tab.id === this.activeTabId);
@@ -215,6 +255,7 @@ export class TabManager {
     const tab = this.tabs[index];
     if (!tab) return;
     const wasActive = this.activeTabId === id;
+    this.rememberClosed(tab, index);
     this.tabs.splice(index, 1);
     if (wasActive) {
       this.activeTabId = null;
@@ -629,6 +670,18 @@ export class TabManager {
     if (this.shownView) this.options.surface.hide(this.shownView);
     if (desired) this.options.surface.show(desired);
     this.shownView = desired;
+  }
+
+  private rememberClosed(tab: TabRecord, index: number): void {
+    if (tab.isNewTab || tab.url === '') return;
+    const view = tab.view && !tab.view.isDestroyed() ? tab.view : null;
+    this.closedTabs.push({
+      index,
+      title: tab.title,
+      url: tab.url,
+      history: tab.suspended ?? view?.historySnapshot() ?? null,
+    });
+    if (this.closedTabs.length > MAX_CLOSED_TABS) this.closedTabs.shift();
   }
 
   private destroyView(tab: TabRecord): void {
