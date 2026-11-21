@@ -1,4 +1,5 @@
 import type { BrowserState } from './browser-state';
+import type { HistorySearchResult } from './history';
 import type { OverlayResult } from './channels';
 import type { PermissionAnswer, PermissionKind } from './permissions';
 import type { ResourceProfile, SearchEngineId } from './settings';
@@ -15,6 +16,8 @@ export type GloveAPI = {
     onFocusAddress(callback: () => void): Unsubscribe;
     /** Ctrl+F: a UI abre ou foca a barra de busca na página (FEAT-010). */
     onOpenFind(callback: () => void): Unsubscribe;
+    /** Ctrl+H: a UI abre a página de histórico (FEAT-019). */
+    onOpenHistory(callback: () => void): Unsubscribe;
   };
   tabs: {
     open(address?: string): Promise<Result<void>>;
@@ -63,6 +66,12 @@ export type GloveAPI = {
     setThirdPartyCookies(block: boolean): Promise<Result<void>>;
     /** Religa a proteção num site liberado. */
     removeSiteException(site: string): Promise<Result<void>>;
+  };
+  history: {
+    /** Busca no histórico local; `before` nulo começa da visita mais recente (FEAT-019). */
+    search(query: string, before: number | null): Promise<Result<HistorySearchResult>>;
+    remove(id: number): Promise<Result<void>>;
+    clear: Command;
   };
   ui: {
     /** Avisa que um painel cobre (ou deixou de cobrir) a área da página. */

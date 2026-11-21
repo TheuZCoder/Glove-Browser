@@ -89,7 +89,7 @@ Toda sessão passa pelo mesmo `SessionHardening` (handlers de permissão, UA, We
 
 - Pasta de dados do Electron (`app.getPath('userData')`), um arquivo por responsabilidade.
 - Preferências: JSON versionado com migração explícita e gravação atômica (escrever em arquivo temporário + `rename`).
-- Histórico e favoritos: decisão em D-08 (SQLite vs JSON).
+- Histórico e favoritos: SQLite com o `node:sqlite` embutido (D-08, ADR-0012).
 - Nada de URLs navegadas em logs.
 
 ## 7. Estrutura de pastas proposta

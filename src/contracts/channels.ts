@@ -1,5 +1,6 @@
 import type { BrowserState } from './browser-state';
 import type { ExternalProtocolAnswerInput } from './external-protocols';
+import type { HistorySearchInput, HistorySearchResult } from './history';
 import type { PermissionAnswer, PermissionKind } from './permissions';
 import type { ResourceProfile, SearchEngineId } from './settings';
 
@@ -46,6 +47,9 @@ export const InvokeChannel = {
   setSearchEngine: 'settings:set-search-engine',
   setResourceProfile: 'settings:set-resource-profile',
   setThirdPartyCookies: 'settings:set-third-party-cookies',
+  searchHistory: 'history:search',
+  removeHistoryEntry: 'history:remove',
+  clearHistory: 'history:clear',
 } as const;
 
 export type InvokeChannelName = (typeof InvokeChannel)[keyof typeof InvokeChannel];
@@ -84,6 +88,10 @@ export type InvokeContract = {
   'settings:set-search-engine': { input: SearchEngineId; output: void };
   'settings:set-resource-profile': { input: ResourceProfile; output: void };
   'settings:set-third-party-cookies': { input: boolean; output: void };
+  /** Histórico local das janelas normais (FEAT-019). */
+  'history:search': { input: HistorySearchInput; output: HistorySearchResult };
+  'history:remove': { input: number; output: void };
+  'history:clear': { input: undefined; output: void };
 };
 /* eslint-enable @typescript-eslint/no-invalid-void-type */
 
@@ -95,4 +103,5 @@ export const EventChannel = {
   stateChanged: 'browser:state',
   focusAddress: 'browser:focus-address',
   openFind: 'browser:open-find',
+  openHistory: 'browser:open-history',
 } as const;

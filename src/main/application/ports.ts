@@ -1,4 +1,5 @@
 import type { BlockCategory } from '../../contracts/block-count';
+import type { HistorySearchInput, HistorySearchResult } from '../../contracts/history';
 import type { Preferences } from '../domain/preferences';
 
 /**
@@ -126,6 +127,20 @@ export type BlockedRequest = {
   /** Conteúdo web que fez a requisição; `null` quando não há (ex.: service worker). */
   contentsId: number | null;
   category: BlockCategory;
+};
+
+/**
+ * Histórico local de navegação (FEAT-019, ADR-0012). Só as janelas normais escrevem nele.
+ * As gravações não devolvem erro: se o arquivo não abre, o navegador segue sem histórico.
+ */
+export type HistoryRepository = {
+  /** Registra uma visita; a mesma URL vira uma só entrada, com a data da última visita. */
+  recordVisit(url: string, visitedAt: number): void;
+  /** Troca o título da entrada da URL, se ela existe. */
+  updateTitle(url: string, title: string): void;
+  search(input: HistorySearchInput): HistorySearchResult;
+  remove(id: number): void;
+  clear(): void;
 };
 
 export type PreferencesRepository = {

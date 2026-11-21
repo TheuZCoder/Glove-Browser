@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { PermissionAnswer } from '../../contracts/permissions';
 import { ExternalProtocolPrompt } from '../features/external-protocol/ExternalProtocolPrompt';
 import { FindBar } from '../features/find-bar/FindBar';
+import { HistoryPage } from '../features/history/HistoryPage';
 import { BlockedPopups } from '../features/blocked-popups/BlockedPopups';
 import { NewTabPage } from '../features/new-tab/NewTabPage';
 import { PageError } from '../features/page-error/PageError';
@@ -76,6 +77,24 @@ export default function App() {
   const closeSettings = useCallback(() => {
     setSettingsOpen(false);
   }, []);
+
+  // Histórico (FEAT-019): também cobre a área da página; Ctrl+H vem do principal.
+  const [historyOpen, setHistoryOpen] = useState(false);
+  useEffect(() => {
+    if (!historyOpen) return;
+    setOverlay('history', true);
+    return () => {
+      setOverlay('history', false);
+    };
+  }, [historyOpen, setOverlay]);
+  const openHistory = useCallback(() => {
+    setSettingsOpen(false);
+    setHistoryOpen(true);
+  }, []);
+  const closeHistory = useCallback(() => {
+    setHistoryOpen(false);
+  }, []);
+  useEffect(() => window.glove.browser.onOpenHistory(openHistory), [openHistory]);
 
   const setPanelOverlay = useCallback(
     (open: boolean) => {
@@ -162,8 +181,10 @@ export default function App() {
             run(windows.openPrivate());
           }}
           onOpenSettings={() => {
+            setHistoryOpen(false);
             setSettingsOpen(true);
           }}
+          onOpenHistory={openHistory}
           findBar={
             findOpen &&
             findTarget !== null && (
@@ -259,6 +280,17 @@ export default function App() {
           onRevokePermission={(site, kind) => {
             run(permissions.revoke(site, kind));
           }}
+        />
+      )}
+      {historyOpen && (
+        <HistoryPage
+          isPrivate={state.isPrivate}
+          onClose={closeHistory}
+          onOpen={(url) => {
+            setHistoryOpen(false);
+            navigate(url);
+          }}
+          onError={toast.showError}
         />
       )}
       {prompt && <PermissionPrompt prompt={prompt} onAnswer={answerPrompt} />}

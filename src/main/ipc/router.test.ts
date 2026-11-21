@@ -67,6 +67,9 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'settings:set-search-engine': vi.fn(() => Promise.resolve(undefined)),
     'settings:set-resource-profile': vi.fn(() => Promise.resolve(undefined)),
     'settings:set-third-party-cookies': vi.fn(() => Promise.resolve(undefined)),
+    'history:search': vi.fn(() => ({ entries: [], hasMore: false })),
+    'history:remove': vi.fn(),
+    'history:clear': vi.fn(),
     ...overrides,
   };
   const logger: Logger = { warn: vi.fn(), error: vi.fn() };
@@ -83,7 +86,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
 describe('registerIpcRouter', () => {
   it('registra um handler para cada canal do contrato', () => {
     const { listeners } = setup();
-    expect([...listeners.keys()]).toHaveLength(26);
+    expect([...listeners.keys()]).toHaveLength(29);
   });
 
   it('devolve o valor do caso de uso envolvido em Result', async () => {
@@ -108,6 +111,27 @@ describe('registerIpcRouter', () => {
       error: { code: 'INVALID_INPUT' },
     });
     expect(handlers['tabs:activate']).not.toHaveBeenCalled();
+  });
+
+  it('limita a busca no histórico (FEAT-019)', async () => {
+    const { invoke, handlers } = setup();
+    for (const payload of [
+      { query: 'x'.repeat(201), before: null },
+      { query: 'gatos', before: -1 },
+      { query: 'gatos' },
+      { query: 'gatos', before: null, limit: 5000 },
+    ]) {
+      await expect(invoke('history:search', TRUSTED, payload)).resolves.toMatchObject({
+        ok: false,
+        error: { code: 'INVALID_INPUT' },
+      });
+    }
+    expect(handlers['history:search']).not.toHaveBeenCalled();
+    await expect(
+      invoke('history:search', TRUSTED, { query: 'gatos', before: null }),
+    ).resolves.toMatchObject({
+      ok: true,
+    });
   });
 
   it('repassa a entrada validada ao caso de uso', async () => {

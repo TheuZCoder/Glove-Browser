@@ -36,6 +36,7 @@ import { installPermissionGate } from './infrastructure/electron/permission-gate
 import { hardenSession } from './infrastructure/electron/session-hardening';
 import { ElectronTabSurface } from './infrastructure/electron/tab-surface';
 import { JsonPreferencesRepository } from './infrastructure/storage/json-preferences-repository';
+import { SqliteHistoryRepository } from './infrastructure/storage/sqlite-history-repository';
 import { registerIpcRouter, type IpcSender } from './ipc/router';
 
 /**
@@ -67,6 +68,9 @@ const preferencesRepository = new JsonPreferencesRepository(
   join(app.getPath('userData'), 'preferences.json'),
   logger,
 );
+
+/** Histórico local (FEAT-019, ADR-0012). Aberto em `start`; só as janelas normais gravam nele. */
+let history: SqliteHistoryRepository | null = null;
 
 /** O estado do bloqueador é comum a todas as janelas; todas precisam ser avisadas. */
 function publishState(urgency?: Parameters<StatePublisher<BrowserState>['schedule']>[0]): void {
@@ -116,6 +120,13 @@ function openFindBar({ window }: BrowserRuntime): void {
   window.webContents.send(EventChannel.openFind);
 }
 
+/** A UI abre a página de histórico (FEAT-019). */
+function openHistoryPage({ window }: BrowserRuntime): void {
+  if (window.isDestroyed()) return;
+  window.webContents.focus();
+  window.webContents.send(EventChannel.openHistory);
+}
+
 function handleKeyInput(runtime: BrowserRuntime, input: KeyInput): boolean {
   const command = commandForKey(input);
   if (!command) return false;
@@ -129,6 +140,9 @@ function handleKeyInput(runtime: BrowserRuntime, input: KeyInput): boolean {
     },
     openFindBar: () => {
       openFindBar(runtime);
+    },
+    openHistory: () => {
+      openHistoryPage(runtime);
     },
   });
   return true;
@@ -225,6 +239,8 @@ function openBrowserWindow(scope: ProtectionScope): void {
     usesCameraOrMicrophone: (contentsId, url) =>
       permissions.usesCameraOrMicrophone(contentsId, url, scope),
     mediaCaptureOf: (contentsId) => permissions.mediaCaptureOf(contentsId),
+    // Janela privada não grava histórico (RF-PRV-02).
+    ...(scope === 'normal' && history && { history }),
     onChange: () => {
       publisher.schedule();
     },
@@ -376,6 +392,13 @@ function registerIpc(): void {
       'settings:set-search-engine': (id) => setSearchEngine(settingsDeps(), id),
       'settings:set-resource-profile': (profile) => setResourceProfile(settingsDeps(), profile),
       'settings:set-third-party-cookies': (block) => setThirdPartyCookies(settingsDeps(), block),
+      'history:search': (input) => history?.search(input) ?? { entries: [], hasMore: false },
+      'history:remove': (id) => {
+        history?.remove(id);
+      },
+      'history:clear': () => {
+        history?.clear();
+      },
       'blocker:toggle': (_input, sender) => {
         const { tabs } = runtimeOf(sender);
         return toggleProtection({
@@ -412,6 +435,11 @@ async function start(): Promise<void> {
   await app.whenReady();
   // A sessão padrão é a da UI; endurecê-la evita, por exemplo, o download de dicionários.
   hardenSession(session.defaultSession, { appNames: [app.getName()] });
+  history = new SqliteHistoryRepository({
+    path: join(app.getPath('userData'), 'history.sqlite'),
+    logger,
+    now: Date.now,
+  });
   registerIpc();
   blocker.start({
     enabled: preferences.adblockEnabled,
@@ -423,6 +451,12 @@ async function start(): Promise<void> {
   scheduleTabSuspension();
   openBrowserWindow('normal');
 }
+
+// Fecha o arquivo do histórico para o SQLite juntar o diário (WAL) ao arquivo principal.
+app.on('will-quit', () => {
+  history?.close();
+  history = null;
+});
 
 // Fechar a última janela encerra o processo: nada fica residente (RF-RES-06).
 app.on('window-all-closed', () => {

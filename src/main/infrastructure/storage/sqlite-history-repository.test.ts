@@ -1,0 +1,153 @@
+import { promises as fs } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { HISTORY_PAGE_SIZE } from '../../../contracts/history';
+import type { Logger } from '../../application/ports';
+import { HISTORY_RETENTION_MS } from '../../domain/history';
+import { SqliteHistoryRepository } from './sqlite-history-repository';
+
+const NOW = Date.UTC(2026, 10, 21, 12);
+const HOUR = 60 * 60 * 1000;
+
+describe('SqliteHistoryRepository', () => {
+  let directory: string;
+  let path: string;
+  let logger: Logger;
+  const opened: SqliteHistoryRepository[] = [];
+
+  const open = (now = NOW) => {
+    const repository = new SqliteHistoryRepository({ path, logger, now: () => now });
+    opened.push(repository);
+    return repository;
+  };
+
+  beforeEach(async () => {
+    directory = await fs.mkdtemp(join(tmpdir(), 'glove-history-'));
+    path = join(directory, 'perfil', 'history.sqlite');
+    logger = { warn: vi.fn(), error: vi.fn() };
+  });
+
+  afterEach(async () => {
+    for (const repository of opened.splice(0)) repository.close();
+    await fs.rm(directory, { recursive: true, force: true });
+  });
+
+  it('grava visitas e devolve da mais recente para a mais antiga, sem erros (CA-01)', () => {
+    const history = open();
+    history.recordVisit('https://a.example/', NOW - 2 * HOUR);
+    history.recordVisit('https://b.example/', NOW - HOUR);
+    history.updateTitle('https://a.example/', 'Página A');
+
+    expect(history.search({ query: '', before: null })).toEqual({
+      entries: [
+        { id: 2, url: 'https://b.example/', title: '', visitedAt: NOW - HOUR },
+        { id: 1, url: 'https://a.example/', title: 'Página A', visitedAt: NOW - 2 * HOUR },
+      ],
+      hasMore: false,
+    });
+    expect(logger.error).not.toHaveBeenCalled();
+  });
+
+  it('a mesma URL vira uma entrada só, com a última visita e o título mantido', () => {
+    const history = open();
+    history.recordVisit('https://a.example/', NOW - 2 * HOUR);
+    history.updateTitle('https://a.example/', 'A');
+    history.recordVisit('https://a.example/', NOW - HOUR);
+
+    expect(history.search({ query: '', before: null }).entries).toEqual([
+      { id: 1, url: 'https://a.example/', title: 'A', visitedAt: NOW - HOUR },
+    ]);
+  });
+
+  it('continua lá depois de fechar e abrir de novo', () => {
+    const first = open();
+    first.recordVisit('https://a.example/', NOW);
+    first.close();
+
+    expect(
+      open()
+        .search({ query: '', before: null })
+        .entries.map(({ url }) => url),
+    ).toEqual(['https://a.example/']);
+  });
+
+  it('busca no endereço e no título, com todas as palavras, sem curingas (CA-02)', () => {
+    const history = open();
+    history.recordVisit('https://gatos.example/pretos', NOW - 3);
+    history.updateTitle('https://gatos.example/pretos', 'Gatos pretos');
+    history.recordVisit('https://caes.example/', NOW - 2);
+    history.updateTitle('https://caes.example/', 'Cães e GATOS');
+    history.recordVisit('https://site.example/100%_real', NOW - 1);
+
+    const urls = (query: string) =>
+      history.search({ query, before: null }).entries.map(({ url }) => url);
+    expect(urls('gatos')).toEqual(['https://caes.example/', 'https://gatos.example/pretos']);
+    expect(urls('  gatos   pretos ')).toEqual(['https://gatos.example/pretos']);
+    expect(urls('caes.example')).toEqual(['https://caes.example/']);
+    expect(urls('%')).toEqual(['https://site.example/100%_real']);
+    expect(urls('_')).toEqual(['https://site.example/100%_real']);
+    expect(urls('nada disso')).toEqual([]);
+  });
+
+  it('pagina pelo horário da visita', () => {
+    const history = open();
+    for (let index = 0; index < HISTORY_PAGE_SIZE + 5; index++) {
+      history.recordVisit(`https://site.example/${String(index)}`, NOW - index);
+    }
+
+    const first = history.search({ query: '', before: null });
+    expect(first.entries).toHaveLength(HISTORY_PAGE_SIZE);
+    expect(first.hasMore).toBe(true);
+
+    const last = first.entries.at(-1);
+    const second = history.search({ query: '', before: last?.visitedAt ?? null });
+    expect(second.entries).toHaveLength(5);
+    expect(second.hasMore).toBe(false);
+  });
+
+  it('apaga um item ou tudo (CA-04)', () => {
+    const history = open();
+    history.recordVisit('https://a.example/', NOW - 1);
+    history.recordVisit('https://b.example/', NOW);
+    const [b] = history.search({ query: '', before: null }).entries;
+    if (!b) throw new Error('faltou a entrada');
+
+    history.remove(b.id);
+    expect(history.search({ query: '', before: null }).entries.map(({ url }) => url)).toEqual([
+      'https://a.example/',
+    ]);
+
+    history.clear();
+    expect(history.search({ query: '', before: null }).entries).toEqual([]);
+    expect(logger.error).not.toHaveBeenCalled();
+  });
+
+  it('esquece o que passou do prazo ao abrir (CA-05)', () => {
+    const first = open();
+    first.recordVisit('https://velho.example/', NOW - HISTORY_RETENTION_MS - 1);
+    first.recordVisit('https://novo.example/', NOW - HOUR);
+    first.close();
+
+    expect(
+      open()
+        .search({ query: '', before: null })
+        .entries.map(({ url }) => url),
+    ).toEqual(['https://novo.example/']);
+  });
+
+  it('sem conseguir abrir o arquivo, registra o erro e segue sem histórico (CA-06)', async () => {
+    // Uma pasta no lugar do arquivo impede o SQLite de abrir.
+    await fs.mkdir(path, { recursive: true });
+    const history = open();
+
+    expect(logger.error).toHaveBeenCalledOnce();
+    expect(() => {
+      history.recordVisit('https://a.example/', NOW);
+      history.updateTitle('https://a.example/', 'A');
+      history.remove(1);
+      history.clear();
+    }).not.toThrow();
+    expect(history.search({ query: '', before: null })).toEqual({ entries: [], hasMore: false });
+  });
+});
