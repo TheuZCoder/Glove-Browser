@@ -63,6 +63,15 @@ describe('BlockerService', () => {
     expect(logger.error).toHaveBeenCalledOnce();
   });
 
+  it('diz se a proteção vale num endereço: ligada e sem exceção do site (FEAT-018)', () => {
+    const { service, start } = setup();
+    start({ exceptions: ['liberado.com'] });
+    expect(service.protects('https://loja.example/', 'normal')).toBe(true);
+    expect(service.protects('https://www.liberado.com/', 'normal')).toBe(false);
+    service.setEnabled(false);
+    expect(service.protects('https://loja.example/', 'normal')).toBe(false);
+  });
+
   it('só repassa liga/desliga ao motor depois de pronto', async () => {
     const { service, start, blocker } = setup();
     start();

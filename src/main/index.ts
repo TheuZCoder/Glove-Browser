@@ -222,6 +222,7 @@ function openBrowserWindow(scope: ProtectionScope): void {
       isAllowed: (host) =>
         (scope === 'private' ? privateHttpExceptions : httpExceptions).isAllowed(host),
     },
+    removesTrackingParams: (url) => blocker.protects(url, scope),
     usesCameraOrMicrophone: (contentsId, url) =>
       permissions.usesCameraOrMicrophone(contentsId, url, scope),
     mediaCaptureOf: (contentsId) => permissions.mediaCaptureOf(contentsId),

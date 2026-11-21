@@ -98,6 +98,7 @@ type SetupOptions = {
   beforeNavigate?: () => Promise<void>;
   now?: () => number;
   usesCameraOrMicrophone?: (contentsId: number, url: string) => boolean;
+  removesTrackingParams?: (url: string) => boolean;
   mediaCaptureOf?: (contentsId: number) => readonly MediaCaptureKind[];
 };
 
@@ -116,6 +117,7 @@ function setup(options: SetupOptions = {}) {
       usesCameraOrMicrophone: options.usesCameraOrMicrophone,
     }),
     ...(options.mediaCaptureOf && { mediaCaptureOf: options.mediaCaptureOf }),
+    ...(options.removesTrackingParams && { removesTrackingParams: options.removesTrackingParams }),
   });
   return { manager, surface, logger, onChange };
 }
@@ -141,6 +143,38 @@ describe('TabManager', () => {
       title: 'example.com',
       isNewTab: false,
       isLoading: true,
+    });
+  });
+
+  describe('parâmetros de rastreio (FEAT-018)', () => {
+    const TRACKED = 'https://loja.example/item?id=7&utm_source=news&fbclid=abc';
+    const CLEAN = 'https://loja.example/item?id=7';
+
+    it('o endereço digitado abre sem os parâmetros, e a barra mostra o limpo', async () => {
+      const { manager, surface } = setup();
+      manager.open();
+      await manager.navigate(TRACKED);
+      expect(surface.view(0).load).toHaveBeenCalledWith(CLEAN);
+      expect(manager.snapshot()[0]?.url).toBe(CLEAN);
+    });
+
+    it('link ou redirecionamento com rastreio é trocado pelo limpo', async () => {
+      const { manager, surface } = setup();
+      manager.open('loja.example');
+      await Promise.resolve();
+      const view = surface.view(0);
+      expect(view.events.onNavigationRequested(TRACKED)).toBe(true);
+      await Promise.resolve();
+      expect(view.load).toHaveBeenLastCalledWith(CLEAN);
+      expect(view.events.onNavigationRequested(CLEAN)).toBe(false);
+    });
+
+    it('com a proteção desligada no site, o endereço fica como está', async () => {
+      const { manager, surface } = setup({ removesTrackingParams: () => false });
+      manager.open();
+      await manager.navigate(TRACKED);
+      expect(surface.view(0).load).toHaveBeenCalledWith(TRACKED);
+      expect(surface.view(0).events.onNavigationRequested(TRACKED)).toBe(false);
     });
   });
 
@@ -743,11 +777,11 @@ describe('TabManager', () => {
       manager.open('example.com');
       await Promise.resolve();
       const events = surface.view(0).events;
-      expect(events.onInsecureNavigation('http://news.example.com/x')).toBe(true);
+      expect(events.onNavigationRequested('http://news.example.com/x')).toBe(true);
       await Promise.resolve();
       expect(surface.view(0).load).toHaveBeenLastCalledWith('https://news.example.com/x');
-      expect(events.onInsecureNavigation('https://news.example.com/x')).toBe(false);
-      expect(events.onInsecureNavigation('http://192.168.0.1/')).toBe(false);
+      expect(events.onNavigationRequested('https://news.example.com/x')).toBe(false);
+      expect(events.onNavigationRequested('http://192.168.0.1/')).toBe(false);
     });
 
     it('usa a lista de hosts aceitos recebida', async () => {
