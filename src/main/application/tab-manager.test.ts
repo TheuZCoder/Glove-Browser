@@ -251,6 +251,65 @@ describe('TabManager', () => {
     });
   });
 
+  describe('navegação que vira download (FEAT-016)', () => {
+    it('a nova guia volta a ser nova guia, sem erro', async () => {
+      const { manager, surface } = setup();
+      manager.open();
+      const view = () => surface.view(0);
+      const loading = manager.navigate('arquivos.example.com/relatorio.pdf');
+      await Promise.resolve();
+      view().load.mockRejectedValueOnce(new Error('ERR_FAILED'));
+      view().url = '';
+      manager.downloadStarted(view().contentsId);
+      await loading;
+      view().events.onLoadFailed('https://arquivos.example.com/relatorio.pdf', 'ERR_FAILED');
+      expect(manager.snapshot()[0]).toMatchObject({
+        isNewTab: true,
+        url: '',
+        title: '',
+        error: null,
+        isLoading: false,
+      });
+    });
+
+    it('uma página aberta continua com o endereço e o título dela', async () => {
+      const { manager, surface } = setup();
+      manager.open('example.com');
+      await Promise.resolve();
+      const view = surface.view(0);
+      view.events.onTitleChanged('Exemplo');
+      await manager.navigate('example.com/baixar.zip');
+      view.url = 'https://example.com/';
+      manager.downloadStarted(view.contentsId);
+      view.events.onLoadFailed('https://example.com/baixar.zip', 'ERR_ABORTED');
+      expect(manager.snapshot()[0]).toMatchObject({
+        url: 'https://example.com/',
+        title: 'Exemplo',
+        error: null,
+        isNewTab: false,
+      });
+    });
+
+    it('a próxima navegação volta a mostrar erros', async () => {
+      const { manager, surface } = setup();
+      manager.open('example.com');
+      await Promise.resolve();
+      const view = surface.view(0);
+      manager.downloadStarted(view.contentsId);
+      await manager.navigate('example.com/outra');
+      view.events.onLoadFailed('https://example.com/outra', 'ERR_CONNECTION_REFUSED');
+      expect(manager.snapshot()[0]?.error).toMatchObject({ kind: 'connection' });
+    });
+
+    it('download de um conteúdo que não é aba é ignorado', () => {
+      const { manager, onChange } = setup();
+      manager.open();
+      onChange.mockClear();
+      manager.downloadStarted(9999);
+      expect(onChange).not.toHaveBeenCalled();
+    });
+  });
+
   describe('alternar e reordenar abas (FEAT-015)', () => {
     function threeTabs() {
       const context = setup();

@@ -1,6 +1,7 @@
 /** Estado publicado pelo processo principal para a UI. A UI apenas projeta este estado. */
 
 import type { BlockCount } from './block-count';
+import type { DownloadState } from './downloads';
 import type { ExternalProtocolPrompt } from './external-protocols';
 import type { MediaCaptureKind, PermissionPrompt } from './permissions';
 import type { SettingsState } from './settings';
@@ -94,5 +95,7 @@ export type BrowserState = {
   permissionPrompt: PermissionPrompt | null;
   /** Pedido da aba ativa para abrir outro aplicativo; `null` se não há (FEAT-012). */
   externalProtocolPrompt: ExternalProtocolPrompt | null;
+  /** Downloads da sessão da janela, do mais novo ao mais antigo (FEAT-016). */
+  downloads: DownloadState[];
   settings: SettingsState;
 };

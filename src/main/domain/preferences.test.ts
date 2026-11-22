@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
 
 const CURRENT = {
-  version: 7,
+  version: 8,
   adblockEnabled: false,
   protectionExceptions: ['a.com'],
   filterUpdatesEnabled: false,
@@ -10,7 +10,11 @@ const CURRENT = {
   sitePermissions: { 'a.com': { camera: 'allow' } },
   resourceProfile: 'economy',
   searchEngine: 'mojeek',
+  askDownloadLocation: false,
 };
+
+/** Arquivo antigo migrado: o que veio dele, mais o padrão dos campos novos. */
+const MIGRATED = { ...CURRENT, askDownloadLocation: true };
 
 describe('parsePreferences', () => {
   it('aceita a versão atual', () => {
@@ -42,7 +46,7 @@ describe('parsePreferences', () => {
     ).toEqual({
       status: 'migrated',
       preferences: {
-        ...CURRENT,
+        ...MIGRATED,
         filterUpdatesEnabled: true,
         blockThirdPartyCookies: true,
         sitePermissions: {},
@@ -62,7 +66,7 @@ describe('parsePreferences', () => {
     expect(parsePreferences(version3)).toEqual({
       status: 'migrated',
       preferences: {
-        ...CURRENT,
+        ...MIGRATED,
         blockThirdPartyCookies: true,
         sitePermissions: {},
         resourceProfile: 'balanced',
@@ -76,7 +80,7 @@ describe('parsePreferences', () => {
     expect(parsePreferences({ ...CURRENT, version: 4 })).toEqual({
       status: 'migrated',
       preferences: {
-        ...CURRENT,
+        ...MIGRATED,
         sitePermissions: {},
         resourceProfile: 'balanced',
         searchEngine: null,
@@ -91,15 +95,22 @@ describe('parsePreferences', () => {
   it('migra a versão 6 sem buscador escolhido e aceita `null` na versão 7', () => {
     expect(parsePreferences({ ...CURRENT, version: 6 })).toEqual({
       status: 'migrated',
-      preferences: { ...CURRENT, searchEngine: null },
+      preferences: { ...MIGRATED, searchEngine: null },
     });
     expect(parsePreferences({ ...CURRENT, searchEngine: null }).status).toBe('valid');
+  });
+
+  it('migra a versão 7 perguntando onde salvar os downloads', () => {
+    expect(parsePreferences({ ...CURRENT, version: 7 })).toEqual({
+      status: 'migrated',
+      preferences: MIGRATED,
+    });
   });
 
   it('migra a versão 5 para o perfil de recursos padrão', () => {
     expect(parsePreferences({ ...CURRENT, version: 5 })).toEqual({
       status: 'migrated',
-      preferences: { ...CURRENT, resourceProfile: 'balanced', searchEngine: null },
+      preferences: { ...MIGRATED, resourceProfile: 'balanced', searchEngine: null },
     });
   });
 
@@ -116,6 +127,7 @@ describe('parsePreferences', () => {
     { ...CURRENT, blockThirdPartyCookies: 'sim' },
     { ...CURRENT, resourceProfile: 'turbo' },
     { ...CURRENT, searchEngine: 'bing' },
+    { ...CURRENT, askDownloadLocation: 'sim' },
     { ...CURRENT, searchEngine: 'toString' },
   ])('volta ao padrão quando o conteúdo é inválido: %o', (raw) => {
     expect(parsePreferences(raw)).toEqual({

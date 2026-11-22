@@ -67,6 +67,10 @@ type TabRecord = {
   find: FindResult | null;
   /** Pop-ups que a página tentou abrir sem gesto do usuário (FEAT-009). */
   blockedPopups: readonly string[];
+  /** Título e endereço antes da última navegação pedida, para voltar se ela virar download. */
+  beforeLoad: { title: string; url: string } | null;
+  /** A navegação atual virou download (FEAT-016): a falha que vem dela não é erro. */
+  downloading: boolean;
 };
 
 export type TabManagerOptions = {
@@ -250,6 +254,30 @@ export class TabManager {
     this.move(this.activeTabId, to);
   }
 
+  /**
+   * A navegação da aba virou download (FEAT-016). O arquivo vai para a lista de downloads e a
+   * aba volta para onde estava: a página anterior ou a nova guia, sem página de erro.
+   */
+  downloadStarted(contentsId: number): void {
+    const tab = this.tabs.find(({ view }) => view?.contentsId === contentsId);
+    const view = tab?.view;
+    if (!tab || !view || view.isDestroyed()) return;
+    tab.downloading = true;
+    tab.error = null;
+    tab.isLoading = false;
+    const current = view.currentUrl();
+    if (current === '' || current === 'about:blank') {
+      tab.isNewTab = true;
+      tab.url = '';
+      tab.title = '';
+    } else {
+      if (tab.beforeLoad?.url === current) tab.title = tab.beforeLoad.title;
+      tab.url = current;
+    }
+    this.syncVisibility();
+    this.options.onChange();
+  }
+
   close(id: number): void {
     const index = this.tabs.findIndex((tab) => tab.id === id);
     const tab = this.tabs[index];
@@ -415,6 +443,8 @@ export class TabManager {
     const destination = upgraded ?? requested;
     const view = (tab.view ??= this.options.surface.createView(this.eventsFor(tab.id)));
     tab.suspended = null;
+    tab.beforeLoad = tab.isNewTab ? null : { title: tab.title, url: tab.url };
+    tab.downloading = false;
     tab.url = destination;
     tab.title = new URL(destination).hostname;
     tab.error = null;
@@ -431,7 +461,8 @@ export class TabManager {
     try {
       await view.load(destination);
     } catch (error) {
-      if (view.isDestroyed()) return;
+      // `downloadStarted` pode ter marcado a aba enquanto o carregamento esperava.
+      if (view.isDestroyed() || isDownloading(tab)) return;
       tab.error ??= this.loadError(
         tab,
         destination,
@@ -554,6 +585,7 @@ export class TabManager {
       },
       onLoadFailed: (url, description) => {
         withTab((tab) => {
+          if (tab.downloading) return;
           tab.error = this.loadError(tab, url, description);
           tab.isLoading = false;
         })();
@@ -640,6 +672,8 @@ export class TabManager {
       find: null,
       upgradedFrom: null,
       externalPrompt: null,
+      beforeLoad: null,
+      downloading: false,
     };
     this.tabs.push(tab);
     this.activate(id);
@@ -704,4 +738,9 @@ export class TabManager {
   private siteOf(tab: TabRecord): string | null {
     return tab.isNewTab || tab.error ? null : siteOf(tab.url);
   }
+}
+
+/** Lido por função: o TypeScript não sabe que `downloading` muda durante um `await`. */
+function isDownloading(tab: TabRecord): boolean {
+  return tab.downloading;
 }

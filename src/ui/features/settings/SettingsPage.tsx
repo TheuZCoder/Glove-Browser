@@ -18,6 +18,7 @@ export type SettingsActions = {
   onSetSearchEngine: (id: SearchEngineId) => void;
   onSetResourceProfile: (profile: ResourceProfile) => void;
   onSetThirdPartyCookies: (block: boolean) => void;
+  onSetAskDownloadLocation: (ask: boolean) => void;
   onToggleBlocker: () => void;
   onSetFilterUpdates: (enabled: boolean) => void;
   onRemoveException: (site: string) => void;
@@ -106,6 +107,21 @@ export function SettingsPage(props: SettingsPageProps) {
               label={text.privacy.thirdPartyCookies}
               checked={settings.blockThirdPartyCookies}
               onChange={props.onSetThirdPartyCookies}
+            />
+          </div>
+        </section>
+
+        <section aria-labelledby="settings-downloads">
+          <h2 id="settings-downloads">{text.downloads.title}</h2>
+          <div className="settings-row">
+            <span>
+              {text.downloads.ask}
+              <small>{text.downloads.askHint}</small>
+            </span>
+            <Switch
+              label={text.downloads.ask}
+              checked={settings.askDownloadLocation}
+              onChange={props.onSetAskDownloadLocation}
             />
           </div>
         </section>
