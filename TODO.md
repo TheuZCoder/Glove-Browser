@@ -115,7 +115,7 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 - [ ] **P0** Instaladores via CI para as plataformas decididas em D-03 (RF-UPD-01)
 - [ ] **P0** Assinatura de código (RF-UPD-02)
 - [ ] **P0** Verificação de atualização sem identificar o usuário (D-10, RF-UPD-03)
-- [ ] **P1** Avisos de licença de terceiros (Electron/Chromium, Ghostery MPL-2.0) incluídos no app
+- [x] **P1** Avisos de licença de terceiros (Electron/Chromium, Ghostery MPL-2.0) incluídos no app · [FEAT-028](docs/spec/features/028-avisos-de-licenca.md)
 - [ ] **P1** Checklist de segurança do Electron revisado item a item (RNF-SEG-09)
 - [ ] **P1** Auditoria de acessibilidade por teclado e leitor de tela (RNF-A11Y-*)
 - [ ] **P2** Gerenciador de tarefas (RF-RES-05)

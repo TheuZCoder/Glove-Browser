@@ -228,6 +228,12 @@ export const ptBR = {
       restoreHint:
         'Só as abas das janelas normais, nunca as privadas. Elas carregam quando você as abre.',
     },
+    about: {
+      title: 'Sobre o Glove',
+      licenses: 'Avisos de licença de terceiros',
+      licensesHint: 'Electron, Chromium, listas de filtros e as bibliotecas que o Glove usa.',
+      open: 'Ver',
+    },
     downloads: {
       title: 'Downloads',
       ask: 'Perguntar onde salvar cada arquivo',
@@ -279,6 +285,13 @@ export const ptBR = {
       forget: (site: string, kind: string) => `Esquecer ${kind} de ${site}`,
       forgetShort: 'Esquecer',
     },
+  },
+  licenses: {
+    title: 'Avisos de licença de terceiros',
+    close: 'Fechar avisos de licença',
+    loading: 'Carregando…',
+    version: (version: string) =>
+      `Glove Browser ${version}. Software livre de terceiros incluído no app:`,
   },
   history: {
     title: 'Histórico',

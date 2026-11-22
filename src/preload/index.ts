@@ -124,6 +124,9 @@ const api: GloveAPI = {
   suggestions: {
     query: (text) => invoke(InvokeChannel.suggestAddresses, text),
   },
+  app: {
+    about: () => invoke(InvokeChannel.getAbout),
+  },
   ui: {
     setOverlay: (open) => invoke(InvokeChannel.setOverlay, open),
   },
