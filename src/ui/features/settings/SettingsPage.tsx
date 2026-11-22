@@ -12,6 +12,7 @@ import {
 } from '../../../contracts/settings';
 import { t } from '../../i18n';
 import { Switch } from '../../shared/Switch';
+import { ClearDataSection } from './ClearDataSection';
 
 export type SettingsActions = {
   onClose: () => void;
@@ -110,6 +111,8 @@ export function SettingsPage(props: SettingsPageProps) {
             />
           </div>
         </section>
+
+        <ClearDataSection />
 
         <section aria-labelledby="settings-downloads">
           <h2 id="settings-downloads">{text.downloads.title}</h2>

@@ -1,3 +1,4 @@
+import type { ClearDataPeriod } from '../../contracts/clear-data';
 import type { DownloadStateName } from '../../contracts/downloads';
 import type { LoadErrorKind } from '../../contracts/browser-state';
 import type { PermissionKind } from '../../contracts/permissions';
@@ -227,6 +228,30 @@ export const ptBR = {
       noExceptions: 'Nenhum site liberado.',
       protectAgain: (site: string) => `Proteger ${site} de novo`,
       protectAgainShort: 'Proteger',
+    },
+    clearData: {
+      title: 'Limpar dados de navegação',
+      period: 'Período',
+      periods: {
+        hour: 'Última hora',
+        day: 'Últimas 24 horas',
+        week: 'Últimos 7 dias',
+        month: 'Últimas 4 semanas',
+        all: 'Desde sempre',
+      } satisfies Record<ClearDataPeriod, string>,
+      site: 'Só deste site (opcional)',
+      sitePlaceholder: 'exemplo.com',
+      what: 'O que apagar',
+      kinds: {
+        history: 'Histórico e abas fechadas',
+        siteData: 'Cookies e dados de sites',
+        cache: 'Imagens e arquivos em cache',
+        permissions: 'Permissões lembradas',
+      },
+      hint: 'O período vale para o histórico. Cookies, cache e permissões saem inteiros, ou só do site escolhido. Janelas privadas não guardam nada.',
+      submit: 'Apagar dados',
+      busy: 'Apagando…',
+      done: 'Dados apagados.',
     },
     permissions: {
       title: 'Permissões lembradas',

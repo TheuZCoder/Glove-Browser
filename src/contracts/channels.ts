@@ -7,6 +7,7 @@ import type {
   RenameBookmarkInput,
 } from './bookmarks';
 import type { BrowserState } from './browser-state';
+import type { ClearDataInput } from './clear-data';
 import type { ExternalProtocolAnswerInput } from './external-protocols';
 import type { HistorySearchInput, HistorySearchResult } from './history';
 import type { PermissionAnswer, PermissionKind } from './permissions';
@@ -64,6 +65,7 @@ export const InvokeChannel = {
   searchHistory: 'history:search',
   removeHistoryEntry: 'history:remove',
   clearHistory: 'history:clear',
+  clearBrowsingData: 'data:clear',
   listBookmarks: 'bookmarks:list',
   toggleBookmark: 'bookmarks:toggle',
   createBookmarkFolder: 'bookmarks:create-folder',
@@ -123,6 +125,8 @@ export type InvokeContract = {
   'history:search': { input: HistorySearchInput; output: HistorySearchResult };
   'history:remove': { input: number; output: void };
   'history:clear': { input: undefined; output: void };
+  /** Limpar dados de navegação da sessão normal, por período e site (FEAT-023). */
+  'data:clear': { input: ClearDataInput; output: void };
   /** Favoritos (FEAT-020). A árvore inteira, só quando a página de favoritos pede. */
   'bookmarks:list': { input: undefined; output: BookmarkNode[] };
   /** Favorita, ou tira dos favoritos, a página da aba ativa. */

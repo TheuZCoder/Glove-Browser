@@ -146,6 +146,13 @@ export type HistoryRepository = {
   search(input: HistorySearchInput): HistorySearchResult;
   remove(id: number): void;
   clear(): void;
+  /**
+   * Apaga as entradas visitadas desde `since` e/ou de um site (FEAT-023). `null` não filtra:
+   * os dois `null` apagam tudo.
+   */
+  removeMatching(filter: { since: number | null; site: string | null }): void;
+  /** Origens (`https://host:porta`) visitadas no site, até `limit`, para limpar os dados dele. */
+  originsOf(site: string, limit: number): string[];
 };
 
 /**

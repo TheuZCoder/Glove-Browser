@@ -214,6 +214,17 @@ export class TabManager {
     this.options.onChange();
   }
 
+  /**
+   * Apagar o histórico também esquece as abas fechadas (FEAT-023): de um site, ou todas com
+   * `null`. Elas não têm data, então o período não vale aqui.
+   */
+  forgetClosedTabs(site: string | null): void {
+    const kept = this.closedTabs.filter((closed) => site !== null && siteOf(closed.url) !== site);
+    if (kept.length === this.closedTabs.length) return;
+    this.closedTabs.splice(0, this.closedTabs.length, ...kept);
+    this.options.onChange();
+  }
+
   /** Há aba fechada para Ctrl+Shift+T reabrir. */
   get canReopenClosed(): boolean {
     return this.closedTabs.length > 0;
