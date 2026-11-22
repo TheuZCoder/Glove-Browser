@@ -104,6 +104,8 @@ export type TabManagerOptions = {
   mediaCaptureOf?: (contentsId: number) => readonly MediaCaptureKind[];
   /** Onde as visitas são registradas (FEAT-019). As janelas privadas não recebem: nada é gravado. */
   history?: Pick<HistoryRepository, 'recordVisit' | 'updateTitle'>;
+  /** A URL está nos favoritos; consulta em memória, feita a cada publicação (FEAT-020). */
+  isBookmarked?: (url: string) => boolean;
 };
 
 /**
@@ -147,6 +149,7 @@ export class TabManager {
       find: tab.find,
       blockedPopups: tab.blockedPopups,
       mediaCapture: this.mediaCaptureOf(tab),
+      isBookmarked: !tab.isNewTab && !tab.error && (this.options.isBookmarked?.(tab.url) ?? false),
     }));
   }
 
@@ -154,6 +157,13 @@ export class TabManager {
     const view = tab.view && !tab.view.isDestroyed() ? tab.view : null;
     if (!view || tab.isNewTab) return NO_MEDIA_CAPTURE;
     return this.options.mediaCaptureOf?.(view.contentsId) ?? NO_MEDIA_CAPTURE;
+  }
+
+  /** Endereço e título da página da aba ativa; `null` na nova guia e na página de erro. */
+  activePage(): { url: string; title: string } | null {
+    const tab = this.active();
+    if (!tab || tab.isNewTab || tab.error || !tab.url) return null;
+    return { url: tab.url, title: tab.title };
   }
 
   /** Site da página na aba ativa; `null` na nova guia e na página de erro. */

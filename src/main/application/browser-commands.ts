@@ -19,6 +19,10 @@ export type BrowserCommandDependencies = {
   openFindBar: () => void;
   /** Abre a página de histórico (FEAT-019). */
   openHistory: () => void;
+  /** Favorita ou tira dos favoritos a página da aba ativa (FEAT-020). */
+  toggleBookmark: () => void;
+  /** Abre a página de favoritos (FEAT-020). */
+  openBookmarks: () => void;
 };
 
 /** Executa o comando de um atalho de teclado. */
@@ -30,6 +34,8 @@ export function executeBrowserCommand(
     openPrivateWindow,
     openFindBar,
     openHistory,
+    toggleBookmark,
+    openBookmarks,
   }: BrowserCommandDependencies,
 ): void {
   switch (command) {
@@ -74,6 +80,12 @@ export function executeBrowserCommand(
       return;
     case 'open-history':
       openHistory();
+      return;
+    case 'toggle-bookmark':
+      toggleBookmark();
+      return;
+    case 'open-bookmarks':
+      openBookmarks();
       return;
   }
 }

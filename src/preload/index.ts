@@ -51,6 +51,10 @@ const api: GloveAPI = {
       subscribe(EventChannel.openHistory, () => {
         callback();
       }),
+    onOpenBookmarks: (callback) =>
+      subscribe(EventChannel.openBookmarks, () => {
+        callback();
+      }),
   },
   tabs: {
     open: (address) => invoke(InvokeChannel.openTab, address),
@@ -100,6 +104,17 @@ const api: GloveAPI = {
     search: (query, before) => invoke(InvokeChannel.searchHistory, { query, before }),
     remove: (id) => invoke(InvokeChannel.removeHistoryEntry, id),
     clear: () => invoke(InvokeChannel.clearHistory),
+  },
+  bookmarks: {
+    list: () => invoke(InvokeChannel.listBookmarks),
+    toggle: () => invoke(InvokeChannel.toggleBookmark),
+    createFolder: (parentId, title) =>
+      invoke(InvokeChannel.createBookmarkFolder, { parentId, title }),
+    rename: (id, title) => invoke(InvokeChannel.renameBookmark, { id, title }),
+    move: (id, parentId) => invoke(InvokeChannel.moveBookmark, { id, parentId }),
+    remove: (id) => invoke(InvokeChannel.removeBookmark, id),
+    import: () => invoke(InvokeChannel.importBookmarks),
+    export: () => invoke(InvokeChannel.exportBookmarks),
   },
   ui: {
     setOverlay: (open) => invoke(InvokeChannel.setOverlay, open),

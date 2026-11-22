@@ -1,4 +1,14 @@
-import { ArrowLeft, ArrowRight, EyeOff, History, Home, RotateCw, Settings, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookMarked,
+  EyeOff,
+  History,
+  Home,
+  RotateCw,
+  Settings,
+  X,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { TabState } from '../../../contracts/browser-state';
 import { t } from '../../i18n';
@@ -16,6 +26,8 @@ type ToolbarProps = {
   onOpenPrivateWindow: () => void;
   onOpenSettings: () => void;
   onOpenHistory: () => void;
+  onOpenBookmarks: () => void;
+  onToggleBookmark: () => void;
   /** Barra de busca na página, quando aberta (FEAT-010). */
   findBar: ReactNode;
   /** Conteúdo à direita da barra de endereço (painel de proteção). */
@@ -68,7 +80,11 @@ export function Toolbar(props: ToolbarProps) {
           <Home size={18} />
         </button>
       </div>
-      <AddressBar activeTab={activeTab} onNavigate={props.onNavigate} />
+      <AddressBar
+        activeTab={activeTab}
+        onNavigate={props.onNavigate}
+        onToggleBookmark={props.onToggleBookmark}
+      />
       {activeTab && <MediaCaptureIndicator kinds={activeTab.mediaCapture} variant="toolbar" />}
       {props.findBar}
       <button
@@ -79,6 +95,15 @@ export function Toolbar(props: ToolbarProps) {
         onClick={props.onOpenPrivateWindow}
       >
         <EyeOff size={18} />
+      </button>
+      <button
+        type="button"
+        className="icon-button"
+        title={t.toolbar.bookmarksShortcut}
+        aria-label={t.toolbar.bookmarks}
+        onClick={props.onOpenBookmarks}
+      >
+        <BookMarked size={18} />
       </button>
       <button
         type="button"

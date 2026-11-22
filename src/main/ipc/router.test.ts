@@ -78,6 +78,14 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'history:search': vi.fn(() => ({ entries: [], hasMore: false })),
     'history:remove': vi.fn(),
     'history:clear': vi.fn(),
+    'bookmarks:list': vi.fn(() => []),
+    'bookmarks:toggle': vi.fn(),
+    'bookmarks:create-folder': vi.fn(),
+    'bookmarks:rename': vi.fn(),
+    'bookmarks:move': vi.fn(),
+    'bookmarks:remove': vi.fn(),
+    'bookmarks:import': vi.fn(() => ({ imported: null })),
+    'bookmarks:export': vi.fn(() => ({ exported: false })),
     ...overrides,
   };
   const logger: Logger = { warn: vi.fn(), error: vi.fn() };
@@ -94,7 +102,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
 describe('registerIpcRouter', () => {
   it('registra um handler para cada canal do contrato', () => {
     const { listeners } = setup();
-    expect([...listeners.keys()]).toHaveLength(35);
+    expect([...listeners.keys()]).toHaveLength(43);
   });
 
   it('devolve o valor do caso de uso envolvido em Result', async () => {
@@ -140,6 +148,23 @@ describe('registerIpcRouter', () => {
     ).resolves.toMatchObject({
       ok: true,
     });
+  });
+
+  it('valida os pedidos dos favoritos (FEAT-020)', async () => {
+    const { invoke, handlers } = setup();
+    for (const [channel, payload] of [
+      ['bookmarks:create-folder', { parentId: 0, title: 'x' }],
+      ['bookmarks:create-folder', { parentId: null, title: 'x'.repeat(301) }],
+      ['bookmarks:rename', { id: 1 }],
+      ['bookmarks:move', { id: 1, parentId: 2, index: 0 }],
+      ['bookmarks:remove', 1.5],
+    ] as const) {
+      await expect(invoke(channel, TRUSTED, payload)).resolves.toMatchObject({
+        ok: false,
+        error: { code: 'INVALID_INPUT' },
+      });
+      expect(handlers[channel]).not.toHaveBeenCalled();
+    }
   });
 
   it('repassa a entrada validada ao caso de uso', async () => {

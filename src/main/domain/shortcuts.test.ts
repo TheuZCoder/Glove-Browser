@@ -31,6 +31,8 @@ describe('commandForKey', () => {
     [key({ key: 'PageDown', control: true, shift: true }), 'move-tab-right'],
     [key({ key: 'PageUp', control: true, shift: true }), 'move-tab-left'],
     [key({ key: 'h', control: true }), 'open-history'],
+    [key({ key: 'd', control: true }), 'toggle-bookmark'],
+    [key({ key: 'O', control: true, shift: true }), 'open-bookmarks'],
   ] as const)('mapeia o atalho %o para %s', (input, command) => {
     expect(commandForKey(input)).toBe(command);
   });

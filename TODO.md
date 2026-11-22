@@ -100,7 +100,7 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 
 - [x] **P0** Decidir armazenamento (D-08) · B, `node:sqlite` (ADR-0012)
 - [~] **P0** Histórico local pesquisável, nunca no modo privado (RF-DAT-01) · FEAT-019, em homologação
-- [ ] **P0** Favoritos com pastas e import/export HTML (RF-DAT-02)
+- [~] **P0** Favoritos com pastas e import/export HTML (RF-DAT-02) · [FEAT-020](docs/spec/features/020-favoritos.md), em homologação
 - [x] **P0** Gerenciador de downloads (RF-DAT-03) · spec: [FEAT-016](docs/spec/features/016-gerenciador-de-downloads.md)
 - [ ] **P1** Sugestões locais na barra de endereço (RF-DAT-04)
 - [ ] **P1** Limpar dados de navegação por período e por site (RF-PRV-07)

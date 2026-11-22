@@ -63,6 +63,8 @@ export type TabState = {
    * captura termina: a marca fica até a aba trocar de página ou fechar (FEAT-013).
    */
   mediaCapture: readonly MediaCaptureKind[];
+  /** A página da aba está nos favoritos: a estrela da barra fica cheia (FEAT-020). */
+  isBookmarked: boolean;
 };
 
 /** Listas de filtros em uso (FEAT-003). */

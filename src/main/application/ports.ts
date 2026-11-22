@@ -1,4 +1,6 @@
 import type { BlockCategory } from '../../contracts/block-count';
+import type { BookmarkNode } from '../../contracts/bookmarks';
+import type { ImportedBookmark } from '../domain/bookmarks/netscape-html';
 import type { HistorySearchInput, HistorySearchResult } from '../../contracts/history';
 import type { Preferences } from '../domain/preferences';
 
@@ -144,6 +146,29 @@ export type HistoryRepository = {
   search(input: HistorySearchInput): HistorySearchResult;
   remove(id: number): void;
   clear(): void;
+};
+
+/**
+ * Favoritos (FEAT-020, ADR-0012). Só mudam por ação do usuário. Se o arquivo não abre, a
+ * lista fica vazia e as gravações não fazem nada; o erro vai para o log.
+ */
+export type BookmarkRepository = {
+  /** Todos os itens, cada pasta na ordem dos seus filhos. */
+  list(): BookmarkNode[];
+  /** Consulta em memória: a barra de endereço pergunta a cada atualização de estado. */
+  isBookmarked(url: string): boolean;
+  /** Acrescenta no fim da pasta; devolve o id, ou `null` se a pasta não existe ou falhou. */
+  add(input: { parentId: number | null; title: string; url: string }): number | null;
+  /** Tira todos os favoritos desta URL. */
+  removeUrl(url: string): void;
+  createFolder(parentId: number | null, title: string): number | null;
+  rename(id: number, title: string): void;
+  /** Leva o item para o fim de outra pasta; nunca para dentro dele mesmo. */
+  move(id: number, parentId: number | null): void;
+  /** Apaga o item e, se for pasta, tudo o que há nela. */
+  remove(id: number): void;
+  /** Cria uma pasta na raiz com o conteúdo importado; devolve quantos itens entraram. */
+  importTree(folderTitle: string, items: readonly ImportedBookmark[]): number;
 };
 
 export type PreferencesRepository = {

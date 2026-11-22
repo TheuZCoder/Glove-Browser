@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { PermissionAnswer } from '../../contracts/permissions';
 import { ExternalProtocolPrompt } from '../features/external-protocol/ExternalProtocolPrompt';
 import { FindBar } from '../features/find-bar/FindBar';
+import { BookmarksPage } from '../features/bookmarks/BookmarksPage';
 import { HistoryPage } from '../features/history/HistoryPage';
 import { BlockedPopups } from '../features/blocked-popups/BlockedPopups';
 import { Downloads } from '../features/downloads/Downloads';
@@ -19,6 +20,8 @@ import { t } from '../i18n';
 import { usePageOverlay } from '../shared/use-page-overlay';
 import { useBrowserState } from './use-browser-state';
 
+type FullPage = 'settings' | 'history' | 'bookmarks';
+
 const NO_BLOCKS = { ads: 0, trackers: 0 } as const;
 const NO_POPUPS: readonly string[] = [];
 
@@ -29,7 +32,8 @@ export default function App() {
   const run = useCommand(toast.showError);
   const overlay = usePageOverlay(toast.showError);
   const { tabs, blocker, windows, permissions, protocols, settings, downloads } = window.glove;
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  /** Página que cobre a área da página: no máximo uma por vez (BUG-001). */
+  const [fullPage, setFullPage] = useState<FullPage | null>(null);
   const { setOverlay } = overlay;
   const prompt = state.permissionPrompt;
   const promptId = prompt?.id ?? null;
@@ -67,35 +71,32 @@ export default function App() {
     [protocolPromptId, protocols, run],
   );
 
-  // A página de configurações cobre a área da página (BUG-001).
+  // Configurações, histórico (FEAT-019) e favoritos (FEAT-020) cobrem a área da página.
   useEffect(() => {
-    if (!settingsOpen) return;
-    setOverlay('settings', true);
+    if (fullPage === null) return;
+    setOverlay(fullPage, true);
     return () => {
-      setOverlay('settings', false);
+      setOverlay(fullPage, false);
     };
-  }, [settingsOpen, setOverlay]);
-  const closeSettings = useCallback(() => {
-    setSettingsOpen(false);
+  }, [fullPage, setOverlay]);
+  const closeFullPage = useCallback(() => {
+    setFullPage(null);
   }, []);
-
-  // Histórico (FEAT-019): também cobre a área da página; Ctrl+H vem do principal.
-  const [historyOpen, setHistoryOpen] = useState(false);
-  useEffect(() => {
-    if (!historyOpen) return;
-    setOverlay('history', true);
-    return () => {
-      setOverlay('history', false);
-    };
-  }, [historyOpen, setOverlay]);
-  const openHistory = useCallback(() => {
-    setSettingsOpen(false);
-    setHistoryOpen(true);
-  }, []);
-  const closeHistory = useCallback(() => {
-    setHistoryOpen(false);
-  }, []);
-  useEffect(() => window.glove.browser.onOpenHistory(openHistory), [openHistory]);
+  // Ctrl+H e Ctrl+Shift+O vêm do principal, que lê os atalhos.
+  useEffect(
+    () =>
+      window.glove.browser.onOpenHistory(() => {
+        setFullPage('history');
+      }),
+    [],
+  );
+  useEffect(
+    () =>
+      window.glove.browser.onOpenBookmarks(() => {
+        setFullPage('bookmarks');
+      }),
+    [],
+  );
 
   const setPanelOverlay = useCallback(
     (open: boolean) => {
@@ -188,10 +189,17 @@ export default function App() {
             run(windows.openPrivate());
           }}
           onOpenSettings={() => {
-            setHistoryOpen(false);
-            setSettingsOpen(true);
+            setFullPage('settings');
           }}
-          onOpenHistory={openHistory}
+          onOpenHistory={() => {
+            setFullPage('history');
+          }}
+          onOpenBookmarks={() => {
+            setFullPage('bookmarks');
+          }}
+          onToggleBookmark={() => {
+            run(window.glove.bookmarks.toggle());
+          }}
           findBar={
             findOpen &&
             findTarget !== null && (
@@ -280,11 +288,11 @@ export default function App() {
       {overlay.snapshot && !activeTab?.error && (
         <img className="page-snapshot" src={overlay.snapshot} alt="" aria-hidden="true" />
       )}
-      {settingsOpen && (
+      {fullPage === 'settings' && (
         <SettingsPage
           settings={state.settings}
           blocker={state.blocker}
-          onClose={closeSettings}
+          onClose={closeFullPage}
           onSetSearchEngine={(id) => {
             run(settings.setSearchEngine(id));
           }}
@@ -311,12 +319,22 @@ export default function App() {
           }}
         />
       )}
-      {historyOpen && (
+      {fullPage === 'history' && (
         <HistoryPage
           isPrivate={state.isPrivate}
-          onClose={closeHistory}
+          onClose={closeFullPage}
           onOpen={(url) => {
-            setHistoryOpen(false);
+            setFullPage(null);
+            navigate(url);
+          }}
+          onError={toast.showError}
+        />
+      )}
+      {fullPage === 'bookmarks' && (
+        <BookmarksPage
+          onClose={closeFullPage}
+          onOpen={(url) => {
+            setFullPage(null);
             navigate(url);
           }}
           onError={toast.showError}

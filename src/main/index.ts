@@ -40,6 +40,9 @@ import { hardenSession } from './infrastructure/electron/session-hardening';
 import { ElectronTabSurface } from './infrastructure/electron/tab-surface';
 import { JsonPreferencesRepository } from './infrastructure/storage/json-preferences-repository';
 import { SqliteHistoryRepository } from './infrastructure/storage/sqlite-history-repository';
+import { SqliteBookmarkRepository } from './infrastructure/storage/sqlite-bookmark-repository';
+import { exportBookmarksFile, importBookmarksFile } from './infrastructure/electron/bookmark-files';
+import { toggleBookmark } from './application/toggle-bookmark';
 import { registerIpcRouter, type IpcSender } from './ipc/router';
 
 /**
@@ -79,6 +82,11 @@ const preferencesRepository = new JsonPreferencesRepository(
 
 /** Histórico local (FEAT-019, ADR-0012). Aberto em `start`; só as janelas normais gravam nele. */
 let history: SqliteHistoryRepository | null = null;
+/**
+ * Favoritos (FEAT-020). Valem para as duas janelas: favoritar é sempre um pedido explícito do
+ * usuário, como no Firefox. Abertos em `start`.
+ */
+let bookmarks: SqliteBookmarkRepository | null = null;
 
 /** O estado do bloqueador é comum a todas as janelas; todas precisam ser avisadas. */
 function publishState(urgency?: Parameters<StatePublisher<BrowserState>['schedule']>[0]): void {
@@ -135,6 +143,25 @@ function openHistoryPage({ window }: BrowserRuntime): void {
   window.webContents.send(EventChannel.openHistory);
 }
 
+/** A UI abre a página de favoritos (FEAT-020). */
+function openBookmarksPage({ window }: BrowserRuntime): void {
+  if (window.isDestroyed()) return;
+  window.webContents.focus();
+  window.webContents.send(EventChannel.openBookmarks);
+}
+
+function toggleActiveBookmark({ tabs }: BrowserRuntime): void {
+  if (!bookmarks) return;
+  toggleBookmark({
+    bookmarks,
+    activePage: () => tabs.activePage(),
+    // A estrela aparece em todas as janelas que mostram a mesma página.
+    publish: () => {
+      publishState();
+    },
+  });
+}
+
 function handleKeyInput(runtime: BrowserRuntime, input: KeyInput): boolean {
   const command = commandForKey(input);
   if (!command) return false;
@@ -151,6 +178,12 @@ function handleKeyInput(runtime: BrowserRuntime, input: KeyInput): boolean {
     },
     openHistory: () => {
       openHistoryPage(runtime);
+    },
+    toggleBookmark: () => {
+      toggleActiveBookmark(runtime);
+    },
+    openBookmarks: () => {
+      openBookmarksPage(runtime);
     },
   });
   return true;
@@ -276,6 +309,7 @@ function openBrowserWindow(scope: ProtectionScope): void {
     mediaCaptureOf: (contentsId) => permissions.mediaCaptureOf(contentsId),
     // Janela privada não grava histórico (RF-PRV-02).
     ...(scope === 'normal' && history && { history }),
+    isBookmarked: (url) => bookmarks?.isBookmarked(url) ?? false,
     onChange: () => {
       publisher.schedule();
     },
@@ -450,6 +484,33 @@ function registerIpc(): void {
       'history:clear': () => {
         history?.clear();
       },
+      'bookmarks:list': () => bookmarks?.list() ?? [],
+      'bookmarks:toggle': (_input, sender) => {
+        toggleActiveBookmark(runtimeOf(sender));
+      },
+      'bookmarks:create-folder': ({ parentId, title }) => {
+        bookmarks?.createFolder(parentId, title || 'Nova pasta');
+      },
+      'bookmarks:rename': ({ id, title }) => {
+        bookmarks?.rename(id, title);
+      },
+      'bookmarks:move': ({ id, parentId }) => {
+        bookmarks?.move(id, parentId);
+      },
+      'bookmarks:remove': (id) => {
+        bookmarks?.remove(id);
+        publishState();
+      },
+      'bookmarks:import': async (_input, sender) => {
+        if (!bookmarks) return { imported: null };
+        const result = await importBookmarksFile(runtimeOf(sender).window, bookmarks, 'Importados');
+        if (result.imported) publishState();
+        return result;
+      },
+      'bookmarks:export': (_input, sender) =>
+        bookmarks
+          ? exportBookmarksFile(runtimeOf(sender).window, bookmarks, 'favoritos-glove.html')
+          : { exported: false },
       'blocker:toggle': (_input, sender) => {
         const { tabs } = runtimeOf(sender);
         return toggleProtection({
@@ -491,6 +552,11 @@ async function start(): Promise<void> {
     logger,
     now: Date.now,
   });
+  bookmarks = new SqliteBookmarkRepository({
+    path: join(app.getPath('userData'), 'bookmarks.sqlite'),
+    logger,
+    now: Date.now,
+  });
   registerIpc();
   blocker.start({
     enabled: preferences.adblockEnabled,
@@ -507,6 +573,8 @@ async function start(): Promise<void> {
 app.on('will-quit', () => {
   history?.close();
   history = null;
+  bookmarks?.close();
+  bookmarks = null;
 });
 
 // Fechar a última janela encerra o processo: nada fica residente (RF-RES-06).
