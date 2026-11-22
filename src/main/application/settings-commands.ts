@@ -44,6 +44,16 @@ export async function setThirdPartyCookies(
   await saving;
 }
 
+/** Vale para o próximo download. */
+export async function setAskDownloadLocation(
+  deps: SettingsDependencies,
+  askDownloadLocation: boolean,
+): Promise<void> {
+  const saving = savePreferences(deps, { askDownloadLocation });
+  deps.publish();
+  await saving;
+}
+
 export async function removeSiteException(deps: SettingsDependencies, site: string): Promise<void> {
   const exceptions = deps.blocker.removeException(site);
   await savePreferences(deps, { protectionExceptions: exceptions });
