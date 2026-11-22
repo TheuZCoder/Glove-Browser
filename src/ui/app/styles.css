@@ -1361,6 +1361,18 @@ button:disabled {
 .address-star.bookmarked {
   color: #f2c46d;
 }
+.address-zoom {
+  color: #c9d1e4;
+  border: 1px solid #3a4257;
+  border-radius: 10px;
+  background: none;
+  padding: 1px 7px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.address-zoom:hover {
+  border-color: #6f7a94;
+}
 .bookmarks-path {
   flex: 1 1 260px;
   display: flex;

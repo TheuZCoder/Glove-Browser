@@ -6,8 +6,9 @@ import {
   type ResourceProfile,
 } from './resources/tab-suspension';
 import { SEARCH_ENGINES, type SearchEngineId } from '../../contracts/settings';
+import { normalizeSiteZooms, type SiteZooms } from './zoom/site-zoom';
 
-export const PREFERENCES_VERSION = 8;
+export const PREFERENCES_VERSION = 9;
 
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
@@ -26,6 +27,8 @@ export type Preferences = {
   searchEngine: SearchEngineId | null;
   /** Perguntar onde salvar cada download (FEAT-016, RF-DAT-03). Desde a versão 8. */
   askDownloadLocation: boolean;
+  /** Zoom lembrado por site, só das janelas normais (FEAT-022, RF-NAV-08). Desde a versão 9. */
+  siteZoom: SiteZooms;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -38,6 +41,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   resourceProfile: DEFAULT_RESOURCE_PROFILE,
   searchEngine: null,
   askDownloadLocation: true,
+  siteZoom: {},
 };
 
 export type ParsedPreferences =
@@ -107,6 +111,7 @@ export function parsePreferences(raw: unknown): ParsedPreferences {
       resourceProfile,
       searchEngine,
       askDownloadLocation,
+      siteZoom: version < 9 ? {} : normalizeSiteZooms(raw.siteZoom),
     },
   };
 }

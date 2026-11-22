@@ -10,6 +10,7 @@ import type { ProtectionScope } from './application/ports';
 import { recordBlockedRequest } from './application/record-blocked-request';
 import { HttpExceptions } from './domain/https-first';
 import { savePreferences, type PreferencesStore } from './application/save-preferences';
+import { memorySiteZoom, withSiteZoom, zoomFor, type SiteZoomStore } from './domain/zoom/site-zoom';
 import { setFilterUpdates } from './application/set-filter-updates';
 import {
   removeSiteException,
@@ -311,6 +312,7 @@ function openBrowserWindow(scope: ProtectionScope): void {
     // Janela privada não grava histórico (RF-PRV-02).
     ...(scope === 'normal' && history && { history }),
     isBookmarked: (url) => bookmarks?.isBookmarked(url) ?? false,
+    siteZoom: scope === 'private' ? memorySiteZoom() : normalSiteZoom,
     onChange: () => {
       publisher.schedule();
     },
@@ -347,6 +349,17 @@ const preferencesStore: PreferencesStore = {
   current: () => preferences,
   remember: (next) => (preferences = next),
   logger,
+};
+
+/** Zoom por site das janelas normais, guardado nas preferências (FEAT-022). */
+const normalSiteZoom: SiteZoomStore = {
+  get: (site) => zoomFor(preferences.siteZoom, site),
+  set: (site, factor) => {
+    // `savePreferences` já registra a falha; o zoom continua valendo nesta sessão.
+    savePreferences(preferencesStore, {
+      siteZoom: withSiteZoom(preferences.siteZoom, site, factor),
+    }).catch(() => undefined);
+  },
 };
 
 const permissions = new PermissionService({
@@ -430,6 +443,9 @@ function registerIpc(): void {
       },
       'tabs:stop': (_input, sender) => {
         runtimeOf(sender).tabs.stop();
+      },
+      'tabs:reset-zoom': (_input, sender) => {
+        runtimeOf(sender).tabs.zoomActive(0);
       },
       'tabs:continue-insecure': (_input, sender) => {
         runtimeOf(sender).tabs.continueInsecure();

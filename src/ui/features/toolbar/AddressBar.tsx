@@ -8,6 +8,7 @@ type AddressBarProps = {
   activeTab: TabState | undefined;
   onNavigate: (address: string) => void;
   onToggleBookmark: () => void;
+  onResetZoom: () => void;
   /** A lista de sugestões cobre a página: o principal precisa tirar a página da frente. */
   onSuggestionsOpenChange: (open: boolean) => void;
 };
@@ -31,6 +32,7 @@ export function AddressBar({
   activeTab,
   onNavigate,
   onToggleBookmark,
+  onResetZoom,
   onSuggestionsOpenChange,
 }: AddressBarProps) {
   const shownAddress = displayedAddress(activeTab);
@@ -144,6 +146,17 @@ export function AddressBar({
           }}
         >
           <X size={15} />
+        </button>
+      )}
+      {activeTab && activeTab.zoom !== 1 && (
+        <button
+          type="button"
+          className="address-zoom"
+          title={t.addressBar.resetZoom}
+          aria-label={t.addressBar.zoomLabel(Math.round(activeTab.zoom * 100))}
+          onClick={onResetZoom}
+        >
+          {Math.round(activeTab.zoom * 100)}%
         </button>
       )}
       {listOpen && (
