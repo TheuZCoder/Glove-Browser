@@ -319,6 +319,9 @@ export default function App() {
           onSetRestoreSession={(restore) => {
             run(settings.setRestoreSession(restore));
           }}
+          onSetAutoUpdate={(enabled) => {
+            run(settings.setAutoUpdate(enabled));
+          }}
           onToggleBlocker={() => {
             run(blocker.toggle());
           }}

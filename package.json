@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@ghostery/adblocker-electron": "^2.20.3",
+    "electron-updater": "^6.8.11",
     "lucide-react": "^0.468.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
@@ -73,6 +74,14 @@
       {
         "from": "resources/filters",
         "to": "filters"
+      }
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "TheuZCoder",
+        "repo": "Glove-Browser",
+        "releaseType": "draft"
       }
     ]
   },
