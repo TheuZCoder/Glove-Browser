@@ -140,6 +140,20 @@ button:disabled {
 .tab svg {
   flex-shrink: 0;
 }
+/* A parte com `role="tab"`: ícone e título. O botão de fechar fica ao lado (FEAT-030). */
+.tab-main {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 8px;
+}
+.tab-main:focus-visible {
+  outline: 2px solid #7aa2ff;
+  outline-offset: -2px;
+}
 .tab-label {
   flex: 1;
   overflow: hidden;
@@ -188,7 +202,8 @@ button:disabled {
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 1.3px;
-  color: #626e87;
+  /* Contraste de 4,5:1 sobre o fundo da faixa de abas (WCAG 1.4.3). */
+  color: #8d98b0;
   padding: 0 3px 15px 0;
   white-space: nowrap;
 }
@@ -1527,4 +1542,14 @@ button:disabled {
 }
 .clear-data-actions button:disabled {
   opacity: 0.5;
+}
+/* Movimento reduzido (RNF-A11Y-03): o ícone de carregando para de girar e nada desliza. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

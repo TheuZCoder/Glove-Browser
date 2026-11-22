@@ -1,9 +1,9 @@
 import { EyeOff, Globe2, Hand, Moon, Plus, RotateCw, X } from 'lucide-react';
-import { useState, type DragEvent } from 'react';
+import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import type { TabState } from '../../../contracts/browser-state';
 import { t } from '../../i18n';
 import { MediaCaptureIndicator } from '../media-capture/MediaCaptureIndicator';
-import { dropPosition, slotAt } from './tab-order';
+import { dropPosition, keyTarget, slotAt } from './tab-order';
 import { tabTitle } from './tab-title';
 
 type TabStripProps = {
@@ -30,6 +30,29 @@ export function TabStrip({
   onOpen,
 }: TabStripProps) {
   const [drag, setDrag] = useState<Drag | null>(null);
+  const tabElements = useRef(new Map<number, HTMLDivElement>());
+
+  /** Teclado no padrão de abas do WAI-ARIA: setas, Home e End trocam de aba; Delete fecha. */
+  const keyDown = (event: KeyboardEvent<HTMLDivElement>, index: number) => {
+    const current = tabs[index];
+    if (!current) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      onActivate(current.id);
+      return;
+    }
+    if (event.key === 'Delete') {
+      event.preventDefault();
+      onClose(current.id);
+      return;
+    }
+    const target = keyTarget(event.key, index, tabs.length);
+    const next = target === null ? undefined : tabs[target];
+    if (!next) return;
+    event.preventDefault();
+    onActivate(next.id);
+    tabElements.current.get(next.id)?.focus();
+  };
 
   const hover = (event: DragEvent<HTMLDivElement>, index: number) => {
     if (!drag) return;
@@ -76,13 +99,12 @@ export function TabStrip({
             marker && `drop-${marker}`,
           ];
           return (
+            // O botão de fechar fica fora do `role="tab"`: controle dentro de controle confunde
+            // o leitor de tela (WCAG 4.1.2).
             <div
               key={tab.id}
-              role="tab"
-              aria-selected={selected}
-              tabIndex={selected ? 0 : -1}
+              role="presentation"
               className={classes.filter(Boolean).join(' ')}
-              data-suspended={tab.isSuspended}
               draggable
               onDragStart={(event) => {
                 event.dataTransfer.effectAllowed = 'move';
@@ -109,18 +131,35 @@ export function TabStrip({
                 event.preventDefault();
                 onClose(tab.id);
               }}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') onActivate(tab.id);
-              }}
               title={tab.isSuspended ? t.tabs.suspended(tab.url) : tab.url || title}
             >
-              <TabIcon tab={tab} />
-              <span className="tab-label">{title}</span>
-              <MediaCaptureIndicator kinds={tab.mediaCapture} variant="tab" />
+              <div
+                ref={(element) => {
+                  if (element) tabElements.current.set(tab.id, element);
+                  else tabElements.current.delete(tab.id);
+                }}
+                role="tab"
+                data-suspended={tab.isSuspended}
+                aria-selected={selected}
+                aria-keyshortcuts="Delete"
+                tabIndex={selected ? 0 : -1}
+                className="tab-main"
+                onKeyDown={(event) => {
+                  keyDown(event, index);
+                }}
+              >
+                <TabIcon tab={tab} />
+                <span className="tab-label">{title}</span>
+                <MediaCaptureIndicator kinds={tab.mediaCapture} variant="tab" />
+              </div>
               <button
                 type="button"
                 className="close-tab"
-                aria-label={t.tabs.close(title)}
+                // Só para o mouse: a lista de abas só pode ter abas. Teclado e leitor de tela
+                // fecham com Delete (anunciado em `aria-keyshortcuts`) ou Ctrl+W.
+                tabIndex={-1}
+                aria-hidden="true"
+                title={t.tabs.close(title)}
                 onClick={(event) => {
                   event.stopPropagation();
                   onClose(tab.id);
