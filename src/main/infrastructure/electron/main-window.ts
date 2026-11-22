@@ -5,7 +5,8 @@ export type MainWindowOptions = {
   preloadPath: string;
   /** URL do servidor de desenvolvimento; ausente no build de produção. */
   devServerUrl: string | undefined;
-  rendererFile: string;
+  /** Endereço da interface no build (`glove://ui/index.html`). */
+  uiUrl: string;
   /** Janela privada: muda só a cor de fundo inicial; a sessão é das abas e o título é da UI. */
   isPrivate: boolean;
 };
@@ -29,6 +30,6 @@ export function createMainWindow(options: MainWindowOptions): BrowserWindow {
   });
 
   if (options.devServerUrl) void window.loadURL(options.devServerUrl);
-  else void window.loadFile(options.rendererFile);
+  else void window.loadURL(options.uiUrl);
   return window;
 }
