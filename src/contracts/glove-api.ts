@@ -1,3 +1,4 @@
+import type { BookmarkExportResult, BookmarkImportResult, BookmarkNode } from './bookmarks';
 import type { BrowserState } from './browser-state';
 import type { HistorySearchResult } from './history';
 import type { OverlayResult } from './channels';
@@ -18,6 +19,8 @@ export type GloveAPI = {
     onOpenFind(callback: () => void): Unsubscribe;
     /** Ctrl+H: a UI abre a página de histórico (FEAT-019). */
     onOpenHistory(callback: () => void): Unsubscribe;
+    /** Ctrl+Shift+O: a UI abre a página de favoritos (FEAT-020). */
+    onOpenBookmarks(callback: () => void): Unsubscribe;
   };
   tabs: {
     open(address?: string): Promise<Result<void>>;
@@ -82,6 +85,17 @@ export type GloveAPI = {
     search(query: string, before: number | null): Promise<Result<HistorySearchResult>>;
     remove(id: number): Promise<Result<void>>;
     clear: Command;
+  };
+  bookmarks: {
+    list(): Promise<Result<BookmarkNode[]>>;
+    /** Favorita ou tira dos favoritos a página da aba ativa (estrela, Ctrl+D). */
+    toggle: Command;
+    createFolder(parentId: number | null, title: string): Promise<Result<void>>;
+    rename(id: number, title: string): Promise<Result<void>>;
+    move(id: number, parentId: number | null): Promise<Result<void>>;
+    remove(id: number): Promise<Result<void>>;
+    import(): Promise<Result<BookmarkImportResult>>;
+    export(): Promise<Result<BookmarkExportResult>>;
   };
   ui: {
     /** Avisa que um painel cobre (ou deixou de cobrir) a área da página. */

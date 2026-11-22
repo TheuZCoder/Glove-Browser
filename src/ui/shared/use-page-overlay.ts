@@ -3,7 +3,14 @@ import type { GloveError } from '../../contracts/result';
 
 /** Quem pede a área da página: painéis, diálogos e a página de configurações. */
 export type OverlayReason =
-  'panel' | 'permission' | 'settings' | 'history' | 'popups' | 'protocol' | 'downloads';
+  | 'panel'
+  | 'permission'
+  | 'settings'
+  | 'history'
+  | 'bookmarks'
+  | 'popups'
+  | 'protocol'
+  | 'downloads';
 
 /**
  * Painéis da UI não conseguem ficar por cima da página nativa (BUG-001). Enquanto houver algum

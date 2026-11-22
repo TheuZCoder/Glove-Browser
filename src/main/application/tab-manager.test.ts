@@ -104,6 +104,7 @@ type SetupOptions = {
   removesTrackingParams?: (url: string) => boolean;
   mediaCaptureOf?: (contentsId: number) => readonly MediaCaptureKind[];
   history?: TabManagerOptions['history'];
+  isBookmarked?: (url: string) => boolean;
 };
 
 function setup(options: SetupOptions = {}) {
@@ -123,6 +124,7 @@ function setup(options: SetupOptions = {}) {
     ...(options.mediaCaptureOf && { mediaCaptureOf: options.mediaCaptureOf }),
     ...(options.removesTrackingParams && { removesTrackingParams: options.removesTrackingParams }),
     ...(options.history && { history: options.history }),
+    ...(options.isBookmarked && { isBookmarked: options.isBookmarked }),
   });
   return { manager, surface, logger, onChange };
 }
@@ -1175,6 +1177,24 @@ describe('TabManager', () => {
         surface.view(0).events.onNavigated();
         surface.view(0).events.onTitleChanged('Exemplo');
       }).not.toThrow();
+    });
+  });
+
+  describe('favoritos (FEAT-020)', () => {
+    it('marca a aba cuja página é favorita, nunca a nova guia ou a página de erro', () => {
+      const { manager, surface } = setup({ isBookmarked: (url) => url === 'https://example.com/' });
+      manager.open();
+      expect(manager.snapshot()[0]?.isBookmarked).toBe(false);
+      expect(manager.activePage()).toBeNull();
+
+      manager.open('example.com');
+      expect(manager.snapshot()[1]?.isBookmarked).toBe(true);
+      surface.view(0).events.onTitleChanged('Exemplo');
+      expect(manager.activePage()).toEqual({ url: 'https://example.com/', title: 'Exemplo' });
+
+      surface.view(0).events.onLoadFailed('https://example.com/', 'ERR_FAILED');
+      expect(manager.snapshot()[1]?.isBookmarked).toBe(false);
+      expect(manager.activePage()).toBeNull();
     });
   });
 });

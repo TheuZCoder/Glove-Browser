@@ -1,3 +1,11 @@
+import type {
+  BookmarkExportResult,
+  BookmarkImportResult,
+  BookmarkNode,
+  CreateBookmarkFolderInput,
+  MoveBookmarkInput,
+  RenameBookmarkInput,
+} from './bookmarks';
 import type { BrowserState } from './browser-state';
 import type { ExternalProtocolAnswerInput } from './external-protocols';
 import type { HistorySearchInput, HistorySearchResult } from './history';
@@ -56,6 +64,14 @@ export const InvokeChannel = {
   searchHistory: 'history:search',
   removeHistoryEntry: 'history:remove',
   clearHistory: 'history:clear',
+  listBookmarks: 'bookmarks:list',
+  toggleBookmark: 'bookmarks:toggle',
+  createBookmarkFolder: 'bookmarks:create-folder',
+  renameBookmark: 'bookmarks:rename',
+  moveBookmark: 'bookmarks:move',
+  removeBookmark: 'bookmarks:remove',
+  importBookmarks: 'bookmarks:import',
+  exportBookmarks: 'bookmarks:export',
 } as const;
 
 export type InvokeChannelName = (typeof InvokeChannel)[keyof typeof InvokeChannel];
@@ -107,6 +123,18 @@ export type InvokeContract = {
   'history:search': { input: HistorySearchInput; output: HistorySearchResult };
   'history:remove': { input: number; output: void };
   'history:clear': { input: undefined; output: void };
+  /** Favoritos (FEAT-020). A árvore inteira, só quando a página de favoritos pede. */
+  'bookmarks:list': { input: undefined; output: BookmarkNode[] };
+  /** Favorita, ou tira dos favoritos, a página da aba ativa. */
+  'bookmarks:toggle': { input: undefined; output: void };
+  'bookmarks:create-folder': { input: CreateBookmarkFolderInput; output: void };
+  'bookmarks:rename': { input: RenameBookmarkInput; output: void };
+  'bookmarks:move': { input: MoveBookmarkInput; output: void };
+  'bookmarks:remove': { input: number; output: void };
+  /** Abre o seletor de arquivo do sistema e importa um arquivo HTML de favoritos. */
+  'bookmarks:import': { input: undefined; output: BookmarkImportResult };
+  /** Abre o "salvar como" do sistema e grava os favoritos em HTML. */
+  'bookmarks:export': { input: undefined; output: BookmarkExportResult };
 };
 /* eslint-enable @typescript-eslint/no-invalid-void-type */
 
@@ -119,4 +147,5 @@ export const EventChannel = {
   focusAddress: 'browser:focus-address',
   openFind: 'browser:open-find',
   openHistory: 'browser:open-history',
+  openBookmarks: 'browser:open-bookmarks',
 } as const;

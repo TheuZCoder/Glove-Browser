@@ -1,4 +1,4 @@
-import { Globe2, LockKeyhole, Search, X } from 'lucide-react';
+import { Globe2, LockKeyhole, Search, Star, X } from 'lucide-react';
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import type { TabState } from '../../../contracts/browser-state';
 import { t } from '../../i18n';
@@ -6,6 +6,7 @@ import { t } from '../../i18n';
 type AddressBarProps = {
   activeTab: TabState | undefined;
   onNavigate: (address: string) => void;
+  onToggleBookmark: () => void;
 };
 
 /** Endereço que a barra mostra para a aba: vazio na nova guia. */
@@ -23,7 +24,7 @@ function SecurityIcon({ url }: { url: string }) {
   return <Globe2 size={16} className="address-security" aria-label={t.addressBar.insecure} />;
 }
 
-export function AddressBar({ activeTab, onNavigate }: AddressBarProps) {
+export function AddressBar({ activeTab, onNavigate, onToggleBookmark }: AddressBarProps) {
   const shownAddress = displayedAddress(activeTab);
   const syncKey = `${activeTab?.id ?? 0}|${shownAddress}`;
   const [address, setAddress] = useState(shownAddress);
@@ -81,6 +82,18 @@ export function AddressBar({ activeTab, onNavigate }: AddressBarProps) {
           }}
         >
           <X size={15} />
+        </button>
+      )}
+      {activeTab && !activeTab.isNewTab && !activeTab.error && (
+        <button
+          type="button"
+          className={activeTab.isBookmarked ? 'address-star bookmarked' : 'address-star'}
+          title={activeTab.isBookmarked ? t.addressBar.unbookmark : t.addressBar.bookmark}
+          aria-label={t.addressBar.bookmarkLabel}
+          aria-pressed={activeTab.isBookmarked}
+          onClick={onToggleBookmark}
+        >
+          <Star size={16} fill={activeTab.isBookmarked ? 'currentColor' : 'none'} />
         </button>
       )}
     </form>

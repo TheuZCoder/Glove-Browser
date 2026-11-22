@@ -1,4 +1,5 @@
 import * as v from 'valibot';
+import { MAX_BOOKMARK_TITLE_LENGTH } from './bookmarks';
 import { MAX_HISTORY_QUERY_LENGTH } from './history';
 import { MAX_ADDRESS_LENGTH, MAX_FIND_TEXT_LENGTH } from './limits';
 import type { InvokeChannelName, InvokeInput } from './channels';
@@ -10,6 +11,14 @@ const tabId = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(Number.M
 /** Domínio registrável, como o principal guarda (ver `domain/blocker/site.ts`). */
 const site = v.pipe(v.string(), v.maxLength(253), v.regex(/^[a-z0-9.:-]+$/));
 const downloadId = tabId;
+const bookmarkId = v.pipe(
+  v.number(),
+  v.integer(),
+  v.minValue(1),
+  v.maxValue(Number.MAX_SAFE_INTEGER),
+);
+const bookmarkFolder = v.nullable(bookmarkId);
+const bookmarkTitle = v.pipe(v.string(), v.maxLength(MAX_BOOKMARK_TITLE_LENGTH));
 const addressInput = v.pipe(v.string(), v.maxLength(MAX_ADDRESS_LENGTH));
 
 type InputSchemas = {
@@ -75,4 +84,12 @@ export const invokeInputSchemas = {
     v.maxValue(Number.MAX_SAFE_INTEGER),
   ),
   'history:clear': noInput,
+  'bookmarks:list': noInput,
+  'bookmarks:toggle': noInput,
+  'bookmarks:create-folder': v.strictObject({ parentId: bookmarkFolder, title: bookmarkTitle }),
+  'bookmarks:rename': v.strictObject({ id: bookmarkId, title: bookmarkTitle }),
+  'bookmarks:move': v.strictObject({ id: bookmarkId, parentId: bookmarkFolder }),
+  'bookmarks:remove': bookmarkId,
+  'bookmarks:import': noInput,
+  'bookmarks:export': noInput,
 } satisfies InputSchemas;
