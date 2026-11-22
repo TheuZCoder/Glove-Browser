@@ -1,5 +1,6 @@
 import type { BrowserState } from './browser-state';
 import type { ExternalProtocolAnswerInput } from './external-protocols';
+import type { HistorySearchInput, HistorySearchResult } from './history';
 import type { PermissionAnswer, PermissionKind } from './permissions';
 import type { ResourceProfile, SearchEngineId } from './settings';
 
@@ -52,6 +53,9 @@ export const InvokeChannel = {
   cancelDownload: 'downloads:cancel',
   showDownloadInFolder: 'downloads:show-in-folder',
   clearDownloads: 'downloads:clear',
+  searchHistory: 'history:search',
+  removeHistoryEntry: 'history:remove',
+  clearHistory: 'history:clear',
 } as const;
 
 export type InvokeChannelName = (typeof InvokeChannel)[keyof typeof InvokeChannel];
@@ -99,6 +103,10 @@ export type InvokeContract = {
   'downloads:show-in-folder': { input: number; output: void };
   /** Tira da lista os downloads terminados; os arquivos ficam no disco. */
   'downloads:clear': { input: undefined; output: void };
+  /** Histórico local das janelas normais (FEAT-019). */
+  'history:search': { input: HistorySearchInput; output: HistorySearchResult };
+  'history:remove': { input: number; output: void };
+  'history:clear': { input: undefined; output: void };
 };
 /* eslint-enable @typescript-eslint/no-invalid-void-type */
 
@@ -110,4 +118,5 @@ export const EventChannel = {
   stateChanged: 'browser:state',
   focusAddress: 'browser:focus-address',
   openFind: 'browser:open-find',
+  openHistory: 'browser:open-history',
 } as const;

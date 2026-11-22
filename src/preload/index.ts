@@ -47,6 +47,10 @@ const api: GloveAPI = {
       subscribe(EventChannel.openFind, () => {
         callback();
       }),
+    onOpenHistory: (callback) =>
+      subscribe(EventChannel.openHistory, () => {
+        callback();
+      }),
   },
   tabs: {
     open: (address) => invoke(InvokeChannel.openTab, address),
@@ -91,6 +95,11 @@ const api: GloveAPI = {
     cancel: (id) => invoke(InvokeChannel.cancelDownload, id),
     showInFolder: (id) => invoke(InvokeChannel.showDownloadInFolder, id),
     clear: () => invoke(InvokeChannel.clearDownloads),
+  },
+  history: {
+    search: (query, before) => invoke(InvokeChannel.searchHistory, { query, before }),
+    remove: (id) => invoke(InvokeChannel.removeHistoryEntry, id),
+    clear: () => invoke(InvokeChannel.clearHistory),
   },
   ui: {
     setOverlay: (open) => invoke(InvokeChannel.setOverlay, open),

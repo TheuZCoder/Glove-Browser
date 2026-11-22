@@ -1,4 +1,5 @@
 import * as v from 'valibot';
+import { MAX_HISTORY_QUERY_LENGTH } from './history';
 import { MAX_ADDRESS_LENGTH, MAX_FIND_TEXT_LENGTH } from './limits';
 import type { InvokeChannelName, InvokeInput } from './channels';
 import { PERMISSION_ANSWERS, PERMISSION_KINDS } from './permissions';
@@ -61,4 +62,17 @@ export const invokeInputSchemas = {
   'downloads:cancel': downloadId,
   'downloads:show-in-folder': downloadId,
   'downloads:clear': noInput,
+  'history:search': v.strictObject({
+    query: v.pipe(v.string(), v.maxLength(MAX_HISTORY_QUERY_LENGTH)),
+    before: v.nullable(
+      v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(Number.MAX_SAFE_INTEGER)),
+    ),
+  }),
+  'history:remove': v.pipe(
+    v.number(),
+    v.integer(),
+    v.minValue(1),
+    v.maxValue(Number.MAX_SAFE_INTEGER),
+  ),
+  'history:clear': noInput,
 } satisfies InputSchemas;

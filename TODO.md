@@ -98,8 +98,8 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 
 ## Fase 3 — Dados do usuário
 
-- [ ] **P0** Decidir armazenamento (D-08)
-- [ ] **P0** Histórico local pesquisável, nunca no modo privado (RF-DAT-01)
+- [x] **P0** Decidir armazenamento (D-08) · B, `node:sqlite` (ADR-0012)
+- [~] **P0** Histórico local pesquisável, nunca no modo privado (RF-DAT-01) · FEAT-019, em homologação
 - [ ] **P0** Favoritos com pastas e import/export HTML (RF-DAT-02)
 - [x] **P0** Gerenciador de downloads (RF-DAT-03) · spec: [FEAT-016](docs/spec/features/016-gerenciador-de-downloads.md)
 - [ ] **P1** Sugestões locais na barra de endereço (RF-DAT-04)

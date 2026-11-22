@@ -11,6 +11,7 @@ import { siteOf } from '../domain/blocker/site';
 import { externalSchemeOf } from '../domain/external-protocols';
 import { planFind } from '../domain/find/find-in-page';
 import { GloveFailure } from '../domain/glove-failure';
+import { historyTitle, historyUrl } from '../domain/history';
 import { HttpExceptions, httpsUpgradeOf } from '../domain/https-first';
 import { withoutTrackingParams } from '../domain/tracking-params';
 import { classifyLoadError, netErrorCode } from '../domain/load-errors';
@@ -18,6 +19,7 @@ import { isSafeWebUrl, resolveNavigation } from '../domain/navigation';
 import { rememberBlockedPopup } from '../domain/popups/popup-policy';
 import { selectTabsToSuspend } from '../domain/resources/tab-suspension';
 import type {
+  HistoryRepository,
   Logger,
   PopupAcceptor,
   PopupContents,
@@ -100,6 +102,8 @@ export type TabManagerOptions = {
   usesCameraOrMicrophone?: (contentsId: number, url: string) => boolean;
   /** Câmera e microfone que a página da aba começou a usar (RF-PRM-04). */
   mediaCaptureOf?: (contentsId: number) => readonly MediaCaptureKind[];
+  /** Onde as visitas são registradas (FEAT-019). As janelas privadas não recebem: nada é gravado. */
+  history?: Pick<HistoryRepository, 'recordVisit' | 'updateTitle'>;
 };
 
 /**
@@ -570,7 +574,10 @@ export class TabManager {
     };
     return {
       onTitleChanged: (title) => {
-        withTab((tab) => (tab.title = title.trim()))();
+        withTab((tab) => {
+          tab.title = title.trim();
+          this.recordTitle(tab);
+        })();
       },
       onLoadingStarted: withTab((tab) => {
         tab.isLoading = true;
@@ -582,6 +589,7 @@ export class TabManager {
       }),
       onNavigated: withTab((tab) => {
         this.syncUrl(tab);
+        this.recordVisit(tab);
       }),
       onDocumentNavigationStarted: (navigation) => {
         withTab((tab) => {
@@ -699,6 +707,23 @@ export class TabManager {
     if (tab.findText !== null && tab.view && !tab.view.isDestroyed()) tab.view.stopFind();
     tab.findText = null;
     tab.find = null;
+  }
+
+  /** URL da página que a aba mostra agora, como entra no histórico; `null` se não deve entrar. */
+  private historyUrlOf(tab: TabRecord): string | null {
+    if (!this.options.history || !tab.view || tab.view.isDestroyed() || tab.error) return null;
+    return historyUrl(tab.view.currentUrl());
+  }
+
+  private recordVisit(tab: TabRecord): void {
+    const url = this.historyUrlOf(tab);
+    // O título chega depois, em `page-title-updated`; o desta hora ainda é o da página anterior.
+    if (url !== null) this.options.history?.recordVisit(url, this.now());
+  }
+
+  private recordTitle(tab: TabRecord): void {
+    const url = this.historyUrlOf(tab);
+    if (url !== null && tab.title) this.options.history?.updateTitle(url, historyTitle(tab.title));
   }
 
   private syncUrl(tab: TabRecord): void {

@@ -4,6 +4,14 @@ import type { PermissionKind } from '../../contracts/permissions';
 import type { GloveErrorCode } from '../../contracts/result';
 import type { ResourceProfile } from '../../contracts/settings';
 
+const dayFormat = new Intl.DateTimeFormat('pt-BR', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+const timeFormat = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
 /** Textos da interface em pt-BR (RNF-I18N-01). Componentes não têm texto visível fixo. */
 export const ptBR = {
   app: {
@@ -33,6 +41,8 @@ export const ptBR = {
     privateWindow: 'Nova janela privada',
     privateWindowShortcut: 'Nova janela privada (Ctrl+Shift+N)',
     settings: 'Configurações',
+    history: 'Histórico',
+    historyShortcut: 'Histórico (Ctrl+H)',
   },
   addressBar: {
     label: 'Barra de endereço',
@@ -228,6 +238,28 @@ export const ptBR = {
       forget: (site: string, kind: string) => `Esquecer ${kind} de ${site}`,
       forgetShort: 'Esquecer',
     },
+  },
+  history: {
+    title: 'Histórico',
+    close: 'Fechar histórico',
+    searchLabel: 'Buscar no histórico',
+    searchPlaceholder: 'Buscar por endereço ou título',
+    localNote: 'Fica só neste computador. Páginas visitadas há mais de 90 dias são apagadas.',
+    privateNote: 'Esta janela é privada: o que você abre nela não entra no histórico.',
+    empty: 'Nenhuma página no histórico ainda.',
+    noResults: 'Nenhuma página encontrada.',
+    day: (start: number, daysAgo: number) => {
+      if (daysAgo === 0) return 'Hoje';
+      if (daysAgo === 1) return 'Ontem';
+      return dayFormat.format(start);
+    },
+    time: (visitedAt: number) => timeFormat.format(visitedAt),
+    remove: (title: string) => `Remover ${title} do histórico`,
+    loadMore: 'Mostrar mais',
+    clear: 'Apagar todo o histórico',
+    confirmClear: 'Apagar tudo',
+    confirmClearQuestion: 'Apagar todas as páginas do histórico? Não dá para desfazer.',
+    cancel: 'Cancelar',
   },
   newTabPage: {
     engineChoice: {

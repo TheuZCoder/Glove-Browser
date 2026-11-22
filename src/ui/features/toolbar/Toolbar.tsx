@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, EyeOff, Home, RotateCw, Settings, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, EyeOff, History, Home, RotateCw, Settings, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { TabState } from '../../../contracts/browser-state';
 import { t } from '../../i18n';
@@ -15,6 +15,7 @@ type ToolbarProps = {
   onNavigate: (address: string) => void;
   onOpenPrivateWindow: () => void;
   onOpenSettings: () => void;
+  onOpenHistory: () => void;
   /** Barra de busca na página, quando aberta (FEAT-010). */
   findBar: ReactNode;
   /** Conteúdo à direita da barra de endereço (painel de proteção). */
@@ -78,6 +79,15 @@ export function Toolbar(props: ToolbarProps) {
         onClick={props.onOpenPrivateWindow}
       >
         <EyeOff size={18} />
+      </button>
+      <button
+        type="button"
+        className="icon-button"
+        title={t.toolbar.historyShortcut}
+        aria-label={t.toolbar.history}
+        onClick={props.onOpenHistory}
+      >
+        <History size={18} />
       </button>
       <button
         type="button"

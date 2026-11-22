@@ -123,10 +123,12 @@ Valores serão recalibrados com o benchmark da Fase 1. → **ADR-0007**
 
 ## 🟢 Podem esperar
 
-### D-08 — Armazenamento de histórico e favoritos (Fase 3)
+### D-08 — Armazenamento de histórico e favoritos (Fase 3) — ✅ B (aceito em 2026-11-21, ver ADR-0012)
 - **A.** SQLite via `better-sqlite3` (busca rápida, módulo nativo a recompilar para cada Electron). **(recomendado)**
 - **B.** SQLite via `node:sqlite` embutido no Node (sem módulo nativo; depende da versão do Node no Electron e ainda é marcado como experimental em algumas versões).
 - **C.** Arquivos JSON (simples, lento com muitos registros).
+
+*Por quê B:* nada a compilar para cada Electron e plataforma; o acesso fica atrás de uma porta, então trocar depois é barato.
 
 ### D-10 — Atualização automática do app (Fase 4)
 - **A.** `electron-updater` com releases do GitHub; checagem ao iniciar e a cada 24 h; sem ID do usuário; desativável. **(recomendado)**

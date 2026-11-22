@@ -1183,6 +1183,119 @@ button:disabled {
   font-size: 12px;
   font-weight: 650;
 }
+/* Página de histórico (FEAT-019): mesma moldura da página de configurações. */
+.history-note {
+  font-size: 12px;
+  color: #a1aaca;
+  margin: 8px 0 0;
+}
+.history-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 20px 0 6px;
+}
+.history-search {
+  flex: 1 1 260px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #778198;
+  background: #191d29;
+  border: 1px solid #323746;
+  border-radius: 10px;
+  padding: 0 12px;
+  height: 38px;
+}
+.history-search:focus-within {
+  border-color: #7384f0;
+}
+.history-search input {
+  flex: 1;
+  min-width: 0;
+  color: #e9edfb;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  font-size: 13px;
+}
+.history-search input::placeholder {
+  color: #7a8499;
+}
+.history-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #f2c46d;
+}
+.history-tools button,
+.history-more {
+  color: #d5dbea;
+  background: #323a4d;
+  border: 1px solid #47516a;
+  border-radius: 9px;
+  padding: 6px 11px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.history-tools button.danger {
+  color: #fff;
+  background: #8c3443;
+  border-color: #b5485a;
+}
+.history-more {
+  display: block;
+  margin: 20px auto 0;
+}
+.history-page section {
+  margin-top: 18px;
+}
+.history-list li {
+  justify-content: flex-start;
+  padding: 4px 0;
+}
+.history-time {
+  flex: 0 0 44px;
+  font-size: 12px;
+  color: #8f99b3;
+  font-variant-numeric: tabular-nums;
+}
+.history-list .history-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  color: #e3e8f6;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-weight: 500;
+  text-align: left;
+}
+.history-list .history-open:hover {
+  background: #232937;
+}
+.history-title {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.history-list .history-open small {
+  margin-top: 1px;
+}
+.history-list .icon-button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
 /* Escolha do buscador no primeiro uso (D-07), na nova guia. */
 .engine-choice {
   margin: 26px 0 0;

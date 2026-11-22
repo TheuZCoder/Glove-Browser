@@ -17,12 +17,20 @@ export type BrowserCommandDependencies = {
   openPrivateWindow: () => void;
   /** Abre (ou foca) a barra de busca na página (FEAT-010). */
   openFindBar: () => void;
+  /** Abre a página de histórico (FEAT-019). */
+  openHistory: () => void;
 };
 
 /** Executa o comando de um atalho de teclado. */
 export function executeBrowserCommand(
   command: BrowserCommand,
-  { tabs, focusAddressBar, openPrivateWindow, openFindBar }: BrowserCommandDependencies,
+  {
+    tabs,
+    focusAddressBar,
+    openPrivateWindow,
+    openFindBar,
+    openHistory,
+  }: BrowserCommandDependencies,
 ): void {
   switch (command) {
     case 'focus-address':
@@ -63,6 +71,9 @@ export function executeBrowserCommand(
       return;
     case 'reopen-closed-tab':
       tabs.reopenClosed();
+      return;
+    case 'open-history':
+      openHistory();
       return;
   }
 }

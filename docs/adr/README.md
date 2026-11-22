@@ -13,5 +13,6 @@
 | [0009](0009-ferramentas-de-build-e-teste.md) | electron-vite, Vitest e Playwright | Aceito |
 | [0010](0010-fluxo-de-git.md) | Fluxo de branches e commits | Aceito |
 | [0011](0011-cookies-de-terceiros.md) | Bloquear cookies de terceiros com a opção do Chromium | Aceito |
+| [0012](0012-historico-com-node-sqlite.md) | Histórico e favoritos com o `node:sqlite` embutido | Aceito |
 
 Novo ADR: copie [0000-modelo.md](0000-modelo.md) com o próximo número.

@@ -12,7 +12,8 @@ export type BrowserCommand =
   | 'previous-tab'
   | 'move-tab-left'
   | 'move-tab-right'
-  | 'reopen-closed-tab';
+  | 'reopen-closed-tab'
+  | 'open-history';
 
 /** Subconjunto de `Electron.Input` de que a regra precisa; mantém o domínio sem Electron. */
 export type KeyInput = {
@@ -50,6 +51,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { modifier: 'primary', key: 'pageup', command: 'previous-tab' },
   { modifier: 'primary', key: 'pagedown', shift: true, command: 'move-tab-right' },
   { modifier: 'primary', key: 'pageup', shift: true, command: 'move-tab-left' },
+  { modifier: 'primary', key: 'h', command: 'open-history' },
 ];
 
 function hasModifier(input: KeyInput, modifier: Shortcut['modifier']): boolean {

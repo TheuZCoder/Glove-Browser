@@ -9,7 +9,7 @@ import type {
   TabView,
   TabViewEvents,
 } from './ports';
-import { MAX_CLOSED_TABS, TabManager } from './tab-manager';
+import { MAX_CLOSED_TABS, TabManager, type TabManagerOptions } from './tab-manager';
 
 let nextContentsId = 100;
 
@@ -103,6 +103,7 @@ type SetupOptions = {
   usesCameraOrMicrophone?: (contentsId: number, url: string) => boolean;
   removesTrackingParams?: (url: string) => boolean;
   mediaCaptureOf?: (contentsId: number) => readonly MediaCaptureKind[];
+  history?: TabManagerOptions['history'];
 };
 
 function setup(options: SetupOptions = {}) {
@@ -121,6 +122,7 @@ function setup(options: SetupOptions = {}) {
     }),
     ...(options.mediaCaptureOf && { mediaCaptureOf: options.mediaCaptureOf }),
     ...(options.removesTrackingParams && { removesTrackingParams: options.removesTrackingParams }),
+    ...(options.history && { history: options.history }),
   });
   return { manager, surface, logger, onChange };
 }
@@ -1116,6 +1118,63 @@ describe('TabManager', () => {
       expect(manager.activeExternalPrompt()?.url).toBe('tel:1');
       surface.view(0).events.onDocumentNavigationStarted({ isSameDocument: false });
       expect(manager.activeExternalPrompt()).toBeNull();
+    });
+  });
+
+  describe('histórico (FEAT-019)', () => {
+    const setupWithHistory = () => {
+      const history = { recordVisit: vi.fn(), updateTitle: vi.fn() };
+      return { history, ...setup({ history, now: () => 1000 }) };
+    };
+
+    it('registra cada página visitada e o título que ela publica', () => {
+      const { manager, surface, history } = setupWithHistory();
+      manager.open('example.com');
+      const view = surface.view(0);
+      view.url = 'https://example.com/';
+      view.events.onNavigated();
+      view.events.onTitleChanged('  Exemplo  ');
+
+      expect(history.recordVisit).toHaveBeenCalledExactlyOnceWith('https://example.com/', 1000);
+      expect(history.updateTitle).toHaveBeenCalledExactlyOnceWith(
+        'https://example.com/',
+        'Exemplo',
+      );
+    });
+
+    it('não grava a nova guia, páginas de erro, títulos vazios nem endereços fora da web', () => {
+      const { manager, surface, history } = setupWithHistory();
+      manager.open('example.com');
+      const view = surface.view(0);
+      view.events.onTitleChanged('   ');
+      view.url = 'chrome-error://chromewebdata/';
+      view.events.onNavigated();
+      view.url = 'https://example.com/';
+      view.events.onLoadFailed('https://example.com/', 'ERR_CONNECTION_REFUSED');
+      view.events.onNavigated();
+      view.events.onTitleChanged('Erro');
+
+      expect(history.recordVisit).not.toHaveBeenCalled();
+      expect(history.updateTitle).not.toHaveBeenCalled();
+    });
+
+    it('nunca grava usuário e senha do endereço', () => {
+      const { manager, surface, history } = setupWithHistory();
+      manager.open('example.com');
+      const view = surface.view(0);
+      view.url = 'https://eu:segredo@example.com/x';
+      view.events.onNavigated();
+
+      expect(history.recordVisit).toHaveBeenCalledExactlyOnceWith('https://example.com/x', 1000);
+    });
+
+    it('sem histórico (janela privada), navegar não grava nada', () => {
+      const { manager, surface } = setup();
+      manager.open('example.com');
+      expect(() => {
+        surface.view(0).events.onNavigated();
+        surface.view(0).events.onTitleChanged('Exemplo');
+      }).not.toThrow();
     });
   });
 });
