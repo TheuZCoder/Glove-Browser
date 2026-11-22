@@ -100,6 +100,9 @@ class ElectronTabView implements TabView {
   stopFind(): void {
     this.contents.stopFindInPage('keepSelection');
   }
+  setZoomFactor(factor: number): void {
+    this.contents.setZoomFactor(factor);
+  }
 
   discard(): Promise<TabHistory | null> {
     const contents = this.contents;

@@ -76,6 +76,8 @@ export type TabView = {
   find(text: string, options: { forward: boolean; newSession: boolean }): void;
   /** Encerra a busca na página. */
   stopFind(): void;
+  /** Aumenta ou diminui a página; 1 é 100% (FEAT-022). */
+  setZoomFactor(factor: number): void;
   /** A página está tocando som agora. */
   isAudible(): boolean;
   /**

@@ -40,6 +40,7 @@ export const invokeInputSchemas = {
   'tabs:forward': noInput,
   'tabs:reload': noInput,
   'tabs:stop': noInput,
+  'tabs:reset-zoom': noInput,
   'tabs:continue-insecure': noInput,
   'tabs:find': v.strictObject({
     text: v.pipe(v.string(), v.maxLength(MAX_FIND_TEXT_LENGTH)),

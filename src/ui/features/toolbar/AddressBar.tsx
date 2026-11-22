@@ -7,6 +7,7 @@ type AddressBarProps = {
   activeTab: TabState | undefined;
   onNavigate: (address: string) => void;
   onToggleBookmark: () => void;
+  onResetZoom: () => void;
 };
 
 /** Endereço que a barra mostra para a aba: vazio na nova guia. */
@@ -24,7 +25,12 @@ function SecurityIcon({ url }: { url: string }) {
   return <Globe2 size={16} className="address-security" aria-label={t.addressBar.insecure} />;
 }
 
-export function AddressBar({ activeTab, onNavigate, onToggleBookmark }: AddressBarProps) {
+export function AddressBar({
+  activeTab,
+  onNavigate,
+  onToggleBookmark,
+  onResetZoom,
+}: AddressBarProps) {
   const shownAddress = displayedAddress(activeTab);
   const syncKey = `${activeTab?.id ?? 0}|${shownAddress}`;
   const [address, setAddress] = useState(shownAddress);
@@ -82,6 +88,17 @@ export function AddressBar({ activeTab, onNavigate, onToggleBookmark }: AddressB
           }}
         >
           <X size={15} />
+        </button>
+      )}
+      {activeTab && activeTab.zoom !== 1 && (
+        <button
+          type="button"
+          className="address-zoom"
+          title={t.addressBar.resetZoom}
+          aria-label={t.addressBar.zoomLabel(Math.round(activeTab.zoom * 100))}
+          onClick={onResetZoom}
+        >
+          {Math.round(activeTab.zoom * 100)}%
         </button>
       )}
       {activeTab && !activeTab.isNewTab && !activeTab.error && (

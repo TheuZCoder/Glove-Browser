@@ -55,6 +55,8 @@ export const ptBR = {
     unbookmark: 'Tirar dos favoritos (Ctrl+D)',
     secure: 'Conexão HTTPS',
     insecure: 'Conexão HTTP',
+    zoomLabel: (percent: number) => `Zoom de ${String(percent)}%. Voltar para 100%`,
+    resetZoom: 'Voltar o zoom para 100% (Ctrl+0)',
   },
   find: {
     label: 'Buscar na página',

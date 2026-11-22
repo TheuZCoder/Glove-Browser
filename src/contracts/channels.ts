@@ -39,6 +39,7 @@ export const InvokeChannel = {
   goForward: 'tabs:forward',
   reload: 'tabs:reload',
   stop: 'tabs:stop',
+  resetZoom: 'tabs:reset-zoom',
   continueInsecure: 'tabs:continue-insecure',
   findInPage: 'tabs:find',
   stopFindInPage: 'tabs:stop-find',
@@ -92,6 +93,8 @@ export type InvokeContract = {
   'tabs:forward': { input: undefined; output: void };
   'tabs:reload': { input: undefined; output: void };
   'tabs:stop': { input: undefined; output: void };
+  /** Volta o site da aba ativa ao zoom de 100% (FEAT-022). */
+  'tabs:reset-zoom': { input: undefined; output: void };
   /** Abre em HTTP o site da aba ativa que não tem HTTPS, depois do aviso (FEAT-011). */
   'tabs:continue-insecure': { input: undefined; output: void };
   'tabs:find': { input: FindInPageInput; output: void };

@@ -33,6 +33,11 @@ describe('commandForKey', () => {
     [key({ key: 'h', control: true }), 'open-history'],
     [key({ key: 'd', control: true }), 'toggle-bookmark'],
     [key({ key: 'O', control: true, shift: true }), 'open-bookmarks'],
+    [key({ key: '=', control: true }), 'zoom-in'],
+    [key({ key: '+', control: true, shift: true }), 'zoom-in'],
+    [key({ key: '+', control: true }), 'zoom-in'],
+    [key({ key: '-', control: true }), 'zoom-out'],
+    [key({ key: '0', control: true }), 'zoom-reset'],
   ] as const)('mapeia o atalho %o para %s', (input, command) => {
     expect(commandForKey(input)).toBe(command);
   });

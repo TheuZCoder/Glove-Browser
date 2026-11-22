@@ -200,6 +200,9 @@ export default function App() {
           onToggleBookmark={() => {
             run(window.glove.bookmarks.toggle());
           }}
+          onResetZoom={() => {
+            run(tabs.resetZoom());
+          }}
           findBar={
             findOpen &&
             findTarget !== null && (
