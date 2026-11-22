@@ -12,6 +12,7 @@ import { externalSchemeOf } from '../domain/external-protocols';
 import { planFind } from '../domain/find/find-in-page';
 import { GloveFailure } from '../domain/glove-failure';
 import { HttpExceptions, httpsUpgradeOf } from '../domain/https-first';
+import { withoutTrackingParams } from '../domain/tracking-params';
 import { classifyLoadError, netErrorCode } from '../domain/load-errors';
 import { isSafeWebUrl, resolveNavigation } from '../domain/navigation';
 import { rememberBlockedPopup } from '../domain/popups/popup-policy';
@@ -90,6 +91,11 @@ export type TabManagerOptions = {
   httpExceptions?: Pick<HttpExceptions, 'allow' | 'isAllowed'>;
   /** Entrega a outro aplicativo um endereço confirmado pelo usuário (FEAT-012). */
   openExternal?: (url: string) => void;
+  /**
+   * Tirar os parâmetros de rastreio deste endereço (FEAT-018)? Falso quando a proteção está
+   * desligada, no geral ou no site. Sem a opção, sempre tira.
+   */
+  removesTrackingParams?: (url: string) => boolean;
   /** Câmera ou microfone liberados para a página da aba: nunca suspender (RF-RES-02). */
   usesCameraOrMicrophone?: (contentsId: number, url: string) => boolean;
   /** Câmera e microfone que a página da aba começou a usar (RF-PRM-04). */
@@ -435,7 +441,9 @@ export class TabManager {
     this.shownView = null;
   }
 
-  private async load(tab: TabRecord, requested: string): Promise<void> {
+  private async load(tab: TabRecord, address: string): Promise<void> {
+    // Sem parâmetros de rastreio (RF-PRV-09), antes de qualquer outra coisa.
+    const requested = this.withoutTracking(address);
     // HTTPS por padrão (RF-PRV-06): o HTTP pedido só vale depois que o HTTPS falhar e o
     // usuário confirmar.
     const upgraded = this.httpsUpgradeOf(requested);
@@ -472,6 +480,11 @@ export class TabManager {
       this.syncVisibility();
       this.options.onChange();
     }
+  }
+
+  private withoutTracking(url: string): string {
+    if (this.options.removesTrackingParams?.(url) === false) return url;
+    return withoutTrackingParams(url) ?? url;
   }
 
   private httpsUpgradeOf(url: string): string | null {
@@ -590,9 +603,11 @@ export class TabManager {
           tab.isLoading = false;
         })();
       },
-      onInsecureNavigation: (url) => {
+      onNavigationRequested: (url) => {
         const tab = this.find(id);
-        if (!tab || this.httpsUpgradeOf(url) === null) return false;
+        if (!tab) return false;
+        const changes = this.withoutTracking(url) !== url || this.httpsUpgradeOf(url) !== null;
+        if (!changes) return false;
         void this.load(tab, url);
         return true;
       },

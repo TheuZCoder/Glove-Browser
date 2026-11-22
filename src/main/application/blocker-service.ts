@@ -83,6 +83,11 @@ export class BlockerService {
     clearTimeout(timer);
   }
 
+  /** A proteção vale nesta página: bloqueador ligado e o site sem exceção. */
+  protects(documentUrl: string, scope: ProtectionScope): boolean {
+    return this.state.enabled && !isExempt(this.exemptSites[scope], documentUrl);
+  }
+
   recordBlocked(category: BlockCategory): void {
     this.state.sessionBlocked = recordBlock(this.state.sessionBlocked, category);
   }
