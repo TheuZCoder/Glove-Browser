@@ -44,6 +44,9 @@ import { SqliteHistoryRepository } from './infrastructure/storage/sqlite-history
 import { SqliteBookmarkRepository } from './infrastructure/storage/sqlite-bookmark-repository';
 import { exportBookmarksFile, importBookmarksFile } from './infrastructure/electron/bookmark-files';
 import { toggleBookmark } from './application/toggle-bookmark';
+import { clearBrowsingData } from './application/clear-browsing-data';
+import { electronBrowsingData, MAX_CLEAR_ORIGINS } from './infrastructure/electron/browsing-data';
+import { siteOf } from './domain/blocker/site';
 import { suggestAddresses } from './application/address-suggestions';
 import { registerIpcRouter, type IpcSender } from './ipc/router';
 
@@ -351,6 +354,22 @@ const preferencesStore: PreferencesStore = {
   logger,
 };
 
+/** Cookies, dados e cache das janelas normais, para "Limpar dados de navegação" (FEAT-023). */
+const normalBrowsingData = electronBrowsingData({
+  // A sessão só existe depois que o app fica pronto.
+  session: () => session.fromPartition(BROWSING_PARTITION),
+  knownOrigins: (site) => {
+    const origins = new Set(history?.originsOf(site, MAX_CLEAR_ORIGINS) ?? []);
+    for (const { tabs, scope } of runtimes.values()) {
+      if (scope !== 'normal') continue;
+      for (const { url } of tabs.snapshot()) {
+        if (siteOf(url) === site) origins.add(new URL(url).origin);
+      }
+    }
+    return [...origins];
+  },
+});
+
 /** Zoom por site das janelas normais, guardado nas preferências (FEAT-022). */
 const normalSiteZoom: SiteZoomStore = {
   get: (site) => zoomFor(preferences.siteZoom, site),
@@ -501,6 +520,18 @@ function registerIpc(): void {
       'history:clear': () => {
         history?.clear();
       },
+      'data:clear': (input) =>
+        clearBrowsingData(input, {
+          now: Date.now,
+          history,
+          forgetClosedTabs: (site) => {
+            for (const { tabs, scope } of runtimes.values()) {
+              if (scope === 'normal') tabs.forgetClosedTabs(site);
+            }
+          },
+          browsingData: normalBrowsingData,
+          permissions,
+        }),
       'suggestions:query': (text) => suggestAddresses(text, { history, bookmarks }),
       'bookmarks:list': () => bookmarks?.list() ?? [],
       'bookmarks:toggle': (_input, sender) => {

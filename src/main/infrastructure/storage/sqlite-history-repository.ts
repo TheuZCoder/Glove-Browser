@@ -8,6 +8,7 @@ import {
   type HistorySearchResult,
 } from '../../../contracts/history';
 import type { HistoryRepository, Logger } from '../../application/ports';
+import { siteOf } from '../../domain/blocker/site';
 import { HISTORY_RETENTION_MS } from '../../domain/history';
 import { matchAll } from './text-match';
 
@@ -58,6 +59,10 @@ export class SqliteHistoryRepository implements HistoryRepository {
       // Páginas apagadas são sobrescritas no arquivo, não só marcadas como livres.
       database.exec('PRAGMA secure_delete = ON');
       database.exec(SCHEMA);
+      // Para apagar por site (FEAT-023) com a mesma regra do bloqueador e das permissões.
+      database.function('glove_site', { deterministic: true }, (url) =>
+        typeof url === 'string' ? siteOf(url) : null,
+      );
       database.exec(`PRAGMA user_version = ${String(SCHEMA_VERSION)}`);
       database
         .prepare('DELETE FROM pages WHERE last_visit < ?')
@@ -148,6 +153,45 @@ export class SqliteHistoryRepository implements HistoryRepository {
       database.exec('VACUUM');
     } catch (error) {
       this.options.logger.error('Glove: falha ao apagar o histórico.', error);
+    }
+  }
+
+  removeMatching({ since, site }: { since: number | null; site: string | null }): void {
+    if (since === null && site === null) {
+      this.clear();
+      return;
+    }
+    const database = this.database;
+    if (!database) return;
+    try {
+      database
+        .prepare(
+          `DELETE FROM pages
+           WHERE (?1 IS NULL OR last_visit >= ?1) AND (?2 IS NULL OR glove_site(url) = ?2)`,
+        )
+        .run(since, site);
+      database.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+    } catch (error) {
+      this.options.logger.error('Glove: falha ao apagar o histórico.', error);
+    }
+  }
+
+  originsOf(site: string, limit: number): string[] {
+    const database = this.database;
+    if (!database) return [];
+    try {
+      const rows = database
+        .prepare('SELECT url FROM pages WHERE glove_site(url) = ?')
+        .all(site) as { url: string }[];
+      const origins = new Set<string>();
+      for (const { url } of rows) {
+        if (origins.size >= limit) break;
+        origins.add(new URL(url).origin);
+      }
+      return [...origins];
+    } catch (error) {
+      this.options.logger.error('Glove: falha ao ler o histórico.', error);
+      return [];
     }
   }
 

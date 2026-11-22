@@ -106,6 +106,9 @@ const api: GloveAPI = {
     remove: (id) => invoke(InvokeChannel.removeHistoryEntry, id),
     clear: () => invoke(InvokeChannel.clearHistory),
   },
+  browsingData: {
+    clear: (input) => invoke(InvokeChannel.clearBrowsingData, input),
+  },
   bookmarks: {
     list: () => invoke(InvokeChannel.listBookmarks),
     toggle: () => invoke(InvokeChannel.toggleBookmark),

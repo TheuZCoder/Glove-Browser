@@ -1,5 +1,6 @@
 import type { BookmarkExportResult, BookmarkImportResult, BookmarkNode } from './bookmarks';
 import type { BrowserState } from './browser-state';
+import type { ClearDataInput } from './clear-data';
 import type { AddressSuggestion } from './suggestions';
 import type { HistorySearchResult } from './history';
 import type { OverlayResult } from './channels';
@@ -87,6 +88,10 @@ export type GloveAPI = {
     search(query: string, before: number | null): Promise<Result<HistorySearchResult>>;
     remove(id: number): Promise<Result<void>>;
     clear: Command;
+  };
+  browsingData: {
+    /** Limpar dados de navegação por período e site (FEAT-023). */
+    clear(input: ClearDataInput): Promise<Result<void>>;
   };
   bookmarks: {
     list(): Promise<Result<BookmarkNode[]>>;

@@ -142,6 +142,38 @@ describe('SqliteHistoryRepository', () => {
     expect(logger.error).not.toHaveBeenCalled();
   });
 
+  it('apaga por período e por site, com o site da regra do bloqueador (FEAT-023)', () => {
+    const history = open();
+    history.recordVisit('https://velho.gatos.example/', NOW - 3 * HOUR);
+    history.recordVisit('https://www.gatos.example/novo', NOW - 1);
+    history.recordVisit('https://caes.example/', NOW - 2);
+    history.recordVisit('https://caes.example/velho', NOW - 3 * HOUR);
+    const urls = () => history.search({ query: '', before: null }).entries.map(({ url }) => url);
+
+    expect(history.originsOf('gatos.example', 10).sort()).toEqual([
+      'https://velho.gatos.example',
+      'https://www.gatos.example',
+    ]);
+    expect(history.originsOf('gatos.example', 1)).toHaveLength(1);
+
+    history.removeMatching({ since: NOW - HOUR, site: 'gatos.example' });
+    expect(urls()).toEqual([
+      'https://caes.example/',
+      'https://caes.example/velho',
+      'https://velho.gatos.example/',
+    ]);
+
+    history.removeMatching({ since: null, site: 'gatos.example' });
+    expect(urls()).toEqual(['https://caes.example/', 'https://caes.example/velho']);
+
+    history.removeMatching({ since: NOW - HOUR, site: null });
+    expect(urls()).toEqual(['https://caes.example/velho']);
+
+    history.removeMatching({ since: null, site: null });
+    expect(urls()).toEqual([]);
+    expect(logger.error).not.toHaveBeenCalled();
+  });
+
   it('esquece o que passou do prazo ao abrir (CA-05)', () => {
     const first = open();
     first.recordVisit('https://velho.example/', NOW - HISTORY_RETENTION_MS - 1);

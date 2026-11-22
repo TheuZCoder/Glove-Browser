@@ -229,6 +229,21 @@ describe('TabManager', () => {
       expect(order()).toEqual(['https://a.example/', 'https://b.example/', 'https://c.example/']);
     });
 
+    it('apagar o histórico esquece as abas fechadas do site, ou todas (FEAT-023)', async () => {
+      const { manager, order } = await withPages('a.example', 'b.example', 'c.example');
+      const [, second, third] = manager.snapshot();
+      manager.close(third?.id ?? 0);
+      manager.close(second?.id ?? 0);
+
+      manager.forgetClosedTabs('b.example');
+      manager.reopenClosed();
+      expect(order()).toEqual(['https://a.example/', 'https://c.example/']);
+
+      manager.close(manager.snapshot()[1]?.id ?? 0);
+      manager.forgetClosedTabs(null);
+      expect(manager.canReopenClosed).toBe(false);
+    });
+
     it('nova guia fechada não entra na lista; sem nada para reabrir, não faz nada', () => {
       const { manager, onChange } = setup();
       manager.open();

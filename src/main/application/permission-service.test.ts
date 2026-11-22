@@ -197,4 +197,21 @@ describe('PermissionService', () => {
     await service.answer(prompt.id, 'allow-once');
     expect(service.usesCameraOrMicrophone(TAB, 'https://other.test/', 'private')).toBe(true);
   });
+
+  it('esquece as decisões de um site ou de todos (FEAT-023)', async () => {
+    const { service, save, onChange } = setup({
+      'a.com': { camera: 'allow' },
+      'b.com': { microphone: 'block' },
+    });
+    await service.forgetSite('c.com');
+    expect(save).not.toHaveBeenCalled();
+
+    await service.forgetSite('a.com');
+    expect(save).toHaveBeenLastCalledWith({ 'b.com': { microphone: 'block' } });
+    expect(onChange).toHaveBeenCalledOnce();
+
+    await service.forgetSite(null);
+    expect(service.savedDecisions).toEqual({});
+    expect(save).toHaveBeenCalledTimes(2);
+  });
 });
