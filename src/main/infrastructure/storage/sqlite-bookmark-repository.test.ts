@@ -103,6 +103,18 @@ describe('SqliteBookmarkRepository', () => {
     expect(bookmarks.isBookmarked('https://b.example/')).toBe(true);
   });
 
+  it('sugere favoritos pelo título ou endereço, nunca pastas (FEAT-021)', () => {
+    const bookmarks = open();
+    bookmarks.createFolder(null, 'Gatos');
+    bookmarks.add({ parentId: null, title: 'Fotos de gatos', url: 'https://fotos.example/' });
+    bookmarks.add({ parentId: null, title: 'Outro', url: 'https://gatos.example/' });
+    expect(bookmarks.suggest('gatos', 5).map(({ url }) => url)).toEqual([
+      'https://gatos.example/',
+      'https://fotos.example/',
+    ]);
+    expect(bookmarks.suggest('', 5)).toEqual([]);
+  });
+
   it('não cria nada numa pasta que não existe ou que é um favorito', () => {
     const bookmarks = open();
     const item = bookmarks.add({ parentId: null, title: 'A', url: 'https://a.example/' });

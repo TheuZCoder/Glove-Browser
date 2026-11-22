@@ -1,5 +1,6 @@
 import type { BookmarkExportResult, BookmarkImportResult, BookmarkNode } from './bookmarks';
 import type { BrowserState } from './browser-state';
+import type { AddressSuggestion } from './suggestions';
 import type { HistorySearchResult } from './history';
 import type { OverlayResult } from './channels';
 import type { PermissionAnswer, PermissionKind } from './permissions';
@@ -96,6 +97,10 @@ export type GloveAPI = {
     remove(id: number): Promise<Result<void>>;
     import(): Promise<Result<BookmarkImportResult>>;
     export(): Promise<Result<BookmarkExportResult>>;
+  };
+  suggestions: {
+    /** Sugestões para o texto da barra de endereço, do histórico e dos favoritos (FEAT-021). */
+    query(text: string): Promise<Result<AddressSuggestion[]>>;
   };
   ui: {
     /** Avisa que um painel cobre (ou deixou de cobrir) a área da página. */
