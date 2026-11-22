@@ -24,6 +24,7 @@ const INITIAL_STATE: BrowserState = {
     thirdPartyCookiesBlockedNow: true,
     sitePermissions: [],
     askDownloadLocation: true,
+    restoreSession: false,
   },
 };
 

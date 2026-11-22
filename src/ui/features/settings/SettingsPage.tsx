@@ -20,6 +20,7 @@ export type SettingsActions = {
   onSetResourceProfile: (profile: ResourceProfile) => void;
   onSetThirdPartyCookies: (block: boolean) => void;
   onSetAskDownloadLocation: (ask: boolean) => void;
+  onSetRestoreSession: (restore: boolean) => void;
   onToggleBlocker: () => void;
   onSetFilterUpdates: (enabled: boolean) => void;
   onRemoveException: (site: string) => void;
@@ -113,6 +114,21 @@ export function SettingsPage(props: SettingsPageProps) {
         </section>
 
         <ClearDataSection />
+
+        <section aria-labelledby="settings-startup">
+          <h2 id="settings-startup">{text.startup.title}</h2>
+          <div className="settings-row">
+            <span>
+              {text.startup.restore}
+              <small>{text.startup.restoreHint}</small>
+            </span>
+            <Switch
+              label={text.startup.restore}
+              checked={settings.restoreSession}
+              onChange={props.onSetRestoreSession}
+            />
+          </div>
+        </section>
 
         <section aria-labelledby="settings-downloads">
           <h2 id="settings-downloads">{text.downloads.title}</h2>

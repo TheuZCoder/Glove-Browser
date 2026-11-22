@@ -59,27 +59,44 @@ export const test = base.extend<GloveFixtures>({
   glove: async ({ launchArgs }, use) => {
     // Cada teste usa um perfil novo: nenhuma preferência ou cache vaza entre testes.
     const userDataDir = mkdtempSync(join(tmpdir(), 'glove-e2e-'));
-    const runningAsRoot = process.getuid?.() === 0;
-    const app = await electron.launch({
-      executablePath: electronPath as unknown as string,
-      args: [
-        ...(runningAsRoot ? ['--no-sandbox'] : []),
-        `--user-data-dir=${userDataDir}`,
-        // Sites de teste resolvem para o servidor local; qualquer outro host falha na hora, então
-        // o que o bloqueador deixa passar não depende da internet.
-        '--host-resolver-rules=MAP *.test 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
-        ...launchArgs,
-        REPOSITORY_ROOT,
-      ],
-      cwd: REPOSITORY_ROOT,
-    });
-    const ui = await app.firstWindow();
-    await ui.locator('.tab').first().waitFor();
+    const { app, ui } = await launchGlove(userDataDir, launchArgs);
     await use({ app, ui, userDataDir });
     await app.close();
     rmSync(userDataDir, { recursive: true, force: true });
   },
 });
+
+/** Abre o Glove com o perfil dado; serve também para reabrir o mesmo perfil num teste. */
+export async function launchGlove(
+  userDataDir: string,
+  launchArgs: readonly string[] = [],
+): Promise<{ app: ElectronApplication; ui: Page }> {
+  const runningAsRoot = process.getuid?.() === 0;
+  const app = await electron.launch({
+    executablePath: electronPath as unknown as string,
+    args: [
+      ...(runningAsRoot ? ['--no-sandbox'] : []),
+      `--user-data-dir=${userDataDir}`,
+      // Sites de teste resolvem para o servidor local; qualquer outro host falha na hora, então
+      // o que o bloqueador deixa passar não depende da internet.
+      '--host-resolver-rules=MAP *.test 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
+      ...launchArgs,
+      REPOSITORY_ROOT,
+    ],
+    cwd: REPOSITORY_ROOT,
+  });
+  // Com abas restauradas, a página de uma aba pode aparecer antes da interface.
+  let ui: Page | undefined;
+  await expect
+    .poll(() => {
+      ui = app.windows().find((candidate) => candidate.url().endsWith('/renderer/index.html'));
+      return ui !== undefined;
+    })
+    .toBe(true);
+  if (!ui) throw new Error('A interface do Glove não abriu.');
+  await ui.locator('.tab').first().waitFor();
+  return { app, ui };
+}
 
 import { expect } from '@playwright/test';
 

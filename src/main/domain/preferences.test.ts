@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
 
 const CURRENT = {
-  version: 9,
+  version: 10,
   adblockEnabled: false,
   protectionExceptions: ['a.com'],
   filterUpdatesEnabled: false,
@@ -12,16 +12,24 @@ const CURRENT = {
   searchEngine: 'mojeek',
   askDownloadLocation: false,
   siteZoom: { 'a.com': 1.25 },
+  restoreSession: true,
 };
 
 /** Arquivo antigo migrado: o que veio dele, mais o padrão dos campos novos. */
-const MIGRATED = { ...CURRENT, askDownloadLocation: true, siteZoom: {} };
+const MIGRATED = { ...CURRENT, askDownloadLocation: true, siteZoom: {}, restoreSession: false };
 
 describe('parsePreferences', () => {
+  it('migra a versão 9 sem restaurar a sessão (FEAT-024)', () => {
+    expect(parsePreferences({ ...CURRENT, version: 9, restoreSession: undefined })).toEqual({
+      status: 'migrated',
+      preferences: { ...CURRENT, restoreSession: false },
+    });
+  });
+
   it('migra a versão 8 sem zoom guardado e descarta zoom inválido na 9 (FEAT-022)', () => {
     expect(parsePreferences({ ...CURRENT, version: 8, siteZoom: undefined })).toEqual({
       status: 'migrated',
-      preferences: { ...CURRENT, siteZoom: {} },
+      preferences: { ...CURRENT, siteZoom: {}, restoreSession: false },
     });
     expect(parsePreferences({ ...CURRENT, siteZoom: { 'a.com': 7 } }).preferences.siteZoom).toEqual(
       {},
@@ -139,6 +147,7 @@ describe('parsePreferences', () => {
     { ...CURRENT, resourceProfile: 'turbo' },
     { ...CURRENT, searchEngine: 'bing' },
     { ...CURRENT, askDownloadLocation: 'sim' },
+    { ...CURRENT, restoreSession: 'sim' },
     { ...CURRENT, searchEngine: 'toString' },
   ])('volta ao padrão quando o conteúdo é inválido: %o', (raw) => {
     expect(parsePreferences(raw)).toEqual({

@@ -3,6 +3,7 @@ import type { BookmarkNode } from '../../contracts/bookmarks';
 import type { ImportedBookmark } from '../domain/bookmarks/netscape-html';
 import type { HistorySearchInput, HistorySearchResult } from '../../contracts/history';
 import type { Preferences } from '../domain/preferences';
+import type { SavedWindow } from '../domain/session/saved-session';
 
 /**
  * Portas implementadas pela camada `infrastructure`. Os casos de uso dependem só destas
@@ -99,6 +100,8 @@ export type TabSurface = {
   hide(view: TabView): void;
   /** Foto da página como data URL (JPEG), para a UI desenhar sob um painel. */
   capture(view: TabView): Promise<string>;
+  /** Histórico de uma página só, para uma aba restaurada que carrega ao ser aberta (FEAT-024). */
+  historyOf(page: { url: string; title: string }): TabHistory;
 };
 
 /** Motor de bloqueio de anúncios e rastreadores (ADR-0003). */
@@ -157,6 +160,16 @@ export type HistoryRepository = {
   removeMatching(filter: { since: number | null; site: string | null }): void;
   /** Origens (`https://host:porta`) visitadas no site, até `limit`, para limpar os dados dele. */
   originsOf(site: string, limit: number): string[];
+};
+
+/**
+ * Abas salvas para restaurar ao iniciar (FEAT-024). Chamadas síncronas: o arquivo é pequeno e
+ * precisa estar gravado antes de a última janela fechar.
+ */
+export type SessionRepository = {
+  load(): SavedWindow[];
+  save(windows: readonly SavedWindow[]): void;
+  remove(): void;
 };
 
 /**

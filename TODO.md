@@ -105,7 +105,7 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 - [~] **P1** Sugestões locais na barra de endereço (RF-DAT-04) · [FEAT-021](docs/spec/features/021-sugestoes-na-barra.md), em homologação; sem sugestões do buscador
 - [x] **P1** Limpar dados de navegação por período e por site (RF-PRV-07) · [FEAT-023](docs/spec/features/023-limpar-dados-de-navegacao.md)
 - [x] **P1** Revisar/revogar permissões por site (RF-PRM-03) · adiantado no FEAT-008
-- [~] **P1** Restaurar sessão (opcional) e reabrir aba fechada (RF-NAV-05, RF-NAV-06) · reabrir aba feito no [FEAT-017](docs/spec/features/017-reabrir-aba-fechada.md); restaurar sessão depois do histórico
+- [x] **P1** Restaurar sessão (opcional) e reabrir aba fechada (RF-NAV-05, RF-NAV-06) · [FEAT-017](docs/spec/features/017-reabrir-aba-fechada.md) e [FEAT-024](docs/spec/features/024-restaurar-sessao.md)
 - [x] **P2** Zoom por site, remoção de parâmetros de rastreio (RF-NAV-08, RF-PRV-09) · [FEAT-018](docs/spec/features/018-parametros-de-rastreio.md) e [FEAT-022](docs/spec/features/022-zoom-por-site.md)
 - [x] **P2** Limitar timers em segundo plano (RF-RES-04) · `backgroundThrottling` ligado em toda aba desde o FEAT-007 (`web-preferences.ts`, com teste); abas suspensas não rodam nada
 

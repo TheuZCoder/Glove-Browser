@@ -316,6 +316,9 @@ export default function App() {
           onSetAskDownloadLocation={(ask) => {
             run(settings.setAskDownloadLocation(ask));
           }}
+          onSetRestoreSession={(restore) => {
+            run(settings.setRestoreSession(restore));
+          }}
           onToggleBlocker={() => {
             run(blocker.toggle());
           }}

@@ -202,6 +202,13 @@ export class ElectronTabSurface implements TabSurface {
     }
   }
 
+  historyOf({ url, title }: { url: string; title: string }): TabHistory {
+    return {
+      kind: 'tab-history',
+      state: { entries: [{ url, title }], index: 0 } satisfies SavedHistory,
+    };
+  }
+
   async capture(view: TabView): Promise<string> {
     const image = await this.electronViewOf(view).webContents.capturePage();
     return `data:image/jpeg;base64,${image.toJPEG(SNAPSHOT_JPEG_QUALITY).toString('base64')}`;
