@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 import { MAX_BOOKMARK_TITLE_LENGTH } from './bookmarks';
 import { MAX_HISTORY_QUERY_LENGTH } from './history';
+import { MAX_SUGGESTION_QUERY_LENGTH } from './suggestions';
 import { MAX_ADDRESS_LENGTH, MAX_FIND_TEXT_LENGTH } from './limits';
 import type { InvokeChannelName, InvokeInput } from './channels';
 import { PERMISSION_ANSWERS, PERMISSION_KINDS } from './permissions';
@@ -93,4 +94,5 @@ export const invokeInputSchemas = {
   'bookmarks:remove': bookmarkId,
   'bookmarks:import': noInput,
   'bookmarks:export': noInput,
+  'suggestions:query': v.pipe(v.string(), v.maxLength(MAX_SUGGESTION_QUERY_LENGTH)),
 } satisfies InputSchemas;
