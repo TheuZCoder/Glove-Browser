@@ -10,6 +10,7 @@ import type { ProtectionScope } from './application/ports';
 import { recordBlockedRequest } from './application/record-blocked-request';
 import { HttpExceptions } from './domain/https-first';
 import { savePreferences, type PreferencesStore } from './application/save-preferences';
+import { memorySiteZoom, withSiteZoom, zoomFor, type SiteZoomStore } from './domain/zoom/site-zoom';
 import { setFilterUpdates } from './application/set-filter-updates';
 import {
   removeSiteException,
@@ -47,6 +48,10 @@ import { SessionSaver } from './application/session-saver';
 import type { SavedWindow } from './domain/session/saved-session';
 import { exportBookmarksFile, importBookmarksFile } from './infrastructure/electron/bookmark-files';
 import { toggleBookmark } from './application/toggle-bookmark';
+import { clearBrowsingData } from './application/clear-browsing-data';
+import { electronBrowsingData, MAX_CLEAR_ORIGINS } from './infrastructure/electron/browsing-data';
+import { siteOf } from './domain/blocker/site';
+import { suggestAddresses } from './application/address-suggestions';
 import { registerIpcRouter, type IpcSender } from './ipc/router';
 
 /**
@@ -334,6 +339,7 @@ function openBrowserWindow(scope: ProtectionScope, restore?: SavedWindow): void 
     // Janela privada não grava histórico (RF-PRV-02).
     ...(scope === 'normal' && history && { history }),
     isBookmarked: (url) => bookmarks?.isBookmarked(url) ?? false,
+    siteZoom: scope === 'private' ? memorySiteZoom() : normalSiteZoom,
     onChange: () => {
       publisher.schedule();
       if (scope === 'normal') sessionSaver.schedule();
@@ -381,6 +387,33 @@ const preferencesStore: PreferencesStore = {
   current: () => preferences,
   remember: (next) => (preferences = next),
   logger,
+};
+
+/** Cookies, dados e cache das janelas normais, para "Limpar dados de navegação" (FEAT-023). */
+const normalBrowsingData = electronBrowsingData({
+  // A sessão só existe depois que o app fica pronto.
+  session: () => session.fromPartition(BROWSING_PARTITION),
+  knownOrigins: (site) => {
+    const origins = new Set(history?.originsOf(site, MAX_CLEAR_ORIGINS) ?? []);
+    for (const { tabs, scope } of runtimes.values()) {
+      if (scope !== 'normal') continue;
+      for (const { url } of tabs.snapshot()) {
+        if (siteOf(url) === site) origins.add(new URL(url).origin);
+      }
+    }
+    return [...origins];
+  },
+});
+
+/** Zoom por site das janelas normais, guardado nas preferências (FEAT-022). */
+const normalSiteZoom: SiteZoomStore = {
+  get: (site) => zoomFor(preferences.siteZoom, site),
+  set: (site, factor) => {
+    // `savePreferences` já registra a falha; o zoom continua valendo nesta sessão.
+    savePreferences(preferencesStore, {
+      siteZoom: withSiteZoom(preferences.siteZoom, site, factor),
+    }).catch(() => undefined);
+  },
 };
 
 const permissions = new PermissionService({
@@ -465,6 +498,9 @@ function registerIpc(): void {
       'tabs:stop': (_input, sender) => {
         runtimeOf(sender).tabs.stop();
       },
+      'tabs:reset-zoom': (_input, sender) => {
+        runtimeOf(sender).tabs.zoomActive(0);
+      },
       'tabs:continue-insecure': (_input, sender) => {
         runtimeOf(sender).tabs.continueInsecure();
       },
@@ -521,6 +557,19 @@ function registerIpc(): void {
       'history:clear': () => {
         history?.clear();
       },
+      'data:clear': (input) =>
+        clearBrowsingData(input, {
+          now: Date.now,
+          history,
+          forgetClosedTabs: (site) => {
+            for (const { tabs, scope } of runtimes.values()) {
+              if (scope === 'normal') tabs.forgetClosedTabs(site);
+            }
+          },
+          browsingData: normalBrowsingData,
+          permissions,
+        }),
+      'suggestions:query': (text) => suggestAddresses(text, { history, bookmarks }),
       'bookmarks:list': () => bookmarks?.list() ?? [],
       'bookmarks:toggle': (_input, sender) => {
         toggleActiveBookmark(runtimeOf(sender));

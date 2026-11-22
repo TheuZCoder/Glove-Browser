@@ -8,6 +8,7 @@ export type OverlayReason =
   | 'settings'
   | 'history'
   | 'bookmarks'
+  | 'suggestions'
   | 'popups'
   | 'protocol'
   | 'downloads';

@@ -12,6 +12,7 @@ import { externalSchemeOf } from '../domain/external-protocols';
 import { planFind } from '../domain/find/find-in-page';
 import { GloveFailure } from '../domain/glove-failure';
 import { historyTitle, historyUrl } from '../domain/history';
+import { DEFAULT_ZOOM, stepZoom, type SiteZoomStore } from '../domain/zoom/site-zoom';
 import { HttpExceptions, httpsUpgradeOf } from '../domain/https-first';
 import { savedWindowOf, type SavedWindow } from '../domain/session/saved-session';
 import { withoutTrackingParams } from '../domain/tracking-params';
@@ -75,6 +76,8 @@ type TabRecord = {
   beforeLoad: { title: string; url: string } | null;
   /** A navegação atual virou download (FEAT-016): a falha que vem dela não é erro. */
   downloading: boolean;
+  /** Zoom aplicado à página da aba; 1 é 100% (FEAT-022). */
+  zoom: number;
 };
 
 export type TabManagerOptions = {
@@ -107,6 +110,11 @@ export type TabManagerOptions = {
   history?: Pick<HistoryRepository, 'recordVisit' | 'updateTitle'>;
   /** A URL está nos favoritos; consulta em memória, feita a cada publicação (FEAT-020). */
   isBookmarked?: (url: string) => boolean;
+  /**
+   * Zoom lembrado por site (FEAT-022). A janela normal guarda nas preferências; a privada,
+   * só na memória dela. Sem isto, o zoom vale só até a aba trocar de site.
+   */
+  siteZoom?: SiteZoomStore;
 };
 
 /**
@@ -151,6 +159,7 @@ export class TabManager {
       blockedPopups: tab.blockedPopups,
       mediaCapture: this.mediaCaptureOf(tab),
       isBookmarked: !tab.isNewTab && !tab.error && (this.options.isBookmarked?.(tab.url) ?? false),
+      zoom: tab.zoom,
     }));
   }
 
@@ -245,6 +254,17 @@ export class TabManager {
     if (!target) return;
     this.activate(target.id);
     if (target.suspended) void this.wake(target);
+    this.options.onChange();
+  }
+
+  /**
+   * Apagar o histórico também esquece as abas fechadas (FEAT-023): de um site, ou todas com
+   * `null`. Elas não têm data, então o período não vale aqui.
+   */
+  forgetClosedTabs(site: string | null): void {
+    const kept = this.closedTabs.filter((closed) => site !== null && siteOf(closed.url) !== site);
+    if (kept.length === this.closedTabs.length) return;
+    this.closedTabs.splice(0, this.closedTabs.length, ...kept);
     this.options.onChange();
   }
 
@@ -433,6 +453,35 @@ export class TabManager {
 
   stop(): void {
     this.active()?.view?.stop();
+  }
+
+  /**
+   * Ctrl+= / Ctrl+- / Ctrl+0 na aba ativa (FEAT-022). O novo valor vale para todas as abas
+   * desta janela no mesmo site e fica lembrado para ele.
+   */
+  zoomActive(direction: 1 | -1 | 0): void {
+    const tab = this.active();
+    const site = tab ? this.siteOf(tab) : null;
+    if (!tab || site === null) return;
+    const factor = direction === 0 ? DEFAULT_ZOOM : stepZoom(tab.zoom, direction);
+    this.options.siteZoom?.set(site, factor);
+    for (const other of this.tabs) {
+      if (this.siteOf(other) === site) this.applyZoom(other, factor);
+    }
+    this.options.onChange();
+  }
+
+  private applyZoom(tab: TabRecord, factor: number): void {
+    tab.zoom = factor;
+    if (tab.view && !tab.view.isDestroyed()) tab.view.setZoomFactor(factor);
+  }
+
+  /** Ao chegar numa página, usa o zoom lembrado para o site dela (ou 100%). */
+  private restoreZoom(tab: TabRecord): void {
+    const site = this.siteOf(tab);
+    if (site === null) return;
+    const factor = this.options.siteZoom?.get(site) ?? DEFAULT_ZOOM;
+    if (factor !== tab.zoom || factor !== DEFAULT_ZOOM) this.applyZoom(tab, factor);
   }
 
   /**
@@ -634,6 +683,7 @@ export class TabManager {
       onNavigated: withTab((tab) => {
         this.syncUrl(tab);
         this.recordVisit(tab);
+        this.restoreZoom(tab);
       }),
       onDocumentNavigationStarted: (navigation) => {
         withTab((tab) => {
@@ -741,6 +791,7 @@ export class TabManager {
       externalPrompt: null,
       beforeLoad: null,
       downloading: false,
+      zoom: DEFAULT_ZOOM,
     };
     this.tabs.push(tab);
     this.activate(id);

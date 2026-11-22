@@ -40,7 +40,7 @@ describe('toggleProtection', () => {
     await toggleProtection(deps);
     expect(blocker.snapshot().enabled).toBe(false);
     expect(repository.save).toHaveBeenCalledWith({
-      version: 9,
+      version: 10,
       adblockEnabled: false,
       protectionExceptions: [],
       filterUpdatesEnabled: true,
@@ -50,6 +50,7 @@ describe('toggleProtection', () => {
       searchEngine: null,
       askDownloadLocation: true,
       restoreSession: false,
+      siteZoom: {},
     });
     expect(current().adblockEnabled).toBe(false);
     expect(reloadActiveTab).toHaveBeenCalledOnce();

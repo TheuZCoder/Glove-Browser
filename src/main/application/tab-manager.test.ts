@@ -28,6 +28,7 @@ class FakeTabView implements TabView {
   readonly goForward = vi.fn();
   readonly find = vi.fn();
   readonly stopFind = vi.fn();
+  readonly setZoomFactor = vi.fn();
   audible = false;
   /** Simula uma página com formulário editado, que recusa sair. */
   refusesToLeave = false;
@@ -108,6 +109,7 @@ type SetupOptions = {
   mediaCaptureOf?: (contentsId: number) => readonly MediaCaptureKind[];
   history?: TabManagerOptions['history'];
   isBookmarked?: (url: string) => boolean;
+  siteZoom?: TabManagerOptions['siteZoom'];
 };
 
 function setup(options: SetupOptions = {}) {
@@ -128,6 +130,7 @@ function setup(options: SetupOptions = {}) {
     ...(options.removesTrackingParams && { removesTrackingParams: options.removesTrackingParams }),
     ...(options.history && { history: options.history }),
     ...(options.isBookmarked && { isBookmarked: options.isBookmarked }),
+    ...(options.siteZoom && { siteZoom: options.siteZoom }),
   });
   return { manager, surface, logger, onChange };
 }
@@ -280,6 +283,21 @@ describe('TabManager', () => {
       expect(order()).toEqual(['https://a.example/', 'https://b.example/']);
       manager.reopenClosed();
       expect(order()).toEqual(['https://a.example/', 'https://b.example/', 'https://c.example/']);
+    });
+
+    it('apagar o histórico esquece as abas fechadas do site, ou todas (FEAT-023)', async () => {
+      const { manager, order } = await withPages('a.example', 'b.example', 'c.example');
+      const [, second, third] = manager.snapshot();
+      manager.close(third?.id ?? 0);
+      manager.close(second?.id ?? 0);
+
+      manager.forgetClosedTabs('b.example');
+      manager.reopenClosed();
+      expect(order()).toEqual(['https://a.example/', 'https://c.example/']);
+
+      manager.close(manager.snapshot()[1]?.id ?? 0);
+      manager.forgetClosedTabs(null);
+      expect(manager.canReopenClosed).toBe(false);
     });
 
     it('nova guia fechada não entra na lista; sem nada para reabrir, não faz nada', () => {
@@ -1251,6 +1269,66 @@ describe('TabManager', () => {
       surface.view(0).events.onLoadFailed('https://example.com/', 'ERR_FAILED');
       expect(manager.snapshot()[1]?.isBookmarked).toBe(false);
       expect(manager.activePage()).toBeNull();
+    });
+  });
+
+  describe('zoom por site (FEAT-022)', () => {
+    function withZoom(saved: Record<string, number> = {}) {
+      const zooms = new Map(Object.entries(saved));
+      const siteZoom = {
+        get: (site: string) => zooms.get(site),
+        set: vi.fn((site: string, factor: number) => {
+          zooms.set(site, factor);
+        }),
+      };
+      return { zooms, siteZoom, ...setup({ siteZoom }) };
+    }
+
+    it('aumenta, diminui e volta a 100%, lembrando por site', () => {
+      const { manager, surface, siteZoom } = withZoom();
+      manager.open('news.example.com');
+      manager.zoomActive(1);
+      manager.zoomActive(1);
+      expect(surface.view(0).setZoomFactor).toHaveBeenLastCalledWith(1.25);
+      expect(manager.snapshot()[0]?.zoom).toBe(1.25);
+      expect(siteZoom.set).toHaveBeenLastCalledWith('example.com', 1.25);
+      manager.zoomActive(-1);
+      expect(manager.snapshot()[0]?.zoom).toBe(1.1);
+      manager.zoomActive(0);
+      expect(siteZoom.set).toHaveBeenLastCalledWith('example.com', 1);
+      expect(manager.snapshot()[0]?.zoom).toBe(1);
+    });
+
+    it('vale para as outras abas do mesmo site, não para as de outro', () => {
+      const { manager, surface } = withZoom();
+      manager.open('a.example.com');
+      manager.open('outro.org');
+      manager.open('b.example.com');
+      manager.zoomActive(1);
+      expect(surface.view(0).setZoomFactor).toHaveBeenCalledWith(1.1);
+      expect(surface.view(1).setZoomFactor).not.toHaveBeenCalled();
+      expect(manager.snapshot().map(({ zoom }) => zoom)).toEqual([1.1, 1, 1.1]);
+    });
+
+    it('ao navegar, usa o zoom lembrado do site; sem lembrança, 100%', async () => {
+      const { manager, surface } = withZoom({ 'example.com': 1.5 });
+      manager.open('example.com');
+      const view = surface.view(0);
+      view.url = 'https://example.com/';
+      view.events.onNavigated();
+      expect(view.setZoomFactor).toHaveBeenLastCalledWith(1.5);
+      await manager.navigate('outro.org');
+      view.url = 'https://outro.org/';
+      view.events.onNavigated();
+      expect(view.setZoomFactor).toHaveBeenLastCalledWith(1);
+      expect(manager.snapshot()[0]?.zoom).toBe(1);
+    });
+
+    it('a nova guia não tem zoom', () => {
+      const { manager, siteZoom } = withZoom();
+      manager.open();
+      manager.zoomActive(1);
+      expect(siteZoom.set).not.toHaveBeenCalled();
     });
   });
 });

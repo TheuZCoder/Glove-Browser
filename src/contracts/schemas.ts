@@ -1,6 +1,8 @@
 import * as v from 'valibot';
 import { MAX_BOOKMARK_TITLE_LENGTH } from './bookmarks';
+import { CLEAR_DATA_PERIODS, MAX_CLEAR_SITE_LENGTH } from './clear-data';
 import { MAX_HISTORY_QUERY_LENGTH } from './history';
+import { MAX_SUGGESTION_QUERY_LENGTH } from './suggestions';
 import { MAX_ADDRESS_LENGTH, MAX_FIND_TEXT_LENGTH } from './limits';
 import type { InvokeChannelName, InvokeInput } from './channels';
 import { PERMISSION_ANSWERS, PERMISSION_KINDS } from './permissions';
@@ -40,6 +42,7 @@ export const invokeInputSchemas = {
   'tabs:forward': noInput,
   'tabs:reload': noInput,
   'tabs:stop': noInput,
+  'tabs:reset-zoom': noInput,
   'tabs:continue-insecure': noInput,
   'tabs:find': v.strictObject({
     text: v.pipe(v.string(), v.maxLength(MAX_FIND_TEXT_LENGTH)),
@@ -85,6 +88,14 @@ export const invokeInputSchemas = {
     v.maxValue(Number.MAX_SAFE_INTEGER),
   ),
   'history:clear': noInput,
+  'data:clear': v.strictObject({
+    period: v.picklist(CLEAR_DATA_PERIODS),
+    site: v.nullable(v.pipe(v.string(), v.maxLength(MAX_CLEAR_SITE_LENGTH))),
+    history: v.boolean(),
+    siteData: v.boolean(),
+    cache: v.boolean(),
+    permissions: v.boolean(),
+  }),
   'bookmarks:list': noInput,
   'bookmarks:toggle': noInput,
   'bookmarks:create-folder': v.strictObject({ parentId: bookmarkFolder, title: bookmarkTitle }),
@@ -93,4 +104,5 @@ export const invokeInputSchemas = {
   'bookmarks:remove': bookmarkId,
   'bookmarks:import': noInput,
   'bookmarks:export': noInput,
+  'suggestions:query': v.pipe(v.string(), v.maxLength(MAX_SUGGESTION_QUERY_LENGTH)),
 } satisfies InputSchemas;

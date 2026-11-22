@@ -83,6 +83,21 @@ export class PermissionService {
     await this.options.save(this.saved);
   }
 
+  /**
+   * Esquece todas as decisões lembradas de um site, ou de todos com `null` (FEAT-023). Como em
+   * `revoke`, páginas abertas mantêm o que já receberam até trocarem de página.
+   */
+  async forgetSite(site: string | null): Promise<void> {
+    const next =
+      site === null
+        ? {}
+        : Object.fromEntries(Object.entries(this.saved).filter(([key]) => key !== site));
+    if (Object.keys(next).length === Object.keys(this.saved).length) return;
+    this.saved = next;
+    this.options.onChange();
+    await this.options.save(this.saved);
+  }
+
   /** Consulta sem perguntar: a página já tem esta permissão? */
   isGranted(request: PermissionRequest): boolean {
     const site = siteOf(request.url);

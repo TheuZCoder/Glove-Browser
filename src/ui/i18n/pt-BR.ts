@@ -1,3 +1,4 @@
+import type { ClearDataPeriod } from '../../contracts/clear-data';
 import type { DownloadStateName } from '../../contracts/downloads';
 import type { LoadErrorKind } from '../../contracts/browser-state';
 import type { PermissionKind } from '../../contracts/permissions';
@@ -51,10 +52,15 @@ export const ptBR = {
     placeholder: 'Pesquisar ou digitar um endereço',
     clear: 'Limpar endereço',
     bookmarkLabel: 'Favoritar esta página',
+    suggestions: 'Sugestões do histórico e dos favoritos',
+    fromBookmarks: 'Favorito',
+    fromHistory: 'Histórico',
     bookmark: 'Favoritar esta página (Ctrl+D)',
     unbookmark: 'Tirar dos favoritos (Ctrl+D)',
     secure: 'Conexão HTTPS',
     insecure: 'Conexão HTTP',
+    zoomLabel: (percent: number) => `Zoom de ${String(percent)}%. Voltar para 100%`,
+    resetZoom: 'Voltar o zoom para 100% (Ctrl+0)',
   },
   find: {
     label: 'Buscar na página',
@@ -233,6 +239,30 @@ export const ptBR = {
       noExceptions: 'Nenhum site liberado.',
       protectAgain: (site: string) => `Proteger ${site} de novo`,
       protectAgainShort: 'Proteger',
+    },
+    clearData: {
+      title: 'Limpar dados de navegação',
+      period: 'Período',
+      periods: {
+        hour: 'Última hora',
+        day: 'Últimas 24 horas',
+        week: 'Últimos 7 dias',
+        month: 'Últimas 4 semanas',
+        all: 'Desde sempre',
+      } satisfies Record<ClearDataPeriod, string>,
+      site: 'Só deste site (opcional)',
+      sitePlaceholder: 'exemplo.com',
+      what: 'O que apagar',
+      kinds: {
+        history: 'Histórico e abas fechadas',
+        siteData: 'Cookies e dados de sites',
+        cache: 'Imagens e arquivos em cache',
+        permissions: 'Permissões lembradas',
+      },
+      hint: 'O período vale para o histórico. Cookies, cache e permissões saem inteiros, ou só do site escolhido. Janelas privadas não guardam nada.',
+      submit: 'Apagar dados',
+      busy: 'Apagando…',
+      done: 'Dados apagados.',
     },
     permissions: {
       title: 'Permissões lembradas',

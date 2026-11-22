@@ -6,8 +6,9 @@ import {
   type ResourceProfile,
 } from './resources/tab-suspension';
 import { SEARCH_ENGINES, type SearchEngineId } from '../../contracts/settings';
+import { normalizeSiteZooms, type SiteZooms } from './zoom/site-zoom';
 
-export const PREFERENCES_VERSION = 9;
+export const PREFERENCES_VERSION = 10;
 
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
@@ -26,8 +27,10 @@ export type Preferences = {
   searchEngine: SearchEngineId | null;
   /** Perguntar onde salvar cada download (FEAT-016, RF-DAT-03). Desde a versão 8. */
   askDownloadLocation: boolean;
-  /** Reabrir as abas das janelas normais ao iniciar (FEAT-024, RF-NAV-05). Desde a versão 9. */
+  /** Reabrir as abas das janelas normais ao iniciar (FEAT-024, RF-NAV-05). Desde a versão 10. */
   restoreSession: boolean;
+  /** Zoom lembrado por site, só das janelas normais (FEAT-022, RF-NAV-08). Desde a versão 9. */
+  siteZoom: SiteZooms;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -41,6 +44,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   searchEngine: null,
   askDownloadLocation: true,
   restoreSession: false,
+  siteZoom: {},
 };
 
 export type ParsedPreferences =
@@ -83,7 +87,7 @@ export function parsePreferences(raw: unknown): ParsedPreferences {
   const filterUpdatesEnabled = flag('filterUpdatesEnabled', 3);
   const blockThirdPartyCookies = flag('blockThirdPartyCookies', 4);
   const askDownloadLocation = flag('askDownloadLocation', 8);
-  const restoreSession = flag('restoreSession', 9);
+  const restoreSession = flag('restoreSession', 10);
   const exceptions = version < 2 ? [] : raw.protectionExceptions;
   const resourceProfile = version < 6 ? DEFAULT_RESOURCE_PROFILE : raw.resourceProfile;
   const searchEngine = version < 7 ? null : raw.searchEngine;
@@ -113,6 +117,7 @@ export function parsePreferences(raw: unknown): ParsedPreferences {
       searchEngine,
       askDownloadLocation,
       restoreSession,
+      siteZoom: version < 9 ? {} : normalizeSiteZooms(raw.siteZoom),
     },
   };
 }

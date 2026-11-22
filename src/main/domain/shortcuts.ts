@@ -15,7 +15,10 @@ export type BrowserCommand =
   | 'reopen-closed-tab'
   | 'open-history'
   | 'toggle-bookmark'
-  | 'open-bookmarks';
+  | 'open-bookmarks'
+  | 'zoom-in'
+  | 'zoom-out'
+  | 'zoom-reset';
 
 /** Subconjunto de `Electron.Input` de que a regra precisa; mantém o domínio sem Electron. */
 export type KeyInput = {
@@ -56,6 +59,12 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { modifier: 'primary', key: 'h', command: 'open-history' },
   { modifier: 'primary', key: 'd', command: 'toggle-bookmark' },
   { modifier: 'primary', key: 'o', shift: true, command: 'open-bookmarks' },
+  // Zoom (FEAT-022). O "+" vem com Shift no teclado principal e sem Shift no numérico.
+  { modifier: 'primary', key: '=', command: 'zoom-in' },
+  { modifier: 'primary', key: '+', command: 'zoom-in' },
+  { modifier: 'primary', key: '+', shift: true, command: 'zoom-in' },
+  { modifier: 'primary', key: '-', command: 'zoom-out' },
+  { modifier: 'primary', key: '0', command: 'zoom-reset' },
 ];
 
 function hasModifier(input: KeyInput, modifier: Shortcut['modifier']): boolean {

@@ -77,6 +77,8 @@ export type TabView = {
   find(text: string, options: { forward: boolean; newSession: boolean }): void;
   /** Encerra a busca na página. */
   stopFind(): void;
+  /** Aumenta ou diminui a página; 1 é 100% (FEAT-022). */
+  setZoomFactor(factor: number): void;
   /** A página está tocando som agora. */
   isAudible(): boolean;
   /**
@@ -147,8 +149,17 @@ export type HistoryRepository = {
   /** Troca o título da entrada da URL, se ela existe. */
   updateTitle(url: string, title: string): void;
   search(input: HistorySearchInput): HistorySearchResult;
+  /** Páginas com todas as palavras no endereço ou no título, das mais visitadas para as menos. */
+  suggest(text: string, limit: number): { url: string; title: string }[];
   remove(id: number): void;
   clear(): void;
+  /**
+   * Apaga as entradas visitadas desde `since` e/ou de um site (FEAT-023). `null` não filtra:
+   * os dois `null` apagam tudo.
+   */
+  removeMatching(filter: { since: number | null; site: string | null }): void;
+  /** Origens (`https://host:porta`) visitadas no site, até `limit`, para limpar os dados dele. */
+  originsOf(site: string, limit: number): string[];
 };
 
 /**
@@ -170,6 +181,8 @@ export type BookmarkRepository = {
   list(): BookmarkNode[];
   /** Consulta em memória: a barra de endereço pergunta a cada atualização de estado. */
   isBookmarked(url: string): boolean;
+  /** Favoritos com todas as palavras no endereço ou no título. */
+  suggest(text: string, limit: number): { url: string; title: string }[];
   /** Acrescenta no fim da pasta; devolve o id, ou `null` se a pasta não existe ou falhou. */
   add(input: { parentId: number | null; title: string; url: string }): number | null;
   /** Tira todos os favoritos desta URL. */

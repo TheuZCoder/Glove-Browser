@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
 
 const CURRENT = {
-  version: 9,
+  version: 10,
   adblockEnabled: false,
   protectionExceptions: ['a.com'],
   filterUpdatesEnabled: false,
@@ -11,18 +11,29 @@ const CURRENT = {
   resourceProfile: 'economy',
   searchEngine: 'mojeek',
   askDownloadLocation: false,
+  siteZoom: { 'a.com': 1.25 },
   restoreSession: true,
 };
 
 /** Arquivo antigo migrado: o que veio dele, mais o padrão dos campos novos. */
-const MIGRATED = { ...CURRENT, askDownloadLocation: true, restoreSession: false };
+const MIGRATED = { ...CURRENT, askDownloadLocation: true, siteZoom: {}, restoreSession: false };
 
 describe('parsePreferences', () => {
-  it('migra a versão 8 sem restaurar a sessão (FEAT-024)', () => {
-    expect(parsePreferences({ ...CURRENT, version: 8, restoreSession: undefined })).toEqual({
+  it('migra a versão 9 sem restaurar a sessão (FEAT-024)', () => {
+    expect(parsePreferences({ ...CURRENT, version: 9, restoreSession: undefined })).toEqual({
       status: 'migrated',
       preferences: { ...CURRENT, restoreSession: false },
     });
+  });
+
+  it('migra a versão 8 sem zoom guardado e descarta zoom inválido na 9 (FEAT-022)', () => {
+    expect(parsePreferences({ ...CURRENT, version: 8, siteZoom: undefined })).toEqual({
+      status: 'migrated',
+      preferences: { ...CURRENT, siteZoom: {}, restoreSession: false },
+    });
+    expect(parsePreferences({ ...CURRENT, siteZoom: { 'a.com': 7 } }).preferences.siteZoom).toEqual(
+      {},
+    );
   });
 
   it('aceita a versão atual', () => {

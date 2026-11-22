@@ -45,7 +45,7 @@ Ao fechar o Glove, as abas abertas se perdem. Quem trabalha com várias abas pre
 1. A cada mudança de abas numa janela normal, a gravação é agendada para 2 segundos depois; só grava se a lista de endereços mudou.
 2. Ao fechar a última janela normal, ou ao sair com Ctrl+Q/Cmd+Q, as abas são gravadas antes de fechar, e o fechamento das abas não apaga a sessão.
 3. Nova guia e páginas internas não entram.
-4. Preferências versão 9: `restoreSession`, padrão `false`.
+4. Preferências versão 10: `restoreSession`, padrão `false`.
 
 **Interface:** seção "Ao abrir o Glove" nas configurações, com o interruptor "Reabrir as abas da última vez".
 
@@ -53,7 +53,7 @@ Ao fechar o Glove, as abas abertas se perdem. Quem trabalha com várias abas pre
 
 | Camada | Arquivos | Responsabilidade |
 |---|---|---|
-| `domain` | `session/saved-session.ts`, `preferences.ts` | formato e validação da sessão; preferência v9 |
+| `domain` | `session/saved-session.ts`, `preferences.ts` | formato e validação da sessão; preferência v10 |
 | `application` | `session-saver.ts`, `tab-manager.ts`, `settings-commands.ts`, `ports.ts` | gravação agendada; `sessionWindow` e `restore`; `setRestoreSession` |
 | `infrastructure` | `storage/json-session-repository.ts`, `electron/tab-surface.ts` | `session.json` com gravação atômica; `historyOf` |
 | `contracts` | `settings.ts`, `channels.ts`, `schemas.ts`, `glove-api.ts` | `restoreSession`, canal `settings:set-restore-session` |
