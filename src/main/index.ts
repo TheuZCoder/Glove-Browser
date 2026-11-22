@@ -10,6 +10,7 @@ import type { ProtectionScope } from './application/ports';
 import { recordBlockedRequest } from './application/record-blocked-request';
 import { HttpExceptions } from './domain/https-first';
 import { savePreferences, type PreferencesStore } from './application/save-preferences';
+import { memorySiteZoom, withSiteZoom, zoomFor, type SiteZoomStore } from './domain/zoom/site-zoom';
 import { setFilterUpdates } from './application/set-filter-updates';
 import {
   removeSiteException,
@@ -46,6 +47,7 @@ import { toggleBookmark } from './application/toggle-bookmark';
 import { clearBrowsingData } from './application/clear-browsing-data';
 import { electronBrowsingData, MAX_CLEAR_ORIGINS } from './infrastructure/electron/browsing-data';
 import { siteOf } from './domain/blocker/site';
+import { suggestAddresses } from './application/address-suggestions';
 import { registerIpcRouter, type IpcSender } from './ipc/router';
 
 /**
@@ -313,6 +315,7 @@ function openBrowserWindow(scope: ProtectionScope): void {
     // Janela privada não grava histórico (RF-PRV-02).
     ...(scope === 'normal' && history && { history }),
     isBookmarked: (url) => bookmarks?.isBookmarked(url) ?? false,
+    siteZoom: scope === 'private' ? memorySiteZoom() : normalSiteZoom,
     onChange: () => {
       publisher.schedule();
     },
@@ -366,6 +369,17 @@ const normalBrowsingData = electronBrowsingData({
     return [...origins];
   },
 });
+
+/** Zoom por site das janelas normais, guardado nas preferências (FEAT-022). */
+const normalSiteZoom: SiteZoomStore = {
+  get: (site) => zoomFor(preferences.siteZoom, site),
+  set: (site, factor) => {
+    // `savePreferences` já registra a falha; o zoom continua valendo nesta sessão.
+    savePreferences(preferencesStore, {
+      siteZoom: withSiteZoom(preferences.siteZoom, site, factor),
+    }).catch(() => undefined);
+  },
+};
 
 const permissions = new PermissionService({
   save: (sitePermissions) => savePreferences(preferencesStore, { sitePermissions }),
@@ -449,6 +463,9 @@ function registerIpc(): void {
       'tabs:stop': (_input, sender) => {
         runtimeOf(sender).tabs.stop();
       },
+      'tabs:reset-zoom': (_input, sender) => {
+        runtimeOf(sender).tabs.zoomActive(0);
+      },
       'tabs:continue-insecure': (_input, sender) => {
         runtimeOf(sender).tabs.continueInsecure();
       },
@@ -515,6 +532,7 @@ function registerIpc(): void {
           browsingData: normalBrowsingData,
           permissions,
         }),
+      'suggestions:query': (text) => suggestAddresses(text, { history, bookmarks }),
       'bookmarks:list': () => bookmarks?.list() ?? [],
       'bookmarks:toggle': (_input, sender) => {
         toggleActiveBookmark(runtimeOf(sender));

@@ -106,6 +106,25 @@ describe('SqliteHistoryRepository', () => {
     expect(second.hasMore).toBe(false);
   });
 
+  it('sugere as páginas mais visitadas que têm todas as palavras (FEAT-021)', () => {
+    const history = open();
+    history.recordVisit('https://gatos.example/', NOW - 3);
+    history.recordVisit('https://gatos.example/', NOW - 2);
+    history.recordVisit('https://gatos.example/pretos', NOW - 1);
+    history.updateTitle('https://gatos.example/pretos', 'Gatos pretos');
+    history.recordVisit('https://caes.example/', NOW);
+
+    expect(history.suggest('gatos', 5).map(({ url }) => url)).toEqual([
+      'https://gatos.example/',
+      'https://gatos.example/pretos',
+    ]);
+    expect(history.suggest('gatos pretos', 5)).toEqual([
+      { url: 'https://gatos.example/pretos', title: 'Gatos pretos' },
+    ]);
+    expect(history.suggest('gatos', 1)).toHaveLength(1);
+    expect(history.suggest('  ', 5)).toEqual([]);
+  });
+
   it('apaga um item ou tudo (CA-04)', () => {
     const history = open();
     history.recordVisit('https://a.example/', NOW - 1);

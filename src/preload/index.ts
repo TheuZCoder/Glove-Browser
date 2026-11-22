@@ -66,6 +66,7 @@ const api: GloveAPI = {
     goForward: () => invoke(InvokeChannel.goForward),
     reload: () => invoke(InvokeChannel.reload),
     stop: () => invoke(InvokeChannel.stop),
+    resetZoom: () => invoke(InvokeChannel.resetZoom),
     continueInsecure: () => invoke(InvokeChannel.continueInsecure),
     findInPage: (text, forward) => invoke(InvokeChannel.findInPage, { text, forward }),
     stopFindInPage: () => invoke(InvokeChannel.stopFindInPage),
@@ -118,6 +119,9 @@ const api: GloveAPI = {
     remove: (id) => invoke(InvokeChannel.removeBookmark, id),
     import: () => invoke(InvokeChannel.importBookmarks),
     export: () => invoke(InvokeChannel.exportBookmarks),
+  },
+  suggestions: {
+    query: (text) => invoke(InvokeChannel.suggestAddresses, text),
   },
   ui: {
     setOverlay: (open) => invoke(InvokeChannel.setOverlay, open),

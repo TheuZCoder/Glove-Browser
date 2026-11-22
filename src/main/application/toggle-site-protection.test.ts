@@ -59,7 +59,7 @@ describe('toggleSiteProtection', () => {
     await toggleSiteProtection(deps);
     expect(blocker.snapshot().exceptions).toEqual(['example.com']);
     expect(repository.save).toHaveBeenCalledWith({
-      version: 8,
+      version: 9,
       adblockEnabled: true,
       protectionExceptions: ['example.com'],
       filterUpdatesEnabled: true,
@@ -68,6 +68,7 @@ describe('toggleSiteProtection', () => {
       resourceProfile: 'balanced',
       searchEngine: null,
       askDownloadLocation: true,
+      siteZoom: {},
     });
     expect(reloadActiveTab).toHaveBeenCalledOnce();
     expect(isExempt('https://shop.example.com/')).toBe(true);

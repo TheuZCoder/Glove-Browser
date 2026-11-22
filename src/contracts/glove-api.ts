@@ -1,6 +1,7 @@
 import type { BookmarkExportResult, BookmarkImportResult, BookmarkNode } from './bookmarks';
 import type { BrowserState } from './browser-state';
 import type { ClearDataInput } from './clear-data';
+import type { AddressSuggestion } from './suggestions';
 import type { HistorySearchResult } from './history';
 import type { OverlayResult } from './channels';
 import type { PermissionAnswer, PermissionKind } from './permissions';
@@ -34,6 +35,7 @@ export type GloveAPI = {
     goForward: Command;
     reload: Command;
     stop: Command;
+    resetZoom: Command;
     /** Abre em HTTP o site sem HTTPS da aba ativa, depois do aviso (FEAT-011). */
     continueInsecure: Command;
     /** Busca na página da aba ativa; o mesmo texto vai ao próximo ou anterior (FEAT-010). */
@@ -101,6 +103,10 @@ export type GloveAPI = {
     remove(id: number): Promise<Result<void>>;
     import(): Promise<Result<BookmarkImportResult>>;
     export(): Promise<Result<BookmarkExportResult>>;
+  };
+  suggestions: {
+    /** Sugestões para o texto da barra de endereço, do histórico e dos favoritos (FEAT-021). */
+    query(text: string): Promise<Result<AddressSuggestion[]>>;
   };
   ui: {
     /** Avisa que um painel cobre (ou deixou de cobrir) a área da página. */

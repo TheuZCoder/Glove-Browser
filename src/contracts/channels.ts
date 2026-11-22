@@ -8,6 +8,7 @@ import type {
 } from './bookmarks';
 import type { BrowserState } from './browser-state';
 import type { ClearDataInput } from './clear-data';
+import type { AddressSuggestion } from './suggestions';
 import type { ExternalProtocolAnswerInput } from './external-protocols';
 import type { HistorySearchInput, HistorySearchResult } from './history';
 import type { PermissionAnswer, PermissionKind } from './permissions';
@@ -40,6 +41,7 @@ export const InvokeChannel = {
   goForward: 'tabs:forward',
   reload: 'tabs:reload',
   stop: 'tabs:stop',
+  resetZoom: 'tabs:reset-zoom',
   continueInsecure: 'tabs:continue-insecure',
   findInPage: 'tabs:find',
   stopFindInPage: 'tabs:stop-find',
@@ -74,6 +76,7 @@ export const InvokeChannel = {
   removeBookmark: 'bookmarks:remove',
   importBookmarks: 'bookmarks:import',
   exportBookmarks: 'bookmarks:export',
+  suggestAddresses: 'suggestions:query',
 } as const;
 
 export type InvokeChannelName = (typeof InvokeChannel)[keyof typeof InvokeChannel];
@@ -94,6 +97,8 @@ export type InvokeContract = {
   'tabs:forward': { input: undefined; output: void };
   'tabs:reload': { input: undefined; output: void };
   'tabs:stop': { input: undefined; output: void };
+  /** Volta o site da aba ativa ao zoom de 100% (FEAT-022). */
+  'tabs:reset-zoom': { input: undefined; output: void };
   /** Abre em HTTP o site da aba ativa que não tem HTTPS, depois do aviso (FEAT-011). */
   'tabs:continue-insecure': { input: undefined; output: void };
   'tabs:find': { input: FindInPageInput; output: void };
@@ -139,6 +144,8 @@ export type InvokeContract = {
   'bookmarks:import': { input: undefined; output: BookmarkImportResult };
   /** Abre o "salvar como" do sistema e grava os favoritos em HTML. */
   'bookmarks:export': { input: undefined; output: BookmarkExportResult };
+  /** O que a barra de endereço sugere para o texto digitado; só dados locais (FEAT-021). */
+  'suggestions:query': { input: string; output: AddressSuggestion[] };
 };
 /* eslint-enable @typescript-eslint/no-invalid-void-type */
 

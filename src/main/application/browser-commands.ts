@@ -12,6 +12,7 @@ export type BrowserCommandDependencies = {
     | 'activateNext'
     | 'moveActive'
     | 'reopenClosed'
+    | 'zoomActive'
   >;
   focusAddressBar: () => void;
   openPrivateWindow: () => void;
@@ -86,6 +87,15 @@ export function executeBrowserCommand(
       return;
     case 'open-bookmarks':
       openBookmarks();
+      return;
+    case 'zoom-in':
+      tabs.zoomActive(1);
+      return;
+    case 'zoom-out':
+      tabs.zoomActive(-1);
+      return;
+    case 'zoom-reset':
+      tabs.zoomActive(0);
       return;
   }
 }

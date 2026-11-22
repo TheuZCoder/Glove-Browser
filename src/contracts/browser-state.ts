@@ -65,6 +65,8 @@ export type TabState = {
   mediaCapture: readonly MediaCaptureKind[];
   /** A página da aba está nos favoritos: a estrela da barra fica cheia (FEAT-020). */
   isBookmarked: boolean;
+  /** Zoom da página; 1 é 100% (FEAT-022). A barra mostra o valor quando não é 100%. */
+  zoom: number;
 };
 
 /** Listas de filtros em uso (FEAT-003). */

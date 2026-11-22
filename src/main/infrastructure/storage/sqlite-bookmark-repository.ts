@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { MAX_BOOKMARK_TITLE_LENGTH, type BookmarkNode } from '../../../contracts/bookmarks';
 import type { BookmarkRepository, Logger } from '../../application/ports';
 import type { ImportedBookmark } from '../../domain/bookmarks/netscape-html';
+import { matchAll } from './text-match';
 
 const SCHEMA_VERSION = 1;
 
@@ -86,6 +87,21 @@ export class SqliteBookmarkRepository implements BookmarkRepository {
 
   isBookmarked(url: string): boolean {
     return this.urls.has(url);
+  }
+
+  suggest(text: string, limit: number): { url: string; title: string }[] {
+    const { where, parameters } = matchAll(text);
+    if (parameters.length === 0) return [];
+    return this.read(
+      (database) =>
+        database
+          .prepare(
+            `SELECT url, title FROM nodes WHERE kind = 'bookmark' AND ${where}
+             ORDER BY created_at DESC, id DESC LIMIT ?`,
+          )
+          .all(...parameters, limit) as { url: string; title: string }[],
+      [],
+    );
   }
 
   add({ parentId, title, url }: { parentId: number | null; title: string; url: string }) {

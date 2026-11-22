@@ -275,6 +275,59 @@ button:disabled {
 .address-bar input::placeholder {
   color: #7a8499;
 }
+.address-bar {
+  position: relative;
+}
+/* Sugestões (FEAT-021): logo abaixo da barra, por cima da foto da página. */
+.address-suggestions {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 90;
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  background: #191d29;
+  border: 1px solid #323746;
+  border-radius: 12px;
+  box-shadow: 0 12px 30px #0008;
+}
+.address-suggestions li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #e3e8f6;
+  cursor: pointer;
+  min-width: 0;
+}
+.address-suggestions li svg {
+  flex: 0 0 auto;
+  color: #8f99b3;
+}
+.address-suggestions li:hover,
+.address-suggestions li.highlighted {
+  background: #2e2c52;
+}
+.address-suggestion-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.address-suggestion-url {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #8f99b3;
+  font-size: 12px;
+}
 .address-clear {
   color: #768096;
   border: 0;
@@ -1307,6 +1360,18 @@ button:disabled {
 .address-star:hover,
 .address-star.bookmarked {
   color: #f2c46d;
+}
+.address-zoom {
+  color: #c9d1e4;
+  border: 1px solid #3a4257;
+  border-radius: 10px;
+  background: none;
+  padding: 1px 7px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.address-zoom:hover {
+  border-color: #6f7a94;
 }
 .bookmarks-path {
   flex: 1 1 260px;
