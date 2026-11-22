@@ -7,7 +7,7 @@ import {
 } from './resources/tab-suspension';
 import { SEARCH_ENGINES, type SearchEngineId } from '../../contracts/settings';
 
-export const PREFERENCES_VERSION = 8;
+export const PREFERENCES_VERSION = 9;
 
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
@@ -26,6 +26,8 @@ export type Preferences = {
   searchEngine: SearchEngineId | null;
   /** Perguntar onde salvar cada download (FEAT-016, RF-DAT-03). Desde a versão 8. */
   askDownloadLocation: boolean;
+  /** Reabrir as abas das janelas normais ao iniciar (FEAT-024, RF-NAV-05). Desde a versão 9. */
+  restoreSession: boolean;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -38,6 +40,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   resourceProfile: DEFAULT_RESOURCE_PROFILE,
   searchEngine: null,
   askDownloadLocation: true,
+  restoreSession: false,
 };
 
 export type ParsedPreferences =
@@ -80,6 +83,7 @@ export function parsePreferences(raw: unknown): ParsedPreferences {
   const filterUpdatesEnabled = flag('filterUpdatesEnabled', 3);
   const blockThirdPartyCookies = flag('blockThirdPartyCookies', 4);
   const askDownloadLocation = flag('askDownloadLocation', 8);
+  const restoreSession = flag('restoreSession', 9);
   const exceptions = version < 2 ? [] : raw.protectionExceptions;
   const resourceProfile = version < 6 ? DEFAULT_RESOURCE_PROFILE : raw.resourceProfile;
   const searchEngine = version < 7 ? null : raw.searchEngine;
@@ -88,6 +92,7 @@ export function parsePreferences(raw: unknown): ParsedPreferences {
     filterUpdatesEnabled === null ||
     blockThirdPartyCookies === null ||
     askDownloadLocation === null ||
+    restoreSession === null ||
     !Array.isArray(exceptions) ||
     !isResourceProfile(resourceProfile) ||
     (searchEngine !== null && !isSearchEngine(searchEngine))
@@ -107,6 +112,7 @@ export function parsePreferences(raw: unknown): ParsedPreferences {
       resourceProfile,
       searchEngine,
       askDownloadLocation,
+      restoreSession,
     },
   };
 }

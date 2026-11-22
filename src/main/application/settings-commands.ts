@@ -2,6 +2,7 @@ import type { PermissionKind } from '../../contracts/permissions';
 import type { ResourceProfile, SearchEngineId } from '../../contracts/settings';
 import type { BlockerService } from './blocker-service';
 import type { PermissionService } from './permission-service';
+import type { SessionSaver } from './session-saver';
 import { savePreferences, type PreferencesStore } from './save-preferences';
 
 /**
@@ -50,6 +51,22 @@ export async function setAskDownloadLocation(
   askDownloadLocation: boolean,
 ): Promise<void> {
   const saving = savePreferences(deps, { askDownloadLocation });
+  deps.publish();
+  await saving;
+}
+
+/**
+ * Restaurar abas ao iniciar (FEAT-024). Ligar grava as abas de agora; desligar apaga o arquivo
+ * na hora, para não ficar lista de sites no disco.
+ */
+export async function setRestoreSession(
+  deps: SettingsDependencies,
+  restoreSession: boolean,
+  session: Pick<SessionSaver, 'flush' | 'forget'>,
+): Promise<void> {
+  const saving = savePreferences(deps, { restoreSession });
+  if (restoreSession) session.flush();
+  else session.forget();
   deps.publish();
   await saving;
 }

@@ -40,4 +40,6 @@ export type SettingsState = {
   sitePermissions: SavedPermission[];
   /** Perguntar onde salvar cada download (FEAT-016). */
   askDownloadLocation: boolean;
+  /** Reabrir as abas das janelas normais ao iniciar (FEAT-024). */
+  restoreSession: boolean;
 };

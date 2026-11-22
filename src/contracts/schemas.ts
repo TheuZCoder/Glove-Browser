@@ -66,6 +66,7 @@ export const invokeInputSchemas = {
   'settings:set-resource-profile': v.picklist(RESOURCE_PROFILES),
   'settings:set-third-party-cookies': v.boolean(),
   'settings:set-ask-download-location': v.boolean(),
+  'settings:set-restore-session': v.boolean(),
   'downloads:pause': downloadId,
   'downloads:resume': downloadId,
   'downloads:cancel': downloadId,

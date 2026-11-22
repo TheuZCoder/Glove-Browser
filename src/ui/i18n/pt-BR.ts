@@ -216,6 +216,12 @@ export const ptBR = {
       thirdPartyCookiesHint: 'Alguns logins embutidos em outros sites podem deixar de funcionar.',
       restartNotice: 'Reinicie o Glove para a mudança valer.',
     },
+    startup: {
+      title: 'Ao abrir o Glove',
+      restore: 'Reabrir as abas da última vez',
+      restoreHint:
+        'Só as abas das janelas normais, nunca as privadas. Elas carregam quando você as abre.',
+    },
     downloads: {
       title: 'Downloads',
       ask: 'Perguntar onde salvar cada arquivo',

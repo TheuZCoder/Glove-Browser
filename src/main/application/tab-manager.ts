@@ -13,6 +13,7 @@ import { planFind } from '../domain/find/find-in-page';
 import { GloveFailure } from '../domain/glove-failure';
 import { historyTitle, historyUrl } from '../domain/history';
 import { HttpExceptions, httpsUpgradeOf } from '../domain/https-first';
+import { savedWindowOf, type SavedWindow } from '../domain/session/saved-session';
 import { withoutTrackingParams } from '../domain/tracking-params';
 import { classifyLoadError, netErrorCode } from '../domain/load-errors';
 import { isSafeWebUrl, resolveNavigation } from '../domain/navigation';
@@ -211,6 +212,39 @@ export class TabManager {
     this.activeTabId = id;
     if (target.suspended) void this.wake(target);
     this.syncVisibility();
+    this.options.onChange();
+  }
+
+  /** As abas com página web desta janela, para restaurar ao iniciar (FEAT-024). */
+  sessionWindow(): SavedWindow | null {
+    return savedWindowOf(
+      this.tabs.map((tab) => ({
+        url: tab.url,
+        title: tab.title,
+        isNewTab: tab.isNewTab,
+        active: tab.id === this.activeTabId,
+      })),
+    );
+  }
+
+  /**
+   * Reabre as abas salvas (RF-NAV-05). Só a da frente carrega; as outras ficam como suspensas
+   * e carregam quando o usuário as abre, para a partida não gastar memória com todas.
+   */
+  restore(saved: SavedWindow): void {
+    const room = Math.max(this.options.maxTabs - this.tabs.length, 0);
+    const created = saved.tabs.slice(0, room).map((page) => {
+      const tab = this.addTab();
+      tab.isNewTab = false;
+      tab.url = page.url;
+      tab.title = page.title;
+      tab.suspended = this.options.surface.historyOf(page);
+      return tab;
+    });
+    const target = created[saved.active] ?? created.at(-1);
+    if (!target) return;
+    this.activate(target.id);
+    if (target.suspended) void this.wake(target);
     this.options.onChange();
   }
 

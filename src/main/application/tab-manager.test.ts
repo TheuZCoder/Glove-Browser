@@ -89,6 +89,9 @@ class FakeSurface implements TabSurface {
   capture(view: TabView): Promise<string> {
     return Promise.resolve(`foto:${view.currentUrl()}`);
   }
+  historyOf({ url }: { url: string; title: string }): TabHistory {
+    return { kind: 'tab-history', state: url };
+  }
   view(index: number): FakeTabView {
     const view = this.views[index];
     if (!view) throw new Error(`Sem view ${index}`);
@@ -182,6 +185,59 @@ describe('TabManager', () => {
       await manager.navigate(TRACKED);
       expect(surface.view(0).load).toHaveBeenCalledWith(TRACKED);
       expect(surface.view(0).events.onNavigationRequested(TRACKED)).toBe(false);
+    });
+  });
+
+  describe('restaurar sessão (FEAT-024)', () => {
+    const saved = {
+      tabs: [
+        { url: 'https://a.example/', title: 'A' },
+        { url: 'https://b.example/', title: 'B' },
+        { url: 'https://c.example/', title: 'C' },
+      ],
+      active: 1,
+    };
+
+    it('reabre as abas e só carrega a da frente', () => {
+      const { manager, surface } = setup();
+      manager.restore(saved);
+      const tabs = manager.snapshot();
+      expect(tabs.map(({ url, title }) => [url, title])).toEqual([
+        ['https://a.example/', 'A'],
+        ['https://b.example/', 'B'],
+        ['https://c.example/', 'C'],
+      ]);
+      expect(manager.activeId).toBe(tabs[1]?.id);
+      expect(tabs.map(({ isSuspended }) => isSuspended)).toEqual([true, false, true]);
+      expect(surface.views).toHaveLength(1);
+      expect(surface.view(0).restoredFrom).toEqual({
+        kind: 'tab-history',
+        state: 'https://b.example/',
+      });
+
+      manager.activate(tabs[2]?.id ?? 0);
+      expect(surface.views).toHaveLength(2);
+      expect(manager.snapshot()[2]?.isSuspended).toBe(false);
+    });
+
+    it('respeita o limite de abas', () => {
+      const { manager } = setup({ maxTabs: 2 });
+      manager.restore({ ...saved, active: 2 });
+      expect(manager.snapshot().map(({ url }) => url)).toEqual([
+        'https://a.example/',
+        'https://b.example/',
+      ]);
+    });
+
+    it('guarda só as páginas web da janela', async () => {
+      const { manager } = setup();
+      manager.open('a.example');
+      await Promise.resolve();
+      manager.open();
+      expect(manager.sessionWindow()).toEqual({
+        tabs: [{ url: 'https://a.example/', title: 'a.example' }],
+        active: 0,
+      });
     });
   });
 

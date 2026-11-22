@@ -17,6 +17,7 @@ import {
   setResourceProfile,
   setSearchEngine,
   setAskDownloadLocation,
+  setRestoreSession,
   setThirdPartyCookies,
   type SettingsDependencies,
 } from './application/settings-commands';
@@ -41,6 +42,9 @@ import { ElectronTabSurface } from './infrastructure/electron/tab-surface';
 import { JsonPreferencesRepository } from './infrastructure/storage/json-preferences-repository';
 import { SqliteHistoryRepository } from './infrastructure/storage/sqlite-history-repository';
 import { SqliteBookmarkRepository } from './infrastructure/storage/sqlite-bookmark-repository';
+import { JsonSessionRepository } from './infrastructure/storage/json-session-repository';
+import { SessionSaver } from './application/session-saver';
+import type { SavedWindow } from './domain/session/saved-session';
 import { exportBookmarksFile, importBookmarksFile } from './infrastructure/electron/bookmark-files';
 import { toggleBookmark } from './application/toggle-bookmark';
 import { registerIpcRouter, type IpcSender } from './ipc/router';
@@ -54,6 +58,8 @@ const BROWSING_PARTITION = 'persist:glove-browsing';
 /** Sem o prefixo `persist:`, o Electron mantém a partição só em memória (FEAT-004). */
 const PRIVATE_PARTITION_PREFIX = 'glove-private-';
 const MAX_TABS = 30;
+/** Junta as mudanças de abas antes de gravar a sessão: poucas gravações, quase nada perdido. */
+const SESSION_SAVE_DELAY_MS = 2_000;
 
 /** Uma janela do navegador: a UI, as abas dela e a sessão em que as abas navegam. */
 type BrowserRuntime = {
@@ -87,6 +93,23 @@ let history: SqliteHistoryRepository | null = null;
  * usuário, como no Firefox. Abertos em `start`.
  */
 let bookmarks: SqliteBookmarkRepository | null = null;
+
+/** Abas das janelas normais para a próxima partida, se o usuário ligou a opção (FEAT-024). */
+const sessionRepository = new JsonSessionRepository(
+  join(app.getPath('userData'), 'session.json'),
+  logger,
+);
+const sessionSaver = new SessionSaver({
+  windows: () =>
+    [...runtimes.values()].flatMap(({ scope, tabs }) => {
+      const saved = scope === 'normal' ? tabs.sessionWindow() : null;
+      return saved ? [saved] : [];
+    }),
+  repository: sessionRepository,
+  enabled: () => preferences.restoreSession,
+  logger,
+  delayMs: SESSION_SAVE_DELAY_MS,
+});
 
 /** O estado do bloqueador é comum a todas as janelas; todas precisam ser avisadas. */
 function publishState(urgency?: Parameters<StatePublisher<BrowserState>['schedule']>[0]): void {
@@ -205,6 +228,7 @@ function snapshot({ tabs, scope, downloads }: BrowserRuntime): BrowserState {
       thirdPartyCookiesBlockedNow,
       sitePermissions: listDecisions(permissions.savedDecisions),
       askDownloadLocation: preferences.askDownloadLocation,
+      restoreSession: preferences.restoreSession,
     },
   };
 }
@@ -269,7 +293,7 @@ function discardPrivateSession(target: Session): void {
   }
 }
 
-function openBrowserWindow(scope: ProtectionScope): void {
+function openBrowserWindow(scope: ProtectionScope, restore?: SavedWindow): void {
   const window = createMainWindow({
     preloadPath: join(__dirname, '../preload/index.js'),
     devServerUrl: process.env.ELECTRON_RENDERER_URL,
@@ -312,6 +336,7 @@ function openBrowserWindow(scope: ProtectionScope): void {
     isBookmarked: (url) => bookmarks?.isBookmarked(url) ?? false,
     onChange: () => {
       publisher.schedule();
+      if (scope === 'normal') sessionSaver.schedule();
     },
   });
   const publisher = new StatePublisher(
@@ -332,13 +357,23 @@ function openBrowserWindow(scope: ProtectionScope): void {
   window.webContents.on('did-finish-load', () => {
     publisher.flush();
   });
+  // Antes de as abas fecharem: a última janela normal deixa as abas dela para a próxima vez.
+  window.on('close', () => {
+    if (scope !== 'normal') return;
+    const otherNormal = [...runtimes.values()].some(
+      (other) => other !== runtime && other.scope === 'normal',
+    );
+    if (!otherNormal) sessionSaver.freeze();
+  });
   window.on('closed', () => {
     publisher.dispose();
     tabs.destroyAll();
     runtimes.delete(senderId);
     if (scope === 'private') discardPrivateSession(target);
   });
-  tabs.open();
+  if (scope === 'normal') sessionSaver.resume();
+  if (restore) tabs.restore(restore);
+  else tabs.open();
 }
 
 const preferencesStore: PreferencesStore = {
@@ -462,6 +497,8 @@ function registerIpc(): void {
       'settings:set-resource-profile': (profile) => setResourceProfile(settingsDeps(), profile),
       'settings:set-third-party-cookies': (block) => setThirdPartyCookies(settingsDeps(), block),
       'settings:set-ask-download-location': (ask) => setAskDownloadLocation(settingsDeps(), ask),
+      'settings:set-restore-session': (restore) =>
+        setRestoreSession(settingsDeps(), restore, sessionSaver),
       'downloads:pause': (id, sender) => {
         runtimeOf(sender).downloads.pause(id);
       },
@@ -566,8 +603,15 @@ async function start(): Promise<void> {
   permissions.start(preferences.sitePermissions);
   scheduleFilterUpdates();
   scheduleTabSuspension();
-  openBrowserWindow('normal');
+  const saved = preferences.restoreSession ? sessionRepository.load() : [];
+  if (saved.length === 0) openBrowserWindow('normal');
+  for (const window of saved) openBrowserWindow('normal', window);
 }
+
+// Sair com várias janelas normais (Cmd+Q, Ctrl+Q): grava todas antes de elas fecharem.
+app.on('before-quit', () => {
+  sessionSaver.freeze();
+});
 
 // Fecha o arquivo do histórico para o SQLite juntar o diário (WAL) ao arquivo principal.
 app.on('will-quit', () => {

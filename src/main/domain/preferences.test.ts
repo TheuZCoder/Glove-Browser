@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
 
 const CURRENT = {
-  version: 8,
+  version: 9,
   adblockEnabled: false,
   protectionExceptions: ['a.com'],
   filterUpdatesEnabled: false,
@@ -11,12 +11,20 @@ const CURRENT = {
   resourceProfile: 'economy',
   searchEngine: 'mojeek',
   askDownloadLocation: false,
+  restoreSession: true,
 };
 
 /** Arquivo antigo migrado: o que veio dele, mais o padrão dos campos novos. */
-const MIGRATED = { ...CURRENT, askDownloadLocation: true };
+const MIGRATED = { ...CURRENT, askDownloadLocation: true, restoreSession: false };
 
 describe('parsePreferences', () => {
+  it('migra a versão 8 sem restaurar a sessão (FEAT-024)', () => {
+    expect(parsePreferences({ ...CURRENT, version: 8, restoreSession: undefined })).toEqual({
+      status: 'migrated',
+      preferences: { ...CURRENT, restoreSession: false },
+    });
+  });
+
   it('aceita a versão atual', () => {
     expect(parsePreferences(CURRENT)).toEqual({ status: 'valid', preferences: CURRENT });
   });
@@ -128,6 +136,7 @@ describe('parsePreferences', () => {
     { ...CURRENT, resourceProfile: 'turbo' },
     { ...CURRENT, searchEngine: 'bing' },
     { ...CURRENT, askDownloadLocation: 'sim' },
+    { ...CURRENT, restoreSession: 'sim' },
     { ...CURRENT, searchEngine: 'toString' },
   ])('volta ao padrão quando o conteúdo é inválido: %o', (raw) => {
     expect(parsePreferences(raw)).toEqual({

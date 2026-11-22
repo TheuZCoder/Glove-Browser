@@ -8,6 +8,7 @@ import {
   removeSiteException,
   revokePermission,
   setResourceProfile,
+  setRestoreSession,
   setSearchEngine,
   setThirdPartyCookies,
 } from './settings-commands';
@@ -57,6 +58,18 @@ describe('configurações (FEAT-008)', () => {
     await setResourceProfile(deps, 'economy');
     await setThirdPartyCookies(deps, false);
     expect(current()).toMatchObject({ resourceProfile: 'economy', blockThirdPartyCookies: false });
+  });
+
+  it('restaurar abas: ligar grava as abas, desligar apaga o arquivo (FEAT-024)', async () => {
+    const { deps, current, publish } = setup();
+    const session = { flush: vi.fn(), forget: vi.fn() };
+    await setRestoreSession(deps, true, session);
+    expect(current().restoreSession).toBe(true);
+    expect(session.flush).toHaveBeenCalledOnce();
+    await setRestoreSession(deps, false, session);
+    expect(current().restoreSession).toBe(false);
+    expect(session.forget).toHaveBeenCalledOnce();
+    expect(publish).toHaveBeenCalledTimes(2);
   });
 
   it('a mudança vale na sessão mesmo se a gravação falhar', async () => {
