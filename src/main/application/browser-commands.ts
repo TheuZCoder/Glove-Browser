@@ -4,7 +4,14 @@ import type { TabManager } from './tab-manager';
 export type BrowserCommandDependencies = {
   tabs: Pick<
     TabManager,
-    'open' | 'closeActive' | 'reload' | 'goBack' | 'goForward' | 'activateNext' | 'moveActive'
+    | 'open'
+    | 'closeActive'
+    | 'reload'
+    | 'goBack'
+    | 'goForward'
+    | 'activateNext'
+    | 'moveActive'
+    | 'reopenClosed'
   >;
   focusAddressBar: () => void;
   openPrivateWindow: () => void;
@@ -53,6 +60,9 @@ export function executeBrowserCommand(
       return;
     case 'move-tab-right':
       tabs.moveActive(1);
+      return;
+    case 'reopen-closed-tab':
+      tabs.reopenClosed();
       return;
   }
 }
