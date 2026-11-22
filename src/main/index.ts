@@ -43,6 +43,7 @@ import { SqliteHistoryRepository } from './infrastructure/storage/sqlite-history
 import { SqliteBookmarkRepository } from './infrastructure/storage/sqlite-bookmark-repository';
 import { exportBookmarksFile, importBookmarksFile } from './infrastructure/electron/bookmark-files';
 import { toggleBookmark } from './application/toggle-bookmark';
+import { suggestAddresses } from './application/address-suggestions';
 import { registerIpcRouter, type IpcSender } from './ipc/router';
 
 /**
@@ -484,6 +485,7 @@ function registerIpc(): void {
       'history:clear': () => {
         history?.clear();
       },
+      'suggestions:query': (text) => suggestAddresses(text, { history, bookmarks }),
       'bookmarks:list': () => bookmarks?.list() ?? [],
       'bookmarks:toggle': (_input, sender) => {
         toggleActiveBookmark(runtimeOf(sender));

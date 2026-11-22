@@ -9,10 +9,9 @@ import {
 } from '../../../contracts/history';
 import type { HistoryRepository, Logger } from '../../application/ports';
 import { HISTORY_RETENTION_MS } from '../../domain/history';
+import { matchAll } from './text-match';
 
 const SCHEMA_VERSION = 1;
-/** Palavras demais só deixam a busca lenta; as que passarem disto são ignoradas. */
-const MAX_SEARCH_TERMS = 8;
 
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS pages (
@@ -38,11 +37,6 @@ export type SqliteHistoryOptions = {
   logger: Logger;
   now: () => number;
 };
-
-/** `%` e `_` do texto buscado valem como letras, não como curingas do LIKE. */
-function likePattern(term: string): string {
-  return `%${term.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
-}
 
 /**
  * Histórico num arquivo SQLite, com o `node:sqlite` que já vem no Node do Electron (ADR-0012).
@@ -95,12 +89,9 @@ export class SqliteHistoryRepository implements HistoryRepository {
   search({ query, before }: HistorySearchInput): HistorySearchResult {
     const database = this.database;
     if (!database) return { entries: [], hasMore: false };
-    const terms = query.trim().split(/\s+/).filter(Boolean).slice(0, MAX_SEARCH_TERMS);
-    const conditions = terms.map(() => "(url LIKE ? ESCAPE '\\' OR title LIKE ? ESCAPE '\\')");
-    const parameters: (string | number)[] = terms.flatMap((term) => {
-      const pattern = likePattern(term);
-      return [pattern, pattern];
-    });
+    const match = matchAll(query);
+    const conditions = match.where ? [match.where] : [];
+    const parameters: (string | number)[] = [...match.parameters];
     if (before !== null) {
       conditions.push('last_visit < ?');
       parameters.push(before);
@@ -123,6 +114,23 @@ export class SqliteHistoryRepository implements HistoryRepository {
     } catch (error) {
       this.options.logger.error('Glove: falha ao buscar no histórico.', error);
       return { entries: [], hasMore: false };
+    }
+  }
+
+  suggest(text: string, limit: number): { url: string; title: string }[] {
+    const database = this.database;
+    const { where, parameters } = matchAll(text);
+    if (!database || parameters.length === 0) return [];
+    try {
+      return database
+        .prepare(
+          `SELECT url, title FROM pages WHERE ${where}
+           ORDER BY visit_count DESC, last_visit DESC LIMIT ?`,
+        )
+        .all(...parameters, limit) as { url: string; title: string }[];
+    } catch (error) {
+      this.options.logger.error('Glove: falha ao buscar sugestões no histórico.', error);
+      return [];
     }
   }
 

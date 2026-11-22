@@ -28,6 +28,7 @@ type ToolbarProps = {
   onOpenHistory: () => void;
   onOpenBookmarks: () => void;
   onToggleBookmark: () => void;
+  onSuggestionsOpenChange: (open: boolean) => void;
   /** Barra de busca na página, quando aberta (FEAT-010). */
   findBar: ReactNode;
   /** Conteúdo à direita da barra de endereço (painel de proteção). */
@@ -84,6 +85,7 @@ export function Toolbar(props: ToolbarProps) {
         activeTab={activeTab}
         onNavigate={props.onNavigate}
         onToggleBookmark={props.onToggleBookmark}
+        onSuggestionsOpenChange={props.onSuggestionsOpenChange}
       />
       {activeTab && <MediaCaptureIndicator kinds={activeTab.mediaCapture} variant="toolbar" />}
       {props.findBar}

@@ -116,6 +116,9 @@ const api: GloveAPI = {
     import: () => invoke(InvokeChannel.importBookmarks),
     export: () => invoke(InvokeChannel.exportBookmarks),
   },
+  suggestions: {
+    query: (text) => invoke(InvokeChannel.suggestAddresses, text),
+  },
   ui: {
     setOverlay: (open) => invoke(InvokeChannel.setOverlay, open),
   },

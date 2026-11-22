@@ -123,6 +123,13 @@ export default function App() {
     },
     [setOverlay],
   );
+  const setSuggestionsOverlay = useCallback(
+    (open: boolean) => {
+      setOverlay('suggestions', open);
+    },
+    [setOverlay],
+  );
+
   const setPopupsOverlay = useCallback(
     (open: boolean) => {
       setOverlay('popups', open);
@@ -197,6 +204,7 @@ export default function App() {
           onOpenBookmarks={() => {
             setFullPage('bookmarks');
           }}
+          onSuggestionsOpenChange={setSuggestionsOverlay}
           onToggleBookmark={() => {
             run(window.glove.bookmarks.toggle());
           }}
