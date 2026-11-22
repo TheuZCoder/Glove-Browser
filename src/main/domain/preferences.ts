@@ -7,7 +7,7 @@ import {
 } from './resources/tab-suspension';
 import { SEARCH_ENGINES, type SearchEngineId } from '../../contracts/settings';
 
-export const PREFERENCES_VERSION = 7;
+export const PREFERENCES_VERSION = 8;
 
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
@@ -24,6 +24,8 @@ export type Preferences = {
   resourceProfile: ResourceProfile;
   /** Buscador escolhido; `null` até o usuário escolher (FEAT-008, D-07). Desde a versão 7. */
   searchEngine: SearchEngineId | null;
+  /** Perguntar onde salvar cada download (FEAT-016, RF-DAT-03). Desde a versão 8. */
+  askDownloadLocation: boolean;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -35,6 +37,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   sitePermissions: {},
   resourceProfile: DEFAULT_RESOURCE_PROFILE,
   searchEngine: null,
+  askDownloadLocation: true,
 };
 
 export type ParsedPreferences =
@@ -76,6 +79,7 @@ export function parsePreferences(raw: unknown): ParsedPreferences {
   const adblockEnabled = flag('adblockEnabled', 0);
   const filterUpdatesEnabled = flag('filterUpdatesEnabled', 3);
   const blockThirdPartyCookies = flag('blockThirdPartyCookies', 4);
+  const askDownloadLocation = flag('askDownloadLocation', 8);
   const exceptions = version < 2 ? [] : raw.protectionExceptions;
   const resourceProfile = version < 6 ? DEFAULT_RESOURCE_PROFILE : raw.resourceProfile;
   const searchEngine = version < 7 ? null : raw.searchEngine;
@@ -83,6 +87,7 @@ export function parsePreferences(raw: unknown): ParsedPreferences {
     adblockEnabled === null ||
     filterUpdatesEnabled === null ||
     blockThirdPartyCookies === null ||
+    askDownloadLocation === null ||
     !Array.isArray(exceptions) ||
     !isResourceProfile(resourceProfile) ||
     (searchEngine !== null && !isSearchEngine(searchEngine))
@@ -101,6 +106,7 @@ export function parsePreferences(raw: unknown): ParsedPreferences {
       sitePermissions: version < 5 ? {} : normalizeSitePermissions(raw.sitePermissions),
       resourceProfile,
       searchEngine,
+      askDownloadLocation,
     },
   };
 }

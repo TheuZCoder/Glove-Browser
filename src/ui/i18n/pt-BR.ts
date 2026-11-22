@@ -1,3 +1,4 @@
+import type { DownloadStateName } from '../../contracts/downloads';
 import type { LoadErrorKind } from '../../contracts/browser-state';
 import type { PermissionKind } from '../../contracts/permissions';
 import type { GloveErrorCode } from '../../contracts/result';
@@ -69,6 +70,42 @@ export const ptBR = {
       return kinds[0] === 'camera' ? 'Câmera em uso nesta guia' : 'Microfone em uso nesta guia';
     },
     hint: 'O aviso some quando você sai da página ou fecha a guia.',
+  },
+  downloads: {
+    title: 'Downloads',
+    subtitle: 'Desta sessão. Os arquivos ficam na pasta mesmo depois de limpar a lista.',
+    buttonLabel: (active: number) =>
+      active === 0
+        ? 'Downloads'
+        : active === 1
+          ? 'Downloads: 1 em andamento'
+          : `Downloads: ${String(active)} em andamento`,
+    close: 'Fechar downloads',
+    clear: 'Limpar lista',
+    pause: (name: string) => `Pausar ${name}`,
+    resume: (name: string) => `Continuar ${name}`,
+    cancel: (name: string) => `Cancelar ${name}`,
+    showInFolder: (name: string) => `Mostrar ${name} na pasta`,
+    progressLabel: (name: string) => `Progresso de ${name}`,
+    status: (
+      item: { state: DownloadStateName; receivedBytes: number; totalBytes: number },
+      format: (bytes: number) => string,
+    ) => {
+      const received = format(item.receivedBytes);
+      const total = item.totalBytes > 0 ? ` de ${format(item.totalBytes)}` : '';
+      switch (item.state) {
+        case 'progressing':
+          return `${received}${total}`;
+        case 'paused':
+          return `Pausado · ${received}${total}`;
+        case 'completed':
+          return `Concluído · ${received}`;
+        case 'cancelled':
+          return 'Cancelado';
+        case 'interrupted':
+          return 'Falhou';
+      }
+    },
   },
   popups: {
     buttonTitle: 'Pop-ups bloqueados',
@@ -173,6 +210,11 @@ export const ptBR = {
       thirdPartyCookies: 'Bloquear cookies de terceiros',
       thirdPartyCookiesHint: 'Alguns logins embutidos em outros sites podem deixar de funcionar.',
       restartNotice: 'Reinicie o Glove para a mudança valer.',
+    },
+    downloads: {
+      title: 'Downloads',
+      ask: 'Perguntar onde salvar cada arquivo',
+      askHint: 'Desligado, os arquivos vão direto para a pasta Downloads do sistema.',
     },
     blocker: {
       title: 'Bloqueador',

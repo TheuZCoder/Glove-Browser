@@ -66,6 +66,16 @@ export type GloveAPI = {
     setThirdPartyCookies(block: boolean): Promise<Result<void>>;
     /** Religa a proteção num site liberado. */
     removeSiteException(site: string): Promise<Result<void>>;
+    /** Perguntar onde salvar cada download (FEAT-016). */
+    setAskDownloadLocation(ask: boolean): Promise<Result<void>>;
+  };
+  /** Downloads da janela, pelo id da lista (FEAT-016). */
+  downloads: {
+    pause(id: number): Promise<Result<void>>;
+    resume(id: number): Promise<Result<void>>;
+    cancel(id: number): Promise<Result<void>>;
+    showInFolder(id: number): Promise<Result<void>>;
+    clear: Command;
   };
   history: {
     /** Busca no histórico local; `before` nulo começa da visita mais recente (FEAT-019). */

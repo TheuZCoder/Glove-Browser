@@ -17,6 +17,7 @@ describe('commandForKey', () => {
   it.each([
     [key({ key: 'l', control: true }), 'focus-address'],
     [key({ key: 'T', control: true }), 'open-tab'],
+    [key({ key: 'T', control: true, shift: true }), 'reopen-closed-tab'],
     [key({ key: 'N', control: true, shift: true }), 'open-private-window'],
     [key({ key: 'w', meta: true }), 'close-active-tab'],
     [key({ key: 'r', control: true }), 'reload'],
@@ -43,7 +44,6 @@ describe('commandForKey', () => {
 
   it('diferencia atalhos com e sem Shift', () => {
     expect(commandForKey(key({ key: 'n', control: true }))).toBeNull();
-    expect(commandForKey(key({ key: 't', control: true, shift: true }))).toBeNull();
   });
 
   it('ignora eventos que não são keyDown', () => {

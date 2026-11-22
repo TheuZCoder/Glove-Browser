@@ -87,6 +87,14 @@ const api: GloveAPI = {
     setResourceProfile: (profile) => invoke(InvokeChannel.setResourceProfile, profile),
     setThirdPartyCookies: (block) => invoke(InvokeChannel.setThirdPartyCookies, block),
     removeSiteException: (site) => invoke(InvokeChannel.removeSiteException, site),
+    setAskDownloadLocation: (ask) => invoke(InvokeChannel.setAskDownloadLocation, ask),
+  },
+  downloads: {
+    pause: (id) => invoke(InvokeChannel.pauseDownload, id),
+    resume: (id) => invoke(InvokeChannel.resumeDownload, id),
+    cancel: (id) => invoke(InvokeChannel.cancelDownload, id),
+    showInFolder: (id) => invoke(InvokeChannel.showDownloadInFolder, id),
+    clear: () => invoke(InvokeChannel.clearDownloads),
   },
   history: {
     search: (query, before) => invoke(InvokeChannel.searchHistory, { query, before }),

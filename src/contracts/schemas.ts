@@ -9,6 +9,7 @@ const noInput = v.undefined();
 const tabId = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(Number.MAX_SAFE_INTEGER));
 /** Domínio registrável, como o principal guarda (ver `domain/blocker/site.ts`). */
 const site = v.pipe(v.string(), v.maxLength(253), v.regex(/^[a-z0-9.:-]+$/));
+const downloadId = tabId;
 const addressInput = v.pipe(v.string(), v.maxLength(MAX_ADDRESS_LENGTH));
 
 type InputSchemas = {
@@ -55,6 +56,12 @@ export const invokeInputSchemas = {
   'settings:set-search-engine': v.picklist(SEARCH_ENGINE_IDS),
   'settings:set-resource-profile': v.picklist(RESOURCE_PROFILES),
   'settings:set-third-party-cookies': v.boolean(),
+  'settings:set-ask-download-location': v.boolean(),
+  'downloads:pause': downloadId,
+  'downloads:resume': downloadId,
+  'downloads:cancel': downloadId,
+  'downloads:show-in-folder': downloadId,
+  'downloads:clear': noInput,
   'history:search': v.strictObject({
     query: v.pipe(v.string(), v.maxLength(MAX_HISTORY_QUERY_LENGTH)),
     before: v.nullable(

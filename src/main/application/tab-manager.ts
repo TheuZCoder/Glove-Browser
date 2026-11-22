@@ -13,6 +13,7 @@ import { planFind } from '../domain/find/find-in-page';
 import { GloveFailure } from '../domain/glove-failure';
 import { historyTitle, historyUrl } from '../domain/history';
 import { HttpExceptions, httpsUpgradeOf } from '../domain/https-first';
+import { withoutTrackingParams } from '../domain/tracking-params';
 import { classifyLoadError, netErrorCode } from '../domain/load-errors';
 import { isSafeWebUrl, resolveNavigation } from '../domain/navigation';
 import { rememberBlockedPopup } from '../domain/popups/popup-policy';
@@ -27,6 +28,17 @@ import type {
   TabView,
   TabViewEvents,
 } from './ports';
+
+/** Abas fechadas que Ctrl+Shift+T ainda reabre, por janela (RF-NAV-06). */
+export const MAX_CLOSED_TABS = 25;
+
+/** O que fica de uma aba fechada para reabri-la, só na memória da janela. */
+type ClosedTab = {
+  index: number;
+  title: string;
+  url: string;
+  history: TabHistory | null;
+};
 
 const NO_MEDIA_CAPTURE: readonly MediaCaptureKind[] = [];
 
@@ -58,6 +70,10 @@ type TabRecord = {
   find: FindResult | null;
   /** Pop-ups que a página tentou abrir sem gesto do usuário (FEAT-009). */
   blockedPopups: readonly string[];
+  /** Título e endereço antes da última navegação pedida, para voltar se ela virar download. */
+  beforeLoad: { title: string; url: string } | null;
+  /** A navegação atual virou download (FEAT-016): a falha que vem dela não é erro. */
+  downloading: boolean;
 };
 
 export type TabManagerOptions = {
@@ -77,6 +93,11 @@ export type TabManagerOptions = {
   httpExceptions?: Pick<HttpExceptions, 'allow' | 'isAllowed'>;
   /** Entrega a outro aplicativo um endereço confirmado pelo usuário (FEAT-012). */
   openExternal?: (url: string) => void;
+  /**
+   * Tirar os parâmetros de rastreio deste endereço (FEAT-018)? Falso quando a proteção está
+   * desligada, no geral ou no site. Sem a opção, sempre tira.
+   */
+  removesTrackingParams?: (url: string) => boolean;
   /** Câmera ou microfone liberados para a página da aba: nunca suspender (RF-RES-02). */
   usesCameraOrMicrophone?: (contentsId: number, url: string) => boolean;
   /** Câmera e microfone que a página da aba começou a usar (RF-PRM-04). */
@@ -100,6 +121,7 @@ export class TabManager {
   private nextPromptId = 1;
   private shownView: TabView | null = null;
   private readonly httpExceptions: Pick<HttpExceptions, 'allow' | 'isAllowed'>;
+  private readonly closedTabs: ClosedTab[] = [];
 
   constructor(private readonly options: TabManagerOptions) {
     this.httpExceptions = options.httpExceptions ?? new HttpExceptions();
@@ -182,6 +204,34 @@ export class TabManager {
     this.options.onChange();
   }
 
+  /** Há aba fechada para Ctrl+Shift+T reabrir. */
+  get canReopenClosed(): boolean {
+    return this.closedTabs.length > 0;
+  }
+
+  /**
+   * Ctrl+Shift+T: reabre a última aba fechada nesta janela, no lugar em que estava e com o
+   * histórico de voltar e avançar (RF-NAV-06). No limite de abas, não faz nada.
+   */
+  reopenClosed(): void {
+    const closed = this.closedTabs.at(-1);
+    if (!closed || this.tabs.length >= this.options.maxTabs) return;
+    this.closedTabs.pop();
+    const tab = this.addTab();
+    this.move(tab.id, closed.index);
+    tab.isNewTab = false;
+    tab.title = closed.title;
+    tab.url = closed.url;
+    if (closed.history) {
+      // O mesmo caminho da aba suspensa (FEAT-007): a view nova recebe o histórico.
+      tab.suspended = closed.history;
+      void this.wake(tab);
+    } else {
+      void this.load(tab, closed.url);
+    }
+    this.options.onChange();
+  }
+
   /** Ctrl+Tab e Ctrl+Shift+Tab: a aba ao lado, dando a volta nas pontas (RF-NAV-02). */
   activateNext(step: 1 | -1): void {
     const index = this.tabs.findIndex((tab) => tab.id === this.activeTabId);
@@ -214,11 +264,36 @@ export class TabManager {
     this.move(this.activeTabId, to);
   }
 
+  /**
+   * A navegação da aba virou download (FEAT-016). O arquivo vai para a lista de downloads e a
+   * aba volta para onde estava: a página anterior ou a nova guia, sem página de erro.
+   */
+  downloadStarted(contentsId: number): void {
+    const tab = this.tabs.find(({ view }) => view?.contentsId === contentsId);
+    const view = tab?.view;
+    if (!tab || !view || view.isDestroyed()) return;
+    tab.downloading = true;
+    tab.error = null;
+    tab.isLoading = false;
+    const current = view.currentUrl();
+    if (current === '' || current === 'about:blank') {
+      tab.isNewTab = true;
+      tab.url = '';
+      tab.title = '';
+    } else {
+      if (tab.beforeLoad?.url === current) tab.title = tab.beforeLoad.title;
+      tab.url = current;
+    }
+    this.syncVisibility();
+    this.options.onChange();
+  }
+
   close(id: number): void {
     const index = this.tabs.findIndex((tab) => tab.id === id);
     const tab = this.tabs[index];
     if (!tab) return;
     const wasActive = this.activeTabId === id;
+    this.rememberClosed(tab, index);
     this.tabs.splice(index, 1);
     if (wasActive) {
       this.activeTabId = null;
@@ -370,7 +445,9 @@ export class TabManager {
     this.shownView = null;
   }
 
-  private async load(tab: TabRecord, requested: string): Promise<void> {
+  private async load(tab: TabRecord, address: string): Promise<void> {
+    // Sem parâmetros de rastreio (RF-PRV-09), antes de qualquer outra coisa.
+    const requested = this.withoutTracking(address);
     // HTTPS por padrão (RF-PRV-06): o HTTP pedido só vale depois que o HTTPS falhar e o
     // usuário confirmar.
     const upgraded = this.httpsUpgradeOf(requested);
@@ -378,6 +455,8 @@ export class TabManager {
     const destination = upgraded ?? requested;
     const view = (tab.view ??= this.options.surface.createView(this.eventsFor(tab.id)));
     tab.suspended = null;
+    tab.beforeLoad = tab.isNewTab ? null : { title: tab.title, url: tab.url };
+    tab.downloading = false;
     tab.url = destination;
     tab.title = new URL(destination).hostname;
     tab.error = null;
@@ -394,7 +473,8 @@ export class TabManager {
     try {
       await view.load(destination);
     } catch (error) {
-      if (view.isDestroyed()) return;
+      // `downloadStarted` pode ter marcado a aba enquanto o carregamento esperava.
+      if (view.isDestroyed() || isDownloading(tab)) return;
       tab.error ??= this.loadError(
         tab,
         destination,
@@ -404,6 +484,11 @@ export class TabManager {
       this.syncVisibility();
       this.options.onChange();
     }
+  }
+
+  private withoutTracking(url: string): string {
+    if (this.options.removesTrackingParams?.(url) === false) return url;
+    return withoutTrackingParams(url) ?? url;
   }
 
   private httpsUpgradeOf(url: string): string | null {
@@ -521,13 +606,16 @@ export class TabManager {
       },
       onLoadFailed: (url, description) => {
         withTab((tab) => {
+          if (tab.downloading) return;
           tab.error = this.loadError(tab, url, description);
           tab.isLoading = false;
         })();
       },
-      onInsecureNavigation: (url) => {
+      onNavigationRequested: (url) => {
         const tab = this.find(id);
-        if (!tab || this.httpsUpgradeOf(url) === null) return false;
+        if (!tab) return false;
+        const changes = this.withoutTracking(url) !== url || this.httpsUpgradeOf(url) !== null;
+        if (!changes) return false;
         void this.load(tab, url);
         return true;
       },
@@ -607,6 +695,8 @@ export class TabManager {
       find: null,
       upgradedFrom: null,
       externalPrompt: null,
+      beforeLoad: null,
+      downloading: false,
     };
     this.tabs.push(tab);
     this.activate(id);
@@ -656,6 +746,18 @@ export class TabManager {
     this.shownView = desired;
   }
 
+  private rememberClosed(tab: TabRecord, index: number): void {
+    if (tab.isNewTab || tab.url === '') return;
+    const view = tab.view && !tab.view.isDestroyed() ? tab.view : null;
+    this.closedTabs.push({
+      index,
+      title: tab.title,
+      url: tab.url,
+      history: tab.suspended ?? view?.historySnapshot() ?? null,
+    });
+    if (this.closedTabs.length > MAX_CLOSED_TABS) this.closedTabs.shift();
+  }
+
   private destroyView(tab: TabRecord): void {
     if (tab.view && tab.view === this.shownView) {
       this.options.surface.hide(tab.view);
@@ -676,4 +778,9 @@ export class TabManager {
   private siteOf(tab: TabRecord): string | null {
     return tab.isNewTab || tab.error ? null : siteOf(tab.url);
   }
+}
+
+/** Lido por função: o TypeScript não sabe que `downloading` muda durante um `await`. */
+function isDownloading(tab: TabRecord): boolean {
+  return tab.downloading;
 }

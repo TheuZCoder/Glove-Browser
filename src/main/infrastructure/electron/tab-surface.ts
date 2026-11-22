@@ -128,6 +128,15 @@ class ElectronTabView implements TabView {
     });
   }
 
+  historySnapshot(): TabHistory | null {
+    if (this.contents.isDestroyed()) return null;
+    const { navigationHistory } = this.contents;
+    const entries = navigationHistory.getAllEntries();
+    if (entries.length === 0) return null;
+    const state: SavedHistory = { entries, index: navigationHistory.getActiveIndex() };
+    return { kind: 'tab-history', state };
+  }
+
   async restore(history: TabHistory): Promise<void> {
     // Só este adaptador cria `TabHistory`, sempre com um `SavedHistory` dentro.
     const saved = history.state as SavedHistory;
@@ -292,19 +301,20 @@ export class ElectronTabSurface implements TabSurface {
         },
       };
     });
-    // Links, scripts e redirecionamentos para HTTP passam pelo HTTPS por padrão (FEAT-011).
+    // Links, scripts e redirecionamentos passam pelo HTTPS por padrão (FEAT-011) e perdem os
+    // parâmetros de rastreio (FEAT-018).
     contents.on('will-navigate', (event) => {
       if (!isSafeWebUrl(event.url)) {
         event.preventDefault();
         requestExternal(event.url);
-      } else if (events.onInsecureNavigation(event.url)) {
+      } else if (events.onNavigationRequested(event.url)) {
         event.preventDefault();
       }
     });
     contents.on('will-redirect', (event) => {
       if (!isSafeWebUrl(event.url)) {
         event.preventDefault();
-      } else if (event.isMainFrame && events.onInsecureNavigation(event.url)) {
+      } else if (event.isMainFrame && events.onNavigationRequested(event.url)) {
         event.preventDefault();
       }
     });

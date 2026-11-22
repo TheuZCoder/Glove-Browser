@@ -418,6 +418,89 @@ button:disabled {
 .popup-open:hover {
   background: #3e465b;
 }
+.downloads-button {
+  position: relative;
+}
+.downloads-badge {
+  position: absolute;
+  top: 2px;
+  right: 1px;
+}
+.popover-shield.downloads-shield {
+  background: #26344f;
+  color: #8fa8ff;
+}
+.downloads-list {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.download-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.download-info {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.download-name {
+  font-size: 13px;
+  color: #e3e8f3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.download-cancelled .download-name,
+.download-interrupted .download-name {
+  color: #8a95ae;
+  text-decoration: line-through;
+}
+.download-status {
+  font-size: 11px;
+  color: #8a95ae;
+}
+.download-bar {
+  height: 4px;
+  border-radius: 2px;
+  background: #343b4d;
+  overflow: hidden;
+}
+.download-bar-fill {
+  height: 100%;
+  background: #8fa8ff;
+}
+.download-paused .download-bar-fill {
+  background: #6b7690;
+}
+.download-actions {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+.download-action {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  color: #dfe5f2;
+  background: #343b4d;
+  border: 1px solid #485068;
+  border-radius: 8px;
+}
+.download-action:hover {
+  background: #3e465b;
+}
+.downloads-foot {
+  display: flex;
+  justify-content: flex-end;
+}
 .protection-popover {
   z-index: 100;
   position: absolute;

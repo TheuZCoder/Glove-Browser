@@ -4,6 +4,7 @@ import { ExternalProtocolPrompt } from '../features/external-protocol/ExternalPr
 import { FindBar } from '../features/find-bar/FindBar';
 import { HistoryPage } from '../features/history/HistoryPage';
 import { BlockedPopups } from '../features/blocked-popups/BlockedPopups';
+import { Downloads } from '../features/downloads/Downloads';
 import { NewTabPage } from '../features/new-tab/NewTabPage';
 import { PageError } from '../features/page-error/PageError';
 import { PermissionPrompt } from '../features/permission-prompt/PermissionPrompt';
@@ -27,7 +28,7 @@ export default function App() {
   const state = useBrowserState(toast.showError);
   const run = useCommand(toast.showError);
   const overlay = usePageOverlay(toast.showError);
-  const { tabs, blocker, windows, permissions, protocols, settings } = window.glove;
+  const { tabs, blocker, windows, permissions, protocols, settings, downloads } = window.glove;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const { setOverlay } = overlay;
   const prompt = state.permissionPrompt;
@@ -115,6 +116,12 @@ export default function App() {
     [],
   );
 
+  const setDownloadsOverlay = useCallback(
+    (open: boolean) => {
+      setOverlay('downloads', open);
+    },
+    [setOverlay],
+  );
   const setPopupsOverlay = useCallback(
     (open: boolean) => {
       setOverlay('popups', open);
@@ -203,6 +210,25 @@ export default function App() {
           }
           trailing={
             <>
+              <Downloads
+                downloads={state.downloads}
+                onPause={(id) => {
+                  run(downloads.pause(id));
+                }}
+                onResume={(id) => {
+                  run(downloads.resume(id));
+                }}
+                onCancel={(id) => {
+                  run(downloads.cancel(id));
+                }}
+                onShowInFolder={(id) => {
+                  run(downloads.showInFolder(id));
+                }}
+                onClear={() => {
+                  run(downloads.clear());
+                }}
+                onOpenChange={setDownloadsOverlay}
+              />
               <BlockedPopups
                 popups={activeTab?.blockedPopups ?? NO_POPUPS}
                 onOpenPopup={(index) => {
@@ -267,6 +293,9 @@ export default function App() {
           }}
           onSetThirdPartyCookies={(block) => {
             run(settings.setThirdPartyCookies(block));
+          }}
+          onSetAskDownloadLocation={(ask) => {
+            run(settings.setAskDownloadLocation(ask));
           }}
           onToggleBlocker={() => {
             run(blocker.toggle());

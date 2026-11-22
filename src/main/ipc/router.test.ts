@@ -25,12 +25,14 @@ const STATE: BrowserState = {
   },
   permissionPrompt: null,
   externalProtocolPrompt: null,
+  downloads: [],
   settings: {
     searchEngine: null,
     resourceProfile: 'balanced',
     blockThirdPartyCookies: true,
     thirdPartyCookiesBlockedNow: true,
     sitePermissions: [],
+    askDownloadLocation: true,
   },
 };
 
@@ -46,6 +48,12 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'tabs:activate': vi.fn(noop),
     'tabs:close': vi.fn(noop),
     'tabs:move': noop,
+    'settings:set-ask-download-location': noop,
+    'downloads:pause': noop,
+    'downloads:resume': noop,
+    'downloads:cancel': noop,
+    'downloads:show-in-folder': noop,
+    'downloads:clear': noop,
     'tabs:navigate': vi.fn(() => Promise.resolve(undefined)),
     'tabs:back': noop,
     'tabs:forward': noop,
@@ -86,7 +94,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
 describe('registerIpcRouter', () => {
   it('registra um handler para cada canal do contrato', () => {
     const { listeners } = setup();
-    expect([...listeners.keys()]).toHaveLength(29);
+    expect([...listeners.keys()]).toHaveLength(35);
   });
 
   it('devolve o valor do caso de uso envolvido em Result', async () => {
