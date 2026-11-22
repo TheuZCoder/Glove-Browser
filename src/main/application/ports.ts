@@ -80,6 +80,8 @@ export type TabView = {
    * a página continua aberta, se ela recusar sair (ex.: formulário editado, via `beforeunload`).
    */
   discard(): Promise<TabHistory | null>;
+  /** Histórico de navegação agora, sem fechar a página; `null` se ela já fechou (FEAT-017). */
+  historySnapshot(): TabHistory | null;
   /** Recarrega numa view nova o histórico guardado por `discard`. */
   restore(history: TabHistory): Promise<void>;
 };

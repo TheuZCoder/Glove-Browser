@@ -46,6 +46,12 @@ export const InvokeChannel = {
   setSearchEngine: 'settings:set-search-engine',
   setResourceProfile: 'settings:set-resource-profile',
   setThirdPartyCookies: 'settings:set-third-party-cookies',
+  setAskDownloadLocation: 'settings:set-ask-download-location',
+  pauseDownload: 'downloads:pause',
+  resumeDownload: 'downloads:resume',
+  cancelDownload: 'downloads:cancel',
+  showDownloadInFolder: 'downloads:show-in-folder',
+  clearDownloads: 'downloads:clear',
 } as const;
 
 export type InvokeChannelName = (typeof InvokeChannel)[keyof typeof InvokeChannel];
@@ -84,6 +90,15 @@ export type InvokeContract = {
   'settings:set-search-engine': { input: SearchEngineId; output: void };
   'settings:set-resource-profile': { input: ResourceProfile; output: void };
   'settings:set-third-party-cookies': { input: boolean; output: void };
+  'settings:set-ask-download-location': { input: boolean; output: void };
+  /** Comandos sobre um download da janela, pelo id da lista (FEAT-016). */
+  'downloads:pause': { input: number; output: void };
+  'downloads:resume': { input: number; output: void };
+  'downloads:cancel': { input: number; output: void };
+  /** Mostra o arquivo na pasta; o Glove nunca abre o arquivo baixado. */
+  'downloads:show-in-folder': { input: number; output: void };
+  /** Tira da lista os downloads terminados; os arquivos ficam no disco. */
+  'downloads:clear': { input: undefined; output: void };
 };
 /* eslint-enable @typescript-eslint/no-invalid-void-type */
 

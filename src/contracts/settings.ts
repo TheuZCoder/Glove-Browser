@@ -38,4 +38,6 @@ export type SettingsState = {
   thirdPartyCookiesBlockedNow: boolean;
   /** Decisões de permissão lembradas, por site e permissão, em ordem alfabética. */
   sitePermissions: SavedPermission[];
+  /** Perguntar onde salvar cada download (FEAT-016). */
+  askDownloadLocation: boolean;
 };

@@ -9,7 +9,7 @@ import type {
   TabView,
   TabViewEvents,
 } from './ports';
-import { TabManager } from './tab-manager';
+import { MAX_CLOSED_TABS, TabManager } from './tab-manager';
 
 let nextContentsId = 100;
 
@@ -60,6 +60,9 @@ class FakeTabView implements TabView {
     if (this.refusesToLeave) return Promise.resolve(null);
     this.destroyed = true;
     return Promise.resolve({ kind: 'tab-history', state: this.url });
+  }
+  historySnapshot(): TabHistory | null {
+    return this.url === '' ? null : { kind: 'tab-history', state: this.url };
   }
   restore(history: TabHistory): Promise<void> {
     this.restoredFrom = history;
@@ -175,6 +178,169 @@ describe('TabManager', () => {
       await manager.navigate(TRACKED);
       expect(surface.view(0).load).toHaveBeenCalledWith(TRACKED);
       expect(surface.view(0).events.onNavigationRequested(TRACKED)).toBe(false);
+    });
+  });
+
+  describe('reabrir aba fechada (FEAT-017)', () => {
+    async function withPages(...addresses: string[]) {
+      const context = setup();
+      for (const address of addresses) {
+        context.manager.open(address);
+        await Promise.resolve();
+      }
+      const order = () => context.manager.snapshot().map((tab) => tab.url);
+      return { ...context, order };
+    }
+
+    it('reabre a última aba fechada no mesmo lugar, ativa e com o histórico', async () => {
+      const { manager, surface, order } = await withPages('a.example', 'b.example', 'c.example');
+      const closedView = surface.view(1);
+      manager.close(manager.snapshot()[1]?.id ?? 0);
+      expect(order()).toEqual(['https://a.example/', 'https://c.example/']);
+      expect(manager.canReopenClosed).toBe(true);
+
+      manager.reopenClosed();
+      await Promise.resolve();
+      expect(order()).toEqual(['https://a.example/', 'https://b.example/', 'https://c.example/']);
+      const reopened = manager.snapshot()[1];
+      expect(manager.activeId).toBe(reopened?.id);
+      expect(reopened).toMatchObject({ title: 'b.example', isNewTab: false });
+      const restored = surface.views.at(-1);
+      expect(restored).not.toBe(closedView);
+      expect(restored?.restoredFrom).toEqual({ kind: 'tab-history', state: 'https://b.example/' });
+      expect(manager.canReopenClosed).toBe(false);
+    });
+
+    it('reabre na ordem inversa do fechamento', async () => {
+      const { manager, order } = await withPages('a.example', 'b.example', 'c.example');
+      const [, second, third] = manager.snapshot();
+      manager.close(third?.id ?? 0);
+      manager.close(second?.id ?? 0);
+      manager.reopenClosed();
+      expect(order()).toEqual(['https://a.example/', 'https://b.example/']);
+      manager.reopenClosed();
+      expect(order()).toEqual(['https://a.example/', 'https://b.example/', 'https://c.example/']);
+    });
+
+    it('nova guia fechada não entra na lista; sem nada para reabrir, não faz nada', () => {
+      const { manager, onChange } = setup();
+      manager.open();
+      manager.open();
+      manager.close(2);
+      onChange.mockClear();
+      manager.reopenClosed();
+      expect(manager.snapshot()).toHaveLength(1);
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('aba suspensa fechada volta com o histórico guardado', async () => {
+      const now = { value: 0 };
+      const context = setup({ now: () => now.value });
+      context.manager.open('a.example');
+      await Promise.resolve();
+      context.manager.open('b.example');
+      await Promise.resolve();
+      for (const view of context.surface.views) view.events.onLoadingStopped();
+      now.value = 10_000;
+      await context.manager.suspendInactive(1000);
+      expect(context.manager.snapshot()[0]?.isSuspended).toBe(true);
+      context.manager.close(1);
+      context.manager.reopenClosed();
+      await Promise.resolve();
+      expect(context.surface.views.at(-1)?.restoredFrom).toEqual({
+        kind: 'tab-history',
+        state: 'https://a.example/',
+      });
+    });
+
+    it('no limite de abas, não reabre e guarda a aba para depois', async () => {
+      const { manager } = await withPages('a.example', 'b.example');
+      manager.close(2);
+      manager.open('c.example');
+      manager.open('d.example');
+      manager.open('e.example');
+      manager.open('f.example');
+      expect(manager.snapshot()).toHaveLength(5);
+      manager.reopenClosed();
+      expect(manager.snapshot()).toHaveLength(5);
+      expect(manager.canReopenClosed).toBe(true);
+    });
+
+    it('lembra no máximo as últimas abas fechadas', async () => {
+      const { manager } = setup({ maxTabs: 100 });
+      manager.open('a.example');
+      for (let index = 0; index < MAX_CLOSED_TABS + 5; index++) {
+        manager.open(`p${String(index)}.example`);
+        await Promise.resolve();
+        manager.closeActive();
+      }
+      let reopened = 0;
+      while (manager.canReopenClosed) {
+        manager.reopenClosed();
+        reopened++;
+      }
+      expect(reopened).toBe(MAX_CLOSED_TABS);
+      // Todas voltam para a posição 1; a última a voltar é a mais antiga lembrada, a sexta.
+      expect(manager.snapshot()[1]?.url).toBe('https://p5.example/');
+    });
+  });
+
+  describe('navegação que vira download (FEAT-016)', () => {
+    it('a nova guia volta a ser nova guia, sem erro', async () => {
+      const { manager, surface } = setup();
+      manager.open();
+      const view = () => surface.view(0);
+      const loading = manager.navigate('arquivos.example.com/relatorio.pdf');
+      await Promise.resolve();
+      view().load.mockRejectedValueOnce(new Error('ERR_FAILED'));
+      view().url = '';
+      manager.downloadStarted(view().contentsId);
+      await loading;
+      view().events.onLoadFailed('https://arquivos.example.com/relatorio.pdf', 'ERR_FAILED');
+      expect(manager.snapshot()[0]).toMatchObject({
+        isNewTab: true,
+        url: '',
+        title: '',
+        error: null,
+        isLoading: false,
+      });
+    });
+
+    it('uma página aberta continua com o endereço e o título dela', async () => {
+      const { manager, surface } = setup();
+      manager.open('example.com');
+      await Promise.resolve();
+      const view = surface.view(0);
+      view.events.onTitleChanged('Exemplo');
+      await manager.navigate('example.com/baixar.zip');
+      view.url = 'https://example.com/';
+      manager.downloadStarted(view.contentsId);
+      view.events.onLoadFailed('https://example.com/baixar.zip', 'ERR_ABORTED');
+      expect(manager.snapshot()[0]).toMatchObject({
+        url: 'https://example.com/',
+        title: 'Exemplo',
+        error: null,
+        isNewTab: false,
+      });
+    });
+
+    it('a próxima navegação volta a mostrar erros', async () => {
+      const { manager, surface } = setup();
+      manager.open('example.com');
+      await Promise.resolve();
+      const view = surface.view(0);
+      manager.downloadStarted(view.contentsId);
+      await manager.navigate('example.com/outra');
+      view.events.onLoadFailed('https://example.com/outra', 'ERR_CONNECTION_REFUSED');
+      expect(manager.snapshot()[0]?.error).toMatchObject({ kind: 'connection' });
+    });
+
+    it('download de um conteúdo que não é aba é ignorado', () => {
+      const { manager, onChange } = setup();
+      manager.open();
+      onChange.mockClear();
+      manager.downloadStarted(9999);
+      expect(onChange).not.toHaveBeenCalled();
     });
   });
 

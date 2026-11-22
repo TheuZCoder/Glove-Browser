@@ -3,6 +3,7 @@ import { app, ipcMain, session, shell, type BrowserWindow, type Session } from '
 import type { BrowserState } from '../contracts/browser-state';
 import { EventChannel } from '../contracts/channels';
 import { BlockerService } from './application/blocker-service';
+import { DownloadList } from './application/download-list';
 import { executeBrowserCommand } from './application/browser-commands';
 import { PermissionService } from './application/permission-service';
 import type { ProtectionScope } from './application/ports';
@@ -15,6 +16,7 @@ import {
   revokePermission,
   setResourceProfile,
   setSearchEngine,
+  setAskDownloadLocation,
   setThirdPartyCookies,
   type SettingsDependencies,
 } from './application/settings-commands';
@@ -33,6 +35,7 @@ import { consoleLogger as logger } from './infrastructure/console-logger';
 import { hardenApp } from './infrastructure/electron/app-hardening';
 import { createMainWindow } from './infrastructure/electron/main-window';
 import { installPermissionGate } from './infrastructure/electron/permission-gate';
+import { trackDownloads } from './infrastructure/electron/download-tracker';
 import { hardenSession } from './infrastructure/electron/session-hardening';
 import { ElectronTabSurface } from './infrastructure/electron/tab-surface';
 import { JsonPreferencesRepository } from './infrastructure/storage/json-preferences-repository';
@@ -54,7 +57,12 @@ type BrowserRuntime = {
   tabs: TabManager;
   publisher: StatePublisher<BrowserState>;
   scope: ProtectionScope;
+  /** Downloads da sessão da janela: compartilhada pelas normais, própria em cada privada. */
+  downloads: DownloadList;
 };
+
+/** Listas de downloads por sessão de navegação (FEAT-016). */
+const downloadLists = new Map<Session, DownloadList>();
 
 /** Janelas abertas, pela id do WebContents da UI de cada uma (o remetente dos pedidos IPC). */
 const runtimes = new Map<number, BrowserRuntime>();
@@ -134,7 +142,7 @@ function handleKeyInput(runtime: BrowserRuntime, input: KeyInput): boolean {
   return true;
 }
 
-function snapshot({ tabs, scope }: BrowserRuntime): BrowserState {
+function snapshot({ tabs, scope, downloads }: BrowserRuntime): BrowserState {
   return {
     tabs: tabs.snapshot(),
     activeTabId: tabs.activeId,
@@ -142,12 +150,14 @@ function snapshot({ tabs, scope }: BrowserRuntime): BrowserState {
     blocker: blocker.snapshot(scope),
     permissionPrompt: permissions.promptFor(tabs.activeContentsId()),
     externalProtocolPrompt: tabs.activeExternalPrompt(),
+    downloads: downloads.snapshot(),
     settings: {
       searchEngine: preferences.searchEngine,
       resourceProfile: preferences.resourceProfile,
       blockThirdPartyCookies: preferences.blockThirdPartyCookies,
       thirdPartyCookiesBlockedNow,
       sitePermissions: listDecisions(permissions.savedDecisions),
+      askDownloadLocation: preferences.askDownloadLocation,
     },
   };
 }
@@ -156,7 +166,11 @@ function snapshot({ tabs, scope }: BrowserRuntime): BrowserState {
  * Prepara a sessão em que as abas da janela navegam. Toda sessão recebe o endurecimento e o
  * bloqueador antes de carregar a primeira página (spec/02-arquitetura.md §5).
  */
-function prepareBrowsingSession(scope: ProtectionScope): { partition: string; target: Session } {
+function prepareBrowsingSession(scope: ProtectionScope): {
+  partition: string;
+  target: Session;
+  downloads: DownloadList;
+} {
   const partition =
     scope === 'private'
       ? `${PRIVATE_PARTITION_PREFIX}${++privateWindowsOpened}`
@@ -167,12 +181,32 @@ function prepareBrowsingSession(scope: ProtectionScope): { partition: string; ta
   contentBlocker.addSession(target, scope);
   // Depois do endurecimento, que nega tudo: o portão passa a perguntar pelas sensíveis (FEAT-006).
   installPermissionGate(target, scope, permissions);
-  return { partition, target };
+  return { partition, target, downloads: downloadListFor(target) };
+}
+
+/** A lista de downloads da sessão, criada (e ligada ao Electron) na primeira janela dela. */
+function downloadListFor(target: Session): DownloadList {
+  const existing = downloadLists.get(target);
+  if (existing) return existing;
+  const list = new DownloadList(publishState);
+  trackDownloads(target, {
+    list,
+    askWhereToSave: () => preferences.askDownloadLocation,
+    downloadsDirectory: () => app.getPath('downloads'),
+    onDownloadFromPage: (contentsId) => {
+      for (const { tabs } of runtimes.values()) tabs.downloadStarted(contentsId);
+    },
+  });
+  downloadLists.set(target, list);
+  return list;
 }
 
 /** Apaga o que a janela privada deixou em memória e solta a sessão (RF-PRV-02). */
 function discardPrivateSession(target: Session): void {
   contentBlocker.removeSession(target);
+  // O que a janela privada ainda baixava é cancelado; o que terminou fica no disco.
+  downloadLists.get(target)?.cancelAll();
+  downloadLists.delete(target);
   Promise.all([
     target.clearStorageData(),
     target.clearCache(),
@@ -195,7 +229,7 @@ function openBrowserWindow(scope: ProtectionScope): void {
     rendererFile: join(__dirname, '../renderer/index.html'),
     isPrivate: scope === 'private',
   });
-  const { partition, target } = prepareBrowsingSession(scope);
+  const { partition, target, downloads } = prepareBrowsingSession(scope);
   const surface = new ElectronTabSurface({
     window,
     partition,
@@ -238,7 +272,7 @@ function openBrowserWindow(scope: ProtectionScope): void {
       }
     },
   );
-  const runtime: BrowserRuntime = { window, tabs, publisher, scope };
+  const runtime: BrowserRuntime = { window, tabs, publisher, scope, downloads };
   const senderId = window.webContents.id;
   runtimes.set(senderId, runtime);
 
@@ -377,6 +411,22 @@ function registerIpc(): void {
       'settings:set-search-engine': (id) => setSearchEngine(settingsDeps(), id),
       'settings:set-resource-profile': (profile) => setResourceProfile(settingsDeps(), profile),
       'settings:set-third-party-cookies': (block) => setThirdPartyCookies(settingsDeps(), block),
+      'settings:set-ask-download-location': (ask) => setAskDownloadLocation(settingsDeps(), ask),
+      'downloads:pause': (id, sender) => {
+        runtimeOf(sender).downloads.pause(id);
+      },
+      'downloads:resume': (id, sender) => {
+        runtimeOf(sender).downloads.resume(id);
+      },
+      'downloads:cancel': (id, sender) => {
+        runtimeOf(sender).downloads.cancel(id);
+      },
+      'downloads:show-in-folder': (id, sender) => {
+        runtimeOf(sender).downloads.showInFolder(id);
+      },
+      'downloads:clear': (_input, sender) => {
+        runtimeOf(sender).downloads.clearFinished();
+      },
       'blocker:toggle': (_input, sender) => {
         const { tabs } = runtimeOf(sender);
         return toggleProtection({

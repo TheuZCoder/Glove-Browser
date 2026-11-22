@@ -128,6 +128,15 @@ class ElectronTabView implements TabView {
     });
   }
 
+  historySnapshot(): TabHistory | null {
+    if (this.contents.isDestroyed()) return null;
+    const { navigationHistory } = this.contents;
+    const entries = navigationHistory.getAllEntries();
+    if (entries.length === 0) return null;
+    const state: SavedHistory = { entries, index: navigationHistory.getActiveIndex() };
+    return { kind: 'tab-history', state };
+  }
+
   async restore(history: TabHistory): Promise<void> {
     // Só este adaptador cria `TabHistory`, sempre com um `SavedHistory` dentro.
     const saved = history.state as SavedHistory;

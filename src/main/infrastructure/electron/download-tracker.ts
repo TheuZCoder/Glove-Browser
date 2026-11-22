@@ -1,0 +1,86 @@
+import { existsSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { shell, type DownloadItem, type Session } from 'electron';
+import type { DownloadList } from '../../application/download-list';
+import { uniqueFileName } from '../../domain/downloads/unique-file-name';
+
+export type DownloadTrackerOptions = {
+  list: DownloadList;
+  /** Lido a cada download: a opção pode mudar nas configurações. */
+  askWhereToSave: () => boolean;
+  downloadsDirectory: () => string;
+  /** A navegação de uma aba virou este download: a aba volta para onde estava. */
+  onDownloadFromPage: (contentsId: number) => void;
+};
+
+/**
+ * Liga os downloads de uma sessão à lista do Glove (RF-DAT-03).
+ * - Perguntando onde salvar: o Electron mostra o "salvar como", já na pasta de downloads.
+ * - Sem perguntar: o arquivo vai para a pasta de downloads, com um número se o nome existir.
+ */
+export function trackDownloads(target: Session, options: DownloadTrackerOptions): void {
+  /** Caminhos já dados a downloads em andamento: dois arquivos iguais ao mesmo tempo não colidem. */
+  const reserved = new Set<string>();
+
+  target.on('will-download', (_event, item, contents) => {
+    options.onDownloadFromPage(contents.id);
+    const directory = options.downloadsDirectory();
+    const suggested = item.getFilename();
+    let savePath: string | null = null;
+    if (options.askWhereToSave()) {
+      item.setSaveDialogOptions({ defaultPath: join(directory, suggested) });
+    } else {
+      const name = uniqueFileName(suggested, (candidate) => {
+        const path = join(directory, candidate);
+        return reserved.has(path) || existsSync(path);
+      });
+      // Sem nome livre, o Electron cai no "salvar como".
+      if (name !== null) {
+        savePath = join(directory, name);
+        reserved.add(savePath);
+        item.setSavePath(savePath);
+      }
+    }
+
+    const { list } = options;
+    const id = list.add(handleFor(item), suggested, item.getTotalBytes());
+    item.on('updated', (_updated, state) => {
+      const chosen = item.getSavePath();
+      list.progress(id, {
+        ...(chosen && { fileName: basename(chosen) }),
+        receivedBytes: item.getReceivedBytes(),
+        totalBytes: item.getTotalBytes(),
+        paused: item.isPaused(),
+        interrupted: state === 'interrupted',
+      });
+    });
+    item.once('done', (_done, state) => {
+      if (savePath !== null) reserved.delete(savePath);
+      // Cancelou o "salvar como": nada foi baixado, nada entra na lista.
+      if (state === 'cancelled' && !item.getSavePath()) {
+        list.remove(id);
+        return;
+      }
+      list.finish(id, state, item.getReceivedBytes());
+    });
+  });
+}
+
+function handleFor(item: DownloadItem) {
+  return {
+    pause: () => {
+      item.pause();
+    },
+    resume: () => {
+      item.resume();
+    },
+    cancel: () => {
+      item.cancel();
+    },
+    canResume: () => item.canResume(),
+    // Mostrar, nunca abrir: abrir um executável baixado seria executá-lo.
+    showInFolder: () => {
+      shell.showItemInFolder(item.getSavePath());
+    },
+  };
+}

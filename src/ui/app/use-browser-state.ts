@@ -16,12 +16,14 @@ const INITIAL_STATE: BrowserState = {
   },
   permissionPrompt: null,
   externalProtocolPrompt: null,
+  downloads: [],
   settings: {
     searchEngine: null,
     resourceProfile: 'balanced',
     blockThirdPartyCookies: true,
     thirdPartyCookiesBlockedNow: true,
     sitePermissions: [],
+    askDownloadLocation: true,
   },
 };
 
