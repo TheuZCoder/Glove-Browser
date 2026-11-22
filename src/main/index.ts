@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { app, ipcMain, session, shell, type BrowserWindow, type Session } from 'electron';
+import { app, ipcMain, Menu, session, shell, type BrowserWindow, type Session } from 'electron';
 import type { BrowserState } from '../contracts/browser-state';
 import { EventChannel } from '../contracts/channels';
 import { BlockerService } from './application/blocker-service';
@@ -52,7 +52,7 @@ import { clearBrowsingData } from './application/clear-browsing-data';
 import { electronBrowsingData, MAX_CLEAR_ORIGINS } from './infrastructure/electron/browsing-data';
 import { siteOf } from './domain/blocker/site';
 import { suggestAddresses } from './application/address-suggestions';
-import { registerIpcRouter, type IpcSender } from './ipc/router';
+import { isMainFrame, registerIpcRouter, type IpcSender } from './ipc/router';
 
 /**
  * Composition root: cria os adaptadores, injeta nos casos de uso e liga o ciclo de vida do app.
@@ -467,9 +467,11 @@ function registerIpc(): void {
   registerIpcRouter({
     registrar: ipcMain,
     logger,
-    isTrustedSender: (sender) => {
+    isTrustedSender: (sender, frame) => {
       const window = runtimes.get(sender.id)?.window;
-      return Boolean(window && !window.isDestroyed());
+      return Boolean(
+        window && !window.isDestroyed() && isMainFrame(frame, window.webContents.mainFrame),
+      );
     },
     handlers: {
       'browser:get-state': (_input, sender) => snapshot(runtimeOf(sender)),
@@ -629,7 +631,7 @@ async function start(): Promise<void> {
   // As preferências vêm antes de `whenReady`: algumas viram opções do Chromium (ADR-0011).
   preferences = await preferencesRepository.load();
   thirdPartyCookiesBlockedNow = preferences.blockThirdPartyCookies;
-  hardenApp(app, { blockThirdPartyCookies: thirdPartyCookiesBlockedNow });
+  hardenApp(app, { blockThirdPartyCookies: thirdPartyCookiesBlockedNow, menu: Menu });
   await app.whenReady();
   // A sessão padrão é a da UI; endurecê-la evita, por exemplo, o download de dicionários.
   hardenSession(session.defaultSession, { appNames: [app.getName()] });
