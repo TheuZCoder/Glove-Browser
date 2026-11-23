@@ -1,5 +1,8 @@
 import type { PermissionKind } from '../../contracts/permissions';
+import type { ProxySettings } from '../../contracts/proxy';
 import type { ResourceProfile, SearchEngineId } from '../../contracts/settings';
+import { GloveFailure } from '../domain/glove-failure';
+import { checkProxyServer, type ProxyProblem } from '../domain/proxy';
 import type { BlockerService } from './blocker-service';
 import type { PermissionService } from './permission-service';
 import type { SessionSaver } from './session-saver';
@@ -81,6 +84,35 @@ export async function setAutoUpdate(
   const saving = savePreferences(deps, { autoUpdate });
   updates.reschedule();
   deps.publish();
+  await saving;
+}
+
+const PROXY_PROBLEMS: Record<ProxyProblem, string> = {
+  host: 'Endereço do proxy inválido. Use só o nome ou o IP, sem "http://" e sem a porta.',
+  port: 'A porta do proxy vai de 1 a 65535.',
+};
+
+/**
+ * Proxy das janelas (FEAT-033). Recusa o endereço inválido sem gravar nada. Aplica nas sessões
+ * abertas mesmo que a gravação falhe: o que a tela mostra é o que vale.
+ */
+export async function setProxy(
+  deps: SettingsDependencies,
+  input: ProxySettings,
+  sessions: { applyProxy: () => Promise<void> },
+): Promise<void> {
+  let server = null;
+  if (input.server) {
+    const checked = checkProxyServer(input.server);
+    if (!checked.ok) throw new GloveFailure('INVALID_INPUT', PROXY_PROBLEMS[checked.problem]);
+    server = checked.server;
+  }
+  const saving = savePreferences(deps, { proxy: { ...input, server } });
+  try {
+    await sessions.applyProxy();
+  } finally {
+    deps.publish();
+  }
   await saving;
 }
 

@@ -1,4 +1,5 @@
 import type { PermissionKind } from './permissions';
+import type { ProxySettings } from './proxy';
 
 /** Buscadores oferecidos (RF-NAV-10, D-07). A ordem é a da tela de escolha. */
 export const SEARCH_ENGINES = {
@@ -58,4 +59,6 @@ export type SettingsState = {
   autoUpdate: boolean;
   /** Onde está a atualização agora; `unsupported` fora do app instalado. */
   updateStatus: UpdateStatus;
+  /** Proxy das janelas (FEAT-033). */
+  proxy: ProxySettings;
 };

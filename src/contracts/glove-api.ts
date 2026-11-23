@@ -8,6 +8,7 @@ import type { AddressSuggestion } from './suggestions';
 import type { HistorySearchResult } from './history';
 import type { OverlayResult } from './channels';
 import type { PermissionAnswer, PermissionKind } from './permissions';
+import type { ProxySettings } from './proxy';
 import type { ResourceProfile, SearchEngineId } from './settings';
 import type { Result } from './result';
 
@@ -81,6 +82,7 @@ export type GloveAPI = {
     setAskDownloadLocation(ask: boolean): Promise<Result<void>>;
     setRestoreSession(restore: boolean): Promise<Result<void>>;
     setAutoUpdate(enabled: boolean): Promise<Result<void>>;
+    setProxy(proxy: ProxySettings): Promise<Result<void>>;
   };
   /** Downloads da janela, pelo id da lista (FEAT-016). */
   downloads: {

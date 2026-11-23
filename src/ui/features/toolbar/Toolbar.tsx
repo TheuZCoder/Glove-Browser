@@ -5,6 +5,7 @@ import {
   EyeOff,
   History,
   Home,
+  Network,
   RotateCw,
   Settings,
   X,
@@ -17,6 +18,8 @@ import { AddressBar } from './AddressBar';
 
 type ToolbarProps = {
   activeTab: TabState | undefined;
+  /** As páginas da janela saem pelo proxy (FEAT-033). */
+  proxied: boolean;
   onBack: () => void;
   onForward: () => void;
   onReload: () => void;
@@ -90,6 +93,17 @@ export function Toolbar(props: ToolbarProps) {
         onSuggestionsOpenChange={props.onSuggestionsOpenChange}
       />
       {activeTab && <MediaCaptureIndicator kinds={activeTab.mediaCapture} variant="toolbar" />}
+      {props.proxied && (
+        <span
+          className="proxy-indicator"
+          role="img"
+          aria-label={t.toolbar.proxied}
+          title={t.toolbar.proxied}
+          data-testid="proxy-indicator"
+        >
+          <Network size={16} aria-hidden="true" />
+        </span>
+      )}
       {props.findBar}
       <button
         type="button"
