@@ -125,6 +125,12 @@ const api: GloveAPI = {
   suggestions: {
     query: (text) => invoke(InvokeChannel.suggestAddresses, text),
   },
+  customFilters: {
+    get: () => invoke(InvokeChannel.getCustomFilters),
+    setRules: (text) => invoke(InvokeChannel.setCustomRules, text),
+    addList: (url) => invoke(InvokeChannel.addCustomList, url),
+    removeList: (url) => invoke(InvokeChannel.removeCustomList, url),
+  },
   app: {
     about: () => invoke(InvokeChannel.getAbout),
   },

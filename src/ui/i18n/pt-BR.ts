@@ -261,6 +261,27 @@ export const ptBR = {
       protectAgain: (site: string) => `Proteger ${site} de novo`,
       protectAgainShort: 'Proteger',
     },
+    customFilters: {
+      rulesTitle: 'Minhas regras',
+      rulesHint:
+        'Uma regra por linha, no formato do Adblock Plus ou do uBlock Origin. Linhas com ! são comentários.',
+      rulesPlaceholder: '||anuncios.example^\nexample.com##.banner',
+      saveRules: 'Salvar regras',
+      saved: (count: number) =>
+        count === 1 ? '1 regra em uso.' : `${String(count)} regras em uso.`,
+      listsTitle: 'Listas a mais',
+      noLists: 'Nenhuma lista a mais. As listas embutidas continuam valendo.',
+      listUrl: 'Endereço da lista (https)',
+      addList: 'Adicionar lista',
+      adding: 'Baixando…',
+      removeShort: 'Remover',
+      removeList: (url: string) => `Remover a lista ${url}`,
+      listInfo: (count: number, updatedAt: string, failed: boolean) => {
+        const date = new Date(updatedAt).toLocaleDateString('pt-BR');
+        const rules = count === 1 ? '1 regra' : `${String(count)} regras`;
+        return failed ? `${rules} · não atualizou em ${date}` : `${rules} · baixada em ${date}`;
+      },
+    },
     clearData: {
       title: 'Limpar dados de navegação',
       period: 'Período',

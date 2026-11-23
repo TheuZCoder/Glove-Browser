@@ -35,6 +35,9 @@ import { listDecisions } from './domain/permissions/site-permissions';
 import { FALLBACK_SEARCH_ENGINE, SEARCH_ENGINES } from '../contracts/settings';
 import { commandForKey, type KeyInput } from './domain/shortcuts';
 import { GhosteryBlocker } from './infrastructure/blocker/ghostery-blocker';
+import { downloadText } from './infrastructure/blocker/download-text';
+import { JsonCustomFiltersRepository } from './infrastructure/storage/json-custom-filters-repository';
+import { CustomFiltersService } from './application/custom-filters-service';
 import { consoleLogger as logger } from './infrastructure/console-logger';
 import { hardenApp } from './infrastructure/electron/app-hardening';
 import { createMainWindow } from './infrastructure/electron/main-window';
@@ -157,6 +160,16 @@ const contentBlocker = new GhosteryBlocker({
   logger,
 });
 const blocker = new BlockerService(contentBlocker, logger, publishState);
+/** Regras e listas do usuário (FEAT-032); ficam fora das preferências por serem grandes. */
+const customFilters = new CustomFiltersService({
+  engine: contentBlocker,
+  store: new JsonCustomFiltersRepository(
+    join(app.getPath('userData'), 'custom-filters.json'),
+    logger,
+  ),
+  download: (url) => downloadText(url),
+  logger,
+});
 contentBlocker.onRequestBlocked((event) => {
   recordBlockedRequest(event, {
     blocker,
@@ -452,7 +465,11 @@ const permissions = new PermissionService({
 
 /** Confere as listas logo depois da carga e, daí em diante, de hora em hora (FEAT-003). */
 function scheduleFilterUpdates(): void {
-  const check = () => void blocker.updateFiltersIfDue(Date.now());
+  const check = () => {
+    void blocker.updateFiltersIfDue(Date.now());
+    // As listas do usuário seguem o mesmo interruptor das embutidas (FEAT-003, ADR-0005).
+    if (preferences.filterUpdatesEnabled) void customFilters.refreshIfDue();
+  };
   void blocker.settled().then(check);
   setInterval(check, FILTER_UPDATE_CHECK_MS).unref();
 }
@@ -602,6 +619,10 @@ function registerIpc(): void {
           permissions,
         }),
       'suggestions:query': (text) => suggestAddresses(text, { history, bookmarks }),
+      'filters:get-custom': () => customFilters.get(),
+      'filters:set-rules': (text) => customFilters.setRules(text),
+      'filters:add-list': (url) => customFilters.addList(url),
+      'filters:remove-list': (url) => customFilters.removeList(url),
       'app:about': async () => ({
         version: app.getVersion(),
         notices: await readFile(join(__dirname, 'third-party-notices.txt'), 'utf8'),
@@ -681,6 +702,8 @@ async function start(): Promise<void> {
     now: Date.now,
   });
   registerIpc();
+  // Antes do motor carregar: as regras ficam guardadas e entram quando ele chega.
+  customFilters.load();
   blocker.start({
     enabled: preferences.adblockEnabled,
     exceptions: preferences.protectionExceptions,

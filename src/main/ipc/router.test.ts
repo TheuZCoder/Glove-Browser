@@ -93,6 +93,10 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'bookmarks:list': vi.fn(() => []),
     'suggestions:query': vi.fn(() => []),
     'app:about': vi.fn(() => ({ version: '0.1.0', notices: '' })),
+    'filters:get-custom': vi.fn(() => ({ rules: '', ruleCount: 0, lists: [] })),
+    'filters:set-rules': vi.fn(() => ({ rules: '', ruleCount: 0, lists: [] })),
+    'filters:add-list': vi.fn(() => ({ rules: '', ruleCount: 0, lists: [] })),
+    'filters:remove-list': vi.fn(() => ({ rules: '', ruleCount: 0, lists: [] })),
     'bookmarks:toggle': vi.fn(),
     'bookmarks:create-folder': vi.fn(),
     'bookmarks:rename': vi.fn(),
@@ -121,7 +125,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
 describe('registerIpcRouter', () => {
   it('registra um handler para cada canal do contrato', () => {
     const { listeners } = setup();
-    expect([...listeners.keys()]).toHaveLength(49);
+    expect([...listeners.keys()]).toHaveLength(53);
   });
 
   it('devolve o valor do caso de uso envolvido em Result', async () => {

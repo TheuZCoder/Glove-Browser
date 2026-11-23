@@ -1,5 +1,10 @@
 import type { Request } from '@ghostery/adblocker-electron';
-import { adsAndTrackingLists, ElectronBlocker, FiltersEngine } from '@ghostery/adblocker-electron';
+import {
+  adsAndTrackingLists,
+  ElectronBlocker,
+  FiltersEngine,
+  parseFilter,
+} from '@ghostery/adblocker-electron';
 import { createRequire } from 'node:module';
 import {
   ipcMain,
@@ -15,6 +20,7 @@ import type { BlockCategory } from '../../../contracts/block-count';
 import type {
   BlockedRequest,
   ContentBlocker,
+  CustomRuleEngine,
   ExemptionRule,
   FilterLists,
   Logger,
@@ -22,6 +28,7 @@ import type {
 } from '../../application/ports';
 import { BUNDLED_FILES, bundledEngine, cachedEngine, writeAtomically } from './engine-files';
 import { loadEngine, type LoadedEngine } from './engine-source';
+import { diffRules } from '../../domain/blocker/custom-filters';
 
 /**
  * Listas de privacidade usadas só para classificar um bloqueio como "rastreador" (FEAT-001).
@@ -81,7 +88,7 @@ function topFrameUrl(frame: WebFrameMain | null | undefined): string | null {
  * Adaptador do Ghostery Adblocker (ADR-0003). Na primeira execução baixa as listas e guarda os
  * motores em cache; depois lê do disco (ADR-0005).
  */
-export class GhosteryBlocker implements ContentBlocker {
+export class GhosteryBlocker implements ContentBlocker, CustomRuleEngine {
   private engine: ElectronBlocker | null = null;
   private trackerEngine: FiltersEngine | null = null;
   private enabled = false;
@@ -93,6 +100,9 @@ export class GhosteryBlocker implements ContentBlocker {
   private readonly preloads = new Map<Session, string>();
   /** Última navegação do documento principal pedida por cada WebContents (ver `isExemptPage`). */
   private readonly navigations = new Map<number, string>();
+  /** Regras do usuário (FEAT-032) e as que já estão no motor atual. */
+  private customRules: readonly string[] = [];
+  private appliedCustomRules: readonly string[] = [];
 
   constructor(private readonly options: GhosteryBlockerOptions) {}
 
@@ -127,6 +137,26 @@ export class GhosteryBlocker implements ContentBlocker {
     // Os handlers das sessões consultam `this.engine` a cada evento: basta trocar o motor.
     this.attach(engine);
     return { updatedAt };
+  }
+
+  invalidRules(lines: readonly string[]): string[] {
+    return lines.filter((line) => parseFilter(line) === null);
+  }
+
+  /**
+   * Põe as regras do usuário no motor sem recompilar as listas: entra e sai só a diferença. O
+   * motor guardado em cache continua sem elas, então um motor novo recebe todas outra vez.
+   */
+  setCustomRules(lines: readonly string[]): void {
+    this.customRules = lines;
+    this.applyCustomRules();
+  }
+
+  private applyCustomRules(): void {
+    if (!this.engine) return;
+    const { added, removed } = diffRules(this.appliedCustomRules, this.customRules);
+    if (added.length > 0 || removed.length > 0) this.engine.updateFromDiff({ added, removed });
+    this.appliedCustomRules = this.customRules;
   }
 
   setExemption(isExempt: ExemptionRule): void {
@@ -252,6 +282,9 @@ export class GhosteryBlocker implements ContentBlocker {
       });
     }
     this.engine = engine;
+    // Motor novo (da partida ou de uma atualização) chega sem as regras do usuário.
+    this.appliedCustomRules = [];
+    this.applyCustomRules();
     this.syncSessions();
   }
 
