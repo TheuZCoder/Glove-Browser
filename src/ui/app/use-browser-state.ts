@@ -19,6 +19,7 @@ const INITIAL_STATE: BrowserState = {
   externalProtocolPrompt: null,
   downloads: [],
   proxied: false,
+  tor: null,
   settings: {
     searchEngine: null,
     resourceProfile: 'balanced',

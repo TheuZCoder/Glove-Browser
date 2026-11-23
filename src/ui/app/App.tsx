@@ -146,9 +146,14 @@ export default function App() {
     [setOverlay],
   );
 
+  const isTor = state.tor !== null;
   useEffect(() => {
-    document.title = state.isPrivate ? t.app.privateWindowTitle : t.app.name;
-  }, [state.isPrivate]);
+    document.title = isTor
+      ? t.app.torWindowTitle
+      : state.isPrivate
+        ? t.app.privateWindowTitle
+        : t.app.name;
+  }, [state.isPrivate, isTor]);
 
   const activeTab = state.tabs.find((tab) => tab.id === state.activeTabId);
   const showNewTabPage = activeTab?.isNewTab ?? true;
@@ -164,12 +169,13 @@ export default function App() {
   };
 
   return (
-    <div className={state.isPrivate ? 'app private' : 'app'}>
+    <div className={state.isPrivate ? `app private${isTor ? ' tor' : ''}` : 'app'}>
       <header className="chrome">
         <TabStrip
           tabs={state.tabs}
           activeTabId={state.activeTabId}
           isPrivate={state.isPrivate}
+          tor={state.tor}
           onActivate={(tabId) => {
             run(tabs.activate(tabId));
           }}
@@ -204,6 +210,9 @@ export default function App() {
           onNavigate={navigate}
           onOpenPrivateWindow={() => {
             run(windows.openPrivate());
+          }}
+          onOpenTorWindow={() => {
+            run(windows.openTor());
           }}
           onOpenSettings={() => {
             setFullPage('settings');
@@ -288,6 +297,10 @@ export default function App() {
       {showNewTabPage && (
         <NewTabPage
           isPrivate={state.isPrivate}
+          tor={state.tor}
+          onRetryTor={() => {
+            run(window.glove.tor.retry());
+          }}
           needsSearchEngine={state.settings.searchEngine === null}
           onNavigate={navigate}
           onChooseSearchEngine={(id) => {

@@ -66,6 +66,12 @@ export type GloveAPI = {
   windows: {
     /** Abre uma janela privada, com sessão em memória (FEAT-004). */
     openPrivate: Command;
+    /** Abre uma janela privada que sai pela rede Tor (FEAT-035). */
+    openTor: Command;
+  };
+  tor: {
+    /** Reinicia o tor depois de uma falha (FEAT-035). */
+    retry: Command;
   };
   permissions: {
     /** Responde ao diálogo de permissão da aba ativa (FEAT-006). */
