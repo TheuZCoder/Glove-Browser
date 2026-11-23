@@ -10,7 +10,7 @@ test.use({
   },
 });
 
-const tab = (ui: Page, title: string) => ui.getByRole('tab', { name: new RegExp(`^${title} `) });
+const tab = (ui: Page, title: string) => ui.getByRole('tab', { name: new RegExp(`^${title}$`) });
 const order = (ui: Page) => ui.locator('.tab .tab-label').allTextContents();
 
 /** Ctrl+Shift+T como tecla de verdade na UI: o atalho é lido no principal. */
@@ -38,7 +38,10 @@ test('CA-01/CA-02: Ctrl+Shift+T reabre a aba no mesmo lugar, com o histórico', 
   await expect(tab(ui, 'Tres')).toBeVisible();
   await ui.getByRole('button', { name: 'Nova guia', exact: true }).click();
 
-  await tab(ui, 'Tres').getByRole('button', { name: 'Fechar Tres' }).click();
+  await ui
+    .locator('.tab', { has: tab(ui, 'Tres') })
+    .getByTitle('Fechar Tres')
+    .click();
   await expect.poll(() => order(ui)).toEqual(['Um', 'Nova guia']);
 
   await reopenShortcut(app);

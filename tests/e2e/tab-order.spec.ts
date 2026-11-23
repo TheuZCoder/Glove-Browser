@@ -13,7 +13,7 @@ test.use({
 
 /** Títulos das abas, da esquerda para a direita. */
 const order = (ui: Page) => ui.locator('.tab .tab-label').allTextContents();
-const tab = (ui: Page, title: string) => ui.getByRole('tab', { name: new RegExp(`^${title} `) });
+const tab = (ui: Page, title: string) => ui.getByRole('tab', { name: new RegExp(`^${title}$`) });
 const activeTitle = (ui: Page) => ui.locator('.tab.selected .tab-label').textContent();
 
 async function openThreeTabs(ui: Page, url: (path: string) => string): Promise<void> {

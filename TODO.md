@@ -117,7 +117,7 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 - [x] **P0** Verificação de atualização sem identificar o usuário (D-10, RF-UPD-03) · [FEAT-027](docs/spec/features/027-atualizacao-automatica.md)
 - [x] **P1** Avisos de licença de terceiros (Electron/Chromium, Ghostery MPL-2.0) incluídos no app · [FEAT-028](docs/spec/features/028-avisos-de-licenca.md)
 - [x] **P1** Checklist de segurança do Electron revisado item a item (RNF-SEG-09) · [FEAT-029](docs/spec/features/029-checklist-seguranca-electron.md) e [ADR-0013](docs/adr/0013-checklist-de-seguranca-do-electron.md)
-- [ ] **P1** Auditoria de acessibilidade por teclado e leitor de tela (RNF-A11Y-*)
+- [x] **P1** Auditoria de acessibilidade por teclado e leitor de tela (RNF-A11Y-*) · [FEAT-030](docs/spec/features/030-acessibilidade.md); falta um teste manual com leitor de tela antes da 1.0
 - [ ] **P2** Gerenciador de tarefas (RF-RES-05)
 - [ ] **P2** Listas e regras personalizadas (RF-ADB-07)
 
