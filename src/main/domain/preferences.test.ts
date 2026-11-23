@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
 
 const CURRENT = {
-  version: 11,
+  version: 12,
   adblockEnabled: false,
   protectionExceptions: ['a.com'],
   filterUpdatesEnabled: false,
@@ -14,6 +14,7 @@ const CURRENT = {
   siteZoom: { 'a.com': 1.25 },
   restoreSession: true,
   autoUpdate: false,
+  proxy: { server: null, normalWindows: true, privateWindows: true },
 };
 
 /** Arquivo antigo migrado: o que veio dele, mais o padrão dos campos novos. */
@@ -26,6 +27,29 @@ const MIGRATED = {
 };
 
 describe('parsePreferences', () => {
+  const proxy = {
+    server: { kind: 'socks5', host: '127.0.0.1', port: 9050 },
+    normalWindows: false,
+    privateWindows: true,
+  };
+
+  it('guarda o proxy e migra a versão 11 sem proxy (FEAT-033, CA-06, CA-08)', () => {
+    expect(parsePreferences({ ...CURRENT, proxy })).toEqual({
+      status: 'valid',
+      preferences: { ...CURRENT, proxy },
+    });
+    expect(parsePreferences({ ...CURRENT, version: 11, proxy })).toEqual({
+      status: 'migrated',
+      preferences: CURRENT,
+    });
+  });
+
+  it('proxy estragado volta a "sem proxy" sem perder o resto', () => {
+    expect(
+      parsePreferences({ ...CURRENT, proxy: { ...proxy, server: { kind: 'http', host: 'a b' } } }),
+    ).toEqual({ status: 'valid', preferences: CURRENT });
+  });
+
   it('migra a versão 10 atualizando sozinho (FEAT-027)', () => {
     expect(parsePreferences({ ...CURRENT, version: 10, autoUpdate: undefined })).toEqual({
       status: 'migrated',

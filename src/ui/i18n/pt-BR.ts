@@ -31,6 +31,7 @@ export const ptBR = {
     privateBadgeTitle: 'Janela privada: nada desta janela é guardado ao fechar',
   },
   toolbar: {
+    proxied: 'Esta janela usa o proxy',
     back: 'Voltar',
     backShortcut: 'Voltar (Alt+←)',
     forward: 'Avançar',
@@ -221,6 +222,25 @@ export const ptBR = {
       thirdPartyCookies: 'Bloquear cookies de terceiros',
       thirdPartyCookiesHint: 'Alguns logins embutidos em outros sites podem deixar de funcionar.',
       restartNotice: 'Reinicie o Glove para a mudança valer.',
+    },
+    proxy: {
+      title: 'Proteção de IP',
+      intro:
+        'Com um proxy, os sites veem o IP do proxy, não o seu, e os nomes dos sites são resolvidos por ele. Se o proxy cair, as páginas não abrem: o Glove nunca sai direto.',
+      limits:
+        'Isso não é anonimato: os sites ainda podem reconhecer o navegador. Para anonimato forte, use o Tor Browser.',
+      kind: 'Tipo',
+      host: 'Endereço do proxy',
+      port: 'Porta',
+      where: 'Onde usar',
+      normalWindows: 'Usar nas janelas normais',
+      privateWindows: 'Usar nas janelas privadas',
+      save: 'Salvar proxy',
+      remove: 'Remover proxy',
+      saved: 'Proxy salvo.',
+      removed: 'Proxy removido. As janelas voltam a sair direto.',
+      current: (address: string) => `Em uso: ${address}`,
+      none: 'Nenhum proxy configurado.',
     },
     startup: {
       title: 'Ao abrir o Glove',
@@ -443,6 +463,10 @@ export const ptBR = {
       connection: {
         title: 'Não foi possível conectar ao site',
         text: 'O site recusou ou interrompeu a conexão. Ele pode estar fora do ar, ou um firewall ou proxy pode estar bloqueando o acesso.',
+      },
+      proxy: {
+        title: 'O proxy não respondeu',
+        text: 'Esta janela sai pelo proxy configurado, e ele está fora do ar ou recusou a conexão. Para não revelar seu IP, o Glove não abre a página direto. Confira o proxy em Configurações → Proteção de IP.',
       },
       timeout: {
         title: 'O site demorou demais para responder',

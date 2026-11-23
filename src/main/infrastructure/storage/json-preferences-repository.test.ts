@@ -30,7 +30,7 @@ describe('JsonPreferencesRepository', () => {
 
   it('grava e lê de volta, com os sites liberados, sem deixar arquivo temporário (CA-04)', async () => {
     const saved = {
-      version: 11,
+      version: 12,
       adblockEnabled: false,
       protectionExceptions: ['example.com'],
       filterUpdatesEnabled: true,
@@ -42,6 +42,11 @@ describe('JsonPreferencesRepository', () => {
       restoreSession: false,
       autoUpdate: true,
       siteZoom: {},
+      proxy: {
+        server: { kind: 'socks5', host: '127.0.0.1', port: 9050 },
+        normalWindows: true,
+        privateWindows: false,
+      },
     } as const;
     const repository = new JsonPreferencesRepository(filePath, logger);
     await repository.save(saved);
@@ -53,7 +58,7 @@ describe('JsonPreferencesRepository', () => {
     await fs.writeFile(filePath, JSON.stringify({ adblockEnabled: false }));
     const repository = new JsonPreferencesRepository(filePath, logger);
     await expect(repository.load()).resolves.toEqual({
-      version: 11,
+      version: 12,
       adblockEnabled: false,
       protectionExceptions: [],
       filterUpdatesEnabled: true,
@@ -65,6 +70,7 @@ describe('JsonPreferencesRepository', () => {
       restoreSession: false,
       autoUpdate: true,
       siteZoom: {},
+      proxy: { server: null, normalWindows: true, privateWindows: true },
     });
   });
 

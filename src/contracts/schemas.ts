@@ -7,6 +7,7 @@ import { MAX_SUGGESTION_QUERY_LENGTH } from './suggestions';
 import { MAX_ADDRESS_LENGTH, MAX_FIND_TEXT_LENGTH } from './limits';
 import type { InvokeChannelName, InvokeInput } from './channels';
 import { PERMISSION_ANSWERS, PERMISSION_KINDS } from './permissions';
+import { MAX_PROXY_HOST_LENGTH, PROXY_KINDS } from './proxy';
 import { RESOURCE_PROFILES, SEARCH_ENGINE_IDS } from './settings';
 
 const noInput = v.undefined();
@@ -72,6 +73,18 @@ export const invokeInputSchemas = {
   'settings:set-ask-download-location': v.boolean(),
   'settings:set-restore-session': v.boolean(),
   'settings:set-auto-update': v.boolean(),
+  // O domínio confere o endereço; aqui só tipo e tamanho (FEAT-033).
+  'settings:set-proxy': v.strictObject({
+    server: v.nullable(
+      v.strictObject({
+        kind: v.picklist(PROXY_KINDS),
+        host: v.pipe(v.string(), v.maxLength(MAX_PROXY_HOST_LENGTH + 2)),
+        port: v.pipe(v.number(), v.integer()),
+      }),
+    ),
+    normalWindows: v.boolean(),
+    privateWindows: v.boolean(),
+  }),
   'downloads:pause': downloadId,
   'downloads:resume': downloadId,
   'downloads:cancel': downloadId,

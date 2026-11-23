@@ -22,7 +22,7 @@ Define contra quem o Glove protege e contra quem **não** protege, para que as p
 | Site tentando identificar o usuário entre sessões | Fingerprinting por canvas, fontes, WebGL | **Parcial** | UA neutro, WebRTC sem IP, idioma só o principal, sem API de fontes (FEAT-034, D-11 = A). Canvas, WebGL e áudio ficam abertos |
 | Outra pessoa com acesso ao computador depois da sessão | Ver histórico de janela privada | **Sim**, no modo privado | Sessão em memória |
 | Malware com o mesmo usuário do sistema operacional | Ler arquivos do perfil | **Não** | Fora do escopo; `safeStorage` dificulta, mas não impede |
-| Provedor de internet ou rede local observando tráfego | Ver domínios visitados | **Parcial** | HTTPS por padrão; DNS seguro (DoH) como decisão futura; Tor/proxy na Fase 5 |
+| Provedor de internet ou rede local observando tráfego | Ver domínios visitados | **Parcial** | HTTPS por padrão; DNS seguro (DoH) como decisão futura; proxy por janela com DNS pelo proxy (FEAT-033); Tor na Fase 5 |
 | Adversário global ou estatal | Correlação de tráfego | **Não** | Recomendar o Tor Browser |
 | O próprio projeto Glove | Coletar dados de usuários | **Sim** | Zero telemetria, código aberto, requisições documentadas (ADR-0005) |
 

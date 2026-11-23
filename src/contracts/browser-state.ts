@@ -11,6 +11,7 @@ export const LOAD_ERROR_KINDS = [
   'dns',
   'offline',
   'connection',
+  'proxy',
   'timeout',
   'tls',
   'blocked',
@@ -101,5 +102,7 @@ export type BrowserState = {
   externalProtocolPrompt: ExternalProtocolPrompt | null;
   /** Downloads da sessão da janela, do mais novo ao mais antigo (FEAT-016). */
   downloads: DownloadState[];
+  /** As páginas desta janela saem pelo proxy do Glove (FEAT-033). */
+  proxied: boolean;
   settings: SettingsState;
 };

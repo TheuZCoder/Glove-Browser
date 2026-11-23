@@ -7,8 +7,10 @@ import {
 } from './resources/tab-suspension';
 import { SEARCH_ENGINES, type SearchEngineId } from '../../contracts/settings';
 import { normalizeSiteZooms, type SiteZooms } from './zoom/site-zoom';
+import { NO_PROXY, type ProxySettings } from '../../contracts/proxy';
+import { normalizeProxySettings } from './proxy';
 
-export const PREFERENCES_VERSION = 11;
+export const PREFERENCES_VERSION = 12;
 
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
@@ -33,6 +35,8 @@ export type Preferences = {
   autoUpdate: boolean;
   /** Zoom lembrado por site, só das janelas normais (FEAT-022, RF-NAV-08). Desde a versão 9. */
   siteZoom: SiteZooms;
+  /** Proxy das janelas normais e privadas (FEAT-033, ADR-0006). Desde a versão 12. */
+  proxy: ProxySettings;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -48,6 +52,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   restoreSession: false,
   autoUpdate: true,
   siteZoom: {},
+  proxy: NO_PROXY,
 };
 
 export type ParsedPreferences =
@@ -124,6 +129,7 @@ export function parsePreferences(raw: unknown): ParsedPreferences {
       restoreSession,
       autoUpdate,
       siteZoom: version < 9 ? {} : normalizeSiteZooms(raw.siteZoom),
+      proxy: version < 12 ? NO_PROXY : normalizeProxySettings(raw.proxy),
     },
   };
 }

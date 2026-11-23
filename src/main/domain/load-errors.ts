@@ -10,7 +10,8 @@ export function classifyLoadError(description: string): LoadErrorKind {
   if (EXACT.has(code)) return EXACT.get(code) ?? 'unknown';
   if (code.startsWith('ERR_CERT_') || code.startsWith('ERR_SSL_')) return 'tls';
   if (code.startsWith('ERR_DNS_') || code.startsWith('ERR_NAME_')) return 'dns';
-  if (code.startsWith('ERR_PROXY_')) return 'connection';
+  // Com proxy, a falha é dele, e a página diz isso (FEAT-033).
+  if (code.startsWith('ERR_PROXY_') || code === 'ERR_SOCKS_CONNECTION_FAILED') return 'proxy';
   return 'unknown';
 }
 

@@ -135,7 +135,7 @@ Valores serão recalibrados com o benchmark da Fase 1. → **ADR-0007**
 - **B.** Só notificar que há versão nova; download manual.
 - **C.** Sem checagem; o usuário acompanha os releases.
 
-### D-11 — Nível de resistência a fingerprinting (Fase 5)
+### D-11 — Nível de resistência a fingerprinting (Fase 5) — ✅ A (escolhida pelo Matheus em 2026-11-23)
 - **A.** Básico: UA neutro, WebRTC, fontes e idiomas padronizados. **(recomendado para 1.0)**
 - **B.** Intermediário: aleatorizar canvas/WebGL/áudio por site (como a Brave), via scripts injetados no mundo principal.
 - **C.** Avançado: uniformizar tudo como o Tor Browser (inviável de garantir no Electron).
@@ -148,7 +148,7 @@ Valores serão recalibrados com o benchmark da Fase 1. → **ADR-0007**
 - **A.** pt-BR na 1.0, estrutura pronta para inglês. **(recomendado)**
 - **B.** pt-BR e inglês desde o início.
 
-### D-19 — Proteção de IP / caminho para o anonimato (Fase 5)
+### D-19 — Proteção de IP / caminho para o anonimato (Fase 5) — ✅ A (escolhida pelo Matheus em 2026-11-23, etapa 1 em FEAT-033)
 - **A.** Etapa 1: proxy SOCKS5/HTTP configurável por janela. Etapa 2: "janela Tor" que inicia um processo `tor` empacotado e usa partição própria em memória. **(recomendado)**
 - **B.** Integrar uma VPN de terceiros (exige parceria e confiança em outra empresa).
 - **C.** Não oferecer proteção de IP; recomendar o Tor Browser.
