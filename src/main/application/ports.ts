@@ -206,3 +206,28 @@ export type Logger = {
   warn(message: string, detail?: unknown): void;
   error(message: string, detail?: unknown): void;
 };
+
+/** Parte do bloqueador que recebe as regras do usuário (FEAT-032). */
+export type CustomRuleEngine = {
+  /** As linhas que o motor não entende. */
+  invalidRules(lines: readonly string[]): string[];
+  /** Troca as regras personalizadas em uso; as listas embutidas continuam. */
+  setCustomRules(lines: readonly string[]): void;
+};
+
+export type StoredCustomList = {
+  url: string;
+  /** Texto da lista como foi baixado; fica no disco para valer sem rede. */
+  text: string;
+  ruleCount: number;
+  /** ms desde 1970. */
+  updatedAt: number;
+  updateFailed: boolean;
+};
+
+export type StoredCustomFilters = { rules: string; lists: StoredCustomList[] };
+
+export type CustomFiltersRepository = {
+  load(): StoredCustomFilters;
+  save(filters: StoredCustomFilters): Promise<void>;
+};

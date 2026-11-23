@@ -7,6 +7,7 @@ import type {
   RenameBookmarkInput,
 } from './bookmarks';
 import type { AboutInfo } from './about';
+import type { CustomFilters } from './custom-filters';
 import type { TaskList, TaskTarget } from './tasks';
 import type { BrowserState } from './browser-state';
 import type { ClearDataInput } from './clear-data';
@@ -82,6 +83,10 @@ export const InvokeChannel = {
   exportBookmarks: 'bookmarks:export',
   suggestAddresses: 'suggestions:query',
   getAbout: 'app:about',
+  getCustomFilters: 'filters:get-custom',
+  setCustomRules: 'filters:set-rules',
+  addCustomList: 'filters:add-list',
+  removeCustomList: 'filters:remove-list',
   listTasks: 'tasks:list',
   suspendTask: 'tasks:suspend',
   closeTask: 'tasks:close',
@@ -158,6 +163,11 @@ export type InvokeContract = {
   'suggestions:query': { input: string; output: AddressSuggestion[] };
   /** Versão e avisos de licença de terceiros (FEAT-028). */
   'app:about': { input: undefined; output: AboutInfo };
+  /** Regras e listas personalizadas (FEAT-032). Fora do estado: o texto pode ser grande. */
+  'filters:get-custom': { input: undefined; output: CustomFilters };
+  'filters:set-rules': { input: string; output: CustomFilters };
+  'filters:add-list': { input: string; output: CustomFilters };
+  'filters:remove-list': { input: string; output: CustomFilters };
   /** Gerenciador de tarefas (FEAT-031): só é lido enquanto a página está aberta. */
   'tasks:list': { input: undefined; output: TaskList };
   'tasks:suspend': { input: TaskTarget; output: void };

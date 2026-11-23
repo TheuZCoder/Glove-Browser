@@ -13,6 +13,7 @@ import {
 import { t } from '../../i18n';
 import { Switch } from '../../shared/Switch';
 import { ClearDataSection } from './ClearDataSection';
+import { CustomFiltersSection } from './CustomFiltersSection';
 
 export type SettingsActions = {
   onClose: () => void;
@@ -189,6 +190,7 @@ export function SettingsPage(props: SettingsPageProps) {
               onChange={props.onSetFilterUpdates}
             />
           </div>
+          <CustomFiltersSection />
           <h3>{text.blocker.exceptions}</h3>
           {blocker.exceptions.length === 0 ? (
             <p className="settings-empty">{text.blocker.noExceptions}</p>

@@ -1,4 +1,5 @@
 import type { AboutInfo } from './about';
+import type { CustomFilters } from './custom-filters';
 import type { TaskList, TaskTarget } from './tasks';
 import type { BookmarkExportResult, BookmarkImportResult, BookmarkNode } from './bookmarks';
 import type { BrowserState } from './browser-state';
@@ -113,6 +114,13 @@ export type GloveAPI = {
   suggestions: {
     /** Sugestões para o texto da barra de endereço, do histórico e dos favoritos (FEAT-021). */
     query(text: string): Promise<Result<AddressSuggestion[]>>;
+  };
+  /** Regras e listas personalizadas do bloqueador (FEAT-032). */
+  customFilters: {
+    get(): Promise<Result<CustomFilters>>;
+    setRules(text: string): Promise<Result<CustomFilters>>;
+    addList(url: string): Promise<Result<CustomFilters>>;
+    removeList(url: string): Promise<Result<CustomFilters>>;
   };
   tasks: {
     list(): Promise<Result<TaskList>>;
