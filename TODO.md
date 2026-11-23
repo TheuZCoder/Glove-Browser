@@ -123,10 +123,10 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 
 ## Fase 5 — Rumo ao anonimato
 
-- [ ] **P1** Revisar ADR-0006 e D-11 com o estado do Electron na época
-- [ ] **P1** Proxy SOCKS5/HTTP por janela com DNS pelo proxy (RF-PRV-10)
+- [x] **P1** Revisar ADR-0006 e D-11 com o estado do Electron na época · D-19 = A e D-11 = A (2026-11-23)
+- [x] **P1** Proxy SOCKS5/HTTP por janela com DNS pelo proxy (RF-PRV-10) · [FEAT-033](docs/spec/features/033-proxy-por-janela.md)
 - [ ] **P1** Janela Tor com binário oficial empacotado e testes de vazamento (ADR-0006)
-- [ ] **P2** Resistência a fingerprinting no nível escolhido em D-11 (RF-PRV-11)
+- [x] **P2** Resistência a fingerprinting no nível escolhido em D-11 (RF-PRV-11) · nível A, [FEAT-034](docs/spec/features/034-fingerprinting-basico.md)
 - [ ] **P2** Importar favoritos de outros navegadores (RF-DAT-06)
 
 ---

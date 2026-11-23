@@ -185,6 +185,7 @@ export default function App() {
         />
         <Toolbar
           activeTab={activeTab}
+          proxied={state.proxied}
           onBack={() => {
             run(tabs.goBack());
           }}

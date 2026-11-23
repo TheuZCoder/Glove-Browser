@@ -32,6 +32,7 @@ import {
   setAskDownloadLocation,
   setRestoreSession,
   setAutoUpdate,
+  setProxy,
   setThirdPartyCookies,
   type SettingsDependencies,
 } from './application/settings-commands';
@@ -55,6 +56,8 @@ import { createMainWindow } from './infrastructure/electron/main-window';
 import { installPermissionGate } from './infrastructure/electron/permission-gate';
 import { trackDownloads } from './infrastructure/electron/download-tracker';
 import { hardenSession } from './infrastructure/electron/session-hardening';
+import { applySessionProxy, defaultProxyConfig } from './infrastructure/electron/session-proxy';
+import { proxyRulesFor } from './domain/proxy';
 import { ElectronTabSurface } from './infrastructure/electron/tab-surface';
 import { JsonPreferencesRepository } from './infrastructure/storage/json-preferences-repository';
 import { SqliteHistoryRepository } from './infrastructure/storage/sqlite-history-repository';
@@ -104,6 +107,11 @@ type BrowserRuntime = {
 
 /** Listas de downloads por sessão de navegação (FEAT-016). */
 const downloadLists = new Map<Session, DownloadList>();
+/**
+ * Sessões de navegação abertas e o proxy delas (FEAT-033). A navegação de cada aba espera
+ * `proxyReady`, então nenhuma página sai antes de o proxy valer.
+ */
+const browsingSessions = new Map<Session, { scope: ProtectionScope; proxyReady: Promise<void> }>();
 
 /** Janelas abertas, pela id do WebContents da UI de cada uma (o remetente dos pedidos IPC). */
 const runtimes = new Map<number, BrowserRuntime>();
@@ -308,6 +316,7 @@ function snapshot({ tabs, scope, downloads }: BrowserRuntime): BrowserState {
     permissionPrompt: permissions.promptFor(tabs.activeContentsId()),
     externalProtocolPrompt: tabs.activeExternalPrompt(),
     downloads: downloads.snapshot(),
+    proxied: proxyRulesFor(preferences.proxy, scope) !== null,
     settings: {
       searchEngine: preferences.searchEngine,
       resourceProfile: preferences.resourceProfile,
@@ -318,6 +327,7 @@ function snapshot({ tabs, scope, downloads }: BrowserRuntime): BrowserState {
       restoreSession: preferences.restoreSession,
       autoUpdate: preferences.autoUpdate,
       updateStatus: updates.status,
+      proxy: preferences.proxy,
     },
   };
 }
@@ -341,7 +351,34 @@ function prepareBrowsingSession(scope: ProtectionScope): {
   contentBlocker.addSession(target, scope);
   // Depois do endurecimento, que nega tudo: o portão passa a perguntar pelas sensíveis (FEAT-006).
   installPermissionGate(target, scope, permissions);
+  // A navegação espera o proxy por `beforeNavigate`; a falha já é registrada em `applyProxyTo`.
+  void applyProxyTo(target, scope);
   return { partition, target, downloads: downloadListFor(target) };
+}
+
+/**
+ * Aplica o proxy das preferências na sessão. Se falhar, a promessa guardada continua rejeitada
+ * e a navegação não sai: melhor não abrir a página do que abrir sem o proxy pedido.
+ */
+function applyProxyTo(target: Session, scope: ProtectionScope): Promise<void> {
+  const proxyReady = applySessionProxy(
+    target,
+    proxyRulesFor(preferences.proxy, scope),
+    defaultProxyConfig(app.commandLine),
+  );
+  // O erro não vai para o log: a mensagem do Chromium pode trazer o endereço do proxy.
+  proxyReady.catch(() => {
+    logger.error('Glove: falha ao aplicar o proxy.');
+  });
+  browsingSessions.set(target, { scope, proxyReady });
+  return proxyReady;
+}
+
+/** Reaplica o proxy em toda sessão aberta, depois que o usuário muda a configuração. */
+async function applyProxyToOpenSessions(): Promise<void> {
+  await Promise.all(
+    [...browsingSessions].map(([target, { scope }]) => applyProxyTo(target, scope)),
+  );
 }
 
 /** A lista de downloads da sessão, criada (e ligada ao Electron) na primeira janela dela. */
@@ -364,6 +401,7 @@ function downloadListFor(target: Session): DownloadList {
 /** Apaga o que a janela privada deixou em memória e solta a sessão (RF-PRV-02). */
 function discardPrivateSession(target: Session): void {
   contentBlocker.removeSession(target);
+  browsingSessions.delete(target);
   // O que a janela privada ainda baixava é cancelado; o que terminou fica no disco.
   downloadLists.get(target)?.cancelAll();
   downloadLists.delete(target);
@@ -399,7 +437,10 @@ function openBrowserWindow(scope: ProtectionScope, restore?: SavedWindow): void 
     surface,
     logger,
     maxTabs: MAX_TABS,
-    beforeNavigate: () => blocker.settled(),
+    beforeNavigate: async () => {
+      await blocker.settled();
+      await browsingSessions.get(target)?.proxyReady;
+    },
     openExternal: (url) => {
       // O esquema foi conferido pela lista do FEAT-012 e o usuário confirmou.
       // O erro não vai para o log: ele traz o endereço, que pode ter e-mail ou telefone.
@@ -626,6 +667,8 @@ function registerIpc(): void {
       'settings:set-restore-session': (restore) =>
         setRestoreSession(settingsDeps(), restore, sessionSaver),
       'settings:set-auto-update': (enabled) => setAutoUpdate(settingsDeps(), enabled, updates),
+      'settings:set-proxy': (proxy) =>
+        setProxy(settingsDeps(), proxy, { applyProxy: applyProxyToOpenSessions }),
       'downloads:pause': (id, sender) => {
         runtimeOf(sender).downloads.pause(id);
       },

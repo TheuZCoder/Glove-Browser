@@ -10,6 +10,7 @@ import {
   setResourceProfile,
   setRestoreSession,
   setAutoUpdate,
+  setProxy,
   setSearchEngine,
   setThirdPartyCookies,
 } from './settings-commands';
@@ -105,5 +106,53 @@ describe('configurações (FEAT-008)', () => {
     permissionSave.mockClear();
     await revokePermission(deps, 'meet.test', 'camera');
     expect(permissionSave).not.toHaveBeenCalled();
+  });
+});
+
+describe('proxy (FEAT-033)', () => {
+  const server = { kind: 'socks5', host: ' LocalHost ', port: 9050 } as const;
+
+  it('grava o servidor normalizado, aplica nas sessões e avisa as janelas', async () => {
+    const { deps, publish, current } = setup();
+    const applyProxy = vi.fn(() => Promise.resolve());
+    await setProxy(deps, { server, normalWindows: false, privateWindows: true }, { applyProxy });
+    expect(current().proxy).toEqual({
+      server: { kind: 'socks5', host: 'localhost', port: 9050 },
+      normalWindows: false,
+      privateWindows: true,
+    });
+    expect(applyProxy).toHaveBeenCalledOnce();
+    expect(publish).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    [{ ...server, host: 'socks5://localhost' }, 'Endereço do proxy inválido'],
+    [{ ...server, port: 70000 }, 'A porta do proxy vai de 1 a 65535'],
+  ])('CA-05: recusa %o sem gravar nem aplicar', async (bad, message) => {
+    const { deps, repository, current } = setup();
+    const applyProxy = vi.fn(() => Promise.resolve());
+    const saving = setProxy(
+      deps,
+      { server: bad, normalWindows: true, privateWindows: true },
+      { applyProxy },
+    );
+    await expect(saving).rejects.toThrow(message);
+    await expect(saving).rejects.toBeInstanceOf(GloveFailure);
+    expect(repository.save).not.toHaveBeenCalled();
+    expect(applyProxy).not.toHaveBeenCalled();
+    expect(current().proxy.server).toBeNull();
+  });
+
+  it('CA-07: remover volta a "sem proxy"', async () => {
+    const { deps, current } = setup();
+    const applyProxy = vi.fn(() => Promise.resolve());
+    await setProxy(deps, { server, normalWindows: true, privateWindows: true }, { applyProxy });
+    await setProxy(
+      deps,
+      { server: null, normalWindows: true, privateWindows: true },
+      { applyProxy },
+    );
+    expect(current().proxy.server).toBeNull();
+    expect(applyProxy).toHaveBeenCalledTimes(2);
   });
 });

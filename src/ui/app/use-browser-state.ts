@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { BrowserState } from '../../contracts/browser-state';
+import { NO_PROXY } from '../../contracts/proxy';
 import type { GloveError } from '../../contracts/result';
 
 const INITIAL_STATE: BrowserState = {
@@ -17,6 +18,7 @@ const INITIAL_STATE: BrowserState = {
   permissionPrompt: null,
   externalProtocolPrompt: null,
   downloads: [],
+  proxied: false,
   settings: {
     searchEngine: null,
     resourceProfile: 'balanced',
@@ -27,6 +29,7 @@ const INITIAL_STATE: BrowserState = {
     restoreSession: false,
     autoUpdate: true,
     updateStatus: 'unsupported',
+    proxy: NO_PROXY,
   },
 };
 
