@@ -3,6 +3,7 @@ import type { ResourceProfile, SearchEngineId } from '../../contracts/settings';
 import type { BlockerService } from './blocker-service';
 import type { PermissionService } from './permission-service';
 import type { SessionSaver } from './session-saver';
+import type { UpdateService } from './update-service';
 import { savePreferences, type PreferencesStore } from './save-preferences';
 
 /**
@@ -67,6 +68,18 @@ export async function setRestoreSession(
   const saving = savePreferences(deps, { restoreSession });
   if (restoreSession) session.flush();
   else session.forget();
+  deps.publish();
+  await saving;
+}
+
+/** Atualização automática (FEAT-027): desligar para as checagens na hora. */
+export async function setAutoUpdate(
+  deps: SettingsDependencies,
+  autoUpdate: boolean,
+  updates: Pick<UpdateService, 'reschedule'>,
+): Promise<void> {
+  const saving = savePreferences(deps, { autoUpdate });
+  updates.reschedule();
   deps.publish();
   await saving;
 }

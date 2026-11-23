@@ -25,6 +25,8 @@ const INITIAL_STATE: BrowserState = {
     sitePermissions: [],
     askDownloadLocation: true,
     restoreSession: false,
+    autoUpdate: true,
+    updateStatus: 'unsupported',
   },
 };
 

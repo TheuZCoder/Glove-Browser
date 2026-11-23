@@ -1,3 +1,4 @@
+import type { AboutInfo } from './about';
 import type { BookmarkExportResult, BookmarkImportResult, BookmarkNode } from './bookmarks';
 import type { BrowserState } from './browser-state';
 import type { ClearDataInput } from './clear-data';
@@ -75,6 +76,7 @@ export type GloveAPI = {
     /** Perguntar onde salvar cada download (FEAT-016). */
     setAskDownloadLocation(ask: boolean): Promise<Result<void>>;
     setRestoreSession(restore: boolean): Promise<Result<void>>;
+    setAutoUpdate(enabled: boolean): Promise<Result<void>>;
   };
   /** Downloads da janela, pelo id da lista (FEAT-016). */
   downloads: {
@@ -108,6 +110,10 @@ export type GloveAPI = {
   suggestions: {
     /** Sugestões para o texto da barra de endereço, do histórico e dos favoritos (FEAT-021). */
     query(text: string): Promise<Result<AddressSuggestion[]>>;
+  };
+  app: {
+    /** Versão e avisos de licença de terceiros, lidos só quando pedidos (FEAT-028). */
+    about(): Promise<Result<AboutInfo>>;
   };
   ui: {
     /** Avisa que um painel cobre (ou deixou de cobrir) a área da página. */
