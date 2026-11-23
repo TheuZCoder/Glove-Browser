@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Status** | Em desenvolvimento |
+| **Status** | Em homologação |
 | **Branch** | `feature/035-janela-tor` |
 | **Requisitos** | RF-PRV-10 (etapa 2), RF-PRV-02, RF-PRV-04 |
 | **Pilar principal** | Privacidade |
@@ -70,7 +70,7 @@ Nos testes, `--glove-test-tor=<script>` (só fora do app instalado) troca o tor 
 
 | Pergunta | Resposta |
 |---|---|
-| A feature faz alguma requisição de rede por conta própria? | Na hora do build, sim: o download do pacote e da chave (ADR-0005). No app, o tor só conecta à rede Tor quando o usuário abre uma janela Tor. |
+| A feature faz alguma requisição de rede por conta própria? | No build, fora do app: o download do pacote e da chave. No app, o tor só conecta à rede Tor quando o usuário abre uma janela Tor (linha nova no ADR-0005). |
 | Grava algo em disco? | Só a pasta de dados temporária do tor, apagada ao fechar a última janela Tor. A janela é privada. |
 | Expõe algo novo à página web ou à UI via IPC? | Para a UI, `window:open-tor` e `tor:retry`, com remetente conferido pelo roteador. Nada para as páginas. |
 | Pede alguma permissão sensível? | Não. |

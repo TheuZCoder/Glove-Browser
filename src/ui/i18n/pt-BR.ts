@@ -18,6 +18,7 @@ export const ptBR = {
   app: {
     name: 'Glove Browser',
     privateWindowTitle: 'Glove Browser (janela privada)',
+    torWindowTitle: 'Glove Browser (janela Tor)',
     versionBadge: 'BETA 0.1',
   },
   tabs: {
@@ -29,6 +30,14 @@ export const ptBR = {
     suspended: (url: string) => `${url}\nSuspensa para economizar memória. Recarrega ao abrir.`,
     privateBadge: 'Privada',
     privateBadgeTitle: 'Janela privada: nada desta janela é guardado ao fechar',
+    torBadge: {
+      off: 'Tor',
+      starting: (progress: number) => `Tor ${String(progress)}%`,
+      ready: 'Tor',
+      failed: 'Tor parado',
+    },
+    torBadgeTitle:
+      'Janela Tor: os sites veem um IP da rede Tor, e nada desta janela é guardado ao fechar',
   },
   toolbar: {
     proxied: 'Esta janela usa o proxy',
@@ -42,6 +51,7 @@ export const ptBR = {
     home: 'Página inicial',
     privateWindow: 'Nova janela privada',
     privateWindowShortcut: 'Nova janela privada (Ctrl+Shift+N)',
+    torWindow: 'Nova janela Tor',
     settings: 'Configurações',
     history: 'Histórico',
     historyShortcut: 'Histórico (Ctrl+H)',
@@ -438,6 +448,19 @@ export const ptBR = {
     footerEngine: 'Chromium + Ghostery',
     footerOpenSource: 'Open source',
     footerExperimental: 'Versão experimental',
+    tor: {
+      heroLabel: 'JANELA TOR',
+      headline: 'Navegação pela rede',
+      headlineHighlight: 'Tor.',
+      subtitle:
+        'Os sites veem um IP da rede Tor, não o seu, e cada site sai por um caminho próprio. Cookies, cache e logins desta janela são apagados quando você a fecha.',
+      notice:
+        'Isso esconde seu IP, mas não é anonimato: os sites ainda podem reconhecer o navegador. Para anonimato forte, use o Tor Browser.',
+      starting: (progress: number) => `Conectando à rede Tor… ${String(progress)}%`,
+      ready: 'Conectado à rede Tor.',
+      failed: 'Não foi possível conectar à rede Tor. Nenhuma página sai sem ela.',
+      retry: 'Tentar de novo',
+    },
     private: {
       heroLabel: 'JANELA PRIVADA',
       headline: 'Navegação',

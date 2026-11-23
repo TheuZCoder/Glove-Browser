@@ -1,6 +1,7 @@
-import { EyeOff, Globe2, Hand, Moon, Plus, RotateCw, X } from 'lucide-react';
+import { EyeOff, Globe, Globe2, Hand, Moon, Plus, RotateCw, X } from 'lucide-react';
 import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import type { TabState } from '../../../contracts/browser-state';
+import type { TorState } from '../../../contracts/tor';
 import { t } from '../../i18n';
 import { MediaCaptureIndicator } from '../media-capture/MediaCaptureIndicator';
 import { dropPosition, keyTarget, slotAt } from './tab-order';
@@ -10,6 +11,8 @@ type TabStripProps = {
   tabs: TabState[];
   activeTabId: number | null;
   isPrivate: boolean;
+  /** Conexão à rede Tor, só na janela Tor (FEAT-035). */
+  tor: TorState | null;
   onActivate: (tabId: number) => void;
   onClose: (tabId: number) => void;
   /** Arrastar e soltar: a aba vai para a posição `toIndex` (FEAT-015). */
@@ -24,6 +27,7 @@ export function TabStrip({
   tabs,
   activeTabId,
   isPrivate,
+  tor,
   onActivate,
   onClose,
   onMove,
@@ -181,7 +185,20 @@ export function TabStrip({
         <Plus size={18} />
       </button>
       <div className="tab-spacer" />
-      {isPrivate && (
+      {tor && (
+        <div
+          className="private-badge tor-badge"
+          title={t.tabs.torBadgeTitle}
+          data-testid="tor-badge"
+          data-status={tor.status}
+        >
+          <Globe size={13} />{' '}
+          {tor.status === 'starting'
+            ? t.tabs.torBadge.starting(tor.progress)
+            : t.tabs.torBadge[tor.status]}
+        </div>
+      )}
+      {isPrivate && !tor && (
         <div className="private-badge" title={t.tabs.privateBadgeTitle} data-testid="private-badge">
           <EyeOff size={13} /> {t.tabs.privateBadge}
         </div>

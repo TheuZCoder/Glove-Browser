@@ -2,11 +2,15 @@ import { ArrowRight, ArrowUpRight, Check, Hand, Search, Sparkles, Zap } from 'lu
 import { useState, type SubmitEvent } from 'react';
 import { t } from '../../i18n';
 import type { SearchEngineId } from '../../../contracts/settings';
+import type { TorState } from '../../../contracts/tor';
 import { QUICK_LINKS } from './quick-links';
 import { SearchEngineChoice } from './SearchEngineChoice';
 
 type NewTabPageProps = {
   isPrivate: boolean;
+  /** Conexão à rede Tor, só na janela Tor (FEAT-035). */
+  tor: TorState | null;
+  onRetryTor: () => void;
   /** `true` enquanto o usuário não escolheu um buscador (D-07). */
   needsSearchEngine: boolean;
   onNavigate: (address: string) => void;
@@ -15,12 +19,14 @@ type NewTabPageProps = {
 
 export function NewTabPage({
   isPrivate,
+  tor,
+  onRetryTor,
   needsSearchEngine,
   onNavigate,
   onChooseSearchEngine,
 }: NewTabPageProps) {
   const [query, setQuery] = useState('');
-  const text = isPrivate ? t.newTabPage.private : t.newTabPage;
+  const text = tor ? t.newTabPage.tor : isPrivate ? t.newTabPage.private : t.newTabPage;
 
   function submit(event: SubmitEvent<HTMLFormElement>): void {
     event.preventDefault();
@@ -44,7 +50,27 @@ export function NewTabPage({
           {text.headline} <span>{text.headlineHighlight}</span>
         </h1>
         <p className="hero-subtitle">{text.subtitle}</p>
-        {isPrivate && <p className="private-notice">{t.newTabPage.private.notice}</p>}
+        {isPrivate && (
+          <p className="private-notice">
+            {tor ? t.newTabPage.tor.notice : t.newTabPage.private.notice}
+          </p>
+        )}
+        {tor && (
+          <div className="tor-status" role="status" data-status={tor.status}>
+            {tor.status === 'failed' ? (
+              <>
+                <span>{t.newTabPage.tor.failed}</span>
+                <button type="button" onClick={onRetryTor}>
+                  {t.newTabPage.tor.retry}
+                </button>
+              </>
+            ) : tor.status === 'ready' ? (
+              t.newTabPage.tor.ready
+            ) : (
+              t.newTabPage.tor.starting(tor.progress)
+            )}
+          </div>
+        )}
         {needsSearchEngine && <SearchEngineChoice onChoose={onChooseSearchEngine} />}
         <form className="home-search" onSubmit={submit}>
           <Search size={20} />

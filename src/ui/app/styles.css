@@ -1674,3 +1674,23 @@ button:disabled {
   height: 28px;
   color: #8fd6a8;
 }
+/* Janela Tor (FEAT-035). */
+.tor-badge {
+  color: #c9b8ff;
+}
+.tor-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0 auto 18px;
+  font-size: 13px;
+  color: #d8cffc;
+}
+.tor-status button {
+  color: #fff;
+  background: #5b5ad6;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 12px;
+}

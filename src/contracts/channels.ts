@@ -55,6 +55,8 @@ export const InvokeChannel = {
   setFilterUpdates: 'blocker:set-filter-updates',
   setOverlay: 'ui:set-overlay',
   openPrivateWindow: 'window:open-private',
+  openTorWindow: 'window:open-tor',
+  retryTor: 'tor:retry',
   answerPermission: 'permissions:answer',
   answerExternalProtocol: 'protocols:answer',
   revokePermission: 'permissions:revoke',
@@ -125,6 +127,10 @@ export type InvokeContract = {
   'blocker:set-filter-updates': { input: boolean; output: void };
   'ui:set-overlay': { input: boolean; output: OverlayResult };
   'window:open-private': { input: undefined; output: void };
+  /** Janela privada que sai pela rede Tor (FEAT-035). */
+  'window:open-tor': { input: undefined; output: void };
+  /** Reinicia o tor depois de uma falha. */
+  'tor:retry': { input: undefined; output: void };
   'permissions:answer': { input: PermissionAnswerInput; output: void };
   'protocols:answer': { input: ExternalProtocolAnswerInput; output: void };
   'permissions:revoke': { input: PermissionRevokeInput; output: void };
