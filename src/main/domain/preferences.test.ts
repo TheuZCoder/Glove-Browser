@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
 
 const CURRENT = {
-  version: 10,
+  version: 11,
   adblockEnabled: false,
   protectionExceptions: ['a.com'],
   filterUpdatesEnabled: false,
@@ -13,23 +13,37 @@ const CURRENT = {
   askDownloadLocation: false,
   siteZoom: { 'a.com': 1.25 },
   restoreSession: true,
+  autoUpdate: false,
 };
 
 /** Arquivo antigo migrado: o que veio dele, mais o padrão dos campos novos. */
-const MIGRATED = { ...CURRENT, askDownloadLocation: true, siteZoom: {}, restoreSession: false };
+const MIGRATED = {
+  ...CURRENT,
+  askDownloadLocation: true,
+  siteZoom: {},
+  restoreSession: false,
+  autoUpdate: true,
+};
 
 describe('parsePreferences', () => {
+  it('migra a versão 10 atualizando sozinho (FEAT-027)', () => {
+    expect(parsePreferences({ ...CURRENT, version: 10, autoUpdate: undefined })).toEqual({
+      status: 'migrated',
+      preferences: { ...CURRENT, autoUpdate: true },
+    });
+  });
+
   it('migra a versão 9 sem restaurar a sessão (FEAT-024)', () => {
     expect(parsePreferences({ ...CURRENT, version: 9, restoreSession: undefined })).toEqual({
       status: 'migrated',
-      preferences: { ...CURRENT, restoreSession: false },
+      preferences: { ...CURRENT, restoreSession: false, autoUpdate: true },
     });
   });
 
   it('migra a versão 8 sem zoom guardado e descarta zoom inválido na 9 (FEAT-022)', () => {
     expect(parsePreferences({ ...CURRENT, version: 8, siteZoom: undefined })).toEqual({
       status: 'migrated',
-      preferences: { ...CURRENT, siteZoom: {}, restoreSession: false },
+      preferences: { ...CURRENT, siteZoom: {}, restoreSession: false, autoUpdate: true },
     });
     expect(parsePreferences({ ...CURRENT, siteZoom: { 'a.com': 7 } }).preferences.siteZoom).toEqual(
       {},
@@ -148,6 +162,7 @@ describe('parsePreferences', () => {
     { ...CURRENT, searchEngine: 'bing' },
     { ...CURRENT, askDownloadLocation: 'sim' },
     { ...CURRENT, restoreSession: 'sim' },
+    { ...CURRENT, autoUpdate: 'sim' },
     { ...CURRENT, searchEngine: 'toString' },
   ])('volta ao padrão quando o conteúdo é inválido: %o', (raw) => {
     expect(parsePreferences(raw)).toEqual({

@@ -60,6 +60,7 @@ export const InvokeChannel = {
   setThirdPartyCookies: 'settings:set-third-party-cookies',
   setAskDownloadLocation: 'settings:set-ask-download-location',
   setRestoreSession: 'settings:set-restore-session',
+  setAutoUpdate: 'settings:set-auto-update',
   pauseDownload: 'downloads:pause',
   resumeDownload: 'downloads:resume',
   cancelDownload: 'downloads:cancel',
@@ -120,6 +121,7 @@ export type InvokeContract = {
   'settings:set-third-party-cookies': { input: boolean; output: void };
   'settings:set-ask-download-location': { input: boolean; output: void };
   'settings:set-restore-session': { input: boolean; output: void };
+  'settings:set-auto-update': { input: boolean; output: void };
   /** Comandos sobre um download da janela, pelo id da lista (FEAT-016). */
   'downloads:pause': { input: number; output: void };
   'downloads:resume': { input: number; output: void };

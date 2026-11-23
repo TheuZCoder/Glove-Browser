@@ -114,7 +114,7 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 - [x] **P0** Electron Fuses endurecidos no empacotamento (RNF-SEG-06) · [FEAT-025](docs/spec/features/025-electron-fuses.md)
 - [x] **P0** Instaladores via CI para as plataformas decididas em D-03 (RF-UPD-01) · Windows e Linux, [FEAT-026](docs/spec/features/026-instaladores.md)
 - [ ] **P0** Assinatura de código (RF-UPD-02)
-- [ ] **P0** Verificação de atualização sem identificar o usuário (D-10, RF-UPD-03)
+- [x] **P0** Verificação de atualização sem identificar o usuário (D-10, RF-UPD-03) · [FEAT-027](docs/spec/features/027-atualizacao-automatica.md)
 - [ ] **P1** Avisos de licença de terceiros (Electron/Chromium, Ghostery MPL-2.0) incluídos no app
 - [ ] **P1** Checklist de segurança do Electron revisado item a item (RNF-SEG-09)
 - [ ] **P1** Auditoria de acessibilidade por teclado e leitor de tela (RNF-A11Y-*)

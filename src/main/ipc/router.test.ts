@@ -34,6 +34,8 @@ const STATE: BrowserState = {
     sitePermissions: [],
     askDownloadLocation: true,
     restoreSession: false,
+    autoUpdate: true,
+    updateStatus: 'unsupported',
   },
 };
 
@@ -51,6 +53,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'tabs:move': noop,
     'settings:set-ask-download-location': noop,
     'settings:set-restore-session': noop,
+    'settings:set-auto-update': noop,
     'downloads:pause': noop,
     'downloads:resume': noop,
     'downloads:cancel': noop,
@@ -107,7 +110,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
 describe('registerIpcRouter', () => {
   it('registra um handler para cada canal do contrato', () => {
     const { listeners } = setup();
-    expect([...listeners.keys()]).toHaveLength(47);
+    expect([...listeners.keys()]).toHaveLength(48);
   });
 
   it('devolve o valor do caso de uso envolvido em Result', async () => {

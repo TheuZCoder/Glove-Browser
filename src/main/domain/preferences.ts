@@ -8,7 +8,7 @@ import {
 import { SEARCH_ENGINES, type SearchEngineId } from '../../contracts/settings';
 import { normalizeSiteZooms, type SiteZooms } from './zoom/site-zoom';
 
-export const PREFERENCES_VERSION = 10;
+export const PREFERENCES_VERSION = 11;
 
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
@@ -29,6 +29,8 @@ export type Preferences = {
   askDownloadLocation: boolean;
   /** Reabrir as abas das janelas normais ao iniciar (FEAT-024, RF-NAV-05). Desde a versão 10. */
   restoreSession: boolean;
+  /** Baixar e instalar atualizações do Glove sozinho (FEAT-027, D-10). Desde a versão 11. */
+  autoUpdate: boolean;
   /** Zoom lembrado por site, só das janelas normais (FEAT-022, RF-NAV-08). Desde a versão 9. */
   siteZoom: SiteZooms;
 };
@@ -44,6 +46,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   searchEngine: null,
   askDownloadLocation: true,
   restoreSession: false,
+  autoUpdate: true,
   siteZoom: {},
 };
 
@@ -88,6 +91,7 @@ export function parsePreferences(raw: unknown): ParsedPreferences {
   const blockThirdPartyCookies = flag('blockThirdPartyCookies', 4);
   const askDownloadLocation = flag('askDownloadLocation', 8);
   const restoreSession = flag('restoreSession', 10);
+  const autoUpdate = flag('autoUpdate', 11);
   const exceptions = version < 2 ? [] : raw.protectionExceptions;
   const resourceProfile = version < 6 ? DEFAULT_RESOURCE_PROFILE : raw.resourceProfile;
   const searchEngine = version < 7 ? null : raw.searchEngine;
@@ -97,6 +101,7 @@ export function parsePreferences(raw: unknown): ParsedPreferences {
     blockThirdPartyCookies === null ||
     askDownloadLocation === null ||
     restoreSession === null ||
+    autoUpdate === null ||
     !Array.isArray(exceptions) ||
     !isResourceProfile(resourceProfile) ||
     (searchEngine !== null && !isSearchEngine(searchEngine))
@@ -117,6 +122,7 @@ export function parsePreferences(raw: unknown): ParsedPreferences {
       searchEngine,
       askDownloadLocation,
       restoreSession,
+      autoUpdate,
       siteZoom: version < 9 ? {} : normalizeSiteZooms(raw.siteZoom),
     },
   };
