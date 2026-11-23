@@ -29,6 +29,10 @@ export function hardenApp(app: App, options: AppHardeningOptions): void {
     app.commandLine.appendSwitch('test-third-party-cookie-phaseout');
   }
 
+  // RF-PRV-11 (FEAT-034, D-11 = A): a lista de fontes instaladas é um dos traços mais
+  // distintivos de um computador. Sem a API, a página não pede a lista nem por permissão.
+  app.commandLine.appendSwitch('disable-blink-features', 'FontAccess');
+
   app.on('web-contents-created', (_event, contents) => {
     contents.on('will-attach-webview', (event) => {
       event.preventDefault();

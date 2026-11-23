@@ -19,7 +19,7 @@ Define contra quem o Glove protege e contra quem **não** protege, para que as p
 |---|---|---|---|
 | Redes de anúncio e rastreadores de terceiros | Pixels, scripts de analytics, cookies de terceiros | **Sim** | Bloqueador, cookies de terceiros bloqueados, remoção de parâmetros de rastreio |
 | Site malicioso tentando sair da página | Exploit de renderer, phishing de permissão | **Sim** (até onde o Chromium protege) | Sandbox, isolamento, permissões explícitas, atualização rápida do Electron |
-| Site tentando identificar o usuário entre sessões | Fingerprinting por canvas, fontes, WebGL | **Parcial** | UA neutro, WebRTC; resistência forte é D-11 |
+| Site tentando identificar o usuário entre sessões | Fingerprinting por canvas, fontes, WebGL | **Parcial** | UA neutro, WebRTC sem IP, idioma só o principal, sem API de fontes (FEAT-034, D-11 = A). Canvas, WebGL e áudio ficam abertos |
 | Outra pessoa com acesso ao computador depois da sessão | Ver histórico de janela privada | **Sim**, no modo privado | Sessão em memória |
 | Malware com o mesmo usuário do sistema operacional | Ler arquivos do perfil | **Não** | Fora do escopo; `safeStorage` dificulta, mas não impede |
 | Provedor de internet ou rede local observando tráfego | Ver domínios visitados | **Parcial** | HTTPS por padrão; DNS seguro (DoH) como decisão futura; proxy por janela com DNS pelo proxy (FEAT-033); Tor na Fase 5 |

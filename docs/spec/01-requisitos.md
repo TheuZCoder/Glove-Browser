@@ -54,7 +54,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-PRV-08 | Desligar serviços do Chromium que contatam servidores | M | 1 | Verificador ortográfico não baixa dicionários de servidores externos sem consentimento; sem Safe Browsing do Google; sem pré-busca de DNS para links (ver ADR-0005) |
 | RF-PRV-09 | Remoção de parâmetros de rastreamento em URLs | S | 3 | `utm_*`, `fbclid`, `gclid` e similares removidos na navegação |
 | RF-PRV-10 | Proteção de IP via proxy/Tor | C | 5 | Ver ADR-0006; inicialmente proxy SOCKS/HTTP configurável por janela |
-| RF-PRV-11 | Resistência a fingerprinting | C | 5 | Ver D-11; escopo definido antes de implementar |
+| RF-PRV-11 | Resistência a fingerprinting | C | 5 | D-11 = A (básico): FEAT-034 |
 
 ### PRM — Permissões
 
