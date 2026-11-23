@@ -48,6 +48,15 @@ test('telas principais sem violações WCAG 2.1 AA', async ({ glove: { ui }, ser
     await expect(ui.getByRole('main', { name })).toBeHidden();
   }
 
+  for (const name of ['Gerenciador de tarefas', 'Avisos de licença de terceiros']) {
+    await ui.getByRole('button', { name: 'Configurações', exact: true }).click();
+    await ui.getByRole('main', { name: 'Configurações' }).getByRole('button', { name }).click();
+    await expect(ui.getByRole('main', { name })).toBeVisible();
+    report[name] = await violations(ui);
+    await ui.keyboard.press('Escape');
+    await expect(ui.getByRole('main', { name })).toBeHidden();
+  }
+
   expect(report).toEqual(Object.fromEntries(Object.keys(report).map((key) => [key, []])));
 });
 

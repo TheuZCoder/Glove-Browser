@@ -1,5 +1,6 @@
 import type { AboutInfo } from './about';
 import type { CustomFilters } from './custom-filters';
+import type { TaskList, TaskTarget } from './tasks';
 import type { BookmarkExportResult, BookmarkImportResult, BookmarkNode } from './bookmarks';
 import type { BrowserState } from './browser-state';
 import type { ClearDataInput } from './clear-data';
@@ -25,6 +26,8 @@ export type GloveAPI = {
     onOpenHistory(callback: () => void): Unsubscribe;
     /** Ctrl+Shift+O: a UI abre a página de favoritos (FEAT-020). */
     onOpenBookmarks(callback: () => void): Unsubscribe;
+    /** Shift+Esc: a UI abre o gerenciador de tarefas (FEAT-031). */
+    onOpenTaskManager(callback: () => void): Unsubscribe;
   };
   tabs: {
     open(address?: string): Promise<Result<void>>;
@@ -118,6 +121,11 @@ export type GloveAPI = {
     setRules(text: string): Promise<Result<CustomFilters>>;
     addList(url: string): Promise<Result<CustomFilters>>;
     removeList(url: string): Promise<Result<CustomFilters>>;
+  };
+  tasks: {
+    list(): Promise<Result<TaskList>>;
+    suspend(target: TaskTarget): Promise<Result<void>>;
+    close(target: TaskTarget): Promise<Result<void>>;
   };
   app: {
     /** Versão e avisos de licença de terceiros, lidos só quando pedidos (FEAT-028). */

@@ -112,4 +112,7 @@ export const invokeInputSchemas = {
   'filters:set-rules': v.pipe(v.string(), v.maxLength(MAX_CUSTOM_RULES_LENGTH)),
   'filters:add-list': v.pipe(v.string(), v.maxLength(MAX_LIST_URL_LENGTH)),
   'filters:remove-list': v.pipe(v.string(), v.maxLength(MAX_LIST_URL_LENGTH)),
+  'tasks:list': noInput,
+  'tasks:suspend': v.strictObject({ windowId: tabId, tabId }),
+  'tasks:close': v.strictObject({ windowId: tabId, tabId }),
 } satisfies InputSchemas;

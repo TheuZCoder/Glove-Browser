@@ -1596,3 +1596,63 @@ button:disabled {
 .custom-list-form {
   margin-top: 10px;
 }
+/* Só para leitor de tela. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Gerenciador de tarefas (FEAT-031). */
+.task-table {
+  width: 100%;
+  margin-top: 16px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.task-table th,
+.task-table td {
+  padding: 8px 6px;
+  text-align: left;
+  border-top: 1px solid #2c3242;
+  vertical-align: middle;
+}
+.task-table thead th {
+  border-top: 0;
+  font-size: 12px;
+  color: #a1aaca;
+  font-weight: 650;
+}
+.task-table td {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.task-table tbody th {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.task-table th small {
+  display: block;
+  font-size: 11px;
+  color: #a1aaca;
+  margin-top: 2px;
+}
+.task-table tfoot th,
+.task-table tfoot td {
+  font-weight: 700;
+}
+.task-actions {
+  text-align: right;
+}
+.task-actions button {
+  color: #d5dbea;
+  background: #323a4d;
+  border: 1px solid #47516a;
+  border-radius: 9px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 650;
+  margin-left: 6px;
+}

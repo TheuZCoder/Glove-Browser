@@ -55,6 +55,10 @@ const api: GloveAPI = {
       subscribe(EventChannel.openBookmarks, () => {
         callback();
       }),
+    onOpenTaskManager: (callback) =>
+      subscribe(EventChannel.openTaskManager, () => {
+        callback();
+      }),
   },
   tabs: {
     open: (address) => invoke(InvokeChannel.openTab, address),
@@ -130,6 +134,11 @@ const api: GloveAPI = {
     setRules: (text) => invoke(InvokeChannel.setCustomRules, text),
     addList: (url) => invoke(InvokeChannel.addCustomList, url),
     removeList: (url) => invoke(InvokeChannel.removeCustomList, url),
+  },
+  tasks: {
+    list: () => invoke(InvokeChannel.listTasks),
+    suspend: (target) => invoke(InvokeChannel.suspendTask, target),
+    close: (target) => invoke(InvokeChannel.closeTask, target),
   },
   app: {
     about: () => invoke(InvokeChannel.getAbout),

@@ -8,6 +8,7 @@ import type {
 } from './bookmarks';
 import type { AboutInfo } from './about';
 import type { CustomFilters } from './custom-filters';
+import type { TaskList, TaskTarget } from './tasks';
 import type { BrowserState } from './browser-state';
 import type { ClearDataInput } from './clear-data';
 import type { AddressSuggestion } from './suggestions';
@@ -86,6 +87,9 @@ export const InvokeChannel = {
   setCustomRules: 'filters:set-rules',
   addCustomList: 'filters:add-list',
   removeCustomList: 'filters:remove-list',
+  listTasks: 'tasks:list',
+  suspendTask: 'tasks:suspend',
+  closeTask: 'tasks:close',
 } as const;
 
 export type InvokeChannelName = (typeof InvokeChannel)[keyof typeof InvokeChannel];
@@ -164,6 +168,10 @@ export type InvokeContract = {
   'filters:set-rules': { input: string; output: CustomFilters };
   'filters:add-list': { input: string; output: CustomFilters };
   'filters:remove-list': { input: string; output: CustomFilters };
+  /** Gerenciador de tarefas (FEAT-031): só é lido enquanto a página está aberta. */
+  'tasks:list': { input: undefined; output: TaskList };
+  'tasks:suspend': { input: TaskTarget; output: void };
+  'tasks:close': { input: TaskTarget; output: void };
 };
 /* eslint-enable @typescript-eslint/no-invalid-void-type */
 
@@ -177,4 +185,5 @@ export const EventChannel = {
   openFind: 'browser:open-find',
   openHistory: 'browser:open-history',
   openBookmarks: 'browser:open-bookmarks',
+  openTaskManager: 'browser:open-task-manager',
 } as const;

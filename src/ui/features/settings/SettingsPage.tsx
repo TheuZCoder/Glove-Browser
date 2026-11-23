@@ -28,6 +28,7 @@ export type SettingsActions = {
   onRemoveException: (site: string) => void;
   onRevokePermission: (site: string, kind: PermissionKind) => void;
   onOpenLicenses: () => void;
+  onOpenTaskManager: () => void;
 };
 
 type SettingsPageProps = SettingsActions & {
@@ -245,6 +246,19 @@ export function SettingsPage(props: SettingsPageProps) {
         <section aria-labelledby="settings-about">
           <h2 id="settings-about">{text.about.title}</h2>
           <ul className="settings-list">
+            <li>
+              <span>
+                {text.about.taskManager}
+                <small>{text.about.taskManagerHint}</small>
+              </span>
+              <button
+                type="button"
+                aria-label={text.about.taskManager}
+                onClick={props.onOpenTaskManager}
+              >
+                {text.about.open}
+              </button>
+            </li>
             <li>
               <span>
                 {text.about.licenses}
