@@ -7,6 +7,7 @@ import type {
   RenameBookmarkInput,
 } from './bookmarks';
 import type { AboutInfo } from './about';
+import type { TaskList, TaskTarget } from './tasks';
 import type { BrowserState } from './browser-state';
 import type { ClearDataInput } from './clear-data';
 import type { AddressSuggestion } from './suggestions';
@@ -81,6 +82,9 @@ export const InvokeChannel = {
   exportBookmarks: 'bookmarks:export',
   suggestAddresses: 'suggestions:query',
   getAbout: 'app:about',
+  listTasks: 'tasks:list',
+  suspendTask: 'tasks:suspend',
+  closeTask: 'tasks:close',
 } as const;
 
 export type InvokeChannelName = (typeof InvokeChannel)[keyof typeof InvokeChannel];
@@ -154,6 +158,10 @@ export type InvokeContract = {
   'suggestions:query': { input: string; output: AddressSuggestion[] };
   /** Versão e avisos de licença de terceiros (FEAT-028). */
   'app:about': { input: undefined; output: AboutInfo };
+  /** Gerenciador de tarefas (FEAT-031): só é lido enquanto a página está aberta. */
+  'tasks:list': { input: undefined; output: TaskList };
+  'tasks:suspend': { input: TaskTarget; output: void };
+  'tasks:close': { input: TaskTarget; output: void };
 };
 /* eslint-enable @typescript-eslint/no-invalid-void-type */
 
@@ -167,4 +175,5 @@ export const EventChannel = {
   openFind: 'browser:open-find',
   openHistory: 'browser:open-history',
   openBookmarks: 'browser:open-bookmarks',
+  openTaskManager: 'browser:open-task-manager',
 } as const;

@@ -2,6 +2,7 @@ import type { BlockCategory, BlockCount } from '../../contracts/block-count';
 import type { FindResult, TabLoadError, TabState } from '../../contracts/browser-state';
 import type { ExternalProtocolPrompt } from '../../contracts/external-protocols';
 import type { MediaCaptureKind } from '../../contracts/permissions';
+import type { TaskState } from '../../contracts/tasks';
 import {
   countAfterNavigation,
   EMPTY_BLOCK_COUNT,
@@ -20,6 +21,7 @@ import { classifyLoadError, netErrorCode } from '../domain/load-errors';
 import { isSafeWebUrl, resolveNavigation } from '../domain/navigation';
 import { rememberBlockedPopup } from '../domain/popups/popup-policy';
 import { selectTabsToSuspend } from '../domain/resources/tab-suspension';
+import type { TaskTab } from '../domain/resources/task-list';
 import type {
   HistoryRepository,
   Logger,
@@ -167,6 +169,35 @@ export class TabManager {
     const view = tab.view && !tab.view.isDestroyed() ? tab.view : null;
     if (!view || tab.isNewTab) return NO_MEDIA_CAPTURE;
     return this.options.mediaCaptureOf?.(view.contentsId) ?? NO_MEDIA_CAPTURE;
+  }
+
+  /** As abas para o gerenciador de tarefas (FEAT-031). */
+  taskTabs(): TaskTab[] {
+    return this.tabs.map((tab) => {
+      const view = tab.view && !tab.view.isDestroyed() ? tab.view : null;
+      let state: TaskState = 'running';
+      if (tab.suspended) state = 'suspended';
+      else if (tab.isNewTab || !view) state = 'new';
+      return {
+        id: tab.id,
+        title: tab.title,
+        url: tab.isNewTab ? '' : tab.url,
+        isActive: tab.id === this.activeTabId,
+        state,
+        contentsId: state === 'running' && view ? view.contentsId : null,
+      };
+    });
+  }
+
+  /**
+   * Suspende uma aba a pedido do usuário, pelo gerenciador de tarefas. A aba ativa não: ela
+   * acordaria na mesma hora. Devolve se a aba foi suspensa; a página pode recusar sair.
+   */
+  async suspendTab(id: number): Promise<boolean> {
+    const tab = this.find(id);
+    if (!tab || id === this.activeTabId || !tab.view || tab.isNewTab) return false;
+    await this.suspend(id);
+    return tab.suspended !== null;
   }
 
   /** Endereço e título da página da aba ativa; `null` na nova guia e na página de erro. */
