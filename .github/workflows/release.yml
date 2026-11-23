@@ -35,6 +35,9 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run filters:build
+      # tor oficial conferido pela assinatura (FEAT-035). O bash do runner traz o gpg, também no Windows.
+      - run: npm run tor:fetch
+        shell: bash
       - run: npm run build
       # Rodado à mão (workflow_dispatch), só gera os arquivos para baixar; com tag, publica no rascunho.
       - name: Empacotar

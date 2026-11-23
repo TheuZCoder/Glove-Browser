@@ -83,10 +83,14 @@ const api: GloveAPI = {
   },
   windows: {
     openPrivate: () => invoke(InvokeChannel.openPrivateWindow),
+    openTor: () => invoke(InvokeChannel.openTorWindow),
   },
   permissions: {
     answer: (promptId, answer) => invoke(InvokeChannel.answerPermission, { promptId, answer }),
     revoke: (site, kind) => invoke(InvokeChannel.revokePermission, { site, kind }),
+  },
+  tor: {
+    retry: () => invoke(InvokeChannel.retryTor),
   },
   protocols: {
     answer: (promptId, open) => invoke(InvokeChannel.answerExternalProtocol, { promptId, open }),

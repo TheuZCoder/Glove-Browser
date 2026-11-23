@@ -1,6 +1,6 @@
 # ADR-0006 — Proteção de IP em etapas (proxy, depois Tor)
 
-**Status:** Aceito (Matheus, 2026-11-23, D-19 = A). Etapa 1 implementada em FEAT-033.
+**Status:** Aceito (Matheus, 2026-11-23, D-19 = A). Etapa 1 implementada em FEAT-033, etapa 2 em FEAT-035.
 **Data:** 2026-11-16
 **Decisão relacionada:** D-19, D-11
 **Requisitos afetados:** RF-PRV-10, RF-PRV-11

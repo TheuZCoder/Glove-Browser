@@ -57,6 +57,13 @@ import { installPermissionGate } from './infrastructure/electron/permission-gate
 import { trackDownloads } from './infrastructure/electron/download-tracker';
 import { hardenSession } from './infrastructure/electron/session-hardening';
 import { applySessionProxy, defaultProxyConfig } from './infrastructure/electron/session-proxy';
+import {
+  bundledTorCommand,
+  freeLocalPort,
+  torProcessLauncher,
+  type TorCommand,
+} from './infrastructure/tor/tor-process';
+import { TorService } from './application/tor-service';
 import { proxyRulesFor } from './domain/proxy';
 import { ElectronTabSurface } from './infrastructure/electron/tab-surface';
 import { JsonPreferencesRepository } from './infrastructure/storage/json-preferences-repository';
@@ -103,6 +110,8 @@ type BrowserRuntime = {
   scope: ProtectionScope;
   /** Downloads da sessão da janela: compartilhada pelas normais, própria em cada privada. */
   downloads: DownloadList;
+  /** Janela privada que sai pela rede Tor (FEAT-035). */
+  tor: boolean;
 };
 
 /** Listas de downloads por sessão de navegação (FEAT-016). */
@@ -111,7 +120,10 @@ const downloadLists = new Map<Session, DownloadList>();
  * Sessões de navegação abertas e o proxy delas (FEAT-033). A navegação de cada aba espera
  * `proxyReady`, então nenhuma página sai antes de o proxy valer.
  */
-const browsingSessions = new Map<Session, { scope: ProtectionScope; proxyReady: Promise<void> }>();
+const browsingSessions = new Map<
+  Session,
+  { scope: ProtectionScope; tor: boolean; proxyReady: Promise<void> }
+>();
 
 /** Janelas abertas, pela id do WebContents da UI de cada uma (o remetente dos pedidos IPC). */
 const runtimes = new Map<number, BrowserRuntime>();
@@ -148,6 +160,36 @@ const sessionSaver = new SessionSaver({
   enabled: () => preferences.restoreSession,
   logger,
   delayMs: SESSION_SAVE_DELAY_MS,
+});
+
+/** Nos testes, um script faz o papel do tor; nunca no app instalado (FEAT-035). */
+const TEST_TOR_SWITCH = 'glove-test-tor';
+
+function torCommand(): TorCommand {
+  if (!app.isPackaged && app.commandLine.hasSwitch(TEST_TOR_SWITCH)) {
+    return {
+      file: process.execPath,
+      args: [app.commandLine.getSwitchValue(TEST_TOR_SWITCH)],
+      libraryDirectory: null,
+      geoipDirectory: null,
+      env: { ELECTRON_RUN_AS_NODE: '1' },
+    };
+  }
+  return bundledTorCommand(
+    app.isPackaged
+      ? join(process.resourcesPath, 'tor')
+      : join(app.getAppPath(), 'resources', 'tor'),
+  );
+}
+
+/** O processo tor das janelas Tor: só existe enquanto uma delas está aberta (FEAT-035). */
+const torService = new TorService({
+  launcher: torProcessLauncher(torCommand()),
+  freePort: freeLocalPort,
+  onChange: () => {
+    publishState();
+  },
+  logger,
 });
 
 /**
@@ -307,7 +349,7 @@ function handleKeyInput(runtime: BrowserRuntime, input: KeyInput): boolean {
   return true;
 }
 
-function snapshot({ tabs, scope, downloads }: BrowserRuntime): BrowserState {
+function snapshot({ tabs, scope, downloads, tor }: BrowserRuntime): BrowserState {
   return {
     tabs: tabs.snapshot(),
     activeTabId: tabs.activeId,
@@ -316,7 +358,8 @@ function snapshot({ tabs, scope, downloads }: BrowserRuntime): BrowserState {
     permissionPrompt: permissions.promptFor(tabs.activeContentsId()),
     externalProtocolPrompt: tabs.activeExternalPrompt(),
     downloads: downloads.snapshot(),
-    proxied: proxyRulesFor(preferences.proxy, scope) !== null,
+    proxied: tor || proxyRulesFor(preferences.proxy, scope) !== null,
+    tor: tor ? torService.state : null,
     settings: {
       searchEngine: preferences.searchEngine,
       resourceProfile: preferences.resourceProfile,
@@ -336,7 +379,10 @@ function snapshot({ tabs, scope, downloads }: BrowserRuntime): BrowserState {
  * Prepara a sessão em que as abas da janela navegam. Toda sessão recebe o endurecimento e o
  * bloqueador antes de carregar a primeira página (spec/02-arquitetura.md §5).
  */
-function prepareBrowsingSession(scope: ProtectionScope): {
+function prepareBrowsingSession(
+  scope: ProtectionScope,
+  tor: boolean,
+): {
   partition: string;
   target: Session;
   downloads: DownloadList;
@@ -352,7 +398,8 @@ function prepareBrowsingSession(scope: ProtectionScope): {
   // Depois do endurecimento, que nega tudo: o portão passa a perguntar pelas sensíveis (FEAT-006).
   installPermissionGate(target, scope, permissions);
   // A navegação espera o proxy por `beforeNavigate`; a falha já é registrada em `applyProxyTo`.
-  void applyProxyTo(target, scope);
+  if (tor) void applyTorProxyTo(target);
+  else void applyProxyTo(target, scope);
   return { partition, target, downloads: downloadListFor(target) };
 }
 
@@ -370,14 +417,38 @@ function applyProxyTo(target: Session, scope: ProtectionScope): Promise<void> {
   proxyReady.catch(() => {
     logger.error('Glove: falha ao aplicar o proxy.');
   });
-  browsingSessions.set(target, { scope, proxyReady });
+  browsingSessions.set(target, { scope, tor: false, proxyReady });
+  return proxyReady;
+}
+
+/**
+ * Sessão de uma janela Tor (FEAT-035): o proxy aponta para o SOCKS do tor antes do primeiro
+ * pedido. Até o tor abrir a porta, um pedido que escape falha em vez de sair direto.
+ */
+function applyTorProxyTo(target: Session): Promise<void> {
+  const proxyReady = torService
+    .acquire()
+    .then((port) =>
+      applySessionProxy(
+        target,
+        `socks5://127.0.0.1:${String(port)}`,
+        defaultProxyConfig(app.commandLine),
+      ),
+    );
+  proxyReady.catch(() => {
+    logger.error('Glove: falha ao preparar a janela Tor.');
+  });
+  browsingSessions.set(target, { scope: 'private', tor: true, proxyReady });
   return proxyReady;
 }
 
 /** Reaplica o proxy em toda sessão aberta, depois que o usuário muda a configuração. */
 async function applyProxyToOpenSessions(): Promise<void> {
   await Promise.all(
-    [...browsingSessions].map(([target, { scope }]) => applyProxyTo(target, scope)),
+    [...browsingSessions]
+      // As janelas Tor não seguem o proxy das configurações.
+      .filter(([, { tor }]) => !tor)
+      .map(([target, { scope }]) => applyProxyTo(target, scope)),
   );
 }
 
@@ -420,14 +491,18 @@ function discardPrivateSession(target: Session): void {
   }
 }
 
-function openBrowserWindow(scope: ProtectionScope, restore?: SavedWindow): void {
+function openBrowserWindow(
+  scope: ProtectionScope,
+  restore?: SavedWindow,
+  { tor = false }: { tor?: boolean } = {},
+): void {
   const window = createMainWindow({
     preloadPath: join(__dirname, '../preload/index.js'),
     devServerUrl: process.env.ELECTRON_RENDERER_URL,
     uiUrl: UI_URL,
     isPrivate: scope === 'private',
   });
-  const { partition, target, downloads } = prepareBrowsingSession(scope);
+  const { partition, target, downloads } = prepareBrowsingSession(scope, tor);
   const surface = new ElectronTabSurface({
     window,
     partition,
@@ -440,6 +515,9 @@ function openBrowserWindow(scope: ProtectionScope, restore?: SavedWindow): void 
     beforeNavigate: async () => {
       await blocker.settled();
       await browsingSessions.get(target)?.proxyReady;
+      // Na janela Tor, a página espera a conexão à rede. Se o tor falhar, a navegação segue e
+      // falha no proxy: nunca sai direto.
+      if (tor) await torService.whenReady().catch(() => undefined);
     },
     openExternal: (url) => {
       // O esquema foi conferido pela lista do FEAT-012 e o usuário confirmou.
@@ -478,7 +556,7 @@ function openBrowserWindow(scope: ProtectionScope, restore?: SavedWindow): void 
       }
     },
   );
-  const runtime: BrowserRuntime = { window, tabs, publisher, scope, downloads };
+  const runtime: BrowserRuntime = { window, tabs, publisher, scope, downloads, tor };
   const senderId = window.webContents.id;
   runtimes.set(senderId, runtime);
 
@@ -501,6 +579,7 @@ function openBrowserWindow(scope: ProtectionScope, restore?: SavedWindow): void 
     tabs.destroyAll();
     runtimes.delete(senderId);
     if (scope === 'private') discardPrivateSession(target);
+    if (tor) torService.release();
   });
   if (scope === 'normal') sessionSaver.resume();
   if (restore) tabs.restore(restore);
@@ -650,6 +729,10 @@ function registerIpc(): void {
       'window:open-private': () => {
         openBrowserWindow('private');
       },
+      'window:open-tor': () => {
+        openBrowserWindow('private', undefined, { tor: true });
+      },
+      'tor:retry': () => torService.retry(),
       'protocols:answer': ({ promptId, open }, sender) => {
         runtimeOf(sender).tabs.answerExternalProtocol(promptId, open);
       },

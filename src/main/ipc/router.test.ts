@@ -32,6 +32,7 @@ const STATE: BrowserState = {
   externalProtocolPrompt: null,
   downloads: [],
   proxied: false,
+  tor: null,
   settings: {
     searchEngine: null,
     resourceProfile: 'balanced',
@@ -82,6 +83,8 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'blocker:set-filter-updates': vi.fn(() => Promise.resolve(undefined)),
     'ui:set-overlay': () => ({ snapshot: null }),
     'window:open-private': vi.fn(noop),
+    'window:open-tor': vi.fn(noop),
+    'tor:retry': vi.fn(noop),
     'permissions:answer': vi.fn(() => Promise.resolve(undefined)),
     'permissions:revoke': vi.fn(() => Promise.resolve(undefined)),
     'protocols:answer': vi.fn(noop),
@@ -135,7 +138,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
 describe('registerIpcRouter', () => {
   it('registra um handler para cada canal do contrato', () => {
     const { listeners } = setup();
-    expect([...listeners.keys()]).toHaveLength(57);
+    expect([...listeners.keys()]).toHaveLength(59);
   });
 
   it('devolve o valor do caso de uso envolvido em Result', async () => {

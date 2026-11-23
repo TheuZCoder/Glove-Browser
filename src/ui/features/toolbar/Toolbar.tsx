@@ -3,6 +3,7 @@ import {
   ArrowRight,
   BookMarked,
   EyeOff,
+  Globe,
   History,
   Home,
   Network,
@@ -27,6 +28,8 @@ type ToolbarProps = {
   onHome: () => void;
   onNavigate: (address: string) => void;
   onOpenPrivateWindow: () => void;
+  /** Janela que sai pela rede Tor (FEAT-035). */
+  onOpenTorWindow: () => void;
   onOpenSettings: () => void;
   onOpenHistory: () => void;
   onOpenBookmarks: () => void;
@@ -113,6 +116,15 @@ export function Toolbar(props: ToolbarProps) {
         onClick={props.onOpenPrivateWindow}
       >
         <EyeOff size={18} />
+      </button>
+      <button
+        type="button"
+        className="icon-button"
+        title={t.toolbar.torWindow}
+        aria-label={t.toolbar.torWindow}
+        onClick={props.onOpenTorWindow}
+      >
+        <Globe size={18} />
       </button>
       <button
         type="button"

@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { TOR_LICENSE } from './tor-bundle';
 
 /**
  * Avisos de licença de terceiros embutidos no app (FEAT-028). Gerado no build a partir das
@@ -175,6 +176,13 @@ export function renderNotices({ packages, electron, filterLists }: NoticesInput)
       'Chromium',
       'O Glove usa o Chromium pelo Electron. As licenças do Chromium e dos componentes dele ' +
         'estão no arquivo LICENSES.chromium.html, na pasta onde o Glove foi instalado.',
+    ),
+    section(
+      'Tor (BSD-3-Clause)',
+      'A janela Tor usa o tor oficial do Tor Project, sem modificações, conferido pela ' +
+        'assinatura do projeto. Site: https://www.torproject.org/. Código-fonte: ' +
+        'https://gitlab.torproject.org/tpo/core/tor.\n\n' +
+        TOR_LICENSE,
     ),
     section(
       'Listas de filtros',

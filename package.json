@@ -17,10 +17,11 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test",
-    "dist:win": "npm run filters:build && npm run build && electron-builder --win nsis --publish never",
-    "dist:linux": "npm run filters:build && npm run build && electron-builder --linux AppImage deb --publish never",
+    "dist:win": "npm run filters:build && npm run tor:fetch && npm run build && electron-builder --win nsis --publish never",
+    "dist:linux": "npm run filters:build && npm run tor:fetch && npm run build && electron-builder --linux AppImage deb --publish never",
     "test:e2e": "npm run build && playwright test",
-    "filters:build": "node scripts/build-filter-engines.mjs"
+    "filters:build": "node scripts/build-filter-engines.mjs",
+    "tor:fetch": "node scripts/fetch-tor.mjs"
   },
   "dependencies": {
     "@ghostery/adblocker-electron": "^2.20.3",
@@ -102,6 +103,10 @@
       {
         "from": "resources/filters",
         "to": "filters"
+      },
+      {
+        "from": "resources/tor",
+        "to": "tor"
       }
     ],
     "publish": [

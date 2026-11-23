@@ -5,6 +5,7 @@ import type { DownloadState } from './downloads';
 import type { ExternalProtocolPrompt } from './external-protocols';
 import type { MediaCaptureKind, PermissionPrompt } from './permissions';
 import type { SettingsState } from './settings';
+import type { TorState } from './tor';
 
 /** O que deu errado ao abrir a página, para a página de erro explicar (RF-NAV-09). */
 export const LOAD_ERROR_KINDS = [
@@ -102,7 +103,9 @@ export type BrowserState = {
   externalProtocolPrompt: ExternalProtocolPrompt | null;
   /** Downloads da sessão da janela, do mais novo ao mais antigo (FEAT-016). */
   downloads: DownloadState[];
-  /** As páginas desta janela saem pelo proxy do Glove (FEAT-033). */
+  /** As páginas desta janela saem pelo proxy do Glove (FEAT-033) ou pelo Tor (FEAT-035). */
   proxied: boolean;
+  /** Conexão à rede Tor, só nas janelas Tor (FEAT-035); `null` nas outras. */
+  tor: TorState | null;
   settings: SettingsState;
 };
