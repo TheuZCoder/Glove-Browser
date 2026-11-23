@@ -7,7 +7,21 @@ import { GloveFailure } from '../domain/glove-failure';
 
 /** O mínimo do evento IPC de que o roteador precisa; evita depender do Electron. */
 export type IpcSender = { id: number };
-export type IpcInvokeEvent = { sender: IpcSender };
+/** O quadro que mandou a mensagem; `null` se ele já saiu da página. */
+export type IpcFrame = { processId: number; routingId: number };
+export type IpcInvokeEvent = { sender: IpcSender; senderFrame: IpcFrame | null };
+
+/**
+ * O pedido veio do quadro principal da UI, e não de um iframe dentro dela (checklist de
+ * segurança do Electron, item 17). A UI nunca navega, então o quadro principal é sempre ela.
+ */
+export function isMainFrame(frame: IpcFrame | null, mainFrame: IpcFrame): boolean {
+  return (
+    frame !== null &&
+    frame.processId === mainFrame.processId &&
+    frame.routingId === mainFrame.routingId
+  );
+}
 
 /** Subconjunto de `ipcMain` usado pelo roteador. */
 export type IpcRegistrar = {
@@ -25,13 +39,13 @@ export type IpcHandlers = {
 export type IpcRouterOptions = {
   registrar: IpcRegistrar;
   handlers: IpcHandlers;
-  isTrustedSender: (sender: IpcSender) => boolean;
+  isTrustedSender: (sender: IpcSender, frame: IpcFrame | null) => boolean;
   logger: Logger;
 };
 
 /**
  * Único lugar que registra handlers IPC (ADR-0008, RNF-SEG-03). Para cada chamada:
- * 1. recusa remetente que não seja a UI do navegador;
+ * 1. recusa remetente que não seja o quadro principal da UI do navegador;
  * 2. valida a entrada com o esquema do canal;
  * 3. executa o caso de uso;
  * 4. devolve `Result`, nunca uma exceção crua.
@@ -51,7 +65,7 @@ async function dispatch<C extends InvokeChannelName>(
   payload: unknown,
   { handlers, isTrustedSender, logger }: IpcRouterOptions,
 ): Promise<Result<InvokeOutput<C>>> {
-  if (!isTrustedSender(event.sender)) {
+  if (!isTrustedSender(event.sender, event.senderFrame)) {
     logger.warn(`Glove: IPC ${channel} recusado de remetente não autorizado.`);
     return fail('UNAUTHORIZED_SENDER', 'Esta ação só pode ser executada pela interface.');
   }
