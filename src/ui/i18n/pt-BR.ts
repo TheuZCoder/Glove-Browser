@@ -406,6 +406,13 @@ export const ptBR = {
     save: 'Salvar',
     importFile: 'Importar HTML',
     exportFile: 'Exportar HTML',
+    importBrowser: 'Importar de outro navegador',
+    chooseSource: 'Importar de:',
+    noSources: 'Nenhum outro navegador com favoritos foi encontrado neste computador.',
+    importedFrom: (name: string, count: number) =>
+      count === 0
+        ? `Nenhum favorito encontrado no ${name}.`
+        : `${String(count)} ${count === 1 ? 'item importado' : 'itens importados'} na pasta "Importados do ${name}".`,
     imported: (count: number) =>
       count === 0
         ? 'Nenhum favorito encontrado no arquivo.'

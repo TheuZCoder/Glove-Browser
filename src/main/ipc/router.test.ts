@@ -114,6 +114,8 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'bookmarks:remove': vi.fn(),
     'bookmarks:import': vi.fn(() => ({ imported: null })),
     'bookmarks:export': vi.fn(() => ({ exported: false })),
+    'bookmarks:sources': vi.fn(() => []),
+    'bookmarks:import-from': vi.fn(() => ({ imported: 0 })),
     ...overrides,
   };
   const logger: Logger = { warn: vi.fn(), error: vi.fn() };
@@ -135,7 +137,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
 describe('registerIpcRouter', () => {
   it('registra um handler para cada canal do contrato', () => {
     const { listeners } = setup();
-    expect([...listeners.keys()]).toHaveLength(57);
+    expect([...listeners.keys()]).toHaveLength(59);
   });
 
   it('devolve o valor do caso de uso envolvido em Result', async () => {

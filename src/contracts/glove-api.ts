@@ -1,7 +1,13 @@
 import type { AboutInfo } from './about';
 import type { CustomFilters } from './custom-filters';
 import type { TaskList, TaskTarget } from './tasks';
-import type { BookmarkExportResult, BookmarkImportResult, BookmarkNode } from './bookmarks';
+import type {
+  BookmarkExportResult,
+  BookmarkImportResult,
+  BookmarkNode,
+  BookmarkSource,
+  BookmarkSourceId,
+} from './bookmarks';
 import type { BrowserState } from './browser-state';
 import type { ClearDataInput } from './clear-data';
 import type { AddressSuggestion } from './suggestions';
@@ -112,6 +118,9 @@ export type GloveAPI = {
     remove(id: number): Promise<Result<void>>;
     import(): Promise<Result<BookmarkImportResult>>;
     export(): Promise<Result<BookmarkExportResult>>;
+    /** Navegadores instalados com favoritos (FEAT-036). */
+    sources(): Promise<Result<BookmarkSource[]>>;
+    importFrom(source: BookmarkSourceId): Promise<Result<BookmarkImportResult>>;
   };
   suggestions: {
     /** Sugestões para o texto da barra de endereço, do histórico e dos favoritos (FEAT-021). */

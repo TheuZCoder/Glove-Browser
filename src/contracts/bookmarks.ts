@@ -22,3 +22,15 @@ export type BookmarkImportResult = { imported: number | null };
 export type BookmarkExportResult = { exported: boolean };
 
 export const MAX_BOOKMARK_TITLE_LENGTH = 300;
+
+/** Navegadores de onde dá para importar direto, sem arquivo HTML (FEAT-036). */
+export const BOOKMARK_SOURCES = {
+  chrome: 'Google Chrome',
+  edge: 'Microsoft Edge',
+  brave: 'Brave',
+  chromium: 'Chromium',
+  firefox: 'Firefox',
+} as const;
+export type BookmarkSourceId = keyof typeof BOOKMARK_SOURCES;
+export const BOOKMARK_SOURCE_IDS = Object.keys(BOOKMARK_SOURCES) as BookmarkSourceId[];
+export type BookmarkSource = { id: BookmarkSourceId; name: string };

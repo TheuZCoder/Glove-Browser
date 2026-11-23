@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 import { MAX_CUSTOM_RULES_LENGTH, MAX_LIST_URL_LENGTH } from './custom-filters';
-import { MAX_BOOKMARK_TITLE_LENGTH } from './bookmarks';
+import { BOOKMARK_SOURCE_IDS, MAX_BOOKMARK_TITLE_LENGTH } from './bookmarks';
 import { CLEAR_DATA_PERIODS, MAX_CLEAR_SITE_LENGTH } from './clear-data';
 import { MAX_HISTORY_QUERY_LENGTH } from './history';
 import { MAX_SUGGESTION_QUERY_LENGTH } from './suggestions';
@@ -119,6 +119,8 @@ export const invokeInputSchemas = {
   'bookmarks:remove': bookmarkId,
   'bookmarks:import': noInput,
   'bookmarks:export': noInput,
+  'bookmarks:sources': noInput,
+  'bookmarks:import-from': v.picklist(BOOKMARK_SOURCE_IDS),
   'suggestions:query': v.pipe(v.string(), v.maxLength(MAX_SUGGESTION_QUERY_LENGTH)),
   'app:about': noInput,
   'filters:get-custom': noInput,
