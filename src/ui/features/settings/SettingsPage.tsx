@@ -14,6 +14,7 @@ import { t } from '../../i18n';
 import { Switch } from '../../shared/Switch';
 import { ClearDataSection } from './ClearDataSection';
 import { CustomFiltersSection } from './CustomFiltersSection';
+import { ProxySection } from './ProxySection';
 
 export type SettingsActions = {
   onClose: () => void;
@@ -118,6 +119,8 @@ export function SettingsPage(props: SettingsPageProps) {
         </section>
 
         <ClearDataSection />
+
+        <ProxySection proxy={settings.proxy} />
 
         <section aria-labelledby="settings-startup">
           <h2 id="settings-startup">{text.startup.title}</h2>
