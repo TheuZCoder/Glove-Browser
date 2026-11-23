@@ -126,7 +126,7 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 - [ ] **P1** Revisar ADR-0006 e D-11 com o estado do Electron na época
 - [ ] **P1** Proxy SOCKS5/HTTP por janela com DNS pelo proxy (RF-PRV-10)
 - [ ] **P1** Janela Tor com binário oficial empacotado e testes de vazamento (ADR-0006)
-- [ ] **P2** Resistência a fingerprinting no nível escolhido em D-11 (RF-PRV-11)
+- [x] **P2** Resistência a fingerprinting no nível escolhido em D-11 (RF-PRV-11) · nível A, [FEAT-034](docs/spec/features/034-fingerprinting-basico.md)
 - [ ] **P2** Importar favoritos de outros navegadores (RF-DAT-06)
 
 ---
