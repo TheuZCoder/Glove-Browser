@@ -14,7 +14,7 @@ O navegador só pode fazer, sem ação explícita do usuário, as requisições 
 |---|---|---|---|---|
 | Baixar listas de filtros (motor principal) | `raw.githubusercontent.com` (repositório público `ghostery/adblocker`) | Nenhum identificador; apenas o GET dos arquivos | No máximo uma vez a cada 24 h, quando as listas em uso têm mais de 24 h. O instalador traz listas embutidas, então a primeira execução não depende da rede (FEAT-003) | Sim: "Atualizar listas automaticamente" no painel de proteção |
 | Baixar listas de privacidade (classificador do contador, FEAT-001) | Mesmo destino | Mesmo acima: EasyPrivacy e uBO privacy | Junto com a atualização acima | Sim, pelo mesmo interruptor |
-| Verificar atualização do Glove (Fase 4) | GitHub Releases | Versão e plataforma no caminho da URL | Ao iniciar e a cada 24 h | Sim |
+| Verificar atualização do Glove (FEAT-027) | `github.com/TheuZCoder/Glove-Browser` (feed de releases, `latest.yml` e o instalador novo) | Nenhum identificador; só a versão pedida no caminho e os cabeçalhos padrão | 1 min depois de abrir e a cada 24 h, só no app instalado | Sim, em Configurações → Atualizações |
 
 Proibido por padrão:
 - `crashReporter` (nunca envia; se um dia existir, será local e com envio manual).

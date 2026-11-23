@@ -64,7 +64,7 @@ Em 2026-11-16 o mantenedor aceitou todas as recomendações deste bloco: **D-01 
 
 ## 🟡 Antes da Fase 2 (privacidade e bloqueio completos)
 
-### D-03 — Plataformas-alvo
+### D-03 — Plataformas-alvo — ✅ A (escolhida pelo Matheus em 2026-11-22, ver FEAT-026)
 - **A.** Windows primeiro; Linux na Fase 4; macOS depois. **(recomendado, mantém o README atual)**
 - **B.** Windows + Linux desde o início.
 - **C.** As três desde o início.
@@ -130,7 +130,7 @@ Valores serão recalibrados com o benchmark da Fase 1. → **ADR-0007**
 
 *Por quê B:* nada a compilar para cada Electron e plataforma; o acesso fica atrás de uma porta, então trocar depois é barato.
 
-### D-10 — Atualização automática do app (Fase 4)
+### D-10 — Atualização automática do app (Fase 4) — ✅ A (aceito em 2026-11-22, ver FEAT-027)
 - **A.** `electron-updater` com releases do GitHub; checagem ao iniciar e a cada 24 h; sem ID do usuário; desativável. **(recomendado)**
 - **B.** Só notificar que há versão nova; download manual.
 - **C.** Sem checagem; o usuário acompanha os releases.

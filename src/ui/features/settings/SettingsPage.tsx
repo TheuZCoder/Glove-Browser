@@ -21,6 +21,7 @@ export type SettingsActions = {
   onSetThirdPartyCookies: (block: boolean) => void;
   onSetAskDownloadLocation: (ask: boolean) => void;
   onSetRestoreSession: (restore: boolean) => void;
+  onSetAutoUpdate: (enabled: boolean) => void;
   onToggleBlocker: () => void;
   onSetFilterUpdates: (enabled: boolean) => void;
   onRemoveException: (site: string) => void;
@@ -127,6 +128,24 @@ export function SettingsPage(props: SettingsPageProps) {
               label={text.startup.restore}
               checked={settings.restoreSession}
               onChange={props.onSetRestoreSession}
+            />
+          </div>
+        </section>
+
+        <section aria-labelledby="settings-updates">
+          <h2 id="settings-updates">{text.updates.title}</h2>
+          <div className="settings-row">
+            <span>
+              {text.updates.auto}
+              <small>{text.updates.autoHint}</small>
+              <small data-testid="update-status">
+                {text.updates.status[settings.updateStatus]}
+              </small>
+            </span>
+            <Switch
+              label={text.updates.auto}
+              checked={settings.autoUpdate}
+              onChange={props.onSetAutoUpdate}
             />
           </div>
         </section>

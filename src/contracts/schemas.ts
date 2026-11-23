@@ -70,6 +70,7 @@ export const invokeInputSchemas = {
   'settings:set-third-party-cookies': v.boolean(),
   'settings:set-ask-download-location': v.boolean(),
   'settings:set-restore-session': v.boolean(),
+  'settings:set-auto-update': v.boolean(),
   'downloads:pause': downloadId,
   'downloads:resume': downloadId,
   'downloads:cancel': downloadId,

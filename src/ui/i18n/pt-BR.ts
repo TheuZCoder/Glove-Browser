@@ -3,7 +3,7 @@ import type { DownloadStateName } from '../../contracts/downloads';
 import type { LoadErrorKind } from '../../contracts/browser-state';
 import type { PermissionKind } from '../../contracts/permissions';
 import type { GloveErrorCode } from '../../contracts/result';
-import type { ResourceProfile } from '../../contracts/settings';
+import type { ResourceProfile, UpdateStatus } from '../../contracts/settings';
 
 const dayFormat = new Intl.DateTimeFormat('pt-BR', {
   weekday: 'long',
@@ -227,6 +227,21 @@ export const ptBR = {
       restore: 'Reabrir as abas da última vez',
       restoreHint:
         'Só as abas das janelas normais, nunca as privadas. Elas carregam quando você as abre.',
+    },
+    updates: {
+      title: 'Atualizações',
+      auto: 'Atualizar o Glove automaticamente',
+      autoHint:
+        'Confere uma vez por dia nos releases do GitHub, sem nenhum identificador seu. A versão nova é instalada quando você fecha o Glove.',
+      status: {
+        unsupported: 'Disponível só no Glove instalado.',
+        off: 'Desligado: acompanhe os releases para receber correções de segurança.',
+        idle: 'Você está na versão mais recente.',
+        checking: 'Conferindo…',
+        downloading: 'Baixando a versão nova…',
+        ready: 'Versão nova pronta: é instalada quando você fechar o Glove.',
+        error: 'Não deu para conferir agora; tenta de novo amanhã.',
+      } satisfies Record<UpdateStatus, string>,
     },
     about: {
       title: 'Sobre o Glove',

@@ -76,6 +76,7 @@ export type GloveAPI = {
     /** Perguntar onde salvar cada download (FEAT-016). */
     setAskDownloadLocation(ask: boolean): Promise<Result<void>>;
     setRestoreSession(restore: boolean): Promise<Result<void>>;
+    setAutoUpdate(enabled: boolean): Promise<Result<void>>;
   };
   /** Downloads da janela, pelo id da lista (FEAT-016). */
   downloads: {
