@@ -44,6 +44,8 @@ import { ElectronTabSurface } from './infrastructure/electron/tab-surface';
 import { JsonPreferencesRepository } from './infrastructure/storage/json-preferences-repository';
 import { SqliteHistoryRepository } from './infrastructure/storage/sqlite-history-repository';
 import { SqliteBookmarkRepository } from './infrastructure/storage/sqlite-bookmark-repository';
+import { UI_URL } from './infrastructure/electron/ui-files';
+import { registerUiScheme, serveUi } from './infrastructure/electron/ui-protocol';
 import { JsonSessionRepository } from './infrastructure/storage/json-session-repository';
 import { SessionSaver } from './application/session-saver';
 import { UpdateService } from './application/update-service';
@@ -63,6 +65,9 @@ import { registerIpcRouter, type IpcSender } from './ipc/router';
  */
 
 const BROWSING_PARTITION = 'persist:glove-browsing';
+
+// Antes de `whenReady`: o Electron só aceita esquemas privilegiados nesse momento.
+registerUiScheme();
 /** Sem o prefixo `persist:`, o Electron mantém a partição só em memória (FEAT-004). */
 const PRIVATE_PARTITION_PREFIX = 'glove-private-';
 const MAX_TABS = 30;
@@ -325,7 +330,7 @@ function openBrowserWindow(scope: ProtectionScope, restore?: SavedWindow): void 
   const window = createMainWindow({
     preloadPath: join(__dirname, '../preload/index.js'),
     devServerUrl: process.env.ELECTRON_RENDERER_URL,
-    rendererFile: join(__dirname, '../renderer/index.html'),
+    uiUrl: UI_URL,
     isPrivate: scope === 'private',
   });
   const { partition, target, downloads } = prepareBrowsingSession(scope);
@@ -657,6 +662,7 @@ async function start(): Promise<void> {
   await app.whenReady();
   // A sessão padrão é a da UI; endurecê-la evita, por exemplo, o download de dicionários.
   hardenSession(session.defaultSession, { appNames: [app.getName()] });
+  serveUi(session.defaultSession, join(__dirname, '../renderer'));
   history = new SqliteHistoryRepository({
     path: join(app.getPath('userData'), 'history.sqlite'),
     logger,

@@ -89,7 +89,7 @@ export async function launchGlove(
   let ui: Page | undefined;
   await expect
     .poll(() => {
-      ui = app.windows().find((candidate) => candidate.url().endsWith('/renderer/index.html'));
+      ui = app.windows().find((candidate) => candidate.url().startsWith('glove://ui/'));
       return ui !== undefined;
     })
     .toBe(true);
