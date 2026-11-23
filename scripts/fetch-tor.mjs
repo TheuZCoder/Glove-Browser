@@ -28,7 +28,8 @@ async function download(url) {
 }
 
 const platform = torBundlePlatform(process.platform, process.arch);
-if (platform === null) throw new Error(`Sem pacote do tor para ${process.platform}-${process.arch}`);
+if (platform === null)
+  throw new Error(`Sem pacote do tor para ${process.platform}-${process.arch}`);
 
 const version =
   process.env.TOR_BUNDLE_VERSION ??
