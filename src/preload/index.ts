@@ -130,6 +130,8 @@ const api: GloveAPI = {
     remove: (id) => invoke(InvokeChannel.removeBookmark, id),
     import: () => invoke(InvokeChannel.importBookmarks),
     export: () => invoke(InvokeChannel.exportBookmarks),
+    sources: () => invoke(InvokeChannel.bookmarkSources),
+    importFrom: (source) => invoke(InvokeChannel.importBookmarksFrom, source),
   },
   suggestions: {
     query: (text) => invoke(InvokeChannel.suggestAddresses, text),

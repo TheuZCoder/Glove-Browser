@@ -1,6 +1,6 @@
 import { ArrowUp, Folder, FolderPlus, Pencil, Trash2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type SubmitEvent } from 'react';
-import type { BookmarkNode } from '../../../contracts/bookmarks';
+import type { BookmarkNode, BookmarkSource } from '../../../contracts/bookmarks';
 import { MAX_BOOKMARK_TITLE_LENGTH } from '../../../contracts/bookmarks';
 import type { GloveError, Result } from '../../../contracts/result';
 import { t } from '../../i18n';
@@ -30,6 +30,8 @@ export function BookmarksPage({ onClose, onOpen, onError }: BookmarksPageProps) 
   const [editingId, setEditingId] = useState<number | null>(null);
   const [confirmingId, setConfirmingId] = useState<number | null>(null);
   const [status, setStatus] = useState('');
+  /** Navegadores encontrados, quando o usuário pede para importar de um (FEAT-036). */
+  const [sources, setSources] = useState<BookmarkSource[] | null>(null);
 
   const call = useCallback(
     async <T,>(request: Promise<Result<T>>): Promise<T | null> => {
@@ -93,6 +95,22 @@ export function BookmarksPage({ onClose, onOpen, onError }: BookmarksPageProps) 
     const imported = result?.imported;
     if (imported === null || imported === undefined) return;
     setStatus(text.imported(imported));
+    await refresh();
+  };
+
+  const showSources = async () => {
+    const found = await call(window.glove.bookmarks.sources());
+    if (found === null) return;
+    setSources(found);
+    if (found.length === 0) setStatus(text.noSources);
+  };
+
+  const importFrom = async (source: BookmarkSource) => {
+    const result = await call(window.glove.bookmarks.importFrom(source.id));
+    const imported = result?.imported;
+    if (imported === null || imported === undefined) return;
+    setSources(null);
+    setStatus(text.importedFrom(source.name, imported));
     await refresh();
   };
 
@@ -162,10 +180,23 @@ export function BookmarksPage({ onClose, onOpen, onError }: BookmarksPageProps) 
           <button type="button" onClick={() => void importFile()}>
             {text.importFile}
           </button>
+          <button type="button" onClick={() => void showSources()}>
+            {text.importBrowser}
+          </button>
           <button type="button" onClick={() => void exportFile()}>
             {text.exportFile}
           </button>
         </div>
+        {sources && sources.length > 0 && (
+          <div className="history-tools" role="group" aria-label={text.chooseSource}>
+            <span>{text.chooseSource}</span>
+            {sources.map((source) => (
+              <button key={source.id} type="button" onClick={() => void importFrom(source)}>
+                {source.name}
+              </button>
+            ))}
+          </div>
+        )}
         <p className="history-note" role="status">
           {status}
         </p>

@@ -58,6 +58,12 @@ import { trackDownloads } from './infrastructure/electron/download-tracker';
 import { hardenSession } from './infrastructure/electron/session-hardening';
 import { applySessionProxy, defaultProxyConfig } from './infrastructure/electron/session-proxy';
 import {
+  findBookmarkSources,
+  readBrowserBookmarks,
+} from './infrastructure/bookmarks/browser-bookmarks';
+import { BOOKMARK_SOURCES } from '../contracts/bookmarks';
+import { GloveFailure } from './domain/glove-failure';
+import {
   bundledTorCommand,
   freeLocalPort,
   torProcessLauncher,
@@ -640,6 +646,16 @@ function scheduleFilterUpdates(): void {
  * Opção só para os testes E2E (fora do app empacotado): suspende abas depois de poucos
  * milissegundos em vez de esperar o perfil.
  */
+/** Nos testes, a pasta do usuário onde procurar outros navegadores (FEAT-036). */
+const TEST_HOME_SWITCH = 'glove-test-home';
+
+function importHome(): string {
+  if (!app.isPackaged && app.commandLine.hasSwitch(TEST_HOME_SWITCH)) {
+    return app.commandLine.getSwitchValue(TEST_HOME_SWITCH);
+  }
+  return app.getPath('home');
+}
+
 const TEST_SUSPEND_SWITCH = 'glove-test-suspend-after-ms';
 
 function testSuspendAfterMs(): number | null {
@@ -824,6 +840,34 @@ function registerIpc(): void {
         const result = await importBookmarksFile(runtimeOf(sender).window, bookmarks, 'Importados');
         if (result.imported) publishState();
         return result;
+      },
+      'bookmarks:sources': () =>
+        findBookmarkSources(process.platform, importHome()).map(({ id }) => ({
+          id,
+          name: BOOKMARK_SOURCES[id],
+        })),
+      'bookmarks:import-from': (id) => {
+        if (!bookmarks) return { imported: null };
+        const source = findBookmarkSources(process.platform, importHome()).find(
+          (candidate) => candidate.id === id,
+        );
+        if (!source) {
+          throw new GloveFailure('INVALID_INPUT', 'Esse navegador não foi encontrado.');
+        }
+        const parsed = readBrowserBookmarks(source.location);
+        if (!parsed.ok) {
+          throw new GloveFailure(
+            'INVALID_INPUT',
+            'Esse navegador tem favoritos demais para importar.',
+          );
+        }
+        if (parsed.count === 0) return { imported: 0 };
+        const imported = bookmarks.importTree(
+          `Importados do ${BOOKMARK_SOURCES[id]}`,
+          parsed.items,
+        );
+        publishState();
+        return { imported };
       },
       'bookmarks:export': (_input, sender) =>
         bookmarks

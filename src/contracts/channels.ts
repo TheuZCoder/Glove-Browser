@@ -1,5 +1,7 @@
 import type {
   BookmarkExportResult,
+  BookmarkSource,
+  BookmarkSourceId,
   BookmarkImportResult,
   BookmarkNode,
   CreateBookmarkFolderInput,
@@ -85,6 +87,8 @@ export const InvokeChannel = {
   removeBookmark: 'bookmarks:remove',
   importBookmarks: 'bookmarks:import',
   exportBookmarks: 'bookmarks:export',
+  bookmarkSources: 'bookmarks:sources',
+  importBookmarksFrom: 'bookmarks:import-from',
   suggestAddresses: 'suggestions:query',
   getAbout: 'app:about',
   getCustomFilters: 'filters:get-custom',
@@ -169,6 +173,10 @@ export type InvokeContract = {
   'bookmarks:import': { input: undefined; output: BookmarkImportResult };
   /** Abre o "salvar como" do sistema e grava os favoritos em HTML. */
   'bookmarks:export': { input: undefined; output: BookmarkExportResult };
+  /** Navegadores instalados com favoritos para importar (FEAT-036). */
+  'bookmarks:sources': { input: undefined; output: BookmarkSource[] };
+  /** Importa os favoritos do navegador escolhido, sem arquivo HTML. */
+  'bookmarks:import-from': { input: BookmarkSourceId; output: BookmarkImportResult };
   /** O que a barra de endereço sugere para o texto digitado; só dados locais (FEAT-021). */
   'suggestions:query': { input: string; output: AddressSuggestion[] };
   /** Versão e avisos de licença de terceiros (FEAT-028). */
