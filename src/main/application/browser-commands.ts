@@ -24,6 +24,8 @@ export type BrowserCommandDependencies = {
   toggleBookmark: () => void;
   /** Abre a página de favoritos (FEAT-020). */
   openBookmarks: () => void;
+  /** Abre o gerenciador de tarefas (FEAT-031). */
+  openTaskManager: () => void;
 };
 
 /** Executa o comando de um atalho de teclado. */
@@ -37,6 +39,7 @@ export function executeBrowserCommand(
     openHistory,
     toggleBookmark,
     openBookmarks,
+    openTaskManager,
   }: BrowserCommandDependencies,
 ): void {
   switch (command) {
@@ -87,6 +90,9 @@ export function executeBrowserCommand(
       return;
     case 'open-bookmarks':
       openBookmarks();
+      return;
+    case 'open-task-manager':
+      openTaskManager();
       return;
     case 'zoom-in':
       tabs.zoomActive(1);

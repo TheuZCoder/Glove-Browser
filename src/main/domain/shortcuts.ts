@@ -16,6 +16,7 @@ export type BrowserCommand =
   | 'open-history'
   | 'toggle-bookmark'
   | 'open-bookmarks'
+  | 'open-task-manager'
   | 'zoom-in'
   | 'zoom-out'
   | 'zoom-reset';
@@ -31,7 +32,8 @@ export type KeyInput = {
 };
 
 type Shortcut = {
-  modifier: 'primary' | 'alt';
+  /** `none`: sem Ctrl, Cmd nem Alt (o Shift segue a regra de `shift`). */
+  modifier: 'primary' | 'alt' | 'none';
   key: string;
   /** Exige Shift. Sem isto, o atalho só vale sem Shift. */
   shift?: true;
@@ -59,6 +61,8 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { modifier: 'primary', key: 'h', command: 'open-history' },
   { modifier: 'primary', key: 'd', command: 'toggle-bookmark' },
   { modifier: 'primary', key: 'o', shift: true, command: 'open-bookmarks' },
+  // Gerenciador de tarefas (FEAT-031), a mesma tecla do Chrome.
+  { modifier: 'none', key: 'escape', shift: true, command: 'open-task-manager' },
   // Zoom (FEAT-022). O "+" vem com Shift no teclado principal e sem Shift no numérico.
   { modifier: 'primary', key: '=', command: 'zoom-in' },
   { modifier: 'primary', key: '+', command: 'zoom-in' },
@@ -68,6 +72,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
 ];
 
 function hasModifier(input: KeyInput, modifier: Shortcut['modifier']): boolean {
+  if (modifier === 'none') return !input.control && !input.meta && !input.alt;
   return modifier === 'primary' ? input.control || input.meta : input.alt;
 }
 

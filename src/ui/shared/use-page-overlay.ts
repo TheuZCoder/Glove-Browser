@@ -9,6 +9,7 @@ export type OverlayReason =
   | 'history'
   | 'bookmarks'
   | 'licenses'
+  | 'tasks'
   | 'suggestions'
   | 'popups'
   | 'protocol'

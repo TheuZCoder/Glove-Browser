@@ -4,6 +4,7 @@ import { ExternalProtocolPrompt } from '../features/external-protocol/ExternalPr
 import { FindBar } from '../features/find-bar/FindBar';
 import { BookmarksPage } from '../features/bookmarks/BookmarksPage';
 import { LicensesPage } from '../features/about/LicensesPage';
+import { TaskManagerPage } from '../features/task-manager/TaskManagerPage';
 import { HistoryPage } from '../features/history/HistoryPage';
 import { BlockedPopups } from '../features/blocked-popups/BlockedPopups';
 import { Downloads } from '../features/downloads/Downloads';
@@ -21,7 +22,7 @@ import { t } from '../i18n';
 import { usePageOverlay } from '../shared/use-page-overlay';
 import { useBrowserState } from './use-browser-state';
 
-type FullPage = 'settings' | 'history' | 'bookmarks' | 'licenses';
+type FullPage = 'settings' | 'history' | 'bookmarks' | 'licenses' | 'tasks';
 
 const NO_BLOCKS = { ads: 0, trackers: 0 } as const;
 const NO_POPUPS: readonly string[] = [];
@@ -95,6 +96,13 @@ export default function App() {
     () =>
       window.glove.browser.onOpenBookmarks(() => {
         setFullPage('bookmarks');
+      }),
+    [],
+  );
+  useEffect(
+    () =>
+      window.glove.browser.onOpenTaskManager(() => {
+        setFullPage('tasks');
       }),
     [],
   );
@@ -338,7 +346,13 @@ export default function App() {
           onOpenLicenses={() => {
             setFullPage('licenses');
           }}
+          onOpenTaskManager={() => {
+            setFullPage('tasks');
+          }}
         />
+      )}
+      {fullPage === 'tasks' && (
+        <TaskManagerPage onClose={closeFullPage} onError={toast.showError} />
       )}
       {fullPage === 'licenses' && (
         <LicensesPage

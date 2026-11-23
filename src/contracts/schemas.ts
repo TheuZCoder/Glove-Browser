@@ -107,4 +107,7 @@ export const invokeInputSchemas = {
   'bookmarks:export': noInput,
   'suggestions:query': v.pipe(v.string(), v.maxLength(MAX_SUGGESTION_QUERY_LENGTH)),
   'app:about': noInput,
+  'tasks:list': noInput,
+  'tasks:suspend': v.strictObject({ windowId: tabId, tabId }),
+  'tasks:close': v.strictObject({ windowId: tabId, tabId }),
 } satisfies InputSchemas;

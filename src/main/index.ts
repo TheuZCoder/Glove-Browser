@@ -1,7 +1,18 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { app, ipcMain, Menu, session, shell, type BrowserWindow, type Session } from 'electron';
+import {
+  app,
+  ipcMain,
+  Menu,
+  session,
+  shell,
+  webContents,
+  type BrowserWindow,
+  type Session,
+} from 'electron';
 import type { BrowserState } from '../contracts/browser-state';
+import type { TaskList } from '../contracts/tasks';
+import { buildTaskList } from './domain/resources/task-list';
 import { EventChannel } from '../contracts/channels';
 import { BlockerService } from './application/blocker-service';
 import { DownloadList } from './application/download-list';
@@ -198,6 +209,34 @@ function openHistoryPage({ window }: BrowserRuntime): void {
   window.webContents.send(EventChannel.openHistory);
 }
 
+/** A UI abre o gerenciador de tarefas (FEAT-031). */
+function openTaskManagerPage({ window }: BrowserRuntime): void {
+  if (window.isDestroyed()) return;
+  window.webContents.focus();
+  window.webContents.send(EventChannel.openTaskManager);
+}
+
+/** Números de cada aba e do navegador, de todas as janelas (FEAT-031). */
+function taskList(viewer: BrowserRuntime): TaskList {
+  return buildTaskList(
+    [...runtimes.entries()].map(([windowId, { scope, tabs }]) => ({
+      windowId,
+      isPrivate: scope === 'private',
+      tabs: tabs.taskTabs(),
+    })),
+    app.getAppMetrics().map(({ pid, memory, cpu }) => ({
+      pid,
+      memoryKb: memory.workingSetSize,
+      cpuPercent: cpu.percentCPUUsage,
+    })),
+    (contentsId) => {
+      const contents = webContents.fromId(contentsId);
+      return contents && !contents.isDestroyed() ? contents.getOSProcessId() : null;
+    },
+    viewer.scope === 'private',
+  );
+}
+
 /** A UI abre a página de favoritos (FEAT-020). */
 function openBookmarksPage({ window }: BrowserRuntime): void {
   if (window.isDestroyed()) return;
@@ -239,6 +278,9 @@ function handleKeyInput(runtime: BrowserRuntime, input: KeyInput): boolean {
     },
     openBookmarks: () => {
       openBookmarksPage(runtime);
+    },
+    openTaskManager: () => {
+      openTaskManagerPage(runtime);
     },
   });
   return true;
@@ -602,6 +644,13 @@ function registerIpc(): void {
           permissions,
         }),
       'suggestions:query': (text) => suggestAddresses(text, { history, bookmarks }),
+      'tasks:list': (_input, sender) => taskList(runtimeOf(sender)),
+      'tasks:suspend': async ({ windowId, tabId }) => {
+        await runtimes.get(windowId)?.tabs.suspendTab(tabId);
+      },
+      'tasks:close': ({ windowId, tabId }) => {
+        runtimes.get(windowId)?.tabs.close(tabId);
+      },
       'app:about': async () => ({
         version: app.getVersion(),
         notices: await readFile(join(__dirname, 'third-party-notices.txt'), 'utf8'),

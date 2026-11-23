@@ -1331,4 +1331,51 @@ describe('TabManager', () => {
       expect(siteZoom.set).not.toHaveBeenCalled();
     });
   });
+
+  describe('gerenciador de tarefas (FEAT-031)', () => {
+    async function twoPages() {
+      const context = setup();
+      context.manager.open('https://a.test/');
+      await Promise.resolve();
+      context.manager.open('https://b.test/');
+      await Promise.resolve();
+      context.manager.open();
+      return context;
+    }
+
+    it('lista as abas com o estado e o conteúdo de cada uma', async () => {
+      const { manager, surface } = await twoPages();
+      expect(manager.taskTabs()).toEqual([
+        expect.objectContaining({
+          id: 1,
+          state: 'running',
+          isActive: false,
+          contentsId: surface.view(0).contentsId,
+        }),
+        expect.objectContaining({
+          id: 2,
+          state: 'running',
+          contentsId: surface.view(1).contentsId,
+        }),
+        { id: 3, title: '', url: '', isActive: true, state: 'new', contentsId: null },
+      ]);
+    });
+
+    it('suspende uma aba de fundo a pedido e ela aparece sem processo', async () => {
+      const { manager, surface } = await twoPages();
+      await expect(manager.suspendTab(1)).resolves.toBe(true);
+      expect(surface.view(0).isDestroyed()).toBe(true);
+      expect(manager.taskTabs()[0]).toMatchObject({ state: 'suspended', contentsId: null });
+    });
+
+    it('não suspende a aba ativa, a nova guia nem a página que recusa sair', async () => {
+      const { manager, surface } = await twoPages();
+      await expect(manager.suspendTab(3)).resolves.toBe(false);
+      manager.activate(2);
+      await expect(manager.suspendTab(2)).resolves.toBe(false);
+      surface.view(0).refusesToLeave = true;
+      await expect(manager.suspendTab(1)).resolves.toBe(false);
+      expect(manager.taskTabs()[0]?.state).toBe('running');
+    });
+  });
 });
