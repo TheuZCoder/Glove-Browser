@@ -3,6 +3,7 @@ import type { PermissionAnswer } from '../../contracts/permissions';
 import { ExternalProtocolPrompt } from '../features/external-protocol/ExternalProtocolPrompt';
 import { FindBar } from '../features/find-bar/FindBar';
 import { BookmarksPage } from '../features/bookmarks/BookmarksPage';
+import { LicensesPage } from '../features/about/LicensesPage';
 import { HistoryPage } from '../features/history/HistoryPage';
 import { BlockedPopups } from '../features/blocked-popups/BlockedPopups';
 import { Downloads } from '../features/downloads/Downloads';
@@ -20,7 +21,7 @@ import { t } from '../i18n';
 import { usePageOverlay } from '../shared/use-page-overlay';
 import { useBrowserState } from './use-browser-state';
 
-type FullPage = 'settings' | 'history' | 'bookmarks';
+type FullPage = 'settings' | 'history' | 'bookmarks' | 'licenses';
 
 const NO_BLOCKS = { ads: 0, trackers: 0 } as const;
 const NO_POPUPS: readonly string[] = [];
@@ -334,6 +335,17 @@ export default function App() {
           onRevokePermission={(site, kind) => {
             run(permissions.revoke(site, kind));
           }}
+          onOpenLicenses={() => {
+            setFullPage('licenses');
+          }}
+        />
+      )}
+      {fullPage === 'licenses' && (
+        <LicensesPage
+          onClose={() => {
+            setFullPage('settings');
+          }}
+          onError={toast.showError}
         />
       )}
       {fullPage === 'history' && (

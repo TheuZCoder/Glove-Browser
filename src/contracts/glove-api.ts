@@ -1,3 +1,4 @@
+import type { AboutInfo } from './about';
 import type { BookmarkExportResult, BookmarkImportResult, BookmarkNode } from './bookmarks';
 import type { BrowserState } from './browser-state';
 import type { ClearDataInput } from './clear-data';
@@ -109,6 +110,10 @@ export type GloveAPI = {
   suggestions: {
     /** Sugestões para o texto da barra de endereço, do histórico e dos favoritos (FEAT-021). */
     query(text: string): Promise<Result<AddressSuggestion[]>>;
+  };
+  app: {
+    /** Versão e avisos de licença de terceiros, lidos só quando pedidos (FEAT-028). */
+    about(): Promise<Result<AboutInfo>>;
   };
   ui: {
     /** Avisa que um painel cobre (ou deixou de cobrir) a área da página. */

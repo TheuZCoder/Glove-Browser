@@ -106,4 +106,5 @@ export const invokeInputSchemas = {
   'bookmarks:import': noInput,
   'bookmarks:export': noInput,
   'suggestions:query': v.pipe(v.string(), v.maxLength(MAX_SUGGESTION_QUERY_LENGTH)),
+  'app:about': noInput,
 } satisfies InputSchemas;

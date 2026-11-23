@@ -26,6 +26,7 @@ export type SettingsActions = {
   onSetFilterUpdates: (enabled: boolean) => void;
   onRemoveException: (site: string) => void;
   onRevokePermission: (site: string, kind: PermissionKind) => void;
+  onOpenLicenses: () => void;
 };
 
 type SettingsPageProps = SettingsActions & {
@@ -237,6 +238,21 @@ export function SettingsPage(props: SettingsPageProps) {
               ))}
             </ul>
           )}
+        </section>
+
+        <section aria-labelledby="settings-about">
+          <h2 id="settings-about">{text.about.title}</h2>
+          <ul className="settings-list">
+            <li>
+              <span>
+                {text.about.licenses}
+                <small>{text.about.licensesHint}</small>
+              </span>
+              <button type="button" aria-label={text.about.licenses} onClick={props.onOpenLicenses}>
+                {text.about.open}
+              </button>
+            </li>
+          </ul>
         </section>
       </div>
     </main>

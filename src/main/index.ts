@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { app, ipcMain, session, shell, type BrowserWindow, type Session } from 'electron';
 import type { BrowserState } from '../contracts/browser-state';
@@ -599,6 +600,10 @@ function registerIpc(): void {
           permissions,
         }),
       'suggestions:query': (text) => suggestAddresses(text, { history, bookmarks }),
+      'app:about': async () => ({
+        version: app.getVersion(),
+        notices: await readFile(join(__dirname, 'third-party-notices.txt'), 'utf8'),
+      }),
       'bookmarks:list': () => bookmarks?.list() ?? [],
       'bookmarks:toggle': (_input, sender) => {
         toggleActiveBookmark(runtimeOf(sender));
