@@ -28,6 +28,18 @@ export type SavedPermission = {
 };
 
 /** O que a página de configurações mostra (FEAT-008). */
+/** Situação da atualização automática (FEAT-027). */
+export const UPDATE_STATUSES = [
+  'unsupported',
+  'off',
+  'idle',
+  'checking',
+  'downloading',
+  'ready',
+  'error',
+] as const;
+export type UpdateStatus = (typeof UPDATE_STATUSES)[number];
+
 export type SettingsState = {
   /** `null` até o usuário escolher: a nova guia mostra a escolha (D-07). */
   searchEngine: SearchEngineId | null;
@@ -42,4 +54,8 @@ export type SettingsState = {
   askDownloadLocation: boolean;
   /** Reabrir as abas das janelas normais ao iniciar (FEAT-024). */
   restoreSession: boolean;
+  /** Atualizar o Glove sozinho (FEAT-027, D-10). */
+  autoUpdate: boolean;
+  /** Onde está a atualização agora; `unsupported` fora do app instalado. */
+  updateStatus: UpdateStatus;
 };

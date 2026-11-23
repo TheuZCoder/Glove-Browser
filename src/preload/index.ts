@@ -94,6 +94,7 @@ const api: GloveAPI = {
     removeSiteException: (site) => invoke(InvokeChannel.removeSiteException, site),
     setAskDownloadLocation: (ask) => invoke(InvokeChannel.setAskDownloadLocation, ask),
     setRestoreSession: (restore) => invoke(InvokeChannel.setRestoreSession, restore),
+    setAutoUpdate: (enabled) => invoke(InvokeChannel.setAutoUpdate, enabled),
   },
   downloads: {
     pause: (id) => invoke(InvokeChannel.pauseDownload, id),
@@ -123,6 +124,9 @@ const api: GloveAPI = {
   },
   suggestions: {
     query: (text) => invoke(InvokeChannel.suggestAddresses, text),
+  },
+  app: {
+    about: () => invoke(InvokeChannel.getAbout),
   },
   ui: {
     setOverlay: (open) => invoke(InvokeChannel.setOverlay, open),

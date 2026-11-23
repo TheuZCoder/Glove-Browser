@@ -1,5 +1,6 @@
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { app, ipcMain, session, shell, type BrowserWindow, type Session } from 'electron';
+import { app, ipcMain, Menu, session, shell, type BrowserWindow, type Session } from 'electron';
 import type { BrowserState } from '../contracts/browser-state';
 import { EventChannel } from '../contracts/channels';
 import { BlockerService } from './application/blocker-service';
@@ -19,6 +20,7 @@ import {
   setSearchEngine,
   setAskDownloadLocation,
   setRestoreSession,
+  setAutoUpdate,
   setThirdPartyCookies,
   type SettingsDependencies,
 } from './application/settings-commands';
@@ -43,8 +45,12 @@ import { ElectronTabSurface } from './infrastructure/electron/tab-surface';
 import { JsonPreferencesRepository } from './infrastructure/storage/json-preferences-repository';
 import { SqliteHistoryRepository } from './infrastructure/storage/sqlite-history-repository';
 import { SqliteBookmarkRepository } from './infrastructure/storage/sqlite-bookmark-repository';
+import { UI_URL } from './infrastructure/electron/ui-files';
+import { registerUiScheme, serveUi } from './infrastructure/electron/ui-protocol';
 import { JsonSessionRepository } from './infrastructure/storage/json-session-repository';
 import { SessionSaver } from './application/session-saver';
+import { UpdateService } from './application/update-service';
+import { electronUpdater } from './infrastructure/electron/electron-updater';
 import type { SavedWindow } from './domain/session/saved-session';
 import { exportBookmarksFile, importBookmarksFile } from './infrastructure/electron/bookmark-files';
 import { toggleBookmark } from './application/toggle-bookmark';
@@ -52,7 +58,7 @@ import { clearBrowsingData } from './application/clear-browsing-data';
 import { electronBrowsingData, MAX_CLEAR_ORIGINS } from './infrastructure/electron/browsing-data';
 import { siteOf } from './domain/blocker/site';
 import { suggestAddresses } from './application/address-suggestions';
-import { registerIpcRouter, type IpcSender } from './ipc/router';
+import { isMainFrame, registerIpcRouter, type IpcSender } from './ipc/router';
 
 /**
  * Composition root: cria os adaptadores, injeta nos casos de uso e liga o ciclo de vida do app.
@@ -60,11 +66,17 @@ import { registerIpcRouter, type IpcSender } from './ipc/router';
  */
 
 const BROWSING_PARTITION = 'persist:glove-browsing';
+
+// Antes de `whenReady`: o Electron só aceita esquemas privilegiados nesse momento.
+registerUiScheme();
 /** Sem o prefixo `persist:`, o Electron mantém a partição só em memória (FEAT-004). */
 const PRIVATE_PARTITION_PREFIX = 'glove-private-';
 const MAX_TABS = 30;
 /** Junta as mudanças de abas antes de gravar a sessão: poucas gravações, quase nada perdido. */
 const SESSION_SAVE_DELAY_MS = 2_000;
+/** Atualizações: um minuto depois de abrir e, daí, uma vez por dia (D-10). */
+const UPDATE_FIRST_CHECK_DELAY_MS = 60_000;
+const UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 /** Uma janela do navegador: a UI, as abas dela e a sessão em que as abas navegam. */
 type BrowserRuntime = {
@@ -114,6 +126,21 @@ const sessionSaver = new SessionSaver({
   enabled: () => preferences.restoreSession,
   logger,
   delayMs: SESSION_SAVE_DELAY_MS,
+});
+
+/**
+ * Atualização automática (FEAT-027, D-10). Só no app instalado: em desenvolvimento e nos testes
+ * não há para onde atualizar.
+ */
+const updates = new UpdateService({
+  updater: app.isPackaged ? electronUpdater() : null,
+  enabled: () => preferences.autoUpdate,
+  onChange: () => {
+    publishState();
+  },
+  logger,
+  firstDelayMs: UPDATE_FIRST_CHECK_DELAY_MS,
+  intervalMs: UPDATE_CHECK_INTERVAL_MS,
 });
 
 /** O estado do bloqueador é comum a todas as janelas; todas precisam ser avisadas. */
@@ -234,6 +261,8 @@ function snapshot({ tabs, scope, downloads }: BrowserRuntime): BrowserState {
       sitePermissions: listDecisions(permissions.savedDecisions),
       askDownloadLocation: preferences.askDownloadLocation,
       restoreSession: preferences.restoreSession,
+      autoUpdate: preferences.autoUpdate,
+      updateStatus: updates.status,
     },
   };
 }
@@ -302,7 +331,7 @@ function openBrowserWindow(scope: ProtectionScope, restore?: SavedWindow): void 
   const window = createMainWindow({
     preloadPath: join(__dirname, '../preload/index.js'),
     devServerUrl: process.env.ELECTRON_RENDERER_URL,
-    rendererFile: join(__dirname, '../renderer/index.html'),
+    uiUrl: UI_URL,
     isPrivate: scope === 'private',
   });
   const { partition, target, downloads } = prepareBrowsingSession(scope);
@@ -467,9 +496,11 @@ function registerIpc(): void {
   registerIpcRouter({
     registrar: ipcMain,
     logger,
-    isTrustedSender: (sender) => {
+    isTrustedSender: (sender, frame) => {
       const window = runtimes.get(sender.id)?.window;
-      return Boolean(window && !window.isDestroyed());
+      return Boolean(
+        window && !window.isDestroyed() && isMainFrame(frame, window.webContents.mainFrame),
+      );
     },
     handlers: {
       'browser:get-state': (_input, sender) => snapshot(runtimeOf(sender)),
@@ -535,6 +566,7 @@ function registerIpc(): void {
       'settings:set-ask-download-location': (ask) => setAskDownloadLocation(settingsDeps(), ask),
       'settings:set-restore-session': (restore) =>
         setRestoreSession(settingsDeps(), restore, sessionSaver),
+      'settings:set-auto-update': (enabled) => setAutoUpdate(settingsDeps(), enabled, updates),
       'downloads:pause': (id, sender) => {
         runtimeOf(sender).downloads.pause(id);
       },
@@ -570,6 +602,10 @@ function registerIpc(): void {
           permissions,
         }),
       'suggestions:query': (text) => suggestAddresses(text, { history, bookmarks }),
+      'app:about': async () => ({
+        version: app.getVersion(),
+        notices: await readFile(join(__dirname, 'third-party-notices.txt'), 'utf8'),
+      }),
       'bookmarks:list': () => bookmarks?.list() ?? [],
       'bookmarks:toggle': (_input, sender) => {
         toggleActiveBookmark(runtimeOf(sender));
@@ -629,10 +665,11 @@ async function start(): Promise<void> {
   // As preferências vêm antes de `whenReady`: algumas viram opções do Chromium (ADR-0011).
   preferences = await preferencesRepository.load();
   thirdPartyCookiesBlockedNow = preferences.blockThirdPartyCookies;
-  hardenApp(app, { blockThirdPartyCookies: thirdPartyCookiesBlockedNow });
+  hardenApp(app, { blockThirdPartyCookies: thirdPartyCookiesBlockedNow, menu: Menu });
   await app.whenReady();
   // A sessão padrão é a da UI; endurecê-la evita, por exemplo, o download de dicionários.
   hardenSession(session.defaultSession, { appNames: [app.getName()] });
+  serveUi(session.defaultSession, join(__dirname, '../renderer'));
   history = new SqliteHistoryRepository({
     path: join(app.getPath('userData'), 'history.sqlite'),
     logger,
@@ -655,6 +692,7 @@ async function start(): Promise<void> {
   const saved = preferences.restoreSession ? sessionRepository.load() : [];
   if (saved.length === 0) openBrowserWindow('normal');
   for (const window of saved) openBrowserWindow('normal', window);
+  updates.start();
 }
 
 // Sair com várias janelas normais (Cmd+Q, Ctrl+Q): grava todas antes de elas fecharem.

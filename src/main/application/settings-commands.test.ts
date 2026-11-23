@@ -9,6 +9,7 @@ import {
   revokePermission,
   setResourceProfile,
   setRestoreSession,
+  setAutoUpdate,
   setSearchEngine,
   setThirdPartyCookies,
 } from './settings-commands';
@@ -70,6 +71,14 @@ describe('configurações (FEAT-008)', () => {
     expect(current().restoreSession).toBe(false);
     expect(session.forget).toHaveBeenCalledOnce();
     expect(publish).toHaveBeenCalledTimes(2);
+  });
+
+  it('atualização automática: grava e reagenda as checagens (FEAT-027)', async () => {
+    const { deps, current } = setup();
+    const updates = { reschedule: vi.fn() };
+    await setAutoUpdate(deps, false, updates);
+    expect(current().autoUpdate).toBe(false);
+    expect(updates.reschedule).toHaveBeenCalledOnce();
   });
 
   it('a mudança vale na sessão mesmo se a gravação falhar', async () => {

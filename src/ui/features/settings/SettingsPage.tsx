@@ -21,10 +21,12 @@ export type SettingsActions = {
   onSetThirdPartyCookies: (block: boolean) => void;
   onSetAskDownloadLocation: (ask: boolean) => void;
   onSetRestoreSession: (restore: boolean) => void;
+  onSetAutoUpdate: (enabled: boolean) => void;
   onToggleBlocker: () => void;
   onSetFilterUpdates: (enabled: boolean) => void;
   onRemoveException: (site: string) => void;
   onRevokePermission: (site: string, kind: PermissionKind) => void;
+  onOpenLicenses: () => void;
 };
 
 type SettingsPageProps = SettingsActions & {
@@ -130,6 +132,24 @@ export function SettingsPage(props: SettingsPageProps) {
           </div>
         </section>
 
+        <section aria-labelledby="settings-updates">
+          <h2 id="settings-updates">{text.updates.title}</h2>
+          <div className="settings-row">
+            <span>
+              {text.updates.auto}
+              <small>{text.updates.autoHint}</small>
+              <small data-testid="update-status">
+                {text.updates.status[settings.updateStatus]}
+              </small>
+            </span>
+            <Switch
+              label={text.updates.auto}
+              checked={settings.autoUpdate}
+              onChange={props.onSetAutoUpdate}
+            />
+          </div>
+        </section>
+
         <section aria-labelledby="settings-downloads">
           <h2 id="settings-downloads">{text.downloads.title}</h2>
           <div className="settings-row">
@@ -218,6 +238,21 @@ export function SettingsPage(props: SettingsPageProps) {
               ))}
             </ul>
           )}
+        </section>
+
+        <section aria-labelledby="settings-about">
+          <h2 id="settings-about">{text.about.title}</h2>
+          <ul className="settings-list">
+            <li>
+              <span>
+                {text.about.licenses}
+                <small>{text.about.licensesHint}</small>
+              </span>
+              <button type="button" aria-label={text.about.licenses} onClick={props.onOpenLicenses}>
+                {text.about.open}
+              </button>
+            </li>
+          </ul>
         </section>
       </div>
     </main>

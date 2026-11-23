@@ -1543,6 +1543,26 @@ button:disabled {
 .clear-data-actions button:disabled {
   opacity: 0.5;
 }
+/* Avisos de licença (FEAT-028): texto puro, rolando dentro da moldura das configurações. */
+.licenses-text {
+  margin: 16px 0 0;
+  padding: 14px;
+  font:
+    12px/1.5 ui-monospace,
+    'Cascadia Mono',
+    'DejaVu Sans Mono',
+    monospace;
+  color: #d5dbea;
+  background: #191d29;
+  border: 1px solid #323746;
+  border-radius: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.licenses-text:focus-visible {
+  outline: 2px solid #7aa2ff;
+  outline-offset: 2px;
+}
 /* Movimento reduzido (RNF-A11Y-03): o ícone de carregando para de girar e nada desliza. */
 @media (prefers-reduced-motion: reduce) {
   *,

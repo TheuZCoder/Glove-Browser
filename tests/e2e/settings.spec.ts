@@ -101,3 +101,17 @@ test('CA-06/CA-07: religar um site liberado e esquecer uma permissão', async ({
   await ui.getByRole('button', { name: 'Recarregar' }).click();
   await expect(ui.getByRole('alertdialog')).toBeVisible();
 });
+
+test('FEAT-027: atualização automática ligada por padrão e desligável; fora do instalador não confere', async ({
+  glove: { ui, userDataDir },
+}) => {
+  await openSettings(ui);
+  const page = settingsPage(ui);
+  const autoUpdate = page.getByRole('switch', { name: 'Atualizar o Glove automaticamente' });
+  await expect(autoUpdate).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByTestId('update-status')).toHaveText('Disponível só no Glove instalado.');
+
+  await autoUpdate.click();
+  await expect(autoUpdate).toHaveAttribute('aria-checked', 'false');
+  await expect.poll(() => saved(userDataDir).autoUpdate).toBe(false);
+});

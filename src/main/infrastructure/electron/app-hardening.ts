@@ -1,8 +1,10 @@
-import type { App } from 'electron';
+import type { App, Menu } from 'electron';
 
 export type AppHardeningOptions = {
   /** Preferência do usuário (FEAT-005); só vale se aplicada antes de `app.whenReady()`. */
   blockThirdPartyCookies: boolean;
+  /** `Menu` do Electron; o menu padrão sai (checklist de segurança do Electron). */
+  menu: Pick<typeof Menu, 'setApplicationMenu'>;
 };
 
 /**
@@ -11,6 +13,13 @@ export type AppHardeningOptions = {
  * Chromium só são lidas na inicialização.
  */
 export function hardenApp(app: App, options: AppHardeningOptions): void {
+  // Sem `app.enableSandbox()`: ele põe em sandbox também o serviço de rede e o Glove entra em
+  // laço de falhas onde o sandbox do Linux não existe (AppImage no Ubuntu 24.04, contêineres).
+  // Toda aba e a UI já pedem `sandbox: true` (`web-preferences.ts`, com teste).
+  // O menu padrão do Electron abre o DevTools e recarrega a UI (Ctrl+Shift+I, Ctrl+R); os
+  // atalhos do Glove são tratados à parte, em `before-input-event`. Sem ele, menos memória.
+  options.menu.setApplicationMenu(null);
+
   // RF-PRV-03 / ADR-0011: o Electron não expõe a configuração de cookies de terceiros do
   // Chrome. Esta opção do Chromium liga o bloqueio no serviço de rede, para todas as sessões:
   // cookies não são enviados nem gravados em contexto de terceiro (cabeçalhos e
@@ -23,6 +32,12 @@ export function hardenApp(app: App, options: AppHardeningOptions): void {
   app.on('web-contents-created', (_event, contents) => {
     contents.on('will-attach-webview', (event) => {
       event.preventDefault();
+    });
+    // Sem ouvinte, o Electron escolhe sozinho o primeiro aparelho Bluetooth que a página pedir.
+    // Ainda não há diálogo para isso, então o pedido é recusado.
+    contents.on('select-bluetooth-device', (event, _devices, callback) => {
+      event.preventDefault();
+      callback('');
     });
   });
 }

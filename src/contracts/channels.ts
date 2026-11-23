@@ -6,6 +6,7 @@ import type {
   MoveBookmarkInput,
   RenameBookmarkInput,
 } from './bookmarks';
+import type { AboutInfo } from './about';
 import type { BrowserState } from './browser-state';
 import type { ClearDataInput } from './clear-data';
 import type { AddressSuggestion } from './suggestions';
@@ -60,6 +61,7 @@ export const InvokeChannel = {
   setThirdPartyCookies: 'settings:set-third-party-cookies',
   setAskDownloadLocation: 'settings:set-ask-download-location',
   setRestoreSession: 'settings:set-restore-session',
+  setAutoUpdate: 'settings:set-auto-update',
   pauseDownload: 'downloads:pause',
   resumeDownload: 'downloads:resume',
   cancelDownload: 'downloads:cancel',
@@ -78,6 +80,7 @@ export const InvokeChannel = {
   importBookmarks: 'bookmarks:import',
   exportBookmarks: 'bookmarks:export',
   suggestAddresses: 'suggestions:query',
+  getAbout: 'app:about',
 } as const;
 
 export type InvokeChannelName = (typeof InvokeChannel)[keyof typeof InvokeChannel];
@@ -120,6 +123,7 @@ export type InvokeContract = {
   'settings:set-third-party-cookies': { input: boolean; output: void };
   'settings:set-ask-download-location': { input: boolean; output: void };
   'settings:set-restore-session': { input: boolean; output: void };
+  'settings:set-auto-update': { input: boolean; output: void };
   /** Comandos sobre um download da janela, pelo id da lista (FEAT-016). */
   'downloads:pause': { input: number; output: void };
   'downloads:resume': { input: number; output: void };
@@ -148,6 +152,8 @@ export type InvokeContract = {
   'bookmarks:export': { input: undefined; output: BookmarkExportResult };
   /** O que a barra de endereço sugere para o texto digitado; só dados locais (FEAT-021). */
   'suggestions:query': { input: string; output: AddressSuggestion[] };
+  /** Versão e avisos de licença de terceiros (FEAT-028). */
+  'app:about': { input: undefined; output: AboutInfo };
 };
 /* eslint-enable @typescript-eslint/no-invalid-void-type */
 

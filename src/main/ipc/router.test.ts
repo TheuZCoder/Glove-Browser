@@ -3,14 +3,19 @@ import type { BrowserState } from '../../contracts/browser-state';
 import type { Logger } from '../application/ports';
 import { GloveFailure } from '../domain/glove-failure';
 import {
+  isMainFrame,
   registerIpcRouter,
   type IpcHandlers,
   type IpcInvokeEvent,
   type IpcRegistrar,
 } from './router';
 
-const TRUSTED = { sender: { id: 1 } };
-const UNTRUSTED = { sender: { id: 99 } };
+const UI_FRAME = { processId: 4, routingId: 1 };
+const TRUSTED = { sender: { id: 1 }, senderFrame: UI_FRAME };
+const UNTRUSTED = { sender: { id: 99 }, senderFrame: UI_FRAME };
+/** Um iframe dentro da UI: mesmo remetente, outro quadro. */
+const SUBFRAME = { sender: { id: 1 }, senderFrame: { processId: 4, routingId: 7 } };
+const GONE_FRAME = { sender: { id: 1 }, senderFrame: null };
 const STATE: BrowserState = {
   tabs: [],
   activeTabId: null,
@@ -34,6 +39,8 @@ const STATE: BrowserState = {
     sitePermissions: [],
     askDownloadLocation: true,
     restoreSession: false,
+    autoUpdate: true,
+    updateStatus: 'unsupported',
   },
 };
 
@@ -51,6 +58,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'tabs:move': noop,
     'settings:set-ask-download-location': noop,
     'settings:set-restore-session': noop,
+    'settings:set-auto-update': noop,
     'downloads:pause': noop,
     'downloads:resume': noop,
     'downloads:cancel': noop,
@@ -84,6 +92,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'data:clear': vi.fn(),
     'bookmarks:list': vi.fn(() => []),
     'suggestions:query': vi.fn(() => []),
+    'app:about': vi.fn(() => ({ version: '0.1.0', notices: '' })),
     'bookmarks:toggle': vi.fn(),
     'bookmarks:create-folder': vi.fn(),
     'bookmarks:rename': vi.fn(),
@@ -94,7 +103,12 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     ...overrides,
   };
   const logger: Logger = { warn: vi.fn(), error: vi.fn() };
-  registerIpcRouter({ registrar, handlers, logger, isTrustedSender: (s) => s.id === 1 });
+  registerIpcRouter({
+    registrar,
+    handlers,
+    logger,
+    isTrustedSender: (s, frame) => s.id === 1 && isMainFrame(frame, UI_FRAME),
+  });
 
   const invoke = (channel: string, event: IpcInvokeEvent, payload?: unknown) => {
     const listener = listeners.get(channel);
@@ -107,7 +121,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
 describe('registerIpcRouter', () => {
   it('registra um handler para cada canal do contrato', () => {
     const { listeners } = setup();
-    expect([...listeners.keys()]).toHaveLength(47);
+    expect([...listeners.keys()]).toHaveLength(49);
   });
 
   it('devolve o valor do caso de uso envolvido em Result', async () => {
@@ -123,6 +137,18 @@ describe('registerIpcRouter', () => {
     });
     expect(handlers['tabs:close']).not.toHaveBeenCalled();
     expect(logger.warn).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['um iframe dentro da UI', SUBFRAME],
+    ['um quadro que já saiu da página', GONE_FRAME],
+  ])('recusa %s, mesmo vindo da janela da UI', async (_name, event) => {
+    const { invoke, handlers } = setup();
+    await expect(invoke('tabs:close', event, 1)).resolves.toMatchObject({
+      ok: false,
+      error: { code: 'UNAUTHORIZED_SENDER' },
+    });
+    expect(handlers['tabs:close']).not.toHaveBeenCalled();
   });
 
   it('recusa payload inválido sem chamar o caso de uso', async () => {
