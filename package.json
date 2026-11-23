@@ -17,7 +17,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test",
-    "dist:win": "npm run filters:build && npm run build && electron-builder --win nsis",
+    "dist:win": "npm run filters:build && npm run build && electron-builder --win nsis --publish never",
+    "dist:linux": "npm run filters:build && npm run build && electron-builder --linux AppImage deb --publish never",
     "test:e2e": "npm run build && playwright test",
     "filters:build": "node scripts/build-filter-engines.mjs"
   },
@@ -74,16 +75,39 @@
     "win": {
       "target": [
         "nsis"
-      ]
+      ],
+      "artifactName": "Glove-Browser-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
     },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Network;WebBrowser",
+      "executableName": "glove-browser",
+      "artifactName": "glove-browser-${version}-${arch}.${ext}",
+      "maintainer": "TheuZCoder <82974688+TheuZCoder@users.noreply.github.com>",
+      "synopsis": "Navegador leve, com bloqueio de anúncios e rastreadores"
+    },
+    "deb": {
+      "packageName": "glove-browser"
+    },
     "extraResources": [
       {
         "from": "resources/filters",
         "to": "filters"
+      }
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "TheuZCoder",
+        "repo": "Glove-Browser",
+        "releaseType": "draft"
       }
     ]
   },

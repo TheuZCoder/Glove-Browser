@@ -64,7 +64,7 @@ Em 2026-11-16 o mantenedor aceitou todas as recomendações deste bloco: **D-01 
 
 ## 🟡 Antes da Fase 2 (privacidade e bloqueio completos)
 
-### D-03 — Plataformas-alvo
+### D-03 — Plataformas-alvo — ✅ A (escolhida pelo Matheus em 2026-11-22, ver FEAT-026)
 - **A.** Windows primeiro; Linux na Fase 4; macOS depois. **(recomendado, mantém o README atual)**
 - **B.** Windows + Linux desde o início.
 - **C.** As três desde o início.
