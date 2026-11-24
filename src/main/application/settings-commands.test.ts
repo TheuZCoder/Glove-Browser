@@ -12,6 +12,7 @@ import {
   setAutoUpdate,
   setProxy,
   setSearchEngine,
+  setSecureDns,
   setThirdPartyCookies,
 } from './settings-commands';
 
@@ -154,5 +155,41 @@ describe('proxy (FEAT-033)', () => {
     );
     expect(current().proxy.server).toBeNull();
     expect(applyProxy).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('DNS sobre HTTPS (FEAT-040)', () => {
+  it('CA-02: grava o provedor, aplica na hora e avisa as janelas', async () => {
+    const { deps, publish, current } = setup();
+    const apply = vi.fn();
+    await setSecureDns(deps, { mode: 'provider', provider: 'quad9' }, { apply });
+    expect(current().secureDns).toEqual({ mode: 'provider', provider: 'quad9' });
+    expect(apply).toHaveBeenCalledWith({ mode: 'provider', provider: 'quad9' });
+    expect(publish).toHaveBeenCalledOnce();
+  });
+
+  it('CA-03: grava o endereço próprio sem os espaços', async () => {
+    const { deps, current } = setup();
+    const apply = vi.fn();
+    await setSecureDns(
+      deps,
+      { mode: 'custom', template: ' https://dns.exemplo.net/q ' },
+      { apply },
+    );
+    expect(current().secureDns).toEqual({ mode: 'custom', template: 'https://dns.exemplo.net/q' });
+  });
+
+  it('CA-04: recusa endereço sem HTTPS sem gravar nem aplicar', async () => {
+    const { deps, repository, current } = setup();
+    const apply = vi.fn();
+    const saving = setSecureDns(
+      deps,
+      { mode: 'custom', template: 'http://dns.exemplo.net/q' },
+      { apply },
+    );
+    await expect(saving).rejects.toBeInstanceOf(GloveFailure);
+    expect(repository.save).not.toHaveBeenCalled();
+    expect(apply).not.toHaveBeenCalled();
+    expect(current().secureDns).toEqual({ mode: 'system' });
   });
 });

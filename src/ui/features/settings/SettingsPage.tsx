@@ -14,7 +14,9 @@ import { t } from '../../i18n';
 import { Switch } from '../../shared/Switch';
 import { ClearDataSection } from './ClearDataSection';
 import { CustomFiltersSection } from './CustomFiltersSection';
+import { Choice } from './Choice';
 import { ProxySection } from './ProxySection';
+import { SecureDnsSection } from './SecureDnsSection';
 
 export type SettingsActions = {
   onClose: () => void;
@@ -121,6 +123,8 @@ export function SettingsPage(props: SettingsPageProps) {
         <ClearDataSection />
 
         <ProxySection proxy={settings.proxy} />
+
+        <SecureDnsSection secureDns={settings.secureDns} />
 
         <section aria-labelledby="settings-startup">
           <h2 id="settings-startup">{text.startup.title}</h2>
@@ -275,30 +279,5 @@ export function SettingsPage(props: SettingsPageProps) {
         </section>
       </div>
     </main>
-  );
-}
-
-function Choice({
-  label,
-  hint,
-  checked,
-  onSelect,
-}: {
-  label: string;
-  hint?: string;
-  checked: boolean;
-  onSelect: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={checked}
-      className={`settings-choice ${checked ? 'checked' : ''}`}
-      onClick={onSelect}
-    >
-      <strong>{label}</strong>
-      {hint && <small>{hint}</small>}
-    </button>
   );
 }

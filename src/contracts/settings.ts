@@ -1,5 +1,6 @@
 import type { PermissionKind } from './permissions';
 import type { ProxySettings } from './proxy';
+import type { SecureDnsSettings } from './secure-dns';
 
 /** Buscadores oferecidos (RF-NAV-10, D-07). A ordem é a da tela de escolha. */
 export const SEARCH_ENGINES = {
@@ -61,4 +62,6 @@ export type SettingsState = {
   updateStatus: UpdateStatus;
   /** Proxy das janelas (FEAT-033). */
   proxy: ProxySettings;
+  /** DNS sobre HTTPS (FEAT-040). */
+  secureDns: SecureDnsSettings;
 };

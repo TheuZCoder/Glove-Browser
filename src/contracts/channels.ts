@@ -18,6 +18,7 @@ import type { ExternalProtocolAnswerInput } from './external-protocols';
 import type { HistorySearchInput, HistorySearchResult } from './history';
 import type { PermissionAnswer, PermissionKind } from './permissions';
 import type { ProxySettings } from './proxy';
+import type { SecureDnsSettings } from './secure-dns';
 import type { ResourceProfile, SearchEngineId } from './settings';
 
 /** Busca na página da aba ativa: o mesmo texto vai ao próximo (`forward`) ou anterior (FEAT-010). */
@@ -70,6 +71,7 @@ export const InvokeChannel = {
   setRestoreSession: 'settings:set-restore-session',
   setAutoUpdate: 'settings:set-auto-update',
   setProxy: 'settings:set-proxy',
+  setSecureDns: 'settings:set-secure-dns',
   pauseDownload: 'downloads:pause',
   resumeDownload: 'downloads:resume',
   cancelDownload: 'downloads:cancel',
@@ -147,6 +149,8 @@ export type InvokeContract = {
   'settings:set-auto-update': { input: boolean; output: void };
   /** Proxy das janelas normais e privadas (FEAT-033). */
   'settings:set-proxy': { input: ProxySettings; output: void };
+  /** DNS sobre HTTPS de todas as janelas (FEAT-040). */
+  'settings:set-secure-dns': { input: SecureDnsSettings; output: void };
   /** Comandos sobre um download da janela, pelo id da lista (FEAT-016). */
   'downloads:pause': { input: number; output: void };
   'downloads:resume': { input: number; output: void };

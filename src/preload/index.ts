@@ -104,6 +104,7 @@ const api: GloveAPI = {
     setRestoreSession: (restore) => invoke(InvokeChannel.setRestoreSession, restore),
     setAutoUpdate: (enabled) => invoke(InvokeChannel.setAutoUpdate, enabled),
     setProxy: (proxy) => invoke(InvokeChannel.setProxy, proxy),
+    setSecureDns: (secureDns) => invoke(InvokeChannel.setSecureDns, secureDns),
   },
   downloads: {
     pause: (id) => invoke(InvokeChannel.pauseDownload, id),

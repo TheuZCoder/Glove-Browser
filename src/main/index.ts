@@ -12,6 +12,7 @@ import {
 } from 'electron';
 import type { BrowserState } from '../contracts/browser-state';
 import type { TaskList } from '../contracts/tasks';
+import type { SecureDnsSettings } from '../contracts/secure-dns';
 import { buildTaskList } from './domain/resources/task-list';
 import { EventChannel } from '../contracts/channels';
 import { BlockerService } from './application/blocker-service';
@@ -33,6 +34,7 @@ import {
   setRestoreSession,
   setAutoUpdate,
   setProxy,
+  setSecureDns,
   setThirdPartyCookies,
   type SettingsDependencies,
 } from './application/settings-commands';
@@ -41,6 +43,7 @@ import { TabManager } from './application/tab-manager';
 import { toggleProtection } from './application/toggle-protection';
 import { toggleSiteProtection } from './application/toggle-site-protection';
 import { FILTER_UPDATE_CHECK_MS } from './domain/blocker/filter-updates';
+import { hostResolverOptions } from './domain/secure-dns';
 import { SUSPEND_AFTER_MS, SUSPENSION_CHECK_MS } from './domain/resources/tab-suspension';
 import { DEFAULT_PREFERENCES, type Preferences } from './domain/preferences';
 import { listDecisions } from './domain/permissions/site-permissions';
@@ -377,6 +380,7 @@ function snapshot({ tabs, scope, downloads, tor }: BrowserRuntime): BrowserState
       autoUpdate: preferences.autoUpdate,
       updateStatus: updates.status,
       proxy: preferences.proxy,
+      secureDns: preferences.secureDns,
     },
   };
 }
@@ -449,6 +453,14 @@ function applyTorProxyTo(target: Session): Promise<void> {
 }
 
 /** Reaplica o proxy em toda sessão aberta, depois que o usuário muda a configuração. */
+/**
+ * DNS sobre HTTPS (FEAT-040). Vale para o processo inteiro, na hora. Janelas com proxy ou Tor
+ * não resolvem nomes localmente: o proxy resolve, então o DoH não entra nelas.
+ */
+function applySecureDns(settings: SecureDnsSettings): void {
+  app.configureHostResolver(hostResolverOptions(settings));
+}
+
 async function applyProxyToOpenSessions(): Promise<void> {
   await Promise.all(
     [...browsingSessions]
@@ -768,6 +780,8 @@ function registerIpc(): void {
       'settings:set-auto-update': (enabled) => setAutoUpdate(settingsDeps(), enabled, updates),
       'settings:set-proxy': (proxy) =>
         setProxy(settingsDeps(), proxy, { applyProxy: applyProxyToOpenSessions }),
+      'settings:set-secure-dns': (secureDns) =>
+        setSecureDns(settingsDeps(), secureDns, { apply: applySecureDns }),
       'downloads:pause': (id, sender) => {
         runtimeOf(sender).downloads.pause(id);
       },
@@ -907,6 +921,9 @@ async function start(): Promise<void> {
   thirdPartyCookiesBlockedNow = preferences.blockThirdPartyCookies;
   hardenApp(app, { blockThirdPartyCookies: thirdPartyCookiesBlockedNow, menu: Menu });
   await app.whenReady();
+  // Antes da primeira janela: nenhum nome pode ser resolvido fora da escolha do usuário.
+  // No DNS do sistema não há nada a configurar: é o que o Electron já faz.
+  if (preferences.secureDns.mode !== 'system') applySecureDns(preferences.secureDns);
   // A sessão padrão é a da UI; endurecê-la evita, por exemplo, o download de dicionários.
   hardenSession(session.defaultSession, { appNames: [app.getName()] });
   serveUi(session.defaultSession, join(__dirname, '../renderer'));

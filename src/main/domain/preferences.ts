@@ -9,8 +9,10 @@ import { SEARCH_ENGINES, type SearchEngineId } from '../../contracts/settings';
 import { normalizeSiteZooms, type SiteZooms } from './zoom/site-zoom';
 import { NO_PROXY, type ProxySettings } from '../../contracts/proxy';
 import { normalizeProxySettings } from './proxy';
+import { SYSTEM_SECURE_DNS, type SecureDnsSettings } from '../../contracts/secure-dns';
+import { normalizeSecureDnsSettings } from './secure-dns';
 
-export const PREFERENCES_VERSION = 12;
+export const PREFERENCES_VERSION = 13;
 
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
@@ -37,6 +39,8 @@ export type Preferences = {
   siteZoom: SiteZooms;
   /** Proxy das janelas normais e privadas (FEAT-033, ADR-0006). Desde a versão 12. */
   proxy: ProxySettings;
+  /** DNS sobre HTTPS (FEAT-040, RF-PRV-12). Desde a versão 13. */
+  secureDns: SecureDnsSettings;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -53,6 +57,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   autoUpdate: true,
   siteZoom: {},
   proxy: NO_PROXY,
+  secureDns: SYSTEM_SECURE_DNS,
 };
 
 export type ParsedPreferences =
@@ -130,6 +135,7 @@ export function parsePreferences(raw: unknown): ParsedPreferences {
       autoUpdate,
       siteZoom: version < 9 ? {} : normalizeSiteZooms(raw.siteZoom),
       proxy: version < 12 ? NO_PROXY : normalizeProxySettings(raw.proxy),
+      secureDns: version < 13 ? SYSTEM_SECURE_DNS : normalizeSecureDnsSettings(raw.secureDns),
     },
   };
 }

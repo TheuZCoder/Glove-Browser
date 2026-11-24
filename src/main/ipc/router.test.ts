@@ -44,6 +44,7 @@ const STATE: BrowserState = {
     autoUpdate: true,
     updateStatus: 'unsupported',
     proxy: { server: null, normalWindows: true, privateWindows: true },
+    secureDns: { mode: 'system' },
   },
 };
 
@@ -63,6 +64,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'settings:set-restore-session': noop,
     'settings:set-auto-update': noop,
     'settings:set-proxy': noop,
+    'settings:set-secure-dns': noop,
     'downloads:pause': noop,
     'downloads:resume': noop,
     'downloads:cancel': noop,
@@ -140,7 +142,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
 describe('registerIpcRouter', () => {
   it('registra um handler para cada canal do contrato', () => {
     const { listeners } = setup();
-    expect([...listeners.keys()]).toHaveLength(61);
+    expect([...listeners.keys()]).toHaveLength(62);
   });
 
   it('devolve o valor do caso de uso envolvido em Result', async () => {

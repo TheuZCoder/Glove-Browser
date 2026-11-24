@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
 
 const CURRENT = {
-  version: 12,
+  version: 13,
   adblockEnabled: false,
   protectionExceptions: ['a.com'],
   filterUpdatesEnabled: false,
@@ -15,6 +15,7 @@ const CURRENT = {
   restoreSession: true,
   autoUpdate: false,
   proxy: { server: null, normalWindows: true, privateWindows: true },
+  secureDns: { mode: 'system' },
 };
 
 /** Arquivo antigo migrado: o que veio dele, mais o padrão dos campos novos. */
@@ -32,6 +33,18 @@ describe('parsePreferences', () => {
     normalWindows: false,
     privateWindows: true,
   };
+
+  it('guarda o DNS sobre HTTPS e migra a versão 12 no DNS do sistema (FEAT-040, CA-05)', () => {
+    const secureDns = { mode: 'provider', provider: 'quad9' };
+    expect(parsePreferences({ ...CURRENT, secureDns })).toEqual({
+      status: 'valid',
+      preferences: { ...CURRENT, secureDns },
+    });
+    expect(parsePreferences({ ...CURRENT, version: 12, secureDns })).toEqual({
+      status: 'migrated',
+      preferences: CURRENT,
+    });
+  });
 
   it('guarda o proxy e migra a versão 11 sem proxy (FEAT-033, CA-06, CA-08)', () => {
     expect(parsePreferences({ ...CURRENT, proxy })).toEqual({

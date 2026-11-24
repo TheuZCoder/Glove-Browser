@@ -252,6 +252,22 @@ export const ptBR = {
       current: (address: string) => `Em uso: ${address}`,
       none: 'Nenhum proxy configurado.',
     },
+    secureDns: {
+      title: 'DNS seguro',
+      intro:
+        'Antes de abrir um site, o navegador pergunta o endereço dele a um servidor de DNS. Com DNS sobre HTTPS, essa pergunta vai criptografada: a rede e o provedor de internet não veem quais sites você abre.',
+      system: 'DNS do sistema',
+      systemHint:
+        'O DNS configurado no computador, sem criptografia. Não envia nada a um servidor novo.',
+      providerHint: 'Todos os nomes vão para este servidor, criptografados.',
+      custom: 'Outro servidor',
+      customHint: 'Um servidor de DNS sobre HTTPS que você confia.',
+      template: 'Endereço do servidor',
+      save: 'Salvar servidor',
+      saved: 'DNS seguro salvo.',
+      strictNote:
+        'Com um servidor escolhido, o Glove não usa o DNS comum: se o servidor cair, as páginas não abrem. Janelas com proxy ou Tor continuam resolvendo os nomes pelo proxy.',
+    },
     startup: {
       title: 'Ao abrir o Glove',
       restore: 'Reabrir as abas da última vez',

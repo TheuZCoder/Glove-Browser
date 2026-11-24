@@ -128,6 +128,7 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 - [x] **P1** Janela Tor com binário oficial empacotado e testes de vazamento (ADR-0006) · [FEAT-035](docs/spec/features/035-janela-tor.md)
 - [x] **P2** Resistência a fingerprinting no nível escolhido em D-11 (RF-PRV-11) · nível A, [FEAT-034](docs/spec/features/034-fingerprinting-basico.md)
 - [x] **P2** Importar favoritos de outros navegadores (RF-DAT-06) · [FEAT-036](docs/spec/features/036-importar-de-navegadores.md)
+- [x] **P2** DNS sobre HTTPS opcional (RF-PRV-12) · [FEAT-040](docs/spec/features/040-dns-sobre-https.md): DNS do sistema por padrão; Quad9, Mullvad, Cloudflare ou servidor próprio
 
 ---
 
