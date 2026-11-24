@@ -73,7 +73,7 @@ export const test = base.extend<GloveFixtures>({
 export function gloveLaunchOptions(
   userDataDir: string,
   launchArgs: readonly string[] = [],
-): Parameters<typeof electron.launch>[0] {
+): NonNullable<Parameters<typeof electron.launch>[0]> {
   const runningAsRoot = process.getuid?.() === 0;
   return {
     executablePath: electronPath as unknown as string,

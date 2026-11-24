@@ -33,6 +33,11 @@ export function hardenApp(app: App, options: AppHardeningOptions): void {
   // distintivos de um computador. Sem a API, a página não pede a lista nem por permissão.
   app.commandLine.appendSwitch('disable-blink-features', 'FontAccess');
 
+  // RF-PRV-08 / ADR-0005 (FEAT-039): sem isto, um `<link rel="dns-prefetch">` da página faz o
+  // Glove resolver o nome mesmo que nada daquele site seja carregado (e o bloqueador nunca vê,
+  // porque não é requisição). `tests/e2e/privacy.spec.ts` falha se a opção parar de valer.
+  app.commandLine.appendSwitch('blink-settings', 'dnsPrefetchingEnabled=false');
+
   app.on('web-contents-created', (_event, contents) => {
     contents.on('will-attach-webview', (event) => {
       event.preventDefault();

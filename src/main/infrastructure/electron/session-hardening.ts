@@ -22,6 +22,9 @@ export function hardenSession(session: Session, { appNames }: SessionHardeningOp
   // USB, HID e serial: nenhum aparelho é liberado sem diálogo próprio.
   session.setDevicePermissionHandler(() => false);
 
-  // RF-PRV-08: sem download de dicionários do corretor ortográfico.
+  // RF-PRV-08: sem download de dicionários do corretor ortográfico. Desligar o corretor não
+  // basta: a sessão já nasce com o idioma do sistema e pede o dicionário ao Google
+  // (`redirector.gvt1.com`). Sem idiomas, não há o que baixar (FEAT-039).
   session.setSpellCheckerEnabled(false);
+  session.setSpellCheckerLanguages([]);
 }
