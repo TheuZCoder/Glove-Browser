@@ -1,0 +1,120 @@
+// @ts-check
+import js from '@eslint/js';
+import prettier from 'eslint-config-prettier';
+import reactHooks from 'eslint-plugin-react-hooks';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
+
+/**
+ * Fronteiras entre camadas (ADR-0004, spec/02-arquitetura.md §2).
+ * Cada entrada lista o que a pasta NÃO pode importar; a CI quebra se a regra for violada.
+ */
+const privilegedModules = ['electron', 'electron/*', 'node:*', '@ghostery/*'];
+
+/** @param {string[]} groups @param {string} message */
+function forbidImports(groups, message) {
+  return { 'no-restricted-imports': ['error', { patterns: [{ group: groups, message }] }] };
+}
+
+export default tseslint.config(
+  {
+    ignores: [
+      'out/',
+      'dist/',
+      'dist-electron/',
+      'release/',
+      'coverage/',
+      'node_modules/',
+      'resources/',
+    ],
+  },
+  js.configs.recommended,
+  ...tseslint.configs.strictTypeChecked,
+  ...tseslint.configs.stylisticTypeChecked,
+  {
+    languageOptions: {
+      parserOptions: {
+        projectService: {
+          allowDefaultProject: [
+            'eslint.config.mjs',
+            'scripts/*.mjs',
+            'scripts/spikes/*.mjs',
+            'tests/fixtures/*.mjs',
+          ],
+        },
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      '@typescript-eslint/consistent-type-imports': 'error',
+      // O projeto usa `type` para formas de dados e contratos; uma só convenção.
+      '@typescript-eslint/consistent-type-definitions': ['error', 'type'],
+      '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
+      'no-console': ['error', { allow: ['warn', 'error'] }],
+    },
+  },
+  {
+    files: ['eslint.config.mjs', 'scripts/**/*.mjs', 'tests/fixtures/*.mjs'],
+    ...tseslint.configs.disableTypeChecked,
+    languageOptions: { globals: globals.node },
+  },
+  {
+    files: ['src/ui/**/*.{ts,tsx}'],
+    languageOptions: { globals: globals.browser },
+    plugins: { 'react-hooks': reactHooks },
+    rules: {
+      ...reactHooks.configs.recommended.rules,
+      ...forbidImports(
+        [...privilegedModules, '**/main/**', '**/preload/**'],
+        'A UI só conversa com o processo principal por window.glove e pelos tipos de contracts.',
+      ),
+    },
+  },
+  {
+    files: [
+      'src/main/**/*.ts',
+      'src/preload/**/*.ts',
+      'config/**/*.ts',
+      'tests/**/*.ts',
+      '*.config.ts',
+    ],
+    languageOptions: { globals: globals.node },
+  },
+  {
+    files: ['src/contracts/**/*.ts'],
+    rules: forbidImports(
+      [...privilegedModules, 'react', '**/main/**', '**/ui/**', '**/preload/**'],
+      'contracts é compartilhado entre principal e UI e não pode depender de nenhum dos dois.',
+    ),
+  },
+  {
+    files: ['src/main/domain/**/*.ts'],
+    rules: forbidImports(
+      [...privilegedModules, 'react', '**/application/**', '**/infrastructure/**', '**/ipc/**'],
+      'domain contém apenas regras puras, sem Electron, Node ou camadas externas.',
+    ),
+  },
+  {
+    files: ['src/main/application/**/*.ts'],
+    rules: forbidImports(
+      [...privilegedModules, 'react', '**/infrastructure/**', '**/ipc/**'],
+      'application depende só de domain e de portas; adaptadores ficam em infrastructure.',
+    ),
+  },
+  {
+    files: ['src/main/ipc/**/*.ts'],
+    rules: forbidImports(
+      [...privilegedModules, '**/infrastructure/**'],
+      'O roteador IPC chama casos de uso; não acessa Electron nem adaptadores diretamente.',
+    ),
+  },
+  {
+    files: ['**/*.test.ts'],
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
+      // \`expect(dublê.metodo)\` é o padrão do Vitest para verificar chamadas de mocks.
+      '@typescript-eslint/unbound-method': 'off',
+    },
+  },
+  prettier,
+);

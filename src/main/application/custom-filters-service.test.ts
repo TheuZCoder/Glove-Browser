@@ -1,0 +1,127 @@
+import { describe, expect, it, vi } from 'vitest';
+import { CUSTOM_LIST_MAX_AGE_MS } from '../domain/blocker/custom-filters';
+import { CustomFiltersService } from './custom-filters-service';
+import type { StoredCustomFilters } from './ports';
+
+const LIST_URL = 'https://listas.example/minha.txt';
+
+function setup(stored: StoredCustomFilters = { rules: '', lists: [] }) {
+  let time = 1_000_000;
+  const engine = {
+    // Para o teste, o motor não entende linhas com "?".
+    invalidRules: vi.fn((lines: readonly string[]) => lines.filter((line) => line.includes('?'))),
+    setCustomRules: vi.fn(),
+  };
+  const store = { load: vi.fn(() => stored), save: vi.fn(() => Promise.resolve()) };
+  const download = vi.fn<(url: string) => Promise<string>>(() =>
+    Promise.resolve('! lista\n||a.example^\n||b.example^\nruim?\n'),
+  );
+  const logger = { warn: vi.fn(), error: vi.fn() };
+  const service = new CustomFiltersService({ engine, store, download, logger, now: () => time });
+  service.load();
+  return { service, engine, store, download, logger, advance: (ms: number) => (time += ms) };
+}
+
+describe('CustomFiltersService', () => {
+  it('carrega o que ficou salvo e passa regras e listas ao motor', () => {
+    const { engine } = setup({
+      rules: '||x.example^',
+      lists: [
+        { url: LIST_URL, text: '||y.example^', ruleCount: 1, updatedAt: 0, updateFailed: false },
+      ],
+    });
+    expect(engine.setCustomRules).toHaveBeenLastCalledWith(['||x.example^', '||y.example^']);
+  });
+
+  it('salva regras válidas e as aplica na hora', async () => {
+    const { service, engine, store } = setup();
+    const result = await service.setRules('! minhas\n||ads.example^\nexample.com##.banner');
+    expect(result).toMatchObject({ ruleCount: 2 });
+    expect(engine.setCustomRules).toHaveBeenLastCalledWith([
+      '||ads.example^',
+      'example.com##.banner',
+    ]);
+    expect(store.save).toHaveBeenCalledOnce();
+  });
+
+  it('recusa o texto com regra inválida, diz qual é e não muda nada', async () => {
+    const { service, engine, store } = setup();
+    await expect(service.setRules('||ok.example^\nerrada?')).rejects.toMatchObject({
+      code: 'INVALID_INPUT',
+      message: expect.stringContaining('errada?') as string,
+    });
+    expect(store.save).not.toHaveBeenCalled();
+    expect(engine.setCustomRules).toHaveBeenCalledTimes(1);
+  });
+
+  it('adiciona uma lista: baixa, conta só as regras entendidas e aplica', async () => {
+    const { service, engine, download } = setup();
+    const result = await service.addList(` ${LIST_URL} `);
+    expect(download).toHaveBeenCalledWith(LIST_URL);
+    expect(result.lists).toEqual([
+      {
+        url: LIST_URL,
+        ruleCount: 2,
+        updatedAt: new Date(1_000_000).toISOString(),
+        updateFailed: false,
+      },
+    ]);
+    expect(engine.setCustomRules).toHaveBeenLastCalledWith([
+      '||a.example^',
+      '||b.example^',
+      'ruim?',
+    ]);
+  });
+
+  it.each([
+    ['http://listas.example/l.txt', 'https://'],
+    ['ftp://x', 'https://'],
+  ])('recusa o endereço %s', async (url, message) => {
+    const { service, download } = setup();
+    await expect(service.addList(url)).rejects.toThrow(message);
+    expect(download).not.toHaveBeenCalled();
+  });
+
+  it('recusa a lista que não baixa ou não tem regras', async () => {
+    const { service, download } = setup();
+    download.mockRejectedValueOnce(new Error('404'));
+    await expect(service.addList(LIST_URL)).rejects.toThrow('Não deu para baixar');
+    download.mockResolvedValueOnce('<html>página</html>?');
+    await expect(service.addList(LIST_URL)).rejects.toThrow('não tem regras');
+  });
+
+  it('remove a lista e tira as regras dela do motor', async () => {
+    const { service, engine } = setup();
+    await service.addList(LIST_URL);
+    const result = await service.removeList(LIST_URL);
+    expect(result.lists).toEqual([]);
+    expect(engine.setCustomRules).toHaveBeenLastCalledWith([]);
+  });
+
+  it('atualiza a lista depois de um dia; se falhar, mantém as regras e avisa sem o endereço', async () => {
+    const { service, download, advance, logger, engine } = setup();
+    await service.addList(LIST_URL);
+    await service.refreshIfDue();
+    expect(download).toHaveBeenCalledTimes(1);
+
+    advance(CUSTOM_LIST_MAX_AGE_MS);
+    download.mockRejectedValueOnce(new Error(`${LIST_URL} 500`));
+    await service.refreshIfDue();
+    expect(service.get().lists[0]).toMatchObject({ updateFailed: true, ruleCount: 2 });
+    expect(engine.setCustomRules).toHaveBeenLastCalledWith([
+      '||a.example^',
+      '||b.example^',
+      'ruim?',
+    ]);
+    expect(JSON.stringify(logger.warn.mock.calls)).not.toContain('listas.example');
+  });
+
+  it('falha ao gravar: vale nesta sessão e avisa', async () => {
+    const { service, store, engine } = setup();
+    store.save.mockRejectedValueOnce(new Error('disco cheio'));
+    await expect(service.setRules('||a.example^')).rejects.toMatchObject({
+      code: 'PREFERENCES_WRITE_FAILED',
+    });
+    expect(engine.setCustomRules).toHaveBeenLastCalledWith(['||a.example^']);
+  });
+});

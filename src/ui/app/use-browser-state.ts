@@ -1,0 +1,51 @@
+import { useEffect, useState } from 'react';
+import type { BrowserState } from '../../contracts/browser-state';
+import { NO_PROXY } from '../../contracts/proxy';
+import type { GloveError } from '../../contracts/result';
+
+const INITIAL_STATE: BrowserState = {
+  tabs: [],
+  activeTabId: null,
+  isPrivate: false,
+  blocker: {
+    enabled: true,
+    ready: false,
+    error: null,
+    sessionBlocked: { ads: 0, trackers: 0 },
+    exceptions: [],
+    filters: { updatedAt: null, updatesEnabled: true, updateFailed: false },
+  },
+  permissionPrompt: null,
+  externalProtocolPrompt: null,
+  downloads: [],
+  proxied: false,
+  tor: null,
+  settings: {
+    searchEngine: null,
+    resourceProfile: 'balanced',
+    blockThirdPartyCookies: true,
+    thirdPartyCookiesBlockedNow: true,
+    sitePermissions: [],
+    askDownloadLocation: true,
+    restoreSession: false,
+    autoUpdate: true,
+    updateStatus: 'unsupported',
+    proxy: NO_PROXY,
+  },
+};
+
+/** Assina o estado publicado pelo processo principal. */
+export function useBrowserState(onError: (error: GloveError) => void): BrowserState {
+  const [state, setState] = useState<BrowserState>(INITIAL_STATE);
+
+  useEffect(() => {
+    const unsubscribe = window.glove.browser.onStateChanged(setState);
+    void window.glove.browser.getState().then((result) => {
+      if (result.ok) setState(result.value);
+      else onError(result.error);
+    });
+    return unsubscribe;
+  }, [onError]);
+
+  return state;
+}

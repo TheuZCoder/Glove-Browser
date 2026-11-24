@@ -1,8 +1,8 @@
 # TODO — Plano de desenvolvimento do Glove Browser
 
-**Última revisão:** 2026-11-16 · Metodologia: Spec-Driven Development (ver [docs/README.md](docs/README.md))
+**Última revisão:** 2026-11-16 (Fase 1 em revisão) · Metodologia: Spec-Driven Development (ver [docs/README.md](docs/README.md))
 
-Cada tarefa referencia requisitos (`RF-*`/`RNF-*` em [docs/spec/01-requisitos.md](docs/spec/01-requisitos.md)), decisões (`D-*` em [docs/DECISOES-EM-ABERTO.md](docs/DECISOES-EM-ABERTO.md)) ou ADRs. Uma tarefa só é marcada como concluída quando cumpre a Definição de Pronto (RNF-QUA).
+Cada tarefa referencia requisitos (`RF-*`/`RNF-*` em [docs/spec/01-requisitos.md](docs/spec/01-requisitos.md)), decisões (`D-*` em [docs/DECISOES-EM-ABERTO.md](docs/DECISOES-EM-ABERTO.md)) ou ADRs. Uma tarefa só é marcada como concluída quando cumpre a Definição de Pronto (RNF-QUA). Toda feature nova começa por uma spec a partir de [docs/spec/features/_TEMPLATE.md](docs/spec/features/_TEMPLATE.md) e segue o [workflow](docs/WORKFLOW.md).
 
 Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` concluído · **P0** crítico · **P1** importante · **P2** desejável
 
@@ -13,46 +13,48 @@ Legenda: `[ ]` a fazer · `[~]` em andamento · `[x]` concluído · **P0** crít
 Objetivo: fechar as decisões que bloqueiam a fundação e limpar resíduos.
 
 - [x] **P0** Escrever visão, requisitos, arquitetura, diagnóstico do MVP, modelo de ameaças e ADRs propostos (este PR)
-- [ ] **P0** Revisar e responder as decisões 🔴 em `DECISOES-EM-ABERTO.md` (D-01, D-02, D-13, D-14, D-16, D-17, D-18)
-- [ ] **P0** Atualizar os ADRs decididos de `Proposto` para `Aceito`
-- [ ] **P0** Criar a branch `develop` e proteger `main`/`develop` no GitHub (D-18, ADR-0010)
-- [ ] **P1** Limpar o README: remover as linhas `# Glove-Browser` duplicadas e a menção ao nome antigo "Aegis"; apontar para `docs/` (diagnóstico #11)
-- [ ] **P1** Rodar o MVP localmente (`npm install && npm run dev`) e registrar no diagnóstico o que funciona e o que quebra
+- [x] **P0** Revisar e responder as decisões 🔴 em `DECISOES-EM-ABERTO.md` (D-01, D-02, D-13, D-14, D-16, D-17; D-18 já tem o fluxo de branches decidido)
+- [x] **P0** Atualizar os ADRs decididos de `Proposto` para `Aceito`
+- [x] **P0** Criar a branch `develop` (D-18, ADR-0010)
+- [x] **P0** Proteger `main` contra push direto via ruleset no GitHub (feito pelo mantenedor em 2026-11-16)
+- [x] **P0** Definir workflow e templates de spec de feature e de bugfix (`docs/WORKFLOW.md`)
+- [x] **P1** Limpar o README: remover as linhas `# Glove-Browser` duplicadas e a menção ao nome antigo "Aegis"; apontar para `docs/` (diagnóstico #11)
+- [x] **P1** Rodar o app localmente e registrar o que funciona (feito na Fase 1 com Electron real sob Xvfb; ver PR da Fase 1)
 
 ## Fase 1 — Fundação (qualidade, estrutura e privacidade básica)
 
 Objetivo: o MVP atual reorganizado em camadas, com CI e as proteções de privacidade baratas ligadas. Nenhuma funcionalidade nova de usuário.
 
 ### Ferramentas e CI
-- [ ] **P0** Migrar build para `electron-vite` e remover `concurrently`, `wait-on`, `cross-env` (D-16, ADR-0009)
-- [ ] **P0** Configurar ESLint (flat config, `typescript-eslint` strict-type-checked) + Prettier; scripts `lint`, `format`, `typecheck`
-- [ ] **P0** Migrar testes para Vitest em TypeScript; portar `tests/navigation.test.cjs` (D-17)
-- [ ] **P0** GitHub Actions: `lint` + `typecheck` + `test` + `build` em todo PR (Windows e Linux)
-- [ ] **P1** Renovate ou Dependabot para Electron e dependências (D-04, RNF-SEG-07)
-- [ ] **P1** Regra de fronteiras entre camadas no lint (`eslint-plugin-boundaries` ou `dependency-cruiser`) (ADR-0004)
-- [ ] **P2** Ativar `noUncheckedIndexedAccess` e `exactOptionalPropertyTypes` no `tsconfig`
+- [x] **P0** Migrar build para `electron-vite` e remover `concurrently`, `wait-on`, `cross-env` (D-16, ADR-0009)
+- [x] **P0** Configurar ESLint (flat config, `typescript-eslint` strict-type-checked) + Prettier; scripts `lint`, `format`, `typecheck`
+- [x] **P0** Migrar testes para Vitest em TypeScript; portar `tests/navigation.test.cjs` (D-17)
+- [x] **P0** GitHub Actions: `lint` + `typecheck` + `test` + `build` em todo PR (Windows e Linux)
+- [x] **P1** Renovate ou Dependabot para Electron e dependências (D-04, RNF-SEG-07)
+- [x] **P1** Regra de fronteiras entre camadas no lint (`eslint-plugin-boundaries` ou `dependency-cruiser`) (ADR-0004)
+- [x] **P2** Ativar `noUncheckedIndexedAccess` e `exactOptionalPropertyTypes` no `tsconfig`
 
 ### Refatoração em camadas (ADR-0004, diagnóstico #1–#10)
-- [ ] **P0** Criar a estrutura `src/{main,preload,contracts,ui}` de `02-arquitetura.md` §7
-- [ ] **P0** `contracts`: canais IPC, tipos e esquemas (D-14, ADR-0008)
-- [ ] **P0** Roteador IPC único com autenticação de remetente, validação e `Result<T, GloveError>` (RNF-SEG-03)
-- [ ] **P0** Extrair `TabManager` do `main.ts` (sem estado global de módulo)
-- [ ] **P0** Extrair `BlockerService` atrás da porta `ContentBlocker` (ADR-0003)
-- [ ] **P0** Extrair `PreferencesStore` com esquema versionado e gravação atômica assíncrona (diagnóstico #8, #9)
-- [ ] **P1** Extrair atalhos de teclado para um mapa declarativo testável
-- [ ] **P1** Dividir `App.tsx` em `ui/features/{tabs,address-bar,protection-panel,new-tab,toast}`
-- [ ] **P1** Eliminar a constante `CHROME_HEIGHT` duplicada entre TS e CSS (diagnóstico #7)
-- [ ] **P1** Externalizar textos da UI para `ui/i18n/pt-BR` (RNF-I18N-01)
-- [ ] **P1** Debounce do envio de estado para a UI (diagnóstico #27, RNF-PERF-02)
-- [ ] **P2** Remover `cross-fetch` e usar `fetch` nativo (diagnóstico #12)
+- [x] **P0** Criar a estrutura `src/{main,preload,contracts,ui}` de `02-arquitetura.md` §7
+- [x] **P0** `contracts`: canais IPC, tipos e esquemas (D-14, ADR-0008)
+- [x] **P0** Roteador IPC único com autenticação de remetente, validação e `Result<T, GloveError>` (RNF-SEG-03)
+- [x] **P0** Extrair `TabManager` do `main.ts` (sem estado global de módulo)
+- [x] **P0** Extrair `BlockerService` atrás da porta `ContentBlocker` (ADR-0003)
+- [x] **P0** Extrair `PreferencesStore` com esquema versionado e gravação atômica assíncrona (diagnóstico #8, #9)
+- [x] **P1** Extrair atalhos de teclado para um mapa declarativo testável
+- [x] **P1** Dividir `App.tsx` em `ui/features/{tabs,address-bar,protection-panel,new-tab,toast}`
+- [x] **P1** Eliminar a constante `CHROME_HEIGHT` duplicada entre TS e CSS (diagnóstico #7)
+- [x] **P1** Externalizar textos da UI para `ui/i18n/pt-BR` (RNF-I18N-01)
+- [x] **P1** Debounce do envio de estado para a UI (diagnóstico #27, RNF-PERF-02)
+- [x] **P2** Remover `cross-fetch` e usar `fetch` nativo (diagnóstico #12)
 
 ### Privacidade e segurança básicas
-- [ ] **P0** `SessionHardening` aplicado a toda sessão: UA neutro (RF-PRV-05), WebRTC `disable_non_proxied_udp` (RF-PRV-04), handlers de permissão
-- [ ] **P0** Desligar download de dicionários e pré-busca especulativa (RF-PRV-08, ADR-0005)
-- [ ] **P0** CSP de produção sem `unsafe-inline` em `script-src` (RNF-SEG-04)
+- [x] **P0** `SessionHardening` aplicado a toda sessão: UA neutro (RF-PRV-05), WebRTC `disable_non_proxied_udp` (RF-PRV-04), handlers de permissão
+- [~] **P0** Desligar download de dicionários e pré-busca especulativa (RF-PRV-08, ADR-0005) · dicionários desligados em todas as sessões; o Electron não expõe controle de pré-busca/preconnect, falta pesquisar flags do Chromium
+- [x] **P0** CSP de produção sem `unsafe-inline` em `script-src` (RNF-SEG-04)
 - [ ] **P1** Teste de privacidade automatizado: iniciar o app sob proxy de captura e falhar se houver requisição fora do ADR-0005 (RF-PRV-01)
-- [ ] **P1** Teste que inspeciona `webPreferences` de toda `WebContentsView` (RNF-SEG-01)
-- [ ] **P1** Confirmar que fechar a última janela não deixa processo residente (RF-RES-06)
+- [x] **P1** Teste que inspeciona `webPreferences` de toda `WebContentsView` (RNF-SEG-01)
+- [x] **P1** Fechar a última janela encerra o app (`window-all-closed` → `app.quit()`, RF-RES-06); medir processos residentes entra no benchmark
 
 ### Medição
 - [ ] **P1** Script de benchmark local: memória com 1, 10 e 30 abas; tempo de inicialização. Salvar a linha de base em `docs/benchmarks/` (RNF-PERF-01)
@@ -63,69 +65,69 @@ Objetivo: o MVP atual reorganizado em camadas, com CI e as proteções de privac
 Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diário.
 
 ### Bloqueador
-- [ ] **P0** Contador de bloqueios por aba e por sessão, separado em anúncios/rastreadores (RF-ADB-03)
-- [ ] **P0** Exceções por site com persistência e lista nas configurações (RF-ADB-04)
-- [ ] **P0** Lista de filtros embutida no build + atualização periódica desativável (D-05, RF-ADB-05)
+- [x] **P0** Contador de bloqueios por aba e por sessão, separado em anúncios/rastreadores (RF-ADB-03) · spec: [FEAT-001](docs/spec/features/001-contador-de-bloqueios.md)
+- [x] **P0** Exceções por site com persistência (RF-ADB-04) · spec: [FEAT-002](docs/spec/features/002-excecoes-por-site.md). A lista nas configurações entra com o FEAT-008.
+- [x] **P0** Lista de filtros embutida no build + atualização periódica desativável (D-05, RF-ADB-05) · spec: [FEAT-003](docs/spec/features/003-listas-de-filtros.md)
 
 ### Privacidade
-- [ ] **P0** Janela privada com partição em memória descartada ao fechar (RF-PRV-02)
-- [ ] **P0** Spike de 2 dias: técnicas de bloqueio de cookies de terceiros na versão atual do Electron; registrar resultado no ADR de D-09
-- [ ] **P0** Implementar bloqueio de cookies de terceiros conforme o spike (RF-PRV-03)
-- [ ] **P1** HTTPS por padrão com aviso para HTTP (RF-PRV-06)
+- [x] **P0** Janela privada com partição em memória descartada ao fechar (RF-PRV-02) · spec: [FEAT-004](docs/spec/features/004-janela-privada.md)
+- [x] **P0** Spike: técnicas de bloqueio de cookies de terceiros na versão atual do Electron · resultado no [ADR-0011](docs/adr/0011-cookies-de-terceiros.md)
+- [x] **P0** Implementar bloqueio de cookies de terceiros conforme o spike (RF-PRV-03) · spec: [FEAT-005](docs/spec/features/005-cookies-de-terceiros.md). Interruptor nas configurações (FEAT-008); falta exceção por site
+- [x] **P1** HTTPS por padrão com aviso para HTTP (RF-PRV-06) · spec: [FEAT-011](docs/spec/features/011-https-por-padrao.md)
 
 ### Permissões
-- [ ] **P0** Diálogo de permissão do Glove com "uma vez / sempre / bloquear" (RF-PRM-01, RF-PRM-02)
-- [ ] **P1** Indicador de câmera/microfone em uso (RF-PRM-04)
-- [ ] **P1** Confirmação para protocolos externos (`mailto:` etc.) (RNF-SEG-05)
+- [x] **P0** Diálogo de permissão do Glove com "uma vez / sempre / bloquear" (RF-PRM-01, RF-PRM-02) · spec: [FEAT-006](docs/spec/features/006-dialogo-de-permissoes.md). USB/HID/Serial continuam negados
+- [x] **P1** Indicador de câmera/microfone em uso (RF-PRM-04)
+- [x] **P1** Confirmação para protocolos externos (`mailto:` etc.) (RNF-SEG-05) · spec: [FEAT-012](docs/spec/features/012-protocolos-externos.md)
 
 ### Recursos
-- [ ] **P0** Função pura `selectTabsToSuspend` com testes cobrindo todas as exceções (RF-RES-01, RF-RES-02, ADR-0007)
-- [ ] **P0** Adaptador de descarte/restauração de aba e indicador visual de aba suspensa
-- [ ] **P1** Perfis Economia / Equilíbrio / Desempenho (RF-RES-03, D-21)
+- [x] **P0** Função pura `selectTabsToSuspend` com testes cobrindo todas as exceções (RF-RES-01, RF-RES-02, ADR-0007) · spec: [FEAT-007](docs/spec/features/007-suspensao-de-abas.md)
+- [x] **P0** Adaptador de descarte/restauração de aba e indicador visual de aba suspensa · FEAT-007
+- [x] **P1** Perfis Economia / Equilíbrio / Desempenho (RF-RES-03, D-21) · regras no FEAT-007, escolha na interface no FEAT-008
 
 ### Navegação e UI
-- [ ] **P0** Página interna de configurações (RF-DAT-05)
-- [ ] **P0** Escolha de buscador (RF-NAV-10, D-07)
-- [ ] **P1** Bloqueio de pop-ups sem gesto e suporte a fluxos OAuth (RF-NAV-04)
-- [ ] **P1** Buscar na página (RF-NAV-07)
-- [ ] **P1** Páginas de erro próprias (RF-NAV-09)
-- [ ] **P2** Reordenar abas arrastando, Ctrl+Tab (RF-NAV-02)
+- [x] **P0** Página interna de configurações (RF-DAT-05) · spec: [FEAT-008](docs/spec/features/008-configuracoes-e-buscador.md)
+- [x] **P0** Escolha de buscador (RF-NAV-10, D-07) · FEAT-008
+- [x] **P1** Buscar na página (RF-NAV-07) · spec: [FEAT-010](docs/spec/features/010-buscar-na-pagina.md)
+- [x] **P1** Bloqueio de pop-ups sem gesto e suporte a fluxos OAuth (RF-NAV-04) · spec: [FEAT-009](docs/spec/features/009-bloqueio-de-pop-ups.md)
+- [x] **P1** Páginas de erro próprias (RF-NAV-09)
+- [x] **P2** Reordenar abas arrastando, Ctrl+Tab (RF-NAV-02) · spec: [FEAT-015](docs/spec/features/015-reordenar-abas.md)
 
 ### Testes
-- [ ] **P0** E2E: abrir aba, navegar, bloquear anúncio numa página de teste servida localmente, modo privado não persiste cookies
+- [~] **P0** E2E: abrir aba, navegar, bloquear anúncio numa página de teste servida localmente, modo privado não persiste cookies · base de E2E (Playwright + Electron, servidor local, perfil temporário) entrou com o BUG-001
 
 ## Fase 3 — Dados do usuário
 
-- [ ] **P0** Decidir armazenamento (D-08)
-- [ ] **P0** Histórico local pesquisável, nunca no modo privado (RF-DAT-01)
-- [ ] **P0** Favoritos com pastas e import/export HTML (RF-DAT-02)
-- [ ] **P0** Gerenciador de downloads (RF-DAT-03)
-- [ ] **P1** Sugestões locais na barra de endereço (RF-DAT-04)
-- [ ] **P1** Limpar dados de navegação por período e por site (RF-PRV-07)
-- [ ] **P1** Revisar/revogar permissões por site (RF-PRM-03)
-- [ ] **P1** Restaurar sessão (opcional) e reabrir aba fechada (RF-NAV-05, RF-NAV-06)
-- [ ] **P2** Zoom por site, remoção de parâmetros de rastreio (RF-NAV-08, RF-PRV-09)
-- [ ] **P2** Limitar timers em segundo plano (RF-RES-04)
+- [x] **P0** Decidir armazenamento (D-08) · B, `node:sqlite` (ADR-0012)
+- [~] **P0** Histórico local pesquisável, nunca no modo privado (RF-DAT-01) · FEAT-019, em homologação
+- [~] **P0** Favoritos com pastas e import/export HTML (RF-DAT-02) · [FEAT-020](docs/spec/features/020-favoritos.md), em homologação
+- [x] **P0** Gerenciador de downloads (RF-DAT-03) · spec: [FEAT-016](docs/spec/features/016-gerenciador-de-downloads.md)
+- [~] **P1** Sugestões locais na barra de endereço (RF-DAT-04) · [FEAT-021](docs/spec/features/021-sugestoes-na-barra.md), em homologação; sem sugestões do buscador
+- [x] **P1** Limpar dados de navegação por período e por site (RF-PRV-07) · [FEAT-023](docs/spec/features/023-limpar-dados-de-navegacao.md)
+- [x] **P1** Revisar/revogar permissões por site (RF-PRM-03) · adiantado no FEAT-008
+- [x] **P1** Restaurar sessão (opcional) e reabrir aba fechada (RF-NAV-05, RF-NAV-06) · [FEAT-017](docs/spec/features/017-reabrir-aba-fechada.md) e [FEAT-024](docs/spec/features/024-restaurar-sessao.md)
+- [x] **P2** Zoom por site, remoção de parâmetros de rastreio (RF-NAV-08, RF-PRV-09) · [FEAT-018](docs/spec/features/018-parametros-de-rastreio.md) e [FEAT-022](docs/spec/features/022-zoom-por-site.md)
+- [x] **P2** Limitar timers em segundo plano (RF-RES-04) · `backgroundThrottling` ligado em toda aba desde o FEAT-007 (`web-preferences.ts`, com teste); abas suspensas não rodam nada
 
 ## Fase 4 — Distribuição e atualização
 
-- [ ] **P0** Electron Fuses endurecidos no empacotamento (RNF-SEG-06)
-- [ ] **P0** Instaladores via CI para as plataformas decididas em D-03 (RF-UPD-01)
+- [x] **P0** Electron Fuses endurecidos no empacotamento (RNF-SEG-06) · [FEAT-025](docs/spec/features/025-electron-fuses.md)
+- [x] **P0** Instaladores via CI para as plataformas decididas em D-03 (RF-UPD-01) · Windows e Linux, [FEAT-026](docs/spec/features/026-instaladores.md)
 - [ ] **P0** Assinatura de código (RF-UPD-02)
-- [ ] **P0** Verificação de atualização sem identificar o usuário (D-10, RF-UPD-03)
-- [ ] **P1** Avisos de licença de terceiros (Electron/Chromium, Ghostery MPL-2.0) incluídos no app
-- [ ] **P1** Checklist de segurança do Electron revisado item a item (RNF-SEG-09)
-- [ ] **P1** Auditoria de acessibilidade por teclado e leitor de tela (RNF-A11Y-*)
-- [ ] **P2** Gerenciador de tarefas (RF-RES-05)
-- [ ] **P2** Listas e regras personalizadas (RF-ADB-07)
+- [x] **P0** Verificação de atualização sem identificar o usuário (D-10, RF-UPD-03) · [FEAT-027](docs/spec/features/027-atualizacao-automatica.md)
+- [x] **P1** Avisos de licença de terceiros (Electron/Chromium, Ghostery MPL-2.0) incluídos no app · [FEAT-028](docs/spec/features/028-avisos-de-licenca.md)
+- [x] **P1** Checklist de segurança do Electron revisado item a item (RNF-SEG-09) · [FEAT-029](docs/spec/features/029-checklist-seguranca-electron.md) e [ADR-0013](docs/adr/0013-checklist-de-seguranca-do-electron.md)
+- [x] **P1** Auditoria de acessibilidade por teclado e leitor de tela (RNF-A11Y-*) · [FEAT-030](docs/spec/features/030-acessibilidade.md); falta um teste manual com leitor de tela antes da 1.0
+- [x] **P2** Gerenciador de tarefas (RF-RES-05) · [FEAT-031](docs/spec/features/031-gerenciador-de-tarefas.md), Shift+Esc
+- [x] **P2** Listas e regras personalizadas (RF-ADB-07) · [FEAT-032](docs/spec/features/032-listas-personalizadas.md)
 
 ## Fase 5 — Rumo ao anonimato
 
-- [ ] **P1** Revisar ADR-0006 e D-11 com o estado do Electron na época
-- [ ] **P1** Proxy SOCKS5/HTTP por janela com DNS pelo proxy (RF-PRV-10)
-- [ ] **P1** Janela Tor com binário oficial empacotado e testes de vazamento (ADR-0006)
-- [ ] **P2** Resistência a fingerprinting no nível escolhido em D-11 (RF-PRV-11)
-- [ ] **P2** Importar favoritos de outros navegadores (RF-DAT-06)
+- [x] **P1** Revisar ADR-0006 e D-11 com o estado do Electron na época · D-19 = A e D-11 = A (2026-11-23)
+- [x] **P1** Proxy SOCKS5/HTTP por janela com DNS pelo proxy (RF-PRV-10) · [FEAT-033](docs/spec/features/033-proxy-por-janela.md)
+- [x] **P1** Janela Tor com binário oficial empacotado e testes de vazamento (ADR-0006) · [FEAT-035](docs/spec/features/035-janela-tor.md)
+- [x] **P2** Resistência a fingerprinting no nível escolhido em D-11 (RF-PRV-11) · nível A, [FEAT-034](docs/spec/features/034-fingerprinting-basico.md)
+- [x] **P2** Importar favoritos de outros navegadores (RF-DAT-06) · [FEAT-036](docs/spec/features/036-importar-de-navegadores.md)
 
 ---
 

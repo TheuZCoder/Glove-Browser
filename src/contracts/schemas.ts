@@ -1,0 +1,135 @@
+import * as v from 'valibot';
+import { MAX_CUSTOM_RULES_LENGTH, MAX_LIST_URL_LENGTH } from './custom-filters';
+import { BOOKMARK_SOURCE_IDS, MAX_BOOKMARK_TITLE_LENGTH } from './bookmarks';
+import { CLEAR_DATA_PERIODS, MAX_CLEAR_SITE_LENGTH } from './clear-data';
+import { MAX_HISTORY_QUERY_LENGTH } from './history';
+import { MAX_SUGGESTION_QUERY_LENGTH } from './suggestions';
+import { MAX_ADDRESS_LENGTH, MAX_FIND_TEXT_LENGTH } from './limits';
+import type { InvokeChannelName, InvokeInput } from './channels';
+import { PERMISSION_ANSWERS, PERMISSION_KINDS } from './permissions';
+import { MAX_PROXY_HOST_LENGTH, PROXY_KINDS } from './proxy';
+import { RESOURCE_PROFILES, SEARCH_ENGINE_IDS } from './settings';
+
+const noInput = v.undefined();
+const tabId = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(Number.MAX_SAFE_INTEGER));
+/** Domínio registrável, como o principal guarda (ver `domain/blocker/site.ts`). */
+const site = v.pipe(v.string(), v.maxLength(253), v.regex(/^[a-z0-9.:-]+$/));
+const downloadId = tabId;
+const bookmarkId = v.pipe(
+  v.number(),
+  v.integer(),
+  v.minValue(1),
+  v.maxValue(Number.MAX_SAFE_INTEGER),
+);
+const bookmarkFolder = v.nullable(bookmarkId);
+const bookmarkTitle = v.pipe(v.string(), v.maxLength(MAX_BOOKMARK_TITLE_LENGTH));
+const addressInput = v.pipe(v.string(), v.maxLength(MAX_ADDRESS_LENGTH));
+
+type InputSchemas = {
+  [C in InvokeChannelName]: v.GenericSchema<unknown, InvokeInput<C>>;
+};
+
+/** Esquema de entrada de cada canal. O roteador IPC rejeita qualquer payload que não passe aqui. */
+export const invokeInputSchemas = {
+  'browser:get-state': noInput,
+  'tabs:open': v.optional(addressInput),
+  'tabs:activate': tabId,
+  'tabs:close': tabId,
+  'tabs:move': v.strictObject({
+    tabId,
+    toIndex: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(Number.MAX_SAFE_INTEGER)),
+  }),
+  'tabs:navigate': addressInput,
+  'tabs:back': noInput,
+  'tabs:forward': noInput,
+  'tabs:reload': noInput,
+  'tabs:stop': noInput,
+  'tabs:reset-zoom': noInput,
+  'tabs:continue-insecure': noInput,
+  'tabs:find': v.strictObject({
+    text: v.pipe(v.string(), v.maxLength(MAX_FIND_TEXT_LENGTH)),
+    forward: v.boolean(),
+  }),
+  'tabs:stop-find': noInput,
+  'tabs:open-blocked-popup': v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(99)),
+  'blocker:toggle': noInput,
+  'blocker:toggle-site': noInput,
+  'blocker:set-filter-updates': v.boolean(),
+  'ui:set-overlay': v.boolean(),
+  'window:open-private': noInput,
+  'window:open-tor': noInput,
+  'tor:retry': noInput,
+  'permissions:answer': v.strictObject({
+    promptId: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(Number.MAX_SAFE_INTEGER)),
+    answer: v.picklist(PERMISSION_ANSWERS),
+  }),
+  'protocols:answer': v.strictObject({
+    promptId: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(Number.MAX_SAFE_INTEGER)),
+    open: v.boolean(),
+  }),
+  'permissions:revoke': v.strictObject({ site, kind: v.picklist(PERMISSION_KINDS) }),
+  'blocker:remove-exception': site,
+  'settings:set-search-engine': v.picklist(SEARCH_ENGINE_IDS),
+  'settings:set-resource-profile': v.picklist(RESOURCE_PROFILES),
+  'settings:set-third-party-cookies': v.boolean(),
+  'settings:set-ask-download-location': v.boolean(),
+  'settings:set-restore-session': v.boolean(),
+  'settings:set-auto-update': v.boolean(),
+  // O domínio confere o endereço; aqui só tipo e tamanho (FEAT-033).
+  'settings:set-proxy': v.strictObject({
+    server: v.nullable(
+      v.strictObject({
+        kind: v.picklist(PROXY_KINDS),
+        host: v.pipe(v.string(), v.maxLength(MAX_PROXY_HOST_LENGTH + 2)),
+        port: v.pipe(v.number(), v.integer()),
+      }),
+    ),
+    normalWindows: v.boolean(),
+    privateWindows: v.boolean(),
+  }),
+  'downloads:pause': downloadId,
+  'downloads:resume': downloadId,
+  'downloads:cancel': downloadId,
+  'downloads:show-in-folder': downloadId,
+  'downloads:clear': noInput,
+  'history:search': v.strictObject({
+    query: v.pipe(v.string(), v.maxLength(MAX_HISTORY_QUERY_LENGTH)),
+    before: v.nullable(
+      v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(Number.MAX_SAFE_INTEGER)),
+    ),
+  }),
+  'history:remove': v.pipe(
+    v.number(),
+    v.integer(),
+    v.minValue(1),
+    v.maxValue(Number.MAX_SAFE_INTEGER),
+  ),
+  'history:clear': noInput,
+  'data:clear': v.strictObject({
+    period: v.picklist(CLEAR_DATA_PERIODS),
+    site: v.nullable(v.pipe(v.string(), v.maxLength(MAX_CLEAR_SITE_LENGTH))),
+    history: v.boolean(),
+    siteData: v.boolean(),
+    cache: v.boolean(),
+    permissions: v.boolean(),
+  }),
+  'bookmarks:list': noInput,
+  'bookmarks:toggle': noInput,
+  'bookmarks:create-folder': v.strictObject({ parentId: bookmarkFolder, title: bookmarkTitle }),
+  'bookmarks:rename': v.strictObject({ id: bookmarkId, title: bookmarkTitle }),
+  'bookmarks:move': v.strictObject({ id: bookmarkId, parentId: bookmarkFolder }),
+  'bookmarks:remove': bookmarkId,
+  'bookmarks:import': noInput,
+  'bookmarks:export': noInput,
+  'bookmarks:sources': noInput,
+  'bookmarks:import-from': v.picklist(BOOKMARK_SOURCE_IDS),
+  'suggestions:query': v.pipe(v.string(), v.maxLength(MAX_SUGGESTION_QUERY_LENGTH)),
+  'app:about': noInput,
+  'filters:get-custom': noInput,
+  'filters:set-rules': v.pipe(v.string(), v.maxLength(MAX_CUSTOM_RULES_LENGTH)),
+  'filters:add-list': v.pipe(v.string(), v.maxLength(MAX_LIST_URL_LENGTH)),
+  'filters:remove-list': v.pipe(v.string(), v.maxLength(MAX_LIST_URL_LENGTH)),
+  'tasks:list': noInput,
+  'tasks:suspend': v.strictObject({ windowId: tabId, tabId }),
+  'tasks:close': v.strictObject({ windowId: tabId, tabId }),
+} satisfies InputSchemas;

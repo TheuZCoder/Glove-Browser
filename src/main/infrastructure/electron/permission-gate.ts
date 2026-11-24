@@ -1,0 +1,95 @@
+import type { Session, WebContents } from 'electron';
+import type { PermissionKind } from '../../../contracts/permissions';
+import type { PermissionService } from '../../application/permission-service';
+import type { ProtectionScope } from '../../application/ports';
+
+/** O que o Glove faz com uma permissão do Chromium: perguntar por estas, liberar ou negar. */
+export type PermissionPolicy = PermissionKind[] | 'allow' | 'deny';
+
+/**
+ * Traduz o nome de permissão do Electron para as permissões do Glove (RF-PRM-01).
+ * - Câmera e microfone chegam juntos como `media`, com os tipos pedidos à parte.
+ * - Copiar texto com um gesto do usuário (`clipboard-sanitized-write`) é liberado sem pergunta,
+ *   como nos outros navegadores: é o botão "copiar" dos sites.
+ * - Todo o resto é negado, inclusive o que ainda não tem diálogo (USB, HID, serial, captura de
+ *   tela, tela cheia). Uma permissão nova do Chromium nasce negada.
+ */
+export function permissionPolicy(
+  permission: string,
+  mediaTypes: readonly string[],
+): PermissionPolicy {
+  switch (permission) {
+    case 'media': {
+      const kinds: PermissionKind[] = [];
+      if (mediaTypes.includes('video')) kinds.push('camera');
+      if (mediaTypes.includes('audio')) kinds.push('microphone');
+      return kinds.length > 0 ? kinds : 'deny';
+    }
+    case 'geolocation':
+      return ['geolocation'];
+    case 'notifications':
+      return ['notifications'];
+    case 'clipboard-read':
+      return ['clipboard-read'];
+    case 'midi':
+    case 'midiSysex':
+      return ['midi'];
+    case 'clipboard-sanitized-write':
+      return 'allow';
+    default:
+      return 'deny';
+  }
+}
+
+/**
+ * Liga os pedidos de permissão de uma sessão de navegação ao `PermissionService`. Só o
+ * documento principal da aba pode pedir: um iframe (anúncio, widget) é sempre negado, para o
+ * diálogo nunca mostrar um site diferente do que está na barra de endereço.
+ */
+export function installPermissionGate(
+  session: Session,
+  scope: ProtectionScope,
+  permissions: PermissionService,
+): void {
+  const watched = new WeakSet<WebContents>();
+  /** Quando a aba troca de página ou fecha, os pedidos e as permissões "desta vez" acabam. */
+  const watch = (contents: WebContents) => {
+    if (watched.has(contents)) return;
+    watched.add(contents);
+    const { id } = contents;
+    contents.on('did-start-navigation', (details) => {
+      if (details.isMainFrame && !details.isSameDocument) permissions.resetTab(id);
+    });
+    contents.once('destroyed', () => {
+      permissions.resetTab(id);
+    });
+  };
+
+  session.setPermissionRequestHandler((contents, permission, callback, details) => {
+    const mediaTypes = 'mediaTypes' in details ? (details.mediaTypes ?? []) : [];
+    const policy = permissionPolicy(permission, mediaTypes);
+    if (policy === 'allow' || policy === 'deny' || !details.isMainFrame) {
+      callback(policy === 'allow');
+      return;
+    }
+    watch(contents);
+    permissions
+      .request({ contentsId: contents.id, url: details.requestingUrl, kinds: policy, scope })
+      .then(callback, () => {
+        callback(false);
+      });
+  });
+
+  session.setPermissionCheckHandler((contents, permission, requestingOrigin, details) => {
+    const mediaTypes = details.mediaType === undefined ? [] : [details.mediaType];
+    const policy = permissionPolicy(permission, mediaTypes);
+    if (policy === 'allow') return true;
+    if (policy === 'deny' || !contents || !details.isMainFrame) return false;
+    return permissions.isGranted({
+      contentsId: contents.id,
+      url: details.requestingUrl ?? requestingOrigin,
+      kinds: policy,
+      scope,
+    });
+  });
+}

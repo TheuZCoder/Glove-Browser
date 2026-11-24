@@ -1,0 +1,158 @@
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
+import type { BrowserState } from '../contracts/browser-state';
+import {
+  EventChannel,
+  InvokeChannel,
+  type InvokeChannelName,
+  type InvokeInput,
+  type InvokeOutput,
+} from '../contracts/channels';
+import type { GloveAPI, Unsubscribe } from '../contracts/glove-api';
+import type { Result } from '../contracts/result';
+
+/**
+ * Expõe à UI apenas funções nomeadas, derivadas do contrato (ADR-0008). Nenhuma página web
+ * recebe este preload: ele só existe na janela da UI do navegador.
+ */
+function invoke<C extends InvokeChannelName>(
+  channel: C,
+  ...input: InvokeInput<C> extends undefined ? [InvokeInput<C>?] : [InvokeInput<C>]
+): Promise<Result<InvokeOutput<C>>> {
+  return ipcRenderer.invoke(channel, ...input) as Promise<Result<InvokeOutput<C>>>;
+}
+
+function subscribe(channel: string, callback: (payload: unknown) => void): Unsubscribe {
+  const listener = (_event: IpcRendererEvent, payload: unknown) => {
+    callback(payload);
+  };
+  ipcRenderer.on(channel, listener);
+  return () => {
+    ipcRenderer.removeListener(channel, listener);
+  };
+}
+
+const api: GloveAPI = {
+  browser: {
+    getState: () => invoke(InvokeChannel.getState),
+    onStateChanged: (callback) =>
+      subscribe(EventChannel.stateChanged, (state) => {
+        // O principal é a única origem deste evento e publica sempre um BrowserState.
+        callback(state as BrowserState);
+      }),
+    onFocusAddress: (callback) =>
+      subscribe(EventChannel.focusAddress, () => {
+        callback();
+      }),
+    onOpenFind: (callback) =>
+      subscribe(EventChannel.openFind, () => {
+        callback();
+      }),
+    onOpenHistory: (callback) =>
+      subscribe(EventChannel.openHistory, () => {
+        callback();
+      }),
+    onOpenBookmarks: (callback) =>
+      subscribe(EventChannel.openBookmarks, () => {
+        callback();
+      }),
+    onOpenTaskManager: (callback) =>
+      subscribe(EventChannel.openTaskManager, () => {
+        callback();
+      }),
+  },
+  tabs: {
+    open: (address) => invoke(InvokeChannel.openTab, address),
+    activate: (tabId) => invoke(InvokeChannel.activateTab, tabId),
+    close: (tabId) => invoke(InvokeChannel.closeTab, tabId),
+    move: (tabId, toIndex) => invoke(InvokeChannel.moveTab, { tabId, toIndex }),
+    navigate: (address) => invoke(InvokeChannel.navigate, address),
+    goBack: () => invoke(InvokeChannel.goBack),
+    goForward: () => invoke(InvokeChannel.goForward),
+    reload: () => invoke(InvokeChannel.reload),
+    stop: () => invoke(InvokeChannel.stop),
+    resetZoom: () => invoke(InvokeChannel.resetZoom),
+    continueInsecure: () => invoke(InvokeChannel.continueInsecure),
+    findInPage: (text, forward) => invoke(InvokeChannel.findInPage, { text, forward }),
+    stopFindInPage: () => invoke(InvokeChannel.stopFindInPage),
+    openBlockedPopup: (index) => invoke(InvokeChannel.openBlockedPopup, index),
+  },
+  blocker: {
+    toggle: () => invoke(InvokeChannel.toggleBlocker),
+    toggleSite: () => invoke(InvokeChannel.toggleSiteProtection),
+    setFilterUpdates: (enabled) => invoke(InvokeChannel.setFilterUpdates, enabled),
+  },
+  windows: {
+    openPrivate: () => invoke(InvokeChannel.openPrivateWindow),
+    openTor: () => invoke(InvokeChannel.openTorWindow),
+  },
+  permissions: {
+    answer: (promptId, answer) => invoke(InvokeChannel.answerPermission, { promptId, answer }),
+    revoke: (site, kind) => invoke(InvokeChannel.revokePermission, { site, kind }),
+  },
+  tor: {
+    retry: () => invoke(InvokeChannel.retryTor),
+  },
+  protocols: {
+    answer: (promptId, open) => invoke(InvokeChannel.answerExternalProtocol, { promptId, open }),
+  },
+  settings: {
+    setSearchEngine: (id) => invoke(InvokeChannel.setSearchEngine, id),
+    setResourceProfile: (profile) => invoke(InvokeChannel.setResourceProfile, profile),
+    setThirdPartyCookies: (block) => invoke(InvokeChannel.setThirdPartyCookies, block),
+    removeSiteException: (site) => invoke(InvokeChannel.removeSiteException, site),
+    setAskDownloadLocation: (ask) => invoke(InvokeChannel.setAskDownloadLocation, ask),
+    setRestoreSession: (restore) => invoke(InvokeChannel.setRestoreSession, restore),
+    setAutoUpdate: (enabled) => invoke(InvokeChannel.setAutoUpdate, enabled),
+    setProxy: (proxy) => invoke(InvokeChannel.setProxy, proxy),
+  },
+  downloads: {
+    pause: (id) => invoke(InvokeChannel.pauseDownload, id),
+    resume: (id) => invoke(InvokeChannel.resumeDownload, id),
+    cancel: (id) => invoke(InvokeChannel.cancelDownload, id),
+    showInFolder: (id) => invoke(InvokeChannel.showDownloadInFolder, id),
+    clear: () => invoke(InvokeChannel.clearDownloads),
+  },
+  history: {
+    search: (query, before) => invoke(InvokeChannel.searchHistory, { query, before }),
+    remove: (id) => invoke(InvokeChannel.removeHistoryEntry, id),
+    clear: () => invoke(InvokeChannel.clearHistory),
+  },
+  browsingData: {
+    clear: (input) => invoke(InvokeChannel.clearBrowsingData, input),
+  },
+  bookmarks: {
+    list: () => invoke(InvokeChannel.listBookmarks),
+    toggle: () => invoke(InvokeChannel.toggleBookmark),
+    createFolder: (parentId, title) =>
+      invoke(InvokeChannel.createBookmarkFolder, { parentId, title }),
+    rename: (id, title) => invoke(InvokeChannel.renameBookmark, { id, title }),
+    move: (id, parentId) => invoke(InvokeChannel.moveBookmark, { id, parentId }),
+    remove: (id) => invoke(InvokeChannel.removeBookmark, id),
+    import: () => invoke(InvokeChannel.importBookmarks),
+    export: () => invoke(InvokeChannel.exportBookmarks),
+    sources: () => invoke(InvokeChannel.bookmarkSources),
+    importFrom: (source) => invoke(InvokeChannel.importBookmarksFrom, source),
+  },
+  suggestions: {
+    query: (text) => invoke(InvokeChannel.suggestAddresses, text),
+  },
+  customFilters: {
+    get: () => invoke(InvokeChannel.getCustomFilters),
+    setRules: (text) => invoke(InvokeChannel.setCustomRules, text),
+    addList: (url) => invoke(InvokeChannel.addCustomList, url),
+    removeList: (url) => invoke(InvokeChannel.removeCustomList, url),
+  },
+  tasks: {
+    list: () => invoke(InvokeChannel.listTasks),
+    suspend: (target) => invoke(InvokeChannel.suspendTask, target),
+    close: (target) => invoke(InvokeChannel.closeTask, target),
+  },
+  app: {
+    about: () => invoke(InvokeChannel.getAbout),
+  },
+  ui: {
+    setOverlay: (open) => invoke(InvokeChannel.setOverlay, open),
+  },
+};
+
+contextBridge.exposeInMainWorld('glove', api);

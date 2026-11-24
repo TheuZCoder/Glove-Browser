@@ -1,0 +1,197 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
+
+const CURRENT = {
+  version: 12,
+  adblockEnabled: false,
+  protectionExceptions: ['a.com'],
+  filterUpdatesEnabled: false,
+  blockThirdPartyCookies: false,
+  sitePermissions: { 'a.com': { camera: 'allow' } },
+  resourceProfile: 'economy',
+  searchEngine: 'mojeek',
+  askDownloadLocation: false,
+  siteZoom: { 'a.com': 1.25 },
+  restoreSession: true,
+  autoUpdate: false,
+  proxy: { server: null, normalWindows: true, privateWindows: true },
+};
+
+/** Arquivo antigo migrado: o que veio dele, mais o padrão dos campos novos. */
+const MIGRATED = {
+  ...CURRENT,
+  askDownloadLocation: true,
+  siteZoom: {},
+  restoreSession: false,
+  autoUpdate: true,
+};
+
+describe('parsePreferences', () => {
+  const proxy = {
+    server: { kind: 'socks5', host: '127.0.0.1', port: 9050 },
+    normalWindows: false,
+    privateWindows: true,
+  };
+
+  it('guarda o proxy e migra a versão 11 sem proxy (FEAT-033, CA-06, CA-08)', () => {
+    expect(parsePreferences({ ...CURRENT, proxy })).toEqual({
+      status: 'valid',
+      preferences: { ...CURRENT, proxy },
+    });
+    expect(parsePreferences({ ...CURRENT, version: 11, proxy })).toEqual({
+      status: 'migrated',
+      preferences: CURRENT,
+    });
+  });
+
+  it('proxy estragado volta a "sem proxy" sem perder o resto', () => {
+    expect(
+      parsePreferences({ ...CURRENT, proxy: { ...proxy, server: { kind: 'http', host: 'a b' } } }),
+    ).toEqual({ status: 'valid', preferences: CURRENT });
+  });
+
+  it('migra a versão 10 atualizando sozinho (FEAT-027)', () => {
+    expect(parsePreferences({ ...CURRENT, version: 10, autoUpdate: undefined })).toEqual({
+      status: 'migrated',
+      preferences: { ...CURRENT, autoUpdate: true },
+    });
+  });
+
+  it('migra a versão 9 sem restaurar a sessão (FEAT-024)', () => {
+    expect(parsePreferences({ ...CURRENT, version: 9, restoreSession: undefined })).toEqual({
+      status: 'migrated',
+      preferences: { ...CURRENT, restoreSession: false, autoUpdate: true },
+    });
+  });
+
+  it('migra a versão 8 sem zoom guardado e descarta zoom inválido na 9 (FEAT-022)', () => {
+    expect(parsePreferences({ ...CURRENT, version: 8, siteZoom: undefined })).toEqual({
+      status: 'migrated',
+      preferences: { ...CURRENT, siteZoom: {}, restoreSession: false, autoUpdate: true },
+    });
+    expect(parsePreferences({ ...CURRENT, siteZoom: { 'a.com': 7 } }).preferences.siteZoom).toEqual(
+      {},
+    );
+  });
+
+  it('aceita a versão atual', () => {
+    expect(parsePreferences(CURRENT)).toEqual({ status: 'valid', preferences: CURRENT });
+  });
+
+  it('descarta sites inválidos da lista de exceções', () => {
+    expect(
+      parsePreferences({
+        ...CURRENT,
+        protectionExceptions: ['a.com', 42, 'https://b.com/x', 'a.com'],
+      }).preferences.protectionExceptions,
+    ).toEqual(['a.com']);
+  });
+
+  it.each([{ adblockEnabled: false }, { version: 1, adblockEnabled: false }])(
+    'migra as versões 0 e 1 sem perder a escolha: %o',
+    (raw) => {
+      expect(parsePreferences(raw)).toEqual({
+        status: 'migrated',
+        preferences: { ...DEFAULT_PREFERENCES, adblockEnabled: false },
+      });
+    },
+  );
+
+  it('migra a versão 2 mantendo os sites liberados', () => {
+    expect(
+      parsePreferences({ version: 2, adblockEnabled: false, protectionExceptions: ['a.com'] }),
+    ).toEqual({
+      status: 'migrated',
+      preferences: {
+        ...MIGRATED,
+        filterUpdatesEnabled: true,
+        blockThirdPartyCookies: true,
+        sitePermissions: {},
+        resourceProfile: 'balanced',
+        searchEngine: null,
+      },
+    });
+  });
+
+  it('migra a versão 3 mantendo a escolha sobre as listas', () => {
+    const version3 = {
+      version: 3,
+      adblockEnabled: false,
+      protectionExceptions: ['a.com'],
+      filterUpdatesEnabled: false,
+    };
+    expect(parsePreferences(version3)).toEqual({
+      status: 'migrated',
+      preferences: {
+        ...MIGRATED,
+        blockThirdPartyCookies: true,
+        sitePermissions: {},
+        resourceProfile: 'balanced',
+        searchEngine: null,
+      },
+    });
+  });
+
+  it('migra a versão 4 sem permissões lembradas e descarta as inválidas da versão 5', () => {
+    // Um arquivo da versão 4 não tinha o campo; se tiver, é ignorado.
+    expect(parsePreferences({ ...CURRENT, version: 4 })).toEqual({
+      status: 'migrated',
+      preferences: {
+        ...MIGRATED,
+        sitePermissions: {},
+        resourceProfile: 'balanced',
+        searchEngine: null,
+      },
+    });
+    expect(
+      parsePreferences({ ...CURRENT, sitePermissions: { 'a.com': { camera: 'talvez' } } })
+        .preferences.sitePermissions,
+    ).toEqual({});
+  });
+
+  it('migra a versão 6 sem buscador escolhido e aceita `null` na versão 7', () => {
+    expect(parsePreferences({ ...CURRENT, version: 6 })).toEqual({
+      status: 'migrated',
+      preferences: { ...MIGRATED, searchEngine: null },
+    });
+    expect(parsePreferences({ ...CURRENT, searchEngine: null }).status).toBe('valid');
+  });
+
+  it('migra a versão 7 perguntando onde salvar os downloads', () => {
+    expect(parsePreferences({ ...CURRENT, version: 7 })).toEqual({
+      status: 'migrated',
+      preferences: MIGRATED,
+    });
+  });
+
+  it('migra a versão 5 para o perfil de recursos padrão', () => {
+    expect(parsePreferences({ ...CURRENT, version: 5 })).toEqual({
+      status: 'migrated',
+      preferences: { ...MIGRATED, resourceProfile: 'balanced', searchEngine: null },
+    });
+  });
+
+  it.each([
+    null,
+    [],
+    'texto',
+    { adblockEnabled: 'sim' },
+    { version: 99, adblockEnabled: true },
+    { version: '5', adblockEnabled: true },
+    { version: 2, adblockEnabled: true },
+    { ...CURRENT, protectionExceptions: 'a.com' },
+    { ...CURRENT, filterUpdatesEnabled: undefined },
+    { ...CURRENT, blockThirdPartyCookies: 'sim' },
+    { ...CURRENT, resourceProfile: 'turbo' },
+    { ...CURRENT, searchEngine: 'bing' },
+    { ...CURRENT, askDownloadLocation: 'sim' },
+    { ...CURRENT, restoreSession: 'sim' },
+    { ...CURRENT, autoUpdate: 'sim' },
+    { ...CURRENT, searchEngine: 'toString' },
+  ])('volta ao padrão quando o conteúdo é inválido: %o', (raw) => {
+    expect(parsePreferences(raw)).toEqual({
+      status: 'invalid',
+      preferences: DEFAULT_PREFERENCES,
+    });
+  });
+});

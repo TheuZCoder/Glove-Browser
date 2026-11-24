@@ -1,0 +1,207 @@
+import type {
+  BookmarkExportResult,
+  BookmarkSource,
+  BookmarkSourceId,
+  BookmarkImportResult,
+  BookmarkNode,
+  CreateBookmarkFolderInput,
+  MoveBookmarkInput,
+  RenameBookmarkInput,
+} from './bookmarks';
+import type { AboutInfo } from './about';
+import type { CustomFilters } from './custom-filters';
+import type { TaskList, TaskTarget } from './tasks';
+import type { BrowserState } from './browser-state';
+import type { ClearDataInput } from './clear-data';
+import type { AddressSuggestion } from './suggestions';
+import type { ExternalProtocolAnswerInput } from './external-protocols';
+import type { HistorySearchInput, HistorySearchResult } from './history';
+import type { PermissionAnswer, PermissionKind } from './permissions';
+import type { ProxySettings } from './proxy';
+import type { ResourceProfile, SearchEngineId } from './settings';
+
+/** Busca na página da aba ativa: o mesmo texto vai ao próximo (`forward`) ou anterior (FEAT-010). */
+export type FindInPageInput = { text: string; forward: boolean };
+
+/** Foto da página (data URL JPEG) para desenhar sob um painel; `null` se não há página. */
+export type OverlayResult = { snapshot: string | null };
+
+/** Resposta do usuário ao diálogo de permissão `promptId` (FEAT-006). */
+export type PermissionAnswerInput = { promptId: number; answer: PermissionAnswer };
+
+/** Permissão lembrada que o usuário quer esquecer (FEAT-008). */
+export type PermissionRevokeInput = { site: string; kind: PermissionKind };
+
+/**
+ * Canais IPC `<domínio>:<ação>`, declarados uma única vez (ADR-0008).
+ * Este arquivo não depende de biblioteca de validação para que o preload continue mínimo.
+ */
+export const InvokeChannel = {
+  getState: 'browser:get-state',
+  openTab: 'tabs:open',
+  activateTab: 'tabs:activate',
+  closeTab: 'tabs:close',
+  moveTab: 'tabs:move',
+  navigate: 'tabs:navigate',
+  goBack: 'tabs:back',
+  goForward: 'tabs:forward',
+  reload: 'tabs:reload',
+  stop: 'tabs:stop',
+  resetZoom: 'tabs:reset-zoom',
+  continueInsecure: 'tabs:continue-insecure',
+  findInPage: 'tabs:find',
+  stopFindInPage: 'tabs:stop-find',
+  openBlockedPopup: 'tabs:open-blocked-popup',
+  toggleBlocker: 'blocker:toggle',
+  toggleSiteProtection: 'blocker:toggle-site',
+  setFilterUpdates: 'blocker:set-filter-updates',
+  setOverlay: 'ui:set-overlay',
+  openPrivateWindow: 'window:open-private',
+  openTorWindow: 'window:open-tor',
+  retryTor: 'tor:retry',
+  answerPermission: 'permissions:answer',
+  answerExternalProtocol: 'protocols:answer',
+  revokePermission: 'permissions:revoke',
+  removeSiteException: 'blocker:remove-exception',
+  setSearchEngine: 'settings:set-search-engine',
+  setResourceProfile: 'settings:set-resource-profile',
+  setThirdPartyCookies: 'settings:set-third-party-cookies',
+  setAskDownloadLocation: 'settings:set-ask-download-location',
+  setRestoreSession: 'settings:set-restore-session',
+  setAutoUpdate: 'settings:set-auto-update',
+  setProxy: 'settings:set-proxy',
+  pauseDownload: 'downloads:pause',
+  resumeDownload: 'downloads:resume',
+  cancelDownload: 'downloads:cancel',
+  showDownloadInFolder: 'downloads:show-in-folder',
+  clearDownloads: 'downloads:clear',
+  searchHistory: 'history:search',
+  removeHistoryEntry: 'history:remove',
+  clearHistory: 'history:clear',
+  clearBrowsingData: 'data:clear',
+  listBookmarks: 'bookmarks:list',
+  toggleBookmark: 'bookmarks:toggle',
+  createBookmarkFolder: 'bookmarks:create-folder',
+  renameBookmark: 'bookmarks:rename',
+  moveBookmark: 'bookmarks:move',
+  removeBookmark: 'bookmarks:remove',
+  importBookmarks: 'bookmarks:import',
+  exportBookmarks: 'bookmarks:export',
+  bookmarkSources: 'bookmarks:sources',
+  importBookmarksFrom: 'bookmarks:import-from',
+  suggestAddresses: 'suggestions:query',
+  getAbout: 'app:about',
+  getCustomFilters: 'filters:get-custom',
+  setCustomRules: 'filters:set-rules',
+  addCustomList: 'filters:add-list',
+  removeCustomList: 'filters:remove-list',
+  listTasks: 'tasks:list',
+  suspendTask: 'tasks:suspend',
+  closeTask: 'tasks:close',
+} as const;
+
+export type InvokeChannelName = (typeof InvokeChannel)[keyof typeof InvokeChannel];
+
+export type MoveTabInput = { tabId: number; toIndex: number };
+
+/* eslint-disable @typescript-eslint/no-invalid-void-type -- `void` aqui é o retorno de comandos sem valor. */
+/** Entrada e saída de cada canal. Os esquemas em `schemas.ts` precisam concordar com estes tipos. */
+export type InvokeContract = {
+  'browser:get-state': { input: undefined; output: BrowserState };
+  'tabs:open': { input: string | undefined; output: void };
+  'tabs:activate': { input: number; output: void };
+  'tabs:close': { input: number; output: void };
+  /** Arrastar na barra de abas: a aba vai para a posição `toIndex`, a partir de 0 (FEAT-015). */
+  'tabs:move': { input: MoveTabInput; output: void };
+  'tabs:navigate': { input: string; output: void };
+  'tabs:back': { input: undefined; output: void };
+  'tabs:forward': { input: undefined; output: void };
+  'tabs:reload': { input: undefined; output: void };
+  'tabs:stop': { input: undefined; output: void };
+  /** Volta o site da aba ativa ao zoom de 100% (FEAT-022). */
+  'tabs:reset-zoom': { input: undefined; output: void };
+  /** Abre em HTTP o site da aba ativa que não tem HTTPS, depois do aviso (FEAT-011). */
+  'tabs:continue-insecure': { input: undefined; output: void };
+  'tabs:find': { input: FindInPageInput; output: void };
+  'tabs:stop-find': { input: undefined; output: void };
+  /** Posição do pop-up em `blockedPopups` da aba ativa (FEAT-009). */
+  'tabs:open-blocked-popup': { input: number; output: void };
+  'blocker:toggle': { input: undefined; output: void };
+  'blocker:toggle-site': { input: undefined; output: void };
+  'blocker:set-filter-updates': { input: boolean; output: void };
+  'ui:set-overlay': { input: boolean; output: OverlayResult };
+  'window:open-private': { input: undefined; output: void };
+  /** Janela privada que sai pela rede Tor (FEAT-035). */
+  'window:open-tor': { input: undefined; output: void };
+  /** Reinicia o tor depois de uma falha. */
+  'tor:retry': { input: undefined; output: void };
+  'permissions:answer': { input: PermissionAnswerInput; output: void };
+  'protocols:answer': { input: ExternalProtocolAnswerInput; output: void };
+  'permissions:revoke': { input: PermissionRevokeInput; output: void };
+  'blocker:remove-exception': { input: string; output: void };
+  'settings:set-search-engine': { input: SearchEngineId; output: void };
+  'settings:set-resource-profile': { input: ResourceProfile; output: void };
+  'settings:set-third-party-cookies': { input: boolean; output: void };
+  'settings:set-ask-download-location': { input: boolean; output: void };
+  'settings:set-restore-session': { input: boolean; output: void };
+  'settings:set-auto-update': { input: boolean; output: void };
+  /** Proxy das janelas normais e privadas (FEAT-033). */
+  'settings:set-proxy': { input: ProxySettings; output: void };
+  /** Comandos sobre um download da janela, pelo id da lista (FEAT-016). */
+  'downloads:pause': { input: number; output: void };
+  'downloads:resume': { input: number; output: void };
+  'downloads:cancel': { input: number; output: void };
+  /** Mostra o arquivo na pasta; o Glove nunca abre o arquivo baixado. */
+  'downloads:show-in-folder': { input: number; output: void };
+  /** Tira da lista os downloads terminados; os arquivos ficam no disco. */
+  'downloads:clear': { input: undefined; output: void };
+  /** Histórico local das janelas normais (FEAT-019). */
+  'history:search': { input: HistorySearchInput; output: HistorySearchResult };
+  'history:remove': { input: number; output: void };
+  'history:clear': { input: undefined; output: void };
+  /** Limpar dados de navegação da sessão normal, por período e site (FEAT-023). */
+  'data:clear': { input: ClearDataInput; output: void };
+  /** Favoritos (FEAT-020). A árvore inteira, só quando a página de favoritos pede. */
+  'bookmarks:list': { input: undefined; output: BookmarkNode[] };
+  /** Favorita, ou tira dos favoritos, a página da aba ativa. */
+  'bookmarks:toggle': { input: undefined; output: void };
+  'bookmarks:create-folder': { input: CreateBookmarkFolderInput; output: void };
+  'bookmarks:rename': { input: RenameBookmarkInput; output: void };
+  'bookmarks:move': { input: MoveBookmarkInput; output: void };
+  'bookmarks:remove': { input: number; output: void };
+  /** Abre o seletor de arquivo do sistema e importa um arquivo HTML de favoritos. */
+  'bookmarks:import': { input: undefined; output: BookmarkImportResult };
+  /** Abre o "salvar como" do sistema e grava os favoritos em HTML. */
+  'bookmarks:export': { input: undefined; output: BookmarkExportResult };
+  /** Navegadores instalados com favoritos para importar (FEAT-036). */
+  'bookmarks:sources': { input: undefined; output: BookmarkSource[] };
+  /** Importa os favoritos do navegador escolhido, sem arquivo HTML. */
+  'bookmarks:import-from': { input: BookmarkSourceId; output: BookmarkImportResult };
+  /** O que a barra de endereço sugere para o texto digitado; só dados locais (FEAT-021). */
+  'suggestions:query': { input: string; output: AddressSuggestion[] };
+  /** Versão e avisos de licença de terceiros (FEAT-028). */
+  'app:about': { input: undefined; output: AboutInfo };
+  /** Regras e listas personalizadas (FEAT-032). Fora do estado: o texto pode ser grande. */
+  'filters:get-custom': { input: undefined; output: CustomFilters };
+  'filters:set-rules': { input: string; output: CustomFilters };
+  'filters:add-list': { input: string; output: CustomFilters };
+  'filters:remove-list': { input: string; output: CustomFilters };
+  /** Gerenciador de tarefas (FEAT-031): só é lido enquanto a página está aberta. */
+  'tasks:list': { input: undefined; output: TaskList };
+  'tasks:suspend': { input: TaskTarget; output: void };
+  'tasks:close': { input: TaskTarget; output: void };
+};
+/* eslint-enable @typescript-eslint/no-invalid-void-type */
+
+export type InvokeInput<C extends InvokeChannelName> = InvokeContract[C]['input'];
+export type InvokeOutput<C extends InvokeChannelName> = InvokeContract[C]['output'];
+
+/** Eventos do principal para a UI. */
+export const EventChannel = {
+  stateChanged: 'browser:state',
+  focusAddress: 'browser:focus-address',
+  openFind: 'browser:open-find',
+  openHistory: 'browser:open-history',
+  openBookmarks: 'browser:open-bookmarks',
+  openTaskManager: 'browser:open-task-manager',
+} as const;

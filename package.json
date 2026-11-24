@@ -3,49 +3,122 @@
   "version": "0.1.0",
   "private": true,
   "description": "Navegador experimental baseado no Chromium, com bloqueio integrado de anuncios e rastreadores.",
-  "main": "dist-electron/electron/main.js",
+  "main": "out/main/index.js",
   "author": "Glove Browser Contributors",
   "license": "MIT",
   "scripts": {
-    "dev": "concurrently -k -n renderer,electron -c cyan,green \"npm:dev:renderer\" \"npm:dev:electron\"",
-    "dev:renderer": "vite --host 127.0.0.1",
-    "dev:electron": "npm run build:main && wait-on http://127.0.0.1:5173 && cross-env VITE_DEV_SERVER_URL=http://127.0.0.1:5173 electron .",
-    "build:main": "tsc -p tsconfig.electron.json",
-    "build": "tsc --noEmit -p tsconfig.json && npm run build:main && vite build",
-    "start": "electron .",
-    "test": "npm run build:main && node --test tests/*.cjs",
-    "dist:win": "npm run build && electron-builder --win nsis"
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test",
+    "dist:win": "npm run filters:build && npm run tor:fetch && npm run build && electron-builder --win nsis --publish never",
+    "dist:linux": "npm run filters:build && npm run tor:fetch && npm run build && electron-builder --linux AppImage deb --publish never",
+    "test:e2e": "npm run build && playwright test",
+    "filters:build": "node scripts/build-filter-engines.mjs",
+    "tor:fetch": "node scripts/fetch-tor.mjs"
   },
   "dependencies": {
     "@ghostery/adblocker-electron": "^2.20.3",
-    "cross-fetch": "^4.1.0",
+    "electron-updater": "^6.8.11",
     "lucide-react": "^0.468.0",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "tldts-experimental": "^7.5.4",
+    "valibot": "^1.5.0"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.63.0",
     "@types/node": "^24.10.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.1.0",
-    "concurrently": "^9.2.1",
-    "cross-env": "^10.1.0",
-    "electron": "^45.3.0",
+    "axe-core": "^4.14.1",
+    "electron": "^45.4.1",
     "electron-builder": "^26.0.12",
+    "electron-vite": "^6.0.0",
+    "eslint": "^10.15.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "selfsigned": "^5.5.0",
     "typescript": "^5.9.3",
+    "typescript-eslint": "^8.73.0",
     "vite": "^7.3.0",
-    "wait-on": "^9.0.3"
+    "vitest": "^5.1.0"
   },
   "build": {
     "appId": "app.glove.browser",
     "productName": "Glove Browser",
-    "directories": { "output": "release" },
+    "directories": {
+      "output": "release"
+    },
     "files": [
-      "dist/**/*",
-      "dist-electron/**/*",
+      "out/**/*",
       "package.json"
     ],
-    "win": { "target": ["nsis"] },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+    "asar": true,
+    "electronFuses": {
+      "runAsNode": false,
+      "enableCookieEncryption": true,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true,
+      "loadBrowserProcessSpecificV8Snapshot": false,
+      "grantFileProtocolExtraPrivileges": false
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "Glove-Browser-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Network;WebBrowser",
+      "executableName": "glove-browser",
+      "artifactName": "glove-browser-${version}-${arch}.${ext}",
+      "maintainer": "TheuZCoder <82974688+TheuZCoder@users.noreply.github.com>",
+      "synopsis": "Navegador leve, com bloqueio de anúncios e rastreadores"
+    },
+    "deb": {
+      "packageName": "glove-browser"
+    },
+    "extraResources": [
+      {
+        "from": "resources/filters",
+        "to": "filters"
+      },
+      {
+        "from": "resources/tor",
+        "to": "tor"
+      }
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "TheuZCoder",
+        "repo": "Glove-Browser",
+        "releaseType": "draft"
+      }
+    ]
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

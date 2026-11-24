@@ -1,0 +1,111 @@
+/** Estado publicado pelo processo principal para a UI. A UI apenas projeta este estado. */
+
+import type { BlockCount } from './block-count';
+import type { DownloadState } from './downloads';
+import type { ExternalProtocolPrompt } from './external-protocols';
+import type { MediaCaptureKind, PermissionPrompt } from './permissions';
+import type { SettingsState } from './settings';
+import type { TorState } from './tor';
+
+/** O que deu errado ao abrir a página, para a página de erro explicar (RF-NAV-09). */
+export const LOAD_ERROR_KINDS = [
+  'dns',
+  'offline',
+  'connection',
+  'proxy',
+  'timeout',
+  'tls',
+  'blocked',
+  'unknown',
+] as const;
+
+export type LoadErrorKind = (typeof LOAD_ERROR_KINDS)[number];
+
+export type TabLoadError = {
+  url: string;
+  /** Código do Chromium (`ERR_NAME_NOT_RESOLVED`...), mostrado como detalhe técnico. */
+  description: string;
+  kind: LoadErrorKind;
+  /**
+   * A página foi pedida em HTTP, o Glove tentou HTTPS e não conseguiu (FEAT-011). É o endereço
+   * HTTP que o usuário pode abrir mesmo assim, depois de confirmar.
+   */
+  insecureUrl?: string;
+};
+
+/** Resultado da busca na página (FEAT-010). */
+export type FindResult = {
+  /** Posição do resultado em destaque, a partir de 1; 0 sem resultados. */
+  activeMatch: number;
+  matches: number;
+};
+
+export type TabState = {
+  id: number;
+  /** Vazio enquanto a página não informou título; a UI decide o texto de fallback. */
+  title: string;
+  url: string;
+  isNewTab: boolean;
+  isLoading: boolean;
+  canGoBack: boolean;
+  canGoForward: boolean;
+  error: TabLoadError | null;
+  /** Bloqueios na página atual da aba; zera a cada página nova (FEAT-001). */
+  blocked: BlockCount;
+  /** Domínio registrável da página (ex.: `example.com`); `null` na nova guia ou sem página. */
+  site: string | null;
+  /** A aba foi suspensa para liberar memória; recarrega ao ser ativada (FEAT-007). */
+  isSuspended: boolean;
+  /** Resultado da busca na página; `null` sem busca ou enquanto o primeiro não chegou. */
+  find: FindResult | null;
+  /** Pop-ups bloqueados na página atual, do mais antigo ao mais novo; zera a cada página (FEAT-009). */
+  blockedPopups: readonly string[];
+  /**
+   * Câmera e microfone que a página começou a usar (RF-PRM-04). O Electron não avisa quando a
+   * captura termina: a marca fica até a aba trocar de página ou fechar (FEAT-013).
+   */
+  mediaCapture: readonly MediaCaptureKind[];
+  /** A página da aba está nos favoritos: a estrela da barra fica cheia (FEAT-020). */
+  isBookmarked: boolean;
+  /** Zoom da página; 1 é 100% (FEAT-022). A barra mostra o valor quando não é 100%. */
+  zoom: number;
+};
+
+/** Listas de filtros em uso (FEAT-003). */
+export type FilterListsState = {
+  /** Data das listas em ISO 8601; `null` enquanto nenhuma carregou. */
+  updatedAt: string | null;
+  updatesEnabled: boolean;
+  /** A última tentativa de atualizar falhou; as listas de `updatedAt` continuam valendo. */
+  updateFailed: boolean;
+};
+
+export type BlockerState = {
+  enabled: boolean;
+  ready: boolean;
+  error: string | null;
+  /** Bloqueios desde que o navegador abriu, inclusive os sem aba (ex.: service workers). */
+  sessionBlocked: BlockCount;
+  /** Sites com a proteção desligada, em ordem alfabética (FEAT-002). */
+  exceptions: readonly string[];
+  filters: FilterListsState;
+};
+
+export type BrowserState = {
+  tabs: TabState[];
+  activeTabId: number | null;
+  /** Janela privada: sessão em memória, apagada ao fechar (FEAT-004). */
+  isPrivate: boolean;
+  blocker: BlockerState;
+  /** Pedido de permissão da aba ativa esperando resposta; `null` se não há (FEAT-006). */
+  permissionPrompt: PermissionPrompt | null;
+  /** Pedido da aba ativa para abrir outro aplicativo; `null` se não há (FEAT-012). */
+  externalProtocolPrompt: ExternalProtocolPrompt | null;
+  /** Downloads da sessão da janela, do mais novo ao mais antigo (FEAT-016). */
+  downloads: DownloadState[];
+  /** As páginas desta janela saem pelo proxy do Glove (FEAT-033) ou pelo Tor (FEAT-035). */
+  proxied: boolean;
+  /** Conexão à rede Tor, só nas janelas Tor (FEAT-035); `null` nas outras. */
+  tor: TorState | null;
+  settings: SettingsState;
+};

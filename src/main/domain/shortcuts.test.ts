@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { commandForKey, type KeyInput } from './shortcuts';
+
+function key(partial: Partial<KeyInput>): KeyInput {
+  return {
+    type: 'keyDown',
+    key: '',
+    control: false,
+    meta: false,
+    alt: false,
+    shift: false,
+    ...partial,
+  };
+}
+
+describe('commandForKey', () => {
+  it.each([
+    [key({ key: 'l', control: true }), 'focus-address'],
+    [key({ key: 'T', control: true }), 'open-tab'],
+    [key({ key: 'T', control: true, shift: true }), 'reopen-closed-tab'],
+    [key({ key: 'N', control: true, shift: true }), 'open-private-window'],
+    [key({ key: 'w', meta: true }), 'close-active-tab'],
+    [key({ key: 'r', control: true }), 'reload'],
+    [key({ key: 'ArrowLeft', alt: true }), 'go-back'],
+    [key({ key: 'ArrowRight', alt: true }), 'go-forward'],
+    [key({ key: 'f', control: true }), 'find-in-page'],
+    [key({ key: 'Tab', control: true }), 'next-tab'],
+    [key({ key: 'Tab', control: true, shift: true }), 'previous-tab'],
+    [key({ key: 'PageDown', control: true }), 'next-tab'],
+    [key({ key: 'PageUp', control: true }), 'previous-tab'],
+    [key({ key: 'PageDown', control: true, shift: true }), 'move-tab-right'],
+    [key({ key: 'PageUp', control: true, shift: true }), 'move-tab-left'],
+    [key({ key: 'h', control: true }), 'open-history'],
+    [key({ key: 'd', control: true }), 'toggle-bookmark'],
+    [key({ key: 'O', control: true, shift: true }), 'open-bookmarks'],
+    [key({ key: 'Escape', shift: true }), 'open-task-manager'],
+    [key({ key: '=', control: true }), 'zoom-in'],
+    [key({ key: '+', control: true, shift: true }), 'zoom-in'],
+    [key({ key: '+', control: true }), 'zoom-in'],
+    [key({ key: '-', control: true }), 'zoom-out'],
+    [key({ key: '0', control: true }), 'zoom-reset'],
+  ] as const)('mapeia o atalho %o para %s', (input, command) => {
+    expect(commandForKey(input)).toBe(command);
+  });
+
+  it('ignora teclas sem o modificador certo', () => {
+    expect(commandForKey(key({ key: 't' }))).toBeNull();
+    expect(commandForKey(key({ key: 'ArrowLeft', control: true }))).toBeNull();
+    // Tab sozinho continua mudando o foco.
+    expect(commandForKey(key({ key: 'Tab' }))).toBeNull();
+  });
+
+  it('diferencia atalhos com e sem Shift', () => {
+    expect(commandForKey(key({ key: 'n', control: true }))).toBeNull();
+  });
+
+  it('ignora eventos que não são keyDown', () => {
+    expect(commandForKey(key({ type: 'keyUp', key: 't', control: true }))).toBeNull();
+  });
+});

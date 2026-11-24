@@ -1,0 +1,58 @@
+name: Release
+
+# Gera os instaladores (D-03: Windows e Linux) quando uma tag de versão é enviada.
+# O electron-builder sobe os arquivos num release em rascunho; publicar é sempre à mão.
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  installers:
+    name: Instaladores (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            targets: --win nsis
+          - os: ubuntu-latest
+            targets: --linux AppImage deb
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run filters:build
+      # tor oficial conferido pela assinatura (FEAT-035). O bash do runner traz o gpg, também no Windows.
+      - run: npm run tor:fetch
+        shell: bash
+      - run: npm run build
+      # Rodado à mão (workflow_dispatch), só gera os arquivos para baixar; com tag, publica no rascunho.
+      - name: Empacotar
+        run: npx electron-builder ${{ matrix.targets }} --publish ${{ startsWith(github.ref, 'refs/tags/') && 'always' || 'never' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Assinatura (RF-UPD-02) entra quando houver certificado: CSC_LINK e CSC_KEY_PASSWORD.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instaladores-${{ matrix.os }}
+          path: |
+            release/*.exe
+            release/*.AppImage
+            release/*.deb
+            release/*.yml
+            release/*.blockmap
+          if-no-files-found: error
+          retention-days: 14

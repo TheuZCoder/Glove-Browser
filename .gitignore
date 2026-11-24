@@ -1,7 +1,13 @@
 node_modules/
+out/
 dist/
 dist-electron/
 release/
+coverage/
 .env*
 *.log
 .DS_Store
+test-results/
+playwright-report/
+resources/filters/
+resources/tor/

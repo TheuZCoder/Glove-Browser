@@ -1,0 +1,155 @@
+import type { AboutInfo } from './about';
+import type { CustomFilters } from './custom-filters';
+import type { TaskList, TaskTarget } from './tasks';
+import type {
+  BookmarkExportResult,
+  BookmarkImportResult,
+  BookmarkNode,
+  BookmarkSource,
+  BookmarkSourceId,
+} from './bookmarks';
+import type { BrowserState } from './browser-state';
+import type { ClearDataInput } from './clear-data';
+import type { AddressSuggestion } from './suggestions';
+import type { HistorySearchResult } from './history';
+import type { OverlayResult } from './channels';
+import type { PermissionAnswer, PermissionKind } from './permissions';
+import type { ProxySettings } from './proxy';
+import type { ResourceProfile, SearchEngineId } from './settings';
+import type { Result } from './result';
+
+export type Unsubscribe = () => void;
+type Command = () => Promise<Result<void>>;
+
+/** API exposta pelo preload em `window.glove`. Nunca expõe `ipcRenderer` genérico. */
+export type GloveAPI = {
+  browser: {
+    getState(): Promise<Result<BrowserState>>;
+    onStateChanged(callback: (state: BrowserState) => void): Unsubscribe;
+    onFocusAddress(callback: () => void): Unsubscribe;
+    /** Ctrl+F: a UI abre ou foca a barra de busca na página (FEAT-010). */
+    onOpenFind(callback: () => void): Unsubscribe;
+    /** Ctrl+H: a UI abre a página de histórico (FEAT-019). */
+    onOpenHistory(callback: () => void): Unsubscribe;
+    /** Ctrl+Shift+O: a UI abre a página de favoritos (FEAT-020). */
+    onOpenBookmarks(callback: () => void): Unsubscribe;
+    /** Shift+Esc: a UI abre o gerenciador de tarefas (FEAT-031). */
+    onOpenTaskManager(callback: () => void): Unsubscribe;
+  };
+  tabs: {
+    open(address?: string): Promise<Result<void>>;
+    activate(tabId: number): Promise<Result<void>>;
+    close(tabId: number): Promise<Result<void>>;
+    /** Põe a aba na posição `toIndex`, a partir de 0 (FEAT-015). */
+    move(tabId: number, toIndex: number): Promise<Result<void>>;
+    navigate(address: string): Promise<Result<void>>;
+    goBack: Command;
+    goForward: Command;
+    reload: Command;
+    stop: Command;
+    resetZoom: Command;
+    /** Abre em HTTP o site sem HTTPS da aba ativa, depois do aviso (FEAT-011). */
+    continueInsecure: Command;
+    /** Busca na página da aba ativa; o mesmo texto vai ao próximo ou anterior (FEAT-010). */
+    findInPage(text: string, forward: boolean): Promise<Result<void>>;
+    stopFindInPage: Command;
+    /** Abre numa aba nova um pop-up que a aba ativa bloqueou (FEAT-009). */
+    openBlockedPopup(index: number): Promise<Result<void>>;
+  };
+  blocker: {
+    toggle: Command;
+    /** Liga ou desliga a proteção só no site da aba ativa (FEAT-002). */
+    toggleSite: Command;
+    /** Liga ou desliga a atualização automática das listas de filtros (FEAT-003). */
+    setFilterUpdates(enabled: boolean): Promise<Result<void>>;
+  };
+  windows: {
+    /** Abre uma janela privada, com sessão em memória (FEAT-004). */
+    openPrivate: Command;
+    /** Abre uma janela privada que sai pela rede Tor (FEAT-035). */
+    openTor: Command;
+  };
+  tor: {
+    /** Reinicia o tor depois de uma falha (FEAT-035). */
+    retry: Command;
+  };
+  permissions: {
+    /** Responde ao diálogo de permissão da aba ativa (FEAT-006). */
+    answer(promptId: number, answer: PermissionAnswer): Promise<Result<void>>;
+    /** Esquece uma decisão lembrada (FEAT-008, RF-PRM-03). */
+    revoke(site: string, kind: PermissionKind): Promise<Result<void>>;
+  };
+  protocols: {
+    /** Responde ao pedido da aba ativa para abrir outro aplicativo (FEAT-012). */
+    answer(promptId: number, open: boolean): Promise<Result<void>>;
+  };
+  settings: {
+    setSearchEngine(id: SearchEngineId): Promise<Result<void>>;
+    setResourceProfile(profile: ResourceProfile): Promise<Result<void>>;
+    /** Vale depois de reiniciar o Glove (ADR-0011). */
+    setThirdPartyCookies(block: boolean): Promise<Result<void>>;
+    /** Religa a proteção num site liberado. */
+    removeSiteException(site: string): Promise<Result<void>>;
+    /** Perguntar onde salvar cada download (FEAT-016). */
+    setAskDownloadLocation(ask: boolean): Promise<Result<void>>;
+    setRestoreSession(restore: boolean): Promise<Result<void>>;
+    setAutoUpdate(enabled: boolean): Promise<Result<void>>;
+    setProxy(proxy: ProxySettings): Promise<Result<void>>;
+  };
+  /** Downloads da janela, pelo id da lista (FEAT-016). */
+  downloads: {
+    pause(id: number): Promise<Result<void>>;
+    resume(id: number): Promise<Result<void>>;
+    cancel(id: number): Promise<Result<void>>;
+    showInFolder(id: number): Promise<Result<void>>;
+    clear: Command;
+  };
+  history: {
+    /** Busca no histórico local; `before` nulo começa da visita mais recente (FEAT-019). */
+    search(query: string, before: number | null): Promise<Result<HistorySearchResult>>;
+    remove(id: number): Promise<Result<void>>;
+    clear: Command;
+  };
+  browsingData: {
+    /** Limpar dados de navegação por período e site (FEAT-023). */
+    clear(input: ClearDataInput): Promise<Result<void>>;
+  };
+  bookmarks: {
+    list(): Promise<Result<BookmarkNode[]>>;
+    /** Favorita ou tira dos favoritos a página da aba ativa (estrela, Ctrl+D). */
+    toggle: Command;
+    createFolder(parentId: number | null, title: string): Promise<Result<void>>;
+    rename(id: number, title: string): Promise<Result<void>>;
+    move(id: number, parentId: number | null): Promise<Result<void>>;
+    remove(id: number): Promise<Result<void>>;
+    import(): Promise<Result<BookmarkImportResult>>;
+    export(): Promise<Result<BookmarkExportResult>>;
+    /** Navegadores instalados com favoritos (FEAT-036). */
+    sources(): Promise<Result<BookmarkSource[]>>;
+    importFrom(source: BookmarkSourceId): Promise<Result<BookmarkImportResult>>;
+  };
+  suggestions: {
+    /** Sugestões para o texto da barra de endereço, do histórico e dos favoritos (FEAT-021). */
+    query(text: string): Promise<Result<AddressSuggestion[]>>;
+  };
+  /** Regras e listas personalizadas do bloqueador (FEAT-032). */
+  customFilters: {
+    get(): Promise<Result<CustomFilters>>;
+    setRules(text: string): Promise<Result<CustomFilters>>;
+    addList(url: string): Promise<Result<CustomFilters>>;
+    removeList(url: string): Promise<Result<CustomFilters>>;
+  };
+  tasks: {
+    list(): Promise<Result<TaskList>>;
+    suspend(target: TaskTarget): Promise<Result<void>>;
+    close(target: TaskTarget): Promise<Result<void>>;
+  };
+  app: {
+    /** Versão e avisos de licença de terceiros, lidos só quando pedidos (FEAT-028). */
+    about(): Promise<Result<AboutInfo>>;
+  };
+  ui: {
+    /** Avisa que um painel cobre (ou deixou de cobrir) a área da página. */
+    setOverlay(open: boolean): Promise<Result<OverlayResult>>;
+  };
+};
