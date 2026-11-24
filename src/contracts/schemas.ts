@@ -8,6 +8,7 @@ import { MAX_ADDRESS_LENGTH, MAX_FIND_TEXT_LENGTH } from './limits';
 import type { InvokeChannelName, InvokeInput } from './channels';
 import { PERMISSION_ANSWERS, PERMISSION_KINDS } from './permissions';
 import { MAX_PROXY_HOST_LENGTH, PROXY_KINDS } from './proxy';
+import { MAX_DOH_TEMPLATE_LENGTH, SECURE_DNS_PROVIDER_IDS } from './secure-dns';
 import { RESOURCE_PROFILES, SEARCH_ENGINE_IDS } from './settings';
 
 const noInput = v.undefined();
@@ -87,6 +88,15 @@ export const invokeInputSchemas = {
     normalWindows: v.boolean(),
     privateWindows: v.boolean(),
   }),
+  // O domínio confere o endereço próprio; aqui só tipo e tamanho (FEAT-040).
+  'settings:set-secure-dns': v.variant('mode', [
+    v.strictObject({ mode: v.literal('automatic') }),
+    v.strictObject({ mode: v.literal('provider'), provider: v.picklist(SECURE_DNS_PROVIDER_IDS) }),
+    v.strictObject({
+      mode: v.literal('custom'),
+      template: v.pipe(v.string(), v.maxLength(MAX_DOH_TEMPLATE_LENGTH + 16)),
+    }),
+  ]),
   'downloads:pause': downloadId,
   'downloads:resume': downloadId,
   'downloads:cancel': downloadId,

@@ -15,6 +15,7 @@ import type { HistorySearchResult } from './history';
 import type { OverlayResult } from './channels';
 import type { PermissionAnswer, PermissionKind } from './permissions';
 import type { ProxySettings } from './proxy';
+import type { SecureDnsSettings } from './secure-dns';
 import type { ResourceProfile, SearchEngineId } from './settings';
 import type { Result } from './result';
 
@@ -95,6 +96,7 @@ export type GloveAPI = {
     setRestoreSession(restore: boolean): Promise<Result<void>>;
     setAutoUpdate(enabled: boolean): Promise<Result<void>>;
     setProxy(proxy: ProxySettings): Promise<Result<void>>;
+    setSecureDns(secureDns: SecureDnsSettings): Promise<Result<void>>;
   };
   /** Downloads da janela, pelo id da lista (FEAT-016). */
   downloads: {
