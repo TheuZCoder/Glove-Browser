@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "date": "2026-11-24",
+  "platform": "linux",
+  "arch": "x64",
+  "cpus": 4,
+  "electron": "45.4.1",
+  "memorySource": "pss",
+  "scenarios": [
+    {
+      "id": "startup",
+      "value": 383,
+      "unit": "ms",
+      "processes": null
+    },
+    {
+      "id": "one-tab",
+      "value": 339.4,
+      "unit": "MB",
+      "processes": 4,
+      "byType": {
+        "Browser": 117.2,
+        "GPU": 97.8,
+        "Utility": 30.7,
+        "Tab": 93.7
+      }
+    },
+    {
+      "id": "ten-tabs",
+      "value": 465.5,
+      "unit": "MB",
+      "processes": 14,
+      "byType": {
+        "Browser": 110.3,
+        "GPU": 92.1,
+        "Utility": 27,
+        "Tab": 236.2
+      }
+    },
+    {
+      "id": "idle-cpu",
+      "value": 0.1,
+      "unit": "%",
+      "processes": 14
+    },
+    {
+      "id": "idle-wakeups",
+      "value": 3,
+      "unit": "/s",
+      "processes": 14
+    },
+    {
+      "id": "ten-tabs-suspended",
+      "value": 353.4,
+      "unit": "MB",
+      "processes": 5,
+      "byType": {
+        "Browser": 121.5,
+        "GPU": 96.1,
+        "Utility": 31.7,
+        "Tab": 104.1
+      }
+    },
+    {
+      "id": "thirty-tabs",
+      "value": 726.4,
+      "unit": "MB",
+      "processes": 34,
+      "byType": {
+        "Browser": 129.9,
+        "GPU": 94.4,
+        "Utility": 26.9,
+        "Tab": 475.2
+      }
+    }
+  ]
+}

@@ -33,6 +33,7 @@ npm test             # Vitest
 npm run test:e2e     # build + Playwright no Electron real (Linux: use xvfb-run)
 npm run format       # Prettier
 npm run check        # tudo acima, sem alterar arquivos
+npm run benchmark    # memória, CPU e partida; ver docs/benchmarks/
 ```
 
 ## Estrutura

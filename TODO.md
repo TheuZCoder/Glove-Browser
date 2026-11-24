@@ -57,7 +57,7 @@ Objetivo: o MVP atual reorganizado em camadas, com CI e as proteções de privac
 - [x] **P1** Fechar a última janela encerra o app (`window-all-closed` → `app.quit()`, RF-RES-06); medir processos residentes entra no benchmark
 
 ### Medição
-- [ ] **P1** Script de benchmark local: memória com 1, 10 e 30 abas; tempo de inicialização. Salvar a linha de base em `docs/benchmarks/` (RNF-PERF-01)
+- [x] **P1** Script de benchmark local: memória com 1, 10 e 30 abas; tempo de inicialização. Salvar a linha de base em `docs/benchmarks/` (RNF-PERF-01) · [FEAT-037](docs/spec/features/037-benchmark-de-recursos.md), `npm run benchmark`; falta rodar na CI
 - [ ] **P2** Medir o custo de GPU dos efeitos `blur` da nova guia (diagnóstico #28)
 
 ## Fase 2 — Proteção completa
