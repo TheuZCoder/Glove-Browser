@@ -944,6 +944,16 @@ describe('TabManager', () => {
       expect(newTab?.isSuspended).toBe(false);
     });
 
+    it('FEAT-041: informa o próximo prazo e nenhum quando não há o que suspender', async () => {
+      const { manager, advance } = await twoTabs();
+      advance(100);
+      expect(manager.nextSuspensionAt(LIMIT)).toBe(LIMIT);
+      expect(manager.nextSuspensionAt(null)).toBeNull();
+      advance(LIMIT);
+      await manager.suspendInactive(LIMIT);
+      expect(manager.nextSuspensionAt(LIMIT)).toBeNull();
+    });
+
     it('navegar numa aba suspensa cria uma view nova', async () => {
       const { manager, surface, advance } = await twoTabs();
       advance(LIMIT);

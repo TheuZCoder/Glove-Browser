@@ -20,7 +20,11 @@ import { withoutTrackingParams } from '../domain/tracking-params';
 import { classifyLoadError, netErrorCode } from '../domain/load-errors';
 import { isSafeWebUrl, resolveNavigation } from '../domain/navigation';
 import { rememberBlockedPopup } from '../domain/popups/popup-policy';
-import { selectTabsToSuspend } from '../domain/resources/tab-suspension';
+import {
+  nextSuspensionAt,
+  selectTabsToSuspend,
+  type SuspensionCandidate,
+} from '../domain/resources/tab-suspension';
 import type { TaskTab } from '../domain/resources/task-list';
 import type {
   HistoryRepository,
@@ -543,7 +547,17 @@ export class TabManager {
    * memória e volta, recarregando, quando o usuário a ativa.
    */
   async suspendInactive(suspendAfterMs: number | null): Promise<void> {
-    const candidates = this.tabs.map((tab) => {
+    const ids = selectTabsToSuspend(this.suspensionCandidates(), this.now(), suspendAfterMs);
+    await Promise.all(ids.map((id) => this.suspend(id)));
+  }
+
+  /** Quando alguma aba desta janela pode vencer o prazo; `null` se nenhuma pode (FEAT-041). */
+  nextSuspensionAt(suspendAfterMs: number | null): number | null {
+    return nextSuspensionAt(this.suspensionCandidates(), this.now(), suspendAfterMs);
+  }
+
+  private suspensionCandidates(): SuspensionCandidate[] {
+    return this.tabs.map((tab) => {
       const view = tab.view && !tab.view.isDestroyed() ? tab.view : null;
       return {
         id: tab.id,
@@ -557,8 +571,6 @@ export class TabManager {
           (this.options.usesCameraOrMicrophone?.(view.contentsId, tab.url) ?? false),
       };
     });
-    const ids = selectTabsToSuspend(candidates, this.now(), suspendAfterMs);
-    await Promise.all(ids.map((id) => this.suspend(id)));
   }
 
   /** Encerra todas as abas; usado quando a janela é fechada. */
