@@ -35,7 +35,8 @@ export type ScenarioId =
   | 'ten-tabs-suspended'
   | 'thirty-tabs'
   | 'idle-cpu'
-  | 'idle-wakeups';
+  | 'idle-wakeups'
+  | 'js-workload';
 
 export type ScenarioUnit = 'MB' | 'ms' | '%' | '/s';
 
@@ -57,6 +58,8 @@ export type BenchmarkReport = {
   electron: string;
   /** De onde veio a memória: `pss` (Linux), `private` (Windows) ou `working-set`. */
   memorySource: string;
+  /** Opções do Chromium a mais desta execução (`GLOVE_BENCHMARK_ARGS`), se houver. */
+  extraArgs?: string[];
   scenarios: ScenarioResult[];
 };
 
@@ -146,12 +149,13 @@ const SCENARIO_LABELS: Record<ScenarioId, string> = {
   'thirty-tabs': 'Memória com 30 abas carregadas',
   'idle-cpu': 'CPU ociosa com 10 abas (média de 10 s)',
   'idle-wakeups': 'Despertares de CPU com 10 abas ociosas',
+  'js-workload': 'Carga de JavaScript na página (mediana de 7)',
 };
 
 /** Tabela em Markdown para colar no relatório de `docs/benchmarks/`. */
 export function toMarkdown(report: BenchmarkReport): string {
   const header = [
-    `Glove em ${report.platform}/${report.arch}, ${report.cpus} núcleos, Electron ${report.electron}, ${report.date}. Memória: ${report.memorySource}.`,
+    `Glove em ${report.platform}/${report.arch}, ${report.cpus} núcleos, Electron ${report.electron}, ${report.date}. Memória: ${report.memorySource}.${extraArgsNote(report.extraArgs)}`,
     '',
     '| Cenário | Resultado | Processos |',
     '|---|---:|---:|',
@@ -180,6 +184,10 @@ function formatBreakdown(byType: Record<string, number>): string {
     .sort(([, a], [, b]) => b - a)
     .map(([type, mb]) => `${type} ${mb}`)
     .join(' · ');
+}
+
+function extraArgsNote(extraArgs: readonly string[] | undefined): string {
+  return extraArgs && extraArgs.length > 0 ? ` Opções a mais: \`${extraArgs.join(' ')}\`.` : '';
 }
 
 function formatValue(value: number, unit: ScenarioUnit): string {

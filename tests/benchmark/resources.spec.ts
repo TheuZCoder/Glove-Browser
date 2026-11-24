@@ -43,7 +43,37 @@ ${Array.from({ length: 60 }, (_, index) => `<p>Parágrafo ${index} com algum tex
 <ul>${Array.from({ length: 100 }, (_, index) => `<li><a href="#i${index}">Item ${index}</a></li>`).join('')}</ul>
 <script>document.title = 'Artigo ' + location.hostname;</script>`;
 
-test.use({ pages: { '/': '<title>Inicio</title>', '/artigo': ARTICLE_PAGE } });
+/**
+ * Trabalho de JavaScript típico de um site (objetos, ordenação, JSON, texto, DOM), sempre igual.
+ * A página guarda em `window.runWorkload` a função que roda tudo e devolve os milissegundos.
+ */
+const WORKLOAD_PAGE = `<!doctype html><title>Carga</title><div id="raiz"></div><script>
+function workload() {
+  const items = [];
+  for (let i = 0; i < 200000; i += 1) items.push({ id: i, name: 'item-' + (i * 7919 % 100003), score: (i * 31) % 997 });
+  items.sort((a, b) => a.score - b.score || a.name.localeCompare(b.name));
+  const copy = JSON.parse(JSON.stringify(items.slice(0, 50000)));
+  let text = '';
+  for (const item of copy) text += item.name.toUpperCase().slice(0, 4);
+  const root = document.getElementById('raiz');
+  root.textContent = '';
+  for (let i = 0; i < 2000; i += 1) { const li = document.createElement('li'); li.textContent = text.slice(i, i + 8); root.appendChild(li); }
+  return root.childElementCount;
+}
+window.runWorkload = () => { const start = performance.now(); workload(); return performance.now() - start; };
+</script>`;
+const WORKLOAD_RUNS = 7;
+
+/**
+ * `GLOVE_BENCHMARK_ARGS="--opcao-a --opcao-b"` abre o Glove com opções do Chromium a mais, para
+ * medir o efeito de uma opção antes de adotá-la.
+ */
+const EXTRA_ARGS = (process.env.GLOVE_BENCHMARK_ARGS ?? '').split(' ').filter(Boolean);
+
+test.use({
+  pages: { '/': '<title>Inicio</title>', '/artigo': ARTICLE_PAGE, '/carga': WORKLOAD_PAGE },
+  launchArgs: EXTRA_ARGS,
+});
 test.describe.configure({ mode: 'serial' });
 test.setTimeout(180_000);
 
@@ -66,6 +96,7 @@ test.afterAll(() => {
     cpus: cpus().length,
     electron: electronVersion(),
     memorySource: memorySource(),
+    ...(EXTRA_ARGS.length > 0 ? { extraArgs: EXTRA_ARGS } : {}),
     scenarios: results,
   };
   mkdirSync(OUTPUT_DIR, { recursive: true });
@@ -99,7 +130,9 @@ test('memória e CPU ociosa com 10 abas carregadas', async ({ glove: { app, ui }
 });
 
 test.describe('com suspensão rápida', () => {
-  test.use({ launchArgs: [`--glove-test-suspend-after-ms=${TEST_SUSPEND_AFTER_MS}`] });
+  test.use({
+    launchArgs: [...EXTRA_ARGS, `--glove-test-suspend-after-ms=${TEST_SUSPEND_AFTER_MS}`],
+  });
 
   test('memória com 10 abas, 9 suspensas', async ({ glove: { app, ui }, server }) => {
     await openSites(app, ui, 10, server.url);
@@ -116,6 +149,21 @@ test('memória com 30 abas carregadas', async ({ glove: { app, ui }, server }) =
   recordMemory('thirty-tabs', await sampleMemory(app));
 });
 
+test('tempo de uma carga de JavaScript na página', async ({ glove: { app, ui }, server }) => {
+  await openSites(app, ui, 1, (_path, host) => server.url('/carga', host));
+  // A primeira rodada aquece o JIT; as outras medem.
+  const durations = await app.evaluate(async ({ webContents }, runs) => {
+    const page = webContents.getAllWebContents().find((c) => c.getURL().includes('/carga'));
+    if (!page) throw new Error('Página de carga não encontrada.');
+    const all: number[] = [];
+    for (let run = 0; run <= runs; run += 1) {
+      all.push((await page.executeJavaScript('window.runWorkload()')) as number);
+    }
+    return all.slice(1);
+  }, WORKLOAD_RUNS);
+  record('js-workload', { value: Math.round(median(durations)), unit: 'ms', processes: null });
+});
+
 function record(id: ScenarioId, result: Omit<ScenarioResult, 'id'>): void {
   results.push({ id, ...result });
 }
@@ -128,7 +176,7 @@ function recordMemory(id: ScenarioId, { memoryMb, processes, byType }: Measureme
 async function timeStartup(): Promise<number> {
   const userDataDir = mkdtempSync(join(tmpdir(), 'glove-bench-'));
   const started = performance.now();
-  const app = await electron.launch(gloveLaunchOptions(userDataDir));
+  const app = await electron.launch(gloveLaunchOptions(userDataDir, EXTRA_ARGS));
   try {
     const ui = await app.firstWindow();
     await ui.getByLabel('Barra de endereço').waitFor({ state: 'visible' });
