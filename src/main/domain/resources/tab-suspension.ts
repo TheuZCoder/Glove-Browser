@@ -20,8 +20,11 @@ export const SUSPEND_AFTER_MS: Record<ResourceProfile, number | null> = {
   performance: null,
 };
 
-/** De quanto em quanto tempo o navegador confere se há abas para suspender. */
-export const SUSPENSION_CHECK_MS = MINUTE;
+/**
+ * Uma aba já vencida que não pode sair agora (tocando áudio, em chamada, carregando) é
+ * conferida de novo depois deste tempo. O áudio e a câmera não avisam quando param.
+ */
+export const SUSPENSION_RETRY_MS = MINUTE;
 
 export function isResourceProfile(value: unknown): value is ResourceProfile {
   return typeof value === 'string' && (RESOURCE_PROFILES as readonly string[]).includes(value);
@@ -56,10 +59,34 @@ export function selectTabsToSuspend(
       (tab) =>
         !tab.isActive &&
         tab.hasPage &&
-        !tab.isLoading &&
-        !tab.isAudible &&
-        !tab.usesCameraOrMicrophone &&
+        !isHeldBack(tab) &&
         now - tab.inactiveSince >= suspendAfterMs,
     )
     .map(({ id }) => id);
+}
+
+/** A aba está impedida de sair agora, mesmo vencida (RF-RES-02). */
+function isHeldBack(tab: SuspensionCandidate): boolean {
+  return tab.isLoading || tab.isAudible || tab.usesCameraOrMicrophone;
+}
+
+/**
+ * Quando conferir de novo (FEAT-041): o prazo mais próximo entre as abas que podem um dia ser
+ * suspensas, ou `null` quando nenhuma pode (perfil Desempenho, só a aba ativa, só novas guias).
+ * Uma aba vencida mas impedida volta a ser conferida em `SUSPENSION_RETRY_MS`.
+ */
+export function nextSuspensionAt(
+  tabs: readonly SuspensionCandidate[],
+  now: number,
+  suspendAfterMs: number | null,
+): number | null {
+  if (suspendAfterMs === null) return null;
+  let next: number | null = null;
+  for (const tab of tabs) {
+    if (tab.isActive || !tab.hasPage) continue;
+    const due = tab.inactiveSince + suspendAfterMs;
+    const at = isHeldBack(tab) ? Math.max(due, now + SUSPENSION_RETRY_MS) : due;
+    if (next === null || at < next) next = at;
+  }
+  return next;
 }

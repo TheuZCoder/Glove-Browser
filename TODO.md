@@ -129,6 +129,7 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 - [x] **P2** Resistência a fingerprinting no nível escolhido em D-11 (RF-PRV-11) · nível A, [FEAT-034](docs/spec/features/034-fingerprinting-basico.md)
 - [x] **P2** Importar favoritos de outros navegadores (RF-DAT-06) · [FEAT-036](docs/spec/features/036-importar-de-navegadores.md)
 - [x] **P2** DNS sobre HTTPS opcional (RF-PRV-12) · [FEAT-040](docs/spec/features/040-dns-sobre-https.md): DNS do sistema por padrão; Quad9, Mullvad, Cloudflare ou servidor próprio
+- [x] **P2** Suspensão de abas sem varredura a cada minuto (RF-RES-01) · [FEAT-041](docs/spec/features/041-suspensao-sem-varredura.md): um só temporizador para o próximo prazo; nenhum quando não há o que suspender
 
 ---
 

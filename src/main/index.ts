@@ -44,7 +44,7 @@ import { toggleProtection } from './application/toggle-protection';
 import { toggleSiteProtection } from './application/toggle-site-protection';
 import { FILTER_UPDATE_CHECK_MS } from './domain/blocker/filter-updates';
 import { hostResolverOptions } from './domain/secure-dns';
-import { SUSPEND_AFTER_MS, SUSPENSION_CHECK_MS } from './domain/resources/tab-suspension';
+import { SUSPEND_AFTER_MS } from './domain/resources/tab-suspension';
 import { DEFAULT_PREFERENCES, type Preferences } from './domain/preferences';
 import { listDecisions } from './domain/permissions/site-permissions';
 import { FALLBACK_SEARCH_ENGINE, SEARCH_ENGINES } from '../contracts/settings';
@@ -91,6 +91,7 @@ import { clearBrowsingData } from './application/clear-browsing-data';
 import { electronBrowsingData, MAX_CLEAR_ORIGINS } from './infrastructure/electron/browsing-data';
 import { siteOf } from './domain/blocker/site';
 import { suggestAddresses } from './application/address-suggestions';
+import { nodeOneShotTimer, SuspensionScheduler } from './application/suspension-scheduler';
 import { isMainFrame, registerIpcRouter, type IpcSender } from './ipc/router';
 
 /**
@@ -564,6 +565,7 @@ function openBrowserWindow(
     onChange: () => {
       publisher.schedule();
       if (scope === 'normal') sessionSaver.schedule();
+      tabSuspension.reschedule();
     },
   });
   const publisher = new StatePublisher(
@@ -596,6 +598,7 @@ function openBrowserWindow(
     publisher.dispose();
     tabs.destroyAll();
     runtimes.delete(senderId);
+    tabSuspension.reschedule();
     if (scope === 'private') discardPrivateSession(target);
     if (tor) torService.release();
   });
@@ -654,10 +657,6 @@ function scheduleFilterUpdates(): void {
   setInterval(check, FILTER_UPDATE_CHECK_MS).unref();
 }
 
-/**
- * Opção só para os testes E2E (fora do app empacotado): suspende abas depois de poucos
- * milissegundos em vez de esperar o perfil.
- */
 /** Nos testes, a pasta do usuário onde procurar outros navegadores (FEAT-036). */
 const TEST_HOME_SWITCH = 'glove-test-home';
 
@@ -668,6 +667,10 @@ function importHome(): string {
   return app.getPath('home');
 }
 
+/**
+ * Opção só para os testes E2E (fora do app empacotado): suspende abas depois de poucos
+ * milissegundos em vez de esperar o perfil.
+ */
 const TEST_SUSPEND_SWITCH = 'glove-test-suspend-after-ms';
 
 function testSuspendAfterMs(): number | null {
@@ -676,19 +679,21 @@ function testSuspendAfterMs(): number | null {
   return Number.isInteger(value) && value > 0 ? value : null;
 }
 
-/** Confere periodicamente se há abas inativas para suspender, em todas as janelas (FEAT-007). */
-function scheduleTabSuspension(): void {
-  const testLimit = testSuspendAfterMs();
-  const check = () => {
-    const limit = testLimit ?? SUSPEND_AFTER_MS[preferences.resourceProfile];
-    for (const { tabs } of runtimes.values()) {
-      tabs.suspendInactive(limit).catch((error: unknown) => {
-        logger.error('Glove: falha ao suspender abas.', error);
-      });
-    }
-  };
-  setInterval(check, testLimit === null ? SUSPENSION_CHECK_MS : Math.min(testLimit, 250)).unref();
-}
+const testSuspendLimit = testSuspendAfterMs();
+
+/**
+ * Suspensão de abas inativas em todas as janelas (FEAT-007). Um temporizador só, armado para o
+ * próximo prazo, em vez de conferir a cada minuto (FEAT-041).
+ */
+const tabSuspension = new SuspensionScheduler({
+  windows: () => [...runtimes.values()].map(({ tabs }) => tabs),
+  suspendAfterMs: () => testSuspendLimit ?? SUSPEND_AFTER_MS[preferences.resourceProfile],
+  now: Date.now,
+  timer: nodeOneShotTimer(),
+  onError: (error) => {
+    logger.error('Glove: falha ao suspender abas.', error);
+  },
+});
 
 const settingsDeps = (): SettingsDependencies => ({
   ...preferencesStore,
@@ -696,6 +701,8 @@ const settingsDeps = (): SettingsDependencies => ({
   permissions,
   publish: () => {
     publishState();
+    // O perfil de recursos muda o prazo da suspensão.
+    tabSuspension.reschedule();
   },
 });
 
@@ -947,7 +954,6 @@ async function start(): Promise<void> {
   });
   permissions.start(preferences.sitePermissions);
   scheduleFilterUpdates();
-  scheduleTabSuspension();
   const saved = preferences.restoreSession ? sessionRepository.load() : [];
   if (saved.length === 0) openBrowserWindow('normal');
   for (const window of saved) openBrowserWindow('normal', window);
