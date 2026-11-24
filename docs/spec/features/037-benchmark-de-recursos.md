@@ -16,7 +16,7 @@ O Glove quer ser o navegador mais leve, mas não há números: não dá para sab
 
 ## 2. Objetivo e fora de escopo
 
-**Objetivo:** `npm run benchmark` mede, no build de produção, a partida e a memória com 1, 10 e 30 abas, a memória com 10 abas e 9 suspensas, e a CPU e os despertares com 10 abas ociosas. Gera um relatório em JSON e Markdown e, se receber uma linha de base, falha quando algum cenário piora mais de 10%. A primeira linha de base fica em `docs/benchmarks/`.
+**Objetivo:** `npm run benchmark` mede, no build de produção, a partida e a memória com 1, 10 e 30 abas, a memória com 10 abas e 9 suspensas, e a CPU e os despertares com 10 abas ociosas, e o tempo de uma carga de JavaScript na página. Gera um relatório em JSON e Markdown e, se receber uma linha de base, falha quando algum cenário piora mais de 10%. A primeira linha de base fica em `docs/benchmarks/`.
 
 **Fora de escopo:**
 - Rodar na CI: os números dependem da máquina e o Actions do repositório está parado. Fica para quando houver um runner estável.
@@ -31,7 +31,7 @@ O Glove quer ser o navegador mais leve, mas não há números: não dá para sab
 
 | ID | Dado | Quando | Então | Tipo de teste |
 |---|---|---|---|---|
-| CA-01 | build de produção e listas de filtros geradas | roda `npm run benchmark` | mede os 7 cenários sem acessar a internet e grava `out/benchmark/report.{json,md}` | manual (o próprio benchmark) |
+| CA-01 | build de produção e listas de filtros geradas | roda `npm run benchmark` | mede os 8 cenários sem acessar a internet e grava `out/benchmark/report.{json,md}` | manual (o próprio benchmark) |
 | CA-02 | vários processos do Glove | soma a memória | usa PSS no Linux e memória privada no Windows, não o RSS somado | unitário |
 | CA-03 | duas leituras de CPU com 10 s entre elas | calcula a CPU ociosa | converte os segundos gastos em % de um núcleo, só com os processos presentes nas duas | unitário |
 | CA-04 | `GLOVE_BENCHMARK_BASELINE` aponta para um relatório anterior | um cenário piora mais de 10% (acima do ruído) | o benchmark falha e lista o cenário, o antes e o depois | unitário + manual |
@@ -109,3 +109,4 @@ Nenhuma. Usa o Playwright que já está nas dependências de desenvolvimento.
 | Data | Mudança |
 |---|---|
 | 2026-11-24 | Criação, com a primeira linha de base |
+| 2026-11-24 | `GLOVE_BENCHMARK_ARGS` para medir opções do Chromium, cenário de carga de JavaScript e registro das ideias medidas e descartadas |

@@ -50,9 +50,9 @@ Objetivo: o MVP atual reorganizado em camadas, com CI e as proteções de privac
 
 ### Privacidade e segurança básicas
 - [x] **P0** `SessionHardening` aplicado a toda sessão: UA neutro (RF-PRV-05), WebRTC `disable_non_proxied_udp` (RF-PRV-04), handlers de permissão
-- [~] **P0** Desligar download de dicionários e pré-busca especulativa (RF-PRV-08, ADR-0005) · dicionários desligados em todas as sessões; o Electron não expõe controle de pré-busca/preconnect, falta pesquisar flags do Chromium
+- [x] **P0** Desligar download de dicionários e pré-busca especulativa (RF-PRV-08, ADR-0005) · dicionários desligados em todas as sessões. O Electron não tem o preditor de rede do Chrome (pré-conexão ao passar o mouse, pré-busca da barra) nem o proxy de pré-busca do Google. Medido em 2026-11-24: `<link rel=preconnect>` não abre conexão; `<link rel=prefetch>` vira uma requisição comum, que passa pelo bloqueador. `dns-prefetch` não deu para observar no teste (o resolvedor é falso); entra no teste de privacidade
 - [x] **P0** CSP de produção sem `unsafe-inline` em `script-src` (RNF-SEG-04)
-- [ ] **P1** Teste de privacidade automatizado: iniciar o app sob proxy de captura e falhar se houver requisição fora do ADR-0005 (RF-PRV-01)
+- [x] **P1** Teste de privacidade automatizado: iniciar o app sob proxy de captura e falhar se houver requisição fora do ADR-0005 (RF-PRV-01) · [FEAT-039](docs/spec/features/039-teste-de-privacidade.md), `tests/e2e/privacy.spec.ts`. Achou e corrigiu dois vazamentos: o dicionário do corretor baixado do Google em toda sessão nova e a pré-busca de DNS pedida pela página
 - [x] **P1** Teste que inspeciona `webPreferences` de toda `WebContentsView` (RNF-SEG-01)
 - [x] **P1** Fechar a última janela encerra o app (`window-all-closed` → `app.quit()`, RF-RES-06); medir processos residentes entra no benchmark
 
