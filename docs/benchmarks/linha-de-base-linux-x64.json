@@ -9,32 +9,32 @@
   "scenarios": [
     {
       "id": "startup",
-      "value": 383,
+      "value": 372,
       "unit": "ms",
       "processes": null
     },
     {
       "id": "one-tab",
-      "value": 339.4,
+      "value": 339.1,
       "unit": "MB",
       "processes": 4,
       "byType": {
-        "Browser": 117.2,
-        "GPU": 97.8,
-        "Utility": 30.7,
-        "Tab": 93.7
+        "Browser": 117.5,
+        "GPU": 95.9,
+        "Utility": 30.8,
+        "Tab": 94.8
       }
     },
     {
       "id": "ten-tabs",
-      "value": 465.5,
+      "value": 468.1,
       "unit": "MB",
       "processes": 14,
       "byType": {
-        "Browser": 110.3,
-        "GPU": 92.1,
-        "Utility": 27,
-        "Tab": 236.2
+        "Browser": 113.2,
+        "GPU": 91.7,
+        "Utility": 26,
+        "Tab": 237.3
       }
     },
     {
@@ -51,27 +51,33 @@
     },
     {
       "id": "ten-tabs-suspended",
-      "value": 353.4,
+      "value": 351.5,
       "unit": "MB",
       "processes": 5,
       "byType": {
-        "Browser": 121.5,
-        "GPU": 96.1,
-        "Utility": 31.7,
-        "Tab": 104.1
+        "Browser": 121,
+        "GPU": 96,
+        "Utility": 31,
+        "Tab": 103.5
       }
     },
     {
       "id": "thirty-tabs",
-      "value": 726.4,
+      "value": 723.9,
       "unit": "MB",
       "processes": 34,
       "byType": {
-        "Browser": 129.9,
-        "GPU": 94.4,
-        "Utility": 26.9,
-        "Tab": 475.2
+        "Browser": 127.8,
+        "GPU": 94.5,
+        "Utility": 26.3,
+        "Tab": 475.3
       }
+    },
+    {
+      "id": "js-workload",
+      "value": 107,
+      "unit": "ms",
+      "processes": null
     }
   ]
 }

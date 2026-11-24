@@ -115,6 +115,11 @@ describe('toMarkdown', () => {
     expect(table).toContain('| CPU ociosa com 10 abas (média de 10 s) | 0.3% | 14 |');
   });
 
+  it('cita as opções do Chromium a mais, se houver', () => {
+    const table = toMarkdown({ ...report([]), extraArgs: ['--js-flags=--optimize-for-size'] });
+    expect(table).toContain('Opções a mais: `--js-flags=--optimize-for-size`.');
+  });
+
   it('lista a memória por tipo de processo, maior primeiro', () => {
     const table = toMarkdown(
       report([
