@@ -66,13 +66,16 @@ export const test = base.extend<GloveFixtures>({
   },
 });
 
-/** Abre o Glove com o perfil dado; serve também para reabrir o mesmo perfil num teste. */
-export async function launchGlove(
+/**
+ * Opções do Playwright para abrir o Glove com o perfil dado. Também usadas pelo benchmark
+ * (FEAT-037), que mede a partida sem a espera de `launchGlove`.
+ */
+export function gloveLaunchOptions(
   userDataDir: string,
   launchArgs: readonly string[] = [],
-): Promise<{ app: ElectronApplication; ui: Page }> {
+): Parameters<typeof electron.launch>[0] {
   const runningAsRoot = process.getuid?.() === 0;
-  const app = await electron.launch({
+  return {
     executablePath: electronPath as unknown as string,
     args: [
       ...(runningAsRoot ? ['--no-sandbox'] : []),
@@ -84,7 +87,15 @@ export async function launchGlove(
       REPOSITORY_ROOT,
     ],
     cwd: REPOSITORY_ROOT,
-  });
+  };
+}
+
+/** Abre o Glove com o perfil dado; serve também para reabrir o mesmo perfil num teste. */
+export async function launchGlove(
+  userDataDir: string,
+  launchArgs: readonly string[] = [],
+): Promise<{ app: ElectronApplication; ui: Page }> {
+  const app = await electron.launch(gloveLaunchOptions(userDataDir, launchArgs));
   // Com abas restauradas, a página de uma aba pode aparecer antes da interface.
   let ui: Page | undefined;
   await expect
