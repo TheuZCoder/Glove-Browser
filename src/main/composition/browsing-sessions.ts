@@ -1,0 +1,161 @@
+import { session, type Session } from 'electron';
+import { DownloadList } from '../application/download-list';
+import type { PermissionService } from '../application/permission-service';
+import type { Logger, ProtectionScope } from '../application/ports';
+import type { TorService } from '../application/tor-service';
+import type { GhosteryBlocker } from '../infrastructure/blocker/ghostery-blocker';
+import { trackDownloads } from '../infrastructure/electron/download-tracker';
+import { installPermissionGate } from '../infrastructure/electron/permission-gate';
+import { hardenSession } from '../infrastructure/electron/session-hardening';
+import { applySessionProxy } from '../infrastructure/electron/session-proxy';
+
+/** A sessão de todas as janelas normais. */
+export const BROWSING_PARTITION = 'persist:glove-browsing';
+/** Sem o prefixo `persist:`, o Electron mantém a partição só em memória (FEAT-004). */
+const PRIVATE_PARTITION_PREFIX = 'glove-private-';
+
+export type BrowsingSessionsOptions = {
+  appName: string;
+  contentBlocker: Pick<GhosteryBlocker, 'addSession' | 'removeSession'>;
+  permissions: PermissionService;
+  torService: Pick<TorService, 'acquire'>;
+  /** As regras de proxy das preferências para o escopo; `null` sem proxy (FEAT-033). */
+  proxyRules: (scope: ProtectionScope) => string | null;
+  /** O proxy de quando o Glove não aplica nenhum (linha de comando ou sistema). */
+  fallbackProxy: () => Parameters<typeof applySessionProxy>[2];
+  logger: Logger;
+  /** As opções de download que valem em todas as sessões (FEAT-016). */
+  downloads: {
+    /** Só os bytes mudaram: `background`, para a UI não redesenhar a cada pedaço. */
+    publish: ConstructorParameters<typeof DownloadList>[0];
+    askWhereToSave: () => boolean;
+    downloadsDirectory: () => string;
+    onDownloadFromPage: (contentsId: number) => void;
+  };
+};
+
+export type PreparedSession = {
+  partition: string;
+  target: Session;
+  downloads: DownloadList;
+};
+
+/**
+ * As sessões em que as abas navegam (spec/02-arquitetura.md §5): a normal, comum a todas as
+ * janelas normais, e uma por janela privada ou Tor. Cada uma recebe o endurecimento, o
+ * bloqueador, o portão de permissões e o proxy antes da primeira página.
+ */
+export class BrowsingSessions {
+  /**
+   * Sessões abertas e o proxy delas (FEAT-033). A navegação de cada aba espera `proxyReady`,
+   * então nenhuma página sai antes de o proxy valer.
+   */
+  private readonly open = new Map<
+    Session,
+    { scope: ProtectionScope; tor: boolean; proxyReady: Promise<void> }
+  >();
+  /** Listas de downloads por sessão (FEAT-016). */
+  private readonly downloadLists = new Map<Session, DownloadList>();
+  private privateOpened = 0;
+
+  constructor(private readonly options: BrowsingSessionsOptions) {}
+
+  prepare(scope: ProtectionScope, tor: boolean): PreparedSession {
+    const partition =
+      scope === 'private'
+        ? `${PRIVATE_PARTITION_PREFIX}${String(++this.privateOpened)}`
+        : BROWSING_PARTITION;
+    const target = session.fromPartition(partition);
+    // A sessão normal é a mesma para todas as janelas normais; prepará-la de novo é inofensivo.
+    hardenSession(target, { appNames: [this.options.appName] });
+    this.options.contentBlocker.addSession(target, scope);
+    // Depois do endurecimento, que nega tudo: o portão passa a perguntar pelas sensíveis (FEAT-006).
+    installPermissionGate(target, scope, this.options.permissions);
+    // A navegação espera o proxy por `proxyReady`; a falha já é registrada ao aplicar.
+    if (tor) void this.applyTorProxy(target);
+    else void this.applyProxy(target, scope);
+    return { partition, target, downloads: this.downloadListFor(target) };
+  }
+
+  /** Espera o proxy da sessão valer; rejeita se ele falhou. */
+  proxyReady(target: Session): Promise<void> | undefined {
+    return this.open.get(target)?.proxyReady;
+  }
+
+  /** Reaplica o proxy em toda sessão aberta, depois que o usuário muda a configuração. */
+  async reapplyProxy(): Promise<void> {
+    await Promise.all(
+      [...this.open]
+        // As janelas Tor não seguem o proxy das configurações.
+        .filter(([, { tor }]) => !tor)
+        .map(([target, { scope }]) => this.applyProxy(target, scope)),
+    );
+  }
+
+  /** Apaga o que a janela privada deixou em memória e solta a sessão (RF-PRV-02). */
+  discardPrivate(target: Session): void {
+    this.options.contentBlocker.removeSession(target);
+    this.open.delete(target);
+    // O que a janela privada ainda baixava é cancelado; o que terminou fica no disco.
+    this.downloadLists.get(target)?.cancelAll();
+    this.downloadLists.delete(target);
+    Promise.all([
+      target.clearStorageData(),
+      target.clearCache(),
+      target.clearAuthCache(),
+      target.clearHostResolverCache(),
+    ]).catch((error: unknown) => {
+      this.options.logger.error('Glove: falha ao limpar a sessão privada.', error);
+    });
+  }
+
+  /**
+   * Aplica o proxy das preferências na sessão. Se falhar, a promessa guardada continua rejeitada
+   * e a navegação não sai: melhor não abrir a página do que abrir sem o proxy pedido.
+   */
+  private applyProxy(target: Session, scope: ProtectionScope): Promise<void> {
+    const proxyReady = applySessionProxy(
+      target,
+      this.options.proxyRules(scope),
+      this.options.fallbackProxy(),
+    );
+    // O erro não vai para o log: a mensagem do Chromium pode trazer o endereço do proxy.
+    proxyReady.catch(() => {
+      this.options.logger.error('Glove: falha ao aplicar o proxy.');
+    });
+    this.open.set(target, { scope, tor: false, proxyReady });
+    return proxyReady;
+  }
+
+  /**
+   * Sessão de uma janela Tor (FEAT-035): o proxy aponta para o SOCKS do tor antes do primeiro
+   * pedido. Até o tor abrir a porta, um pedido que escape falha em vez de sair direto.
+   */
+  private applyTorProxy(target: Session): Promise<void> {
+    const proxyReady = this.options.torService
+      .acquire()
+      .then((port) =>
+        applySessionProxy(
+          target,
+          `socks5://127.0.0.1:${String(port)}`,
+          this.options.fallbackProxy(),
+        ),
+      );
+    proxyReady.catch(() => {
+      this.options.logger.error('Glove: falha ao preparar a janela Tor.');
+    });
+    this.open.set(target, { scope: 'private', tor: true, proxyReady });
+    return proxyReady;
+  }
+
+  /** A lista de downloads da sessão, criada (e ligada ao Electron) na primeira janela dela. */
+  private downloadListFor(target: Session): DownloadList {
+    const existing = this.downloadLists.get(target);
+    if (existing) return existing;
+    const { publish, ...tracking } = this.options.downloads;
+    const list = new DownloadList(publish);
+    trackDownloads(target, { list, ...tracking });
+    this.downloadLists.set(target, list);
+    return list;
+  }
+}

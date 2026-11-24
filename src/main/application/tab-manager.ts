@@ -1,8 +1,7 @@
-import type { BlockCategory, BlockCount } from '../../contracts/block-count';
-import type { FindResult, TabLoadError, TabState } from '../../contracts/browser-state';
+import type { BlockCategory } from '../../contracts/block-count';
+import type { TabLoadError, TabState } from '../../contracts/browser-state';
 import type { ExternalProtocolPrompt } from '../../contracts/external-protocols';
 import type { MediaCaptureKind } from '../../contracts/permissions';
-import type { TaskState } from '../../contracts/tasks';
 import {
   countAfterNavigation,
   EMPTY_BLOCK_COUNT,
@@ -26,65 +25,29 @@ import {
   type SuspensionCandidate,
 } from '../domain/resources/tab-suspension';
 import type { TaskTab } from '../domain/resources/task-list';
+import { ClosedTabs } from './closed-tabs';
+import {
+  isDownloading,
+  liveView,
+  newTabRecord,
+  suspensionCandidateOf,
+  tabStateOf,
+  taskTabOf,
+  type TabRecord,
+} from './tab-record';
 import type {
   HistoryRepository,
   Logger,
   PopupAcceptor,
   PopupContents,
-  TabHistory,
   TabSurface,
   TabView,
   TabViewEvents,
 } from './ports';
 
-/** Abas fechadas que Ctrl+Shift+T ainda reabre, por janela (RF-NAV-06). */
-export const MAX_CLOSED_TABS = 25;
-
-/** O que fica de uma aba fechada para reabri-la, só na memória da janela. */
-type ClosedTab = {
-  index: number;
-  title: string;
-  url: string;
-  history: TabHistory | null;
-};
-
 const NO_MEDIA_CAPTURE: readonly MediaCaptureKind[] = [];
 
-type TabRecord = {
-  readonly id: number;
-  /**
-   * Criada só na primeira navegação: uma nova guia é desenhada pela UI e não precisa de
-   * processo de página. Isso economiza memória e evita WebContents vazios.
-   */
-  view: TabView | null;
-  title: string;
-  url: string;
-  isNewTab: boolean;
-  isLoading: boolean;
-  error: TabLoadError | null;
-  blocked: BlockCount;
-  /** Histórico da aba suspensa; com ele, `view` é `null` e o processo da página foi liberado. */
-  suspended: TabHistory | null;
-  /** Quando a aba deixou de ser a ativa (ms desde 1970). */
-  inactiveSince: number;
-  /** A página recusou sair na última tentativa de suspensão; só tenta de novo noutra página. */
-  refusedSuspension: boolean;
-  /** Endereço HTTP trocado por HTTPS na última navegação; `null` se não houve troca (FEAT-011). */
-  upgradedFrom: string | null;
-  /** Pedido para abrir outro aplicativo esperando o usuário (FEAT-012). */
-  externalPrompt: ExternalProtocolPrompt | null;
-  /** Texto buscado agora na página e o último resultado (FEAT-010). */
-  findText: string | null;
-  find: FindResult | null;
-  /** Pop-ups que a página tentou abrir sem gesto do usuário (FEAT-009). */
-  blockedPopups: readonly string[];
-  /** Título e endereço antes da última navegação pedida, para voltar se ela virar download. */
-  beforeLoad: { title: string; url: string } | null;
-  /** A navegação atual virou download (FEAT-016): a falha que vem dela não é erro. */
-  downloading: boolean;
-  /** Zoom aplicado à página da aba; 1 é 100% (FEAT-022). */
-  zoom: number;
-};
+export { MAX_CLOSED_TABS } from './closed-tabs';
 
 export type TabManagerOptions = {
   surface: TabSurface;
@@ -138,7 +101,7 @@ export class TabManager {
   private nextPromptId = 1;
   private shownView: TabView | null = null;
   private readonly httpExceptions: Pick<HttpExceptions, 'allow' | 'isAllowed'>;
-  private readonly closedTabs: ClosedTab[] = [];
+  private readonly closedTabs = new ClosedTabs();
 
   constructor(private readonly options: TabManagerOptions) {
     this.httpExceptions = options.httpExceptions ?? new HttpExceptions();
@@ -149,48 +112,25 @@ export class TabManager {
   }
 
   snapshot(): TabState[] {
-    return this.tabs.map((tab) => ({
-      id: tab.id,
-      title: tab.title,
-      url: tab.url,
-      isNewTab: tab.isNewTab,
-      isLoading: tab.isLoading,
-      canGoBack: !tab.isNewTab && (tab.view?.canGoBack() ?? false),
-      canGoForward: !tab.isNewTab && (tab.view?.canGoForward() ?? false),
-      error: tab.error,
-      blocked: tab.blocked,
-      site: this.siteOf(tab),
-      isSuspended: tab.suspended !== null,
-      find: tab.find,
-      blockedPopups: tab.blockedPopups,
-      mediaCapture: this.mediaCaptureOf(tab),
-      isBookmarked: !tab.isNewTab && !tab.error && (this.options.isBookmarked?.(tab.url) ?? false),
-      zoom: tab.zoom,
-    }));
+    return this.tabs.map((tab) =>
+      tabStateOf(tab, {
+        site: this.siteOf(tab),
+        mediaCapture: this.mediaCaptureOf(tab),
+        isBookmarked:
+          !tab.isNewTab && !tab.error && (this.options.isBookmarked?.(tab.url) ?? false),
+      }),
+    );
   }
 
   private mediaCaptureOf(tab: TabRecord): readonly MediaCaptureKind[] {
-    const view = tab.view && !tab.view.isDestroyed() ? tab.view : null;
+    const view = liveView(tab);
     if (!view || tab.isNewTab) return NO_MEDIA_CAPTURE;
     return this.options.mediaCaptureOf?.(view.contentsId) ?? NO_MEDIA_CAPTURE;
   }
 
   /** As abas para o gerenciador de tarefas (FEAT-031). */
   taskTabs(): TaskTab[] {
-    return this.tabs.map((tab) => {
-      const view = tab.view && !tab.view.isDestroyed() ? tab.view : null;
-      let state: TaskState = 'running';
-      if (tab.suspended) state = 'suspended';
-      else if (tab.isNewTab || !view) state = 'new';
-      return {
-        id: tab.id,
-        title: tab.title,
-        url: tab.isNewTab ? '' : tab.url,
-        isActive: tab.id === this.activeTabId,
-        state,
-        contentsId: state === 'running' && view ? view.contentsId : null,
-      };
-    });
+    return this.tabs.map((tab) => taskTabOf(tab, tab.id === this.activeTabId));
   }
 
   /**
@@ -297,15 +237,12 @@ export class TabManager {
    * `null`. Elas não têm data, então o período não vale aqui.
    */
   forgetClosedTabs(site: string | null): void {
-    const kept = this.closedTabs.filter((closed) => site !== null && siteOf(closed.url) !== site);
-    if (kept.length === this.closedTabs.length) return;
-    this.closedTabs.splice(0, this.closedTabs.length, ...kept);
-    this.options.onChange();
+    if (this.closedTabs.forget(site)) this.options.onChange();
   }
 
   /** Há aba fechada para Ctrl+Shift+T reabrir. */
   get canReopenClosed(): boolean {
-    return this.closedTabs.length > 0;
+    return !this.closedTabs.isEmpty;
   }
 
   /**
@@ -313,7 +250,7 @@ export class TabManager {
    * histórico de voltar e avançar (RF-NAV-06). No limite de abas, não faz nada.
    */
   reopenClosed(): void {
-    const closed = this.closedTabs.at(-1);
+    const closed = this.closedTabs.last();
     if (!closed || this.tabs.length >= this.options.maxTabs) return;
     this.closedTabs.pop();
     const tab = this.addTab();
@@ -392,7 +329,7 @@ export class TabManager {
     const tab = this.tabs[index];
     if (!tab) return;
     const wasActive = this.activeTabId === id;
-    this.rememberClosed(tab, index);
+    this.closedTabs.remember(tab, index);
     this.tabs.splice(index, 1);
     if (wasActive) {
       this.activeTabId = null;
@@ -508,7 +445,7 @@ export class TabManager {
 
   private applyZoom(tab: TabRecord, factor: number): void {
     tab.zoom = factor;
-    if (tab.view && !tab.view.isDestroyed()) tab.view.setZoomFactor(factor);
+    liveView(tab)?.setZoomFactor(factor);
   }
 
   /** Ao chegar numa página, usa o zoom lembrado para o site dela (ou 100%). */
@@ -557,20 +494,13 @@ export class TabManager {
   }
 
   private suspensionCandidates(): SuspensionCandidate[] {
-    return this.tabs.map((tab) => {
-      const view = tab.view && !tab.view.isDestroyed() ? tab.view : null;
-      return {
-        id: tab.id,
-        isActive: tab.id === this.activeTabId,
-        hasPage: view !== null && !tab.isNewTab && !tab.error && !tab.refusedSuspension,
-        isLoading: tab.isLoading,
-        inactiveSince: tab.inactiveSince,
-        isAudible: view?.isAudible() ?? false,
-        usesCameraOrMicrophone:
-          view !== null &&
-          (this.options.usesCameraOrMicrophone?.(view.contentsId, tab.url) ?? false),
-      };
-    });
+    return this.tabs.map((tab) =>
+      suspensionCandidateOf(
+        tab,
+        tab.id === this.activeTabId,
+        (view) => this.options.usesCameraOrMicrophone?.(view.contentsId, tab.url) ?? false,
+      ),
+    );
   }
 
   /** Encerra todas as abas; usado quando a janela é fechada. */
@@ -814,35 +744,14 @@ export class TabManager {
 
   /** Cria uma aba de nova guia e a ativa; quem chama avisa a UI. */
   private addTab(): TabRecord {
-    const id = this.nextTabId++;
-    const tab: TabRecord = {
-      id,
-      view: null,
-      title: '',
-      url: '',
-      isNewTab: true,
-      isLoading: false,
-      error: null,
-      blocked: EMPTY_BLOCK_COUNT,
-      suspended: null,
-      inactiveSince: this.now(),
-      refusedSuspension: false,
-      blockedPopups: [],
-      findText: null,
-      find: null,
-      upgradedFrom: null,
-      externalPrompt: null,
-      beforeLoad: null,
-      downloading: false,
-      zoom: DEFAULT_ZOOM,
-    };
+    const tab = newTabRecord(this.nextTabId++, this.now());
     this.tabs.push(tab);
-    this.activate(id);
+    this.activate(tab.id);
     return tab;
   }
 
   private endFind(tab: TabRecord): void {
-    if (tab.findText !== null && tab.view && !tab.view.isDestroyed()) tab.view.stopFind();
+    if (tab.findText !== null) liveView(tab)?.stopFind();
     tab.findText = null;
     tab.find = null;
   }
@@ -884,18 +793,6 @@ export class TabManager {
     this.shownView = desired;
   }
 
-  private rememberClosed(tab: TabRecord, index: number): void {
-    if (tab.isNewTab || tab.url === '') return;
-    const view = tab.view && !tab.view.isDestroyed() ? tab.view : null;
-    this.closedTabs.push({
-      index,
-      title: tab.title,
-      url: tab.url,
-      history: tab.suspended ?? view?.historySnapshot() ?? null,
-    });
-    if (this.closedTabs.length > MAX_CLOSED_TABS) this.closedTabs.shift();
-  }
-
   private destroyView(tab: TabRecord): void {
     if (tab.view && tab.view === this.shownView) {
       this.options.surface.hide(tab.view);
@@ -916,9 +813,4 @@ export class TabManager {
   private siteOf(tab: TabRecord): string | null {
     return tab.isNewTab || tab.error ? null : siteOf(tab.url);
   }
-}
-
-/** Lido por função: o TypeScript não sabe que `downloading` muda durante um `await`. */
-function isDownloading(tab: TabRecord): boolean {
-  return tab.downloading;
 }
