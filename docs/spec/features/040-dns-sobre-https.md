@@ -17,7 +17,7 @@ Antes de abrir um site, o navegador pergunta o endereço dele ao DNS. Sem cripto
 ## 2. Objetivo e fora de escopo
 
 **Objetivo:** em Configurações → DNS seguro, escolher entre:
-- **Automático** (padrão): o comportamento do Chromium. Usa DoH só quando o DNS do sistema já é de um provedor que oferece DoH, e cai para o DNS comum se falhar. Nenhum terceiro novo.
+- **DNS do sistema** (padrão): o que o Electron já faz sem configuração, com DoH desligado. Nenhum terceiro novo. O modo `automatic` do Chromium não serve: o teste de privacidade (FEAT-039) mostrou que ele troca sozinho o DNS do sistema 8.8.8.8 por `https://dns.google/dns-query`, uma requisição fora do ADR-0005.
 - **Quad9, Mullvad ou Cloudflare:** todo nome vai só para aquele servidor, por HTTPS, sem cair para o DNS comum.
 - **Outro servidor:** um endereço `https://` digitado pela pessoa, com o mesmo rigor.
 
@@ -36,7 +36,7 @@ A escolha vale na hora, para todas as janelas, e fica salva.
 
 | ID | Dado | Quando | Então | Tipo de teste |
 |---|---|---|---|---|
-| CA-01 | perfil novo | abre as configurações | "Automático" está marcado e nenhum servidor DoH é configurado | unitário + E2E |
+| CA-01 | perfil novo | abre as configurações | "DNS do sistema" está marcado e nenhum servidor DoH é configurado | unitário + E2E |
 | CA-02 | a pessoa escolhe Quad9 | abre um site | o nome é perguntado a `https://dns.quad9.net/dns-query`, sem cair para o DNS comum | unitário + E2E |
 | CA-03 | a pessoa digita um servidor `https://` próprio | salva | o servidor fica salvo, sem espaços, e passa a valer | unitário |
 | CA-04 | endereço sem HTTPS, com usuário e senha ou malformado | salva | é recusado com explicação, sem gravar nem aplicar | unitário + E2E |
@@ -44,7 +44,7 @@ A escolha vale na hora, para todas as janelas, e fica salva.
 
 ## 5. Comportamento e interface
 
-Seção "DNS seguro", logo depois de "Proteção de IP". Um grupo de opções (radio) com Automático, Quad9, Mullvad, Cloudflare e Outro servidor. As quatro primeiras valem ao clicar. "Outro servidor" mostra um campo de endereço e o botão "Salvar servidor". Uma nota avisa que, com servidor escolhido, as páginas não abrem se ele cair, e que janelas com proxy ou Tor continuam resolvendo pelo proxy.
+Seção "DNS seguro", logo depois de "Proteção de IP". Um grupo de opções (radio) com DNS do sistema, Quad9, Mullvad, Cloudflare e Outro servidor. As quatro primeiras valem ao clicar. "Outro servidor" mostra um campo de endereço e o botão "Salvar servidor". Uma nota avisa que, com servidor escolhido, as páginas não abrem se ele cair, e que janelas com proxy ou Tor continuam resolvendo pelo proxy.
 
 | Situação | O que a pessoa vê | Log |
 |---|---|---|
@@ -65,7 +65,7 @@ Seção "DNS seguro", logo depois de "Proteção de IP". Um grupo de opções (r
 | `main` | `index.ts` | `app.configureHostResolver` logo depois do `ready` e a cada mudança |
 | `ui` | `SecureDnsSection.tsx`, `Choice.tsx` (extraído de `SettingsPage.tsx`) | A seção |
 
-Dados persistidos: `secureDns` em `preferences.json` (versão 13). Versões antigas migram para o automático. Valor estragado volta ao automático.
+Dados persistidos: `secureDns` em `preferences.json` (versão 13). Versões antigas migram para o DNS do sistema. Valor estragado volta ao DNS do sistema.
 
 Dependências novas: nenhuma.
 
@@ -102,7 +102,7 @@ Dependências novas: nenhuma.
 
 | # | Pergunta | Opções | Decisão |
 |---|---|---|---|
-| 1 | Provedores e padrão | Quad9, Mullvad e Cloudflare · só Quad9 e Mullvad · Quad9 por padrão | Os três, com automático por padrão (Matheus, 2026-11-24) |
+| 1 | Provedores e padrão | Quad9, Mullvad e Cloudflare · só Quad9 e Mullvad · Quad9 por padrão | Os três, com o padrão sem servidor novo (Matheus, 2026-11-24). O padrão virou "DNS do sistema" (`off`), porque o `automatic` do Chromium contata `dns.google` |
 
 ## 11. Homologação
 

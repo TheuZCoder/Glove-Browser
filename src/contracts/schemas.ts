@@ -90,7 +90,7 @@ export const invokeInputSchemas = {
   }),
   // O domínio confere o endereço próprio; aqui só tipo e tamanho (FEAT-040).
   'settings:set-secure-dns': v.variant('mode', [
-    v.strictObject({ mode: v.literal('automatic') }),
+    v.strictObject({ mode: v.literal('system') }),
     v.strictObject({ mode: v.literal('provider'), provider: v.picklist(SECURE_DNS_PROVIDER_IDS) }),
     v.strictObject({
       mode: v.literal('custom'),

@@ -15,7 +15,7 @@ const CURRENT = {
   restoreSession: true,
   autoUpdate: false,
   proxy: { server: null, normalWindows: true, privateWindows: true },
-  secureDns: { mode: 'automatic' },
+  secureDns: { mode: 'system' },
 };
 
 /** Arquivo antigo migrado: o que veio dele, mais o padrão dos campos novos. */
@@ -34,7 +34,7 @@ describe('parsePreferences', () => {
     privateWindows: true,
   };
 
-  it('guarda o DNS sobre HTTPS e migra a versão 12 no automático (FEAT-040, CA-05)', () => {
+  it('guarda o DNS sobre HTTPS e migra a versão 12 no DNS do sistema (FEAT-040, CA-05)', () => {
     const secureDns = { mode: 'provider', provider: 'quad9' };
     expect(parsePreferences({ ...CURRENT, secureDns })).toEqual({
       status: 'valid',

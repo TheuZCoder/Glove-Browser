@@ -72,7 +72,7 @@ describe('JsonPreferencesRepository', () => {
       autoUpdate: true,
       siteZoom: {},
       proxy: { server: null, normalWindows: true, privateWindows: true },
-      secureDns: { mode: 'automatic' },
+      secureDns: { mode: 'system' },
     });
   });
 

@@ -31,9 +31,9 @@ describe('normalizeDohTemplate', () => {
 });
 
 describe('hostResolverOptions (CA-01, CA-02)', () => {
-  it('automático: o padrão do Chromium, sem servidor do Glove', () => {
-    expect(hostResolverOptions({ mode: 'automatic' })).toEqual({
-      secureDnsMode: 'automatic',
+  it('DNS do sistema: DoH desligado, sem a troca automática por dns.google', () => {
+    expect(hostResolverOptions({ mode: 'system' })).toEqual({
+      secureDnsMode: 'off',
       secureDnsServers: [],
     });
   });
@@ -72,7 +72,7 @@ describe('normalizeSecureDnsSettings', () => {
     { mode: 'provider', provider: 'desconhecido' },
     { mode: 'custom', template: 'http://inseguro.example/' },
     { mode: 'outro' },
-  ])('volta ao automático com %j', (raw) => {
-    expect(normalizeSecureDnsSettings(raw)).toEqual({ mode: 'automatic' });
+  ])('volta ao DNS do sistema com %j', (raw) => {
+    expect(normalizeSecureDnsSettings(raw)).toEqual({ mode: 'system' });
   });
 });

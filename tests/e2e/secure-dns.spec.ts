@@ -46,9 +46,9 @@ test('CA-02/CA-05: escolher o Quad9 manda os nomes só para ele e fica salvo', a
   }
 });
 
-test('CA-01: por padrão, o DNS fica no automático', async ({ glove: { ui } }) => {
+test('CA-01: por padrão, fica o DNS do sistema', async ({ glove: { ui } }) => {
   await openSettings(ui);
-  await expect(dnsSection(ui).getByRole('radio', { name: /Automático/ })).toBeChecked();
+  await expect(dnsSection(ui).getByRole('radio', { name: /DNS do sistema/ })).toBeChecked();
 });
 
 test('CA-04: servidor próprio sem HTTPS é recusado', async ({ glove: { ui } }) => {
@@ -59,5 +59,5 @@ test('CA-04: servidor próprio sem HTTPS é recusado', async ({ glove: { ui } })
   await dnsSection(ui).getByLabel('Endereço do servidor').fill('http://dns.exemplo.net/dns-query');
   await dnsSection(ui).getByRole('button', { name: 'Salvar servidor' }).click();
   await expect(dnsSection(ui).getByRole('status')).toContainText('Use um endereço https://');
-  await expect(dnsSection(ui).getByRole('radio', { name: /Automático/ })).not.toBeChecked();
+  await expect(dnsSection(ui).getByRole('radio', { name: /DNS do sistema/ })).not.toBeChecked();
 });

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { BrowserState } from '../../contracts/browser-state';
 import { NO_PROXY } from '../../contracts/proxy';
-import { AUTOMATIC_SECURE_DNS } from '../../contracts/secure-dns';
+import { SYSTEM_SECURE_DNS } from '../../contracts/secure-dns';
 import type { GloveError } from '../../contracts/result';
 
 const INITIAL_STATE: BrowserState = {
@@ -32,7 +32,7 @@ const INITIAL_STATE: BrowserState = {
     autoUpdate: true,
     updateStatus: 'unsupported',
     proxy: NO_PROXY,
-    secureDns: AUTOMATIC_SECURE_DNS,
+    secureDns: SYSTEM_SECURE_DNS,
   },
 };
 

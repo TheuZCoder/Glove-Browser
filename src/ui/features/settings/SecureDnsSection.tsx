@@ -16,8 +16,8 @@ type Status =
   | { kind: 'error'; text: string };
 
 /**
- * DNS sobre HTTPS (FEAT-040, RF-PRV-12). Automático, um dos provedores, ou um servidor próprio.
- * Escolher automático ou um provedor vale na hora; o servidor próprio vale ao salvar, e o
+ * DNS sobre HTTPS (FEAT-040, RF-PRV-12). DNS do sistema, um dos provedores, ou um servidor próprio.
+ * Escolher o DNS do sistema ou um provedor vale na hora; o servidor próprio vale ao salvar, e o
  * principal confere o endereço.
  */
 export function SecureDnsSection({ secureDns }: { secureDns: SecureDnsSettings }) {
@@ -60,11 +60,11 @@ export function SecureDnsSection({ secureDns }: { secureDns: SecureDnsSettings }
       <p className="settings-note">{text.intro}</p>
       <div role="radiogroup" aria-labelledby="settings-secure-dns" className="settings-options">
         <Choice
-          label={text.automatic}
-          hint={text.automaticHint}
-          checked={!customChecked && secureDns.mode === 'automatic'}
+          label={text.system}
+          hint={text.systemHint}
+          checked={!customChecked && secureDns.mode === 'system'}
           onSelect={() => {
-            choose({ mode: 'automatic' });
+            choose({ mode: 'system' });
           }}
         />
         {SECURE_DNS_PROVIDER_IDS.map((provider) => (

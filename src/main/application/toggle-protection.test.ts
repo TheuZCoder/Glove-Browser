@@ -53,7 +53,7 @@ describe('toggleProtection', () => {
       autoUpdate: true,
       siteZoom: {},
       proxy: { server: null, normalWindows: true, privateWindows: true },
-      secureDns: { mode: 'automatic' },
+      secureDns: { mode: 'system' },
     });
     expect(current().adblockEnabled).toBe(false);
     expect(reloadActiveTab).toHaveBeenCalledOnce();

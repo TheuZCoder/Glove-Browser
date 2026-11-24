@@ -44,7 +44,7 @@ const STATE: BrowserState = {
     autoUpdate: true,
     updateStatus: 'unsupported',
     proxy: { server: null, normalWindows: true, privateWindows: true },
-    secureDns: { mode: 'automatic' },
+    secureDns: { mode: 'system' },
   },
 };
 

@@ -16,14 +16,14 @@ export const SECURE_DNS_PROVIDER_IDS = Object.keys(SECURE_DNS_PROVIDERS) as Secu
 export const MAX_DOH_TEMPLATE_LENGTH = 512;
 
 /**
- * - `automatic`: o padrão do Chromium. Usa DoH só quando o DNS do sistema já é de um provedor
- *   que oferece DoH, e cai para o DNS comum se falhar. Nenhum terceiro novo.
+ * - `system`: o DNS do sistema, sem DoH, como o Electron já faz sem configuração. Nenhum
+ *   terceiro novo.
  * - `provider` e `custom`: todo nome vai só para aquele servidor, por HTTPS, sem cair para o DNS
  *   comum. Se ele não responder, as páginas não abrem.
  */
 export type SecureDnsSettings =
-  | { mode: 'automatic' }
+  | { mode: 'system' }
   | { mode: 'provider'; provider: SecureDnsProviderId }
   | { mode: 'custom'; template: string };
 
-export const AUTOMATIC_SECURE_DNS: SecureDnsSettings = { mode: 'automatic' };
+export const SYSTEM_SECURE_DNS: SecureDnsSettings = { mode: 'system' };

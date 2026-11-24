@@ -72,7 +72,7 @@ describe('toggleSiteProtection', () => {
       autoUpdate: true,
       siteZoom: {},
       proxy: { server: null, normalWindows: true, privateWindows: true },
-      secureDns: { mode: 'automatic' },
+      secureDns: { mode: 'system' },
     });
     expect(reloadActiveTab).toHaveBeenCalledOnce();
     expect(isExempt('https://shop.example.com/')).toBe(true);

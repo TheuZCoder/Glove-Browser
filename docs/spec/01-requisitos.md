@@ -55,7 +55,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-PRV-09 | Remoção de parâmetros de rastreamento em URLs | S | 3 | `utm_*`, `fbclid`, `gclid` e similares removidos na navegação |
 | RF-PRV-10 | Proteção de IP via proxy/Tor | C | 5 | Ver ADR-0006; inicialmente proxy SOCKS/HTTP configurável por janela |
 | RF-PRV-11 | Resistência a fingerprinting | C | 5 | D-11 = A (básico): FEAT-034 |
-| RF-PRV-12 | DNS sobre HTTPS opcional | C | 5 | Padrão automático do Chromium (sem terceiro novo); o usuário pode escolher Quad9, Mullvad, Cloudflare ou um servidor próprio, e aí só DoH: FEAT-040 |
+| RF-PRV-12 | DNS sobre HTTPS opcional | C | 5 | Padrão: DNS do sistema, sem DoH e sem terceiro novo; o usuário pode escolher Quad9, Mullvad, Cloudflare ou um servidor próprio, e aí só DoH: FEAT-040 |
 
 ### PRM — Permissões
 

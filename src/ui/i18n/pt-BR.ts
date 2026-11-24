@@ -256,9 +256,9 @@ export const ptBR = {
       title: 'DNS seguro',
       intro:
         'Antes de abrir um site, o navegador pergunta o endereço dele a um servidor de DNS. Com DNS sobre HTTPS, essa pergunta vai criptografada: a rede e o provedor de internet não veem quais sites você abre.',
-      automatic: 'Automático',
-      automaticHint:
-        'Usa DNS sobre HTTPS só se o seu DNS já oferecer. Não envia nada a um servidor novo.',
+      system: 'DNS do sistema',
+      systemHint:
+        'O DNS configurado no computador, sem criptografia. Não envia nada a um servidor novo.',
       providerHint: 'Todos os nomes vão para este servidor, criptografados.',
       custom: 'Outro servidor',
       customHint: 'Um servidor de DNS sobre HTTPS que você confia.',

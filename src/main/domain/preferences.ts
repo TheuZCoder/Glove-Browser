@@ -9,7 +9,7 @@ import { SEARCH_ENGINES, type SearchEngineId } from '../../contracts/settings';
 import { normalizeSiteZooms, type SiteZooms } from './zoom/site-zoom';
 import { NO_PROXY, type ProxySettings } from '../../contracts/proxy';
 import { normalizeProxySettings } from './proxy';
-import { AUTOMATIC_SECURE_DNS, type SecureDnsSettings } from '../../contracts/secure-dns';
+import { SYSTEM_SECURE_DNS, type SecureDnsSettings } from '../../contracts/secure-dns';
 import { normalizeSecureDnsSettings } from './secure-dns';
 
 export const PREFERENCES_VERSION = 13;
@@ -57,7 +57,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   autoUpdate: true,
   siteZoom: {},
   proxy: NO_PROXY,
-  secureDns: AUTOMATIC_SECURE_DNS,
+  secureDns: SYSTEM_SECURE_DNS,
 };
 
 export type ParsedPreferences =
@@ -135,7 +135,7 @@ export function parsePreferences(raw: unknown): ParsedPreferences {
       autoUpdate,
       siteZoom: version < 9 ? {} : normalizeSiteZooms(raw.siteZoom),
       proxy: version < 12 ? NO_PROXY : normalizeProxySettings(raw.proxy),
-      secureDns: version < 13 ? AUTOMATIC_SECURE_DNS : normalizeSecureDnsSettings(raw.secureDns),
+      secureDns: version < 13 ? SYSTEM_SECURE_DNS : normalizeSecureDnsSettings(raw.secureDns),
     },
   };
 }

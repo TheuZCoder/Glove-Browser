@@ -190,6 +190,6 @@ describe('DNS sobre HTTPS (FEAT-040)', () => {
     await expect(saving).rejects.toBeInstanceOf(GloveFailure);
     expect(repository.save).not.toHaveBeenCalled();
     expect(apply).not.toHaveBeenCalled();
-    expect(current().secureDns).toEqual({ mode: 'automatic' });
+    expect(current().secureDns).toEqual({ mode: 'system' });
   });
 });

@@ -922,7 +922,8 @@ async function start(): Promise<void> {
   hardenApp(app, { blockThirdPartyCookies: thirdPartyCookiesBlockedNow, menu: Menu });
   await app.whenReady();
   // Antes da primeira janela: nenhum nome pode ser resolvido fora da escolha do usuário.
-  applySecureDns(preferences.secureDns);
+  // No DNS do sistema não há nada a configurar: é o que o Electron já faz.
+  if (preferences.secureDns.mode !== 'system') applySecureDns(preferences.secureDns);
   // A sessão padrão é a da UI; endurecê-la evita, por exemplo, o download de dicionários.
   hardenSession(session.defaultSession, { appNames: [app.getName()] });
   serveUi(session.defaultSession, join(__dirname, '../renderer'));
