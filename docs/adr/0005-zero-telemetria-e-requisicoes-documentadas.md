@@ -27,6 +27,8 @@ Proibido por padrão:
 
 > Correção (2026-11-16, FEAT-001): a versão anterior desta tabela dizia "CDN da Ghostery". O `fromPrebuiltAdsAndTracking` da versão 2.x baixa as listas de `raw.githubusercontent.com`.
 
+> Correção (2026-11-24, FEAT-039): o teste automatizado mostrou que `setSpellCheckerEnabled(false)` não impedia o download do dicionário: toda sessão nova pedia `https://redirector.gvt1.com/edgedl/chrome/dict/<idioma>.bdic` ao Google. A sessão agora também fica sem idiomas (`setSpellCheckerLanguages([])`). A pré-busca de DNS pedida pela página (`<link rel="dns-prefetch">`) também resolvia o nome; ela é desligada com `--blink-settings=dnsPrefetchingEnabled=false`. `<link rel="preconnect">` não abre conexão no Electron.
+
 ## Consequências
-- Teste automatizado de privacidade (Fase 1): inicia o app com proxy de captura, sem abrir sites, e falha se aparecer requisição fora da tabela.
+- Teste automatizado de privacidade (Fase 1): inicia o app com proxy de captura, sem abrir sites, e falha se aparecer requisição fora da tabela. Implementado no FEAT-039 com o log de rede do Chromium (`--log-net-log`, todas as sessões, inclusive resoluções de nome) e um gancho no Node do processo principal, em vez de um proxy: um proxy esconderia as resoluções de nome.
 - Atalhos da nova guia não podem carregar ícones remotos.

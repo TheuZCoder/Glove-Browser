@@ -40,6 +40,7 @@ export default tseslint.config(
             'scripts/*.mjs',
             'scripts/spikes/*.mjs',
             'tests/fixtures/*.mjs',
+            'tests/fixtures/*.cjs',
           ],
         },
         tsconfigRootDir: import.meta.dirname,
@@ -54,9 +55,20 @@ export default tseslint.config(
     },
   },
   {
-    files: ['eslint.config.mjs', 'scripts/**/*.mjs', 'tests/fixtures/*.mjs'],
+    files: [
+      'eslint.config.mjs',
+      'scripts/**/*.mjs',
+      'tests/fixtures/*.mjs',
+      'tests/fixtures/*.cjs',
+    ],
     ...tseslint.configs.disableTypeChecked,
     languageOptions: { globals: globals.node },
+  },
+  {
+    // Ganchos carregados com `electron -r` têm de ser CommonJS.
+    files: ['tests/fixtures/*.cjs'],
+    languageOptions: { sourceType: 'commonjs' },
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   {
     files: ['src/ui/**/*.{ts,tsx}'],
