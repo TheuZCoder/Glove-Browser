@@ -145,7 +145,7 @@ Objetivo: arquivos que se leem de cima a baixo, com um assunto só, e regras que
 ### Interface (React)
 
 - [x] **P1** Hook `useGloveCall` em `ui/shared/`: trocar a função `call` copiada em `HistoryPage`, `BookmarksPage` e `TaskManagerPage`, e juntar com o `useCommand` a mensagem de falha de comunicação
-- [ ] **P1** `App.tsx`: o componente tem 359 linhas e complexidade 39. Extrair `useOverlayWhile` (o mesmo efeito aparece 3 vezes), as respostas aos pedidos de permissão e de outro aplicativo, e a troca de página cheia num componente próprio
+- [x] **P1** `App.tsx`: o componente tem 359 linhas e complexidade 39. Extrair `useOverlayWhile` (o mesmo efeito aparece 3 vezes), as respostas aos pedidos de permissão e de outro aplicativo, e a troca de página cheia num componente próprio
 - [ ] **P1** `BookmarksPage.tsx`: o componente tem 310 linhas, com uma função interna de 116. Separar árvore, linha da árvore e menu de importação
 - [ ] **P1** Configurações: um `useSaveStatus` com `<StatusMessage>` no lugar do tipo `Status` copiado em `ClearDataSection`, `CustomFiltersSection`, `ProxySection` e `SecureDnsSection`. O `SettingsPage` (224 linhas) fica só montando as seções
 - [ ] **P2** `AddressBar.tsx` (167 linhas, complexidade 20): passar as sugestões e o teclado para um `useAddressSuggestions`
