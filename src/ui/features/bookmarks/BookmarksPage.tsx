@@ -4,17 +4,14 @@ import type { BookmarkNode, BookmarkSource } from '../../../contracts/bookmarks'
 import { MAX_BOOKMARK_TITLE_LENGTH } from '../../../contracts/bookmarks';
 import type { GloveError, Result } from '../../../contracts/result';
 import { t } from '../../i18n';
+import { hostOf } from '../../shared/host-of';
+import { useGloveCall } from '../../shared/use-command';
 import { folderChoices, pathTo } from './bookmark-tree';
 
 type BookmarksPageProps = {
   onClose: () => void;
   onOpen: (url: string) => void;
   onError: (error: GloveError) => void;
-};
-
-const COMMUNICATION_ERROR: GloveError = {
-  code: 'INTERNAL',
-  message: 'Falha de comunicação com o processo principal.',
 };
 
 /**
@@ -33,19 +30,7 @@ export function BookmarksPage({ onClose, onOpen, onError }: BookmarksPageProps) 
   /** Navegadores encontrados, quando o usuário pede para importar de um (FEAT-036). */
   const [sources, setSources] = useState<BookmarkSource[] | null>(null);
 
-  const call = useCallback(
-    async <T,>(request: Promise<Result<T>>): Promise<T | null> => {
-      try {
-        const result = await request;
-        if (result.ok) return result.value;
-        onError(result.error);
-      } catch {
-        onError(COMMUNICATION_ERROR);
-      }
-      return null;
-    },
-    [onError],
-  );
+  const call = useGloveCall(onError);
 
   const refresh = useCallback(async () => {
     const list = await call(window.glove.bookmarks.list());
@@ -353,14 +338,6 @@ export function BookmarksPage({ onClose, onOpen, onError }: BookmarksPageProps) 
 function titleOf(form: HTMLFormElement): string {
   const value = new FormData(form).get('title');
   return typeof value === 'string' ? value : '';
-}
-
-function hostOf(url: string): string {
-  try {
-    return new URL(url).host;
-  } catch {
-    return url;
-  }
 }
 
 function BookmarkEntry({ node, onOpen }: { node: BookmarkNode; onOpen: () => void }) {

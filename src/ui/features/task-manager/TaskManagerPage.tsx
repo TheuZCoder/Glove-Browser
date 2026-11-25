@@ -1,8 +1,9 @@
 import { X } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { GloveError, Result } from '../../../contracts/result';
 import type { TaskList, TaskRow, TaskTarget } from '../../../contracts/tasks';
 import { t } from '../../i18n';
+import { COMMUNICATION_ERROR, useGloveCall } from '../../shared/use-command';
 import { formatCpu, formatMemory } from './task-format';
 
 /** Intervalo entre leituras. A página só pede números enquanto está aberta. */
@@ -13,29 +14,12 @@ type TaskManagerPageProps = {
   onError: (error: GloveError) => void;
 };
 
-const COMMUNICATION_ERROR: GloveError = {
-  code: 'INTERNAL',
-  message: 'Falha de comunicação com o processo principal.',
-};
-
 /** Gerenciador de tarefas (FEAT-031, RF-RES-05): memória e CPU de cada aba, suspender e fechar. */
 export function TaskManagerPage({ onClose, onError }: TaskManagerPageProps) {
   const text = t.taskManager;
   const [list, setList] = useState<TaskList | null>(null);
 
-  const call = useCallback(
-    async <T,>(request: Promise<Result<T>>): Promise<T | null> => {
-      try {
-        const result = await request;
-        if (result.ok) return result.value;
-        onError(result.error);
-      } catch {
-        onError(COMMUNICATION_ERROR);
-      }
-      return null;
-    },
-    [onError],
-  );
+  const call = useGloveCall(onError);
 
   /** Muda depois de suspender ou fechar, para ler os números de novo na hora. */
   const [version, setVersion] = useState(0);
