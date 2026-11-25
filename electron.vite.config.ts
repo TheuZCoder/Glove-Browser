@@ -36,14 +36,14 @@ function thirdPartyNoticesPlugin(): Plugin {
 
 export default defineConfig({
   main: {
-    build: { rollupOptions: { input: { index: resolve(__dirname, 'src/main/index.ts') } } },
+    build: { rolldownOptions: { input: { index: resolve(__dirname, 'src/main/index.ts') } } },
     plugins: [thirdPartyNoticesPlugin()],
   },
   preload: {
     // Preload em sandbox não pode usar require de pacotes: tudo precisa ir no bundle.
     build: {
       externalizeDeps: false,
-      rollupOptions: { input: { index: resolve(__dirname, 'src/preload/index.ts') } },
+      rolldownOptions: { input: { index: resolve(__dirname, 'src/preload/index.ts') } },
     },
   },
   renderer: {
@@ -53,7 +53,7 @@ export default defineConfig({
     build: {
       // Bundle menor = UI carrega mais rápido (RNF-PERF); o electron-vite não minifica por padrão.
       minify: true,
-      rollupOptions: { input: { index: resolve(__dirname, 'src/ui/index.html') } },
+      rolldownOptions: { input: { index: resolve(__dirname, 'src/ui/index.html') } },
     },
     plugins: [react(), contentSecurityPolicyPlugin()],
   },
