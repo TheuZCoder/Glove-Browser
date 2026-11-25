@@ -1,0 +1,138 @@
+import { countAfterNavigation } from '../domain/blocker/block-counter';
+import { siteOf } from '../domain/blocker/site';
+import { externalSchemeOf } from '../domain/external-protocols';
+import { rememberBlockedPopup } from '../domain/popups/popup-policy';
+import type { PopupAcceptor, TabViewEvents } from './ports';
+import type { TabHost } from './tab-host';
+import type { TabLoader } from './tab-loader';
+import { recordTitle, recordVisit, restoreZoom, syncUrl } from './tab-page';
+import type { TabRecord } from './tab-record';
+
+/** O que os eventos da página pedem ao TabManager além do `TabHost`. */
+export type TabEventsDeps = {
+  host: TabHost;
+  loader: TabLoader;
+  acceptPopup: (url: string) => PopupAcceptor | null;
+  close: (id: number) => void;
+  /** Id novo para o pedido de abrir outro aplicativo. */
+  nextPromptId: () => number;
+};
+
+/** Aplica uma mudança na aba, se ela ainda existir, e avisa a UI. */
+type WithTab = (update: (tab: TabRecord) => void) => () => void;
+
+/** Os eventos da página de uma aba, separados por grupo. */
+export function tabViewEvents(id: number, deps: TabEventsDeps): TabViewEvents {
+  const withTab: WithTab = (update) => () => {
+    const tab = deps.host.find(id);
+    if (!tab) return;
+    update(tab);
+    deps.host.refresh();
+  };
+  return {
+    ...loadEvents(deps, withTab),
+    ...navigationEvents(id, deps, withTab),
+    ...pageRequestEvents(id, deps, withTab),
+  };
+}
+
+/** Título, carregamento e falha de carregamento. */
+function loadEvents(
+  { host, loader }: TabEventsDeps,
+  withTab: WithTab,
+): Pick<
+  TabViewEvents,
+  'onTitleChanged' | 'onLoadingStarted' | 'onLoadingStopped' | 'onNavigated' | 'onLoadFailed'
+> {
+  return {
+    onTitleChanged: (title) => {
+      withTab((tab) => {
+        tab.title = title.trim();
+        recordTitle(tab, host.options.history);
+      })();
+    },
+    onLoadingStarted: withTab((tab) => {
+      tab.isLoading = true;
+      tab.error = null;
+    }),
+    onLoadingStopped: withTab((tab) => {
+      tab.isLoading = false;
+      syncUrl(tab);
+    }),
+    onNavigated: withTab((tab) => {
+      syncUrl(tab);
+      recordVisit(tab, host.options.history, host.now());
+      restoreZoom(tab, host.options.siteZoom);
+    }),
+    onLoadFailed: (url, description) => {
+      withTab((tab) => {
+        if (tab.downloading) return;
+        tab.error = loader.loadError(tab, url, description);
+        tab.isLoading = false;
+      })();
+    },
+  };
+}
+
+/** Troca de documento, HTTPS e parâmetros de rastreio nos links, e outros aplicativos. */
+function navigationEvents(
+  id: number,
+  { host, loader, nextPromptId }: TabEventsDeps,
+  withTab: WithTab,
+): Pick<
+  TabViewEvents,
+  'onDocumentNavigationStarted' | 'onNavigationRequested' | 'onExternalProtocol'
+> {
+  return {
+    onDocumentNavigationStarted: (navigation) => {
+      withTab((tab) => {
+        tab.blocked = countAfterNavigation(tab.blocked, navigation);
+        if (!navigation.isSameDocument) {
+          tab.refusedSuspension = false;
+          tab.externalPrompt = null;
+          // O Chromium encerra a busca quando a página troca.
+          tab.findText = null;
+          tab.find = null;
+          tab.blockedPopups = [];
+        }
+      })();
+    },
+    onNavigationRequested: (url) => {
+      const tab = host.find(id);
+      if (!tab || !loader.changesOnNavigation(url)) return false;
+      void loader.load(tab, url);
+      return true;
+    },
+    onExternalProtocol: (url) => {
+      const scheme = externalSchemeOf(url);
+      if (scheme === null) return;
+      withTab((tab) => {
+        // O pedido mais novo substitui o anterior: só um diálogo por aba.
+        const site = tab.isNewTab ? null : siteOf(tab.url);
+        tab.externalPrompt = { id: nextPromptId(), site, scheme, url };
+      })();
+    },
+  };
+}
+
+/** O que a página pede ou responde por conta própria: busca, pop-ups e fechar. */
+function pageRequestEvents(
+  id: number,
+  { acceptPopup, close }: TabEventsDeps,
+  withTab: WithTab,
+): Pick<TabViewEvents, 'onFindResult' | 'onPopupRequested' | 'onPopupBlocked' | 'onClosedByPage'> {
+  return {
+    onFindResult: (result) => {
+      withTab((tab) => {
+        if (tab.findText !== null) tab.find = result;
+      })();
+    },
+    onPopupRequested: (url) => acceptPopup(url),
+    onPopupBlocked: (url) => {
+      withTab((tab) => (tab.blockedPopups = rememberBlockedPopup(tab.blockedPopups, url)))();
+    },
+    onClosedByPage: () => {
+      close(id);
+    },
+  };
+}
