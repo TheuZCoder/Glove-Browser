@@ -1,15 +1,14 @@
-import { Search, Trash2, X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Search, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import type { HistoryEntry } from '../../../contracts/history';
 import type { GloveError } from '../../../contracts/result';
 import { t } from '../../i18n';
+import { PageHead } from '../../shared/PageHead';
 import { useEscape } from '../../shared/use-escape';
 import { hostOf } from '../../shared/host-of';
 import { useGloveCall } from '../../shared/use-command';
 import { daysAgo, groupByDay } from './history-days';
-
-/** Espera depois da última tecla antes de buscar, para não buscar a cada letra. */
-const SEARCH_DELAY_MS = 150;
+import { useHistorySearch } from './use-history-search';
 
 type HistoryPageProps = {
   isPrivate: boolean;
@@ -25,63 +24,18 @@ type HistoryPageProps = {
 export function HistoryPage({ isPrivate, onClose, onOpen, onError }: HistoryPageProps) {
   const text = t.history;
   const [query, setQuery] = useState('');
-  const [entries, setEntries] = useState<HistoryEntry[]>([]);
-  const [hasMore, setHasMore] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-  const [confirmingClear, setConfirmingClear] = useState(false);
   /** "Hoje" e "Ontem" contam a partir de quando a página abriu. */
   const [openedAt] = useState(() => Date.now());
-  /** Só a resposta da busca mais recente vale; as anteriores chegam atrasadas e são ignoradas. */
-  const latestSearch = useRef(0);
-
-  const call = useGloveCall(onError);
-
-  const search = useCallback(
-    async (searchText: string, before: number | null) => {
-      const id = ++latestSearch.current;
-      const result = await call(window.glove.history.search(searchText, before));
-      if (!result || id !== latestSearch.current) return;
-      setEntries((current) => (before === null ? result.entries : [...current, ...result.entries]));
-      setHasMore(result.hasMore);
-      setLoaded(true);
-    },
-    [call],
-  );
-
-  useEffect(() => {
-    const timer = setTimeout(() => void search(query, null), query ? SEARCH_DELAY_MS : 0);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [query, search]);
+  const history = useHistorySearch(query, useGloveCall(onError));
+  const { entries } = history;
+  const days = useMemo(() => groupByDay(entries), [entries]);
 
   useEscape(onClose);
-
-  const remove = async (id: number) => {
-    if ((await call(window.glove.history.remove(id))) === null) return;
-    setEntries((current) => current.filter((entry) => entry.id !== id));
-  };
-
-  const clear = async () => {
-    setConfirmingClear(false);
-    if ((await call(window.glove.history.clear())) === null) return;
-    latestSearch.current++;
-    setEntries([]);
-    setHasMore(false);
-  };
-
-  const days = useMemo(() => groupByDay(entries), [entries]);
-  const lastVisit = entries.at(-1)?.visitedAt ?? null;
 
   return (
     <main className="settings-page history-page" aria-labelledby="history-title">
       <div className="settings-content">
-        <header className="settings-head">
-          <h1 id="history-title">{text.title}</h1>
-          <button type="button" className="icon-button" aria-label={text.close} onClick={onClose}>
-            <X size={18} />
-          </button>
-        </header>
+        <PageHead id="history-title" title={text.title} closeLabel={text.close} onClose={onClose} />
         <p className="history-note">{isPrivate ? text.privateNote : text.localNote}</p>
 
         <div className="history-tools">
@@ -99,38 +53,13 @@ export function HistoryPage({ isPrivate, onClose, onOpen, onError }: HistoryPage
               }}
             />
           </label>
-          {confirmingClear ? (
-            <div className="history-confirm" role="group" aria-label={text.confirmClearQuestion}>
-              <span>{text.confirmClearQuestion}</span>
-              <button type="button" className="danger" onClick={() => void clear()}>
-                {text.confirmClear}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setConfirmingClear(false);
-                }}
-              >
-                {text.cancel}
-              </button>
-            </div>
-          ) : (
-            entries.length > 0 &&
-            !query && (
-              <button
-                type="button"
-                className="history-clear"
-                onClick={() => {
-                  setConfirmingClear(true);
-                }}
-              >
-                {text.clear}
-              </button>
-            )
-          )}
+          <ClearHistory
+            available={entries.length > 0 && !query}
+            onClear={() => void history.clear()}
+          />
         </div>
 
-        {loaded && entries.length === 0 && (
+        {history.loaded && entries.length === 0 && (
           <p className="settings-empty">{query ? text.noResults : text.empty}</p>
         )}
         {days.map((day) => {
@@ -144,24 +73,66 @@ export function HistoryPage({ isPrivate, onClose, onOpen, onError }: HistoryPage
                     key={entry.id}
                     entry={entry}
                     onOpen={onOpen}
-                    onRemove={(id) => void remove(id)}
+                    onRemove={(id) => void history.remove(id)}
                   />
                 ))}
               </ul>
             </section>
           );
         })}
-        {hasMore && lastVisit !== null && (
-          <button
-            type="button"
-            className="history-more"
-            onClick={() => void search(query, lastVisit)}
-          >
+        {history.canLoadMore && (
+          <button type="button" className="history-more" onClick={history.loadMore}>
             {text.loadMore}
           </button>
         )}
       </div>
     </main>
+  );
+}
+
+/**
+ * "Apagar histórico", com a confirmação no lugar do botão. O botão só aparece quando há o que
+ * apagar e nenhuma busca; a confirmação já aberta continua até a resposta.
+ */
+function ClearHistory({ available, onClear }: { available: boolean; onClear: () => void }) {
+  const text = t.history;
+  const [confirming, setConfirming] = useState(false);
+  if (!confirming) {
+    if (!available) return null;
+    return (
+      <button
+        type="button"
+        className="history-clear"
+        onClick={() => {
+          setConfirming(true);
+        }}
+      >
+        {text.clear}
+      </button>
+    );
+  }
+  return (
+    <div className="history-confirm" role="group" aria-label={text.confirmClearQuestion}>
+      <span>{text.confirmClearQuestion}</span>
+      <button
+        type="button"
+        className="danger"
+        onClick={() => {
+          setConfirming(false);
+          onClear();
+        }}
+      >
+        {text.confirmClear}
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setConfirming(false);
+        }}
+      >
+        {text.cancel}
+      </button>
+    </div>
   );
 }
 

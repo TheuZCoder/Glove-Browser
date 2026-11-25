@@ -30,18 +30,9 @@ const sizeLimits = {
  */
 const sizeLimitExceptions = {
   'src/main/application/tab-manager.ts': ['max-lines'],
-  'src/main/composition/window-handlers.ts': ['max-lines-per-function'],
   'src/main/domain/bookmarks/browser-import.ts': ['complexity'],
   'src/main/domain/bookmarks/netscape-html.ts': ['complexity'],
   'src/main/index.ts': ['max-lines'],
-  'src/ui/features/blocked-popups/BlockedPopups.tsx': ['max-lines-per-function'],
-  'src/ui/features/history/HistoryPage.tsx': ['max-lines-per-function'],
-  'src/ui/features/new-tab/NewTabPage.tsx': ['max-lines-per-function'],
-  'src/ui/features/protection-panel/ProtectionPanel.tsx': ['max-lines-per-function'],
-  'src/ui/features/settings/CustomFiltersSection.tsx': ['max-lines-per-function'],
-  'src/ui/features/settings/ProxySection.tsx': ['max-lines-per-function'],
-  'src/ui/features/task-manager/TaskManagerPage.tsx': ['max-lines-per-function'],
-  'src/ui/features/toolbar/Toolbar.tsx': ['max-lines-per-function'],
   'src/ui/i18n/pt-BR.ts': ['max-lines'],
 };
 

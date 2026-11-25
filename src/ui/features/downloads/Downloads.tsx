@@ -1,7 +1,8 @@
-import { Ban, Download, FolderOpen, Pause, Play, X } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { Ban, Download, FolderOpen, Pause, Play } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import type { DownloadState } from '../../../contracts/downloads';
 import { t } from '../../i18n';
+import { PopoverHead, usePopover } from '../../shared/popover';
 import { formatBytes } from './format-bytes';
 
 type DownloadsProps = {
@@ -33,18 +34,7 @@ export function Downloads(props: DownloadsProps) {
   const isOpen = open && downloads.length > 0;
   const active = downloads.filter((item) => ACTIVE.has(item.state)).length;
 
-  useEffect(() => {
-    if (!isOpen) return;
-    onOpenChange(true);
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    window.addEventListener('keydown', closeOnEscape);
-    return () => {
-      window.removeEventListener('keydown', closeOnEscape);
-      onOpenChange(false);
-    };
-  }, [isOpen, onOpenChange]);
+  usePopover(isOpen, setOpen, onOpenChange);
 
   if (downloads.length === 0) return null;
 
@@ -65,24 +55,16 @@ export function Downloads(props: DownloadsProps) {
       </button>
       {isOpen && (
         <div className="protection-popover" role="dialog" aria-label={t.downloads.title}>
-          <div className="popover-head">
-            <div className="popover-shield downloads-shield">
-              <Download size={21} />
-            </div>
-            <div>
-              <strong>{t.downloads.title}</strong>
-              <small>{t.downloads.subtitle}</small>
-            </div>
-            <button
-              type="button"
-              aria-label={t.downloads.close}
-              onClick={() => {
-                setOpen(false);
-              }}
-            >
-              <X size={16} />
-            </button>
-          </div>
+          <PopoverHead
+            icon={<Download size={21} />}
+            iconClass="downloads-shield"
+            title={t.downloads.title}
+            subtitle={t.downloads.subtitle}
+            closeLabel={t.downloads.close}
+            onClose={() => {
+              setOpen(false);
+            }}
+          />
           <ul className="downloads-list">
             {downloads.map((item) => (
               <DownloadRow key={item.id} item={item} {...props} />

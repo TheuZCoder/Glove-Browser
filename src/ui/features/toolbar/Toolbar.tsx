@@ -42,52 +42,95 @@ type ToolbarProps = {
   trailing: ReactNode;
 };
 
-export function Toolbar(props: ToolbarProps) {
+type ToolButtonProps = {
+  /** A dica ao passar o mouse; costuma trazer o atalho. */
+  title: string;
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  className?: string;
+  children: ReactNode;
+};
+
+/** Um botão de ícone da barra. */
+function ToolButton({ title, label, onClick, disabled, className, children }: ToolButtonProps) {
+  return (
+    <button
+      type="button"
+      className={className ? `icon-button ${className}` : 'icon-button'}
+      title={title}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Voltar, avançar, recarregar (ou parar) e página inicial. */
+function NavControls(props: ToolbarProps) {
   const { activeTab } = props;
   const isLoading = activeTab?.isLoading ?? false;
+  const text = t.toolbar;
+  return (
+    <div className="nav-controls">
+      <ToolButton
+        title={text.backShortcut}
+        label={text.back}
+        disabled={!activeTab?.canGoBack}
+        onClick={props.onBack}
+      >
+        <ArrowLeft size={19} />
+      </ToolButton>
+      <ToolButton
+        title={text.forwardShortcut}
+        label={text.forward}
+        disabled={!activeTab?.canGoForward}
+        onClick={props.onForward}
+      >
+        <ArrowRight size={19} />
+      </ToolButton>
+      <ToolButton
+        title={isLoading ? text.stop : text.reloadShortcut}
+        label={isLoading ? text.stop : text.reload}
+        onClick={isLoading ? props.onStop : props.onReload}
+      >
+        {isLoading ? <X size={17} /> : <RotateCw size={17} />}
+      </ToolButton>
+      <ToolButton
+        className="home-button"
+        title={text.home}
+        label={text.home}
+        onClick={props.onHome}
+      >
+        <Home size={18} />
+      </ToolButton>
+    </div>
+  );
+}
+
+function ProxyIndicator() {
+  return (
+    <span
+      className="proxy-indicator"
+      role="img"
+      aria-label={t.toolbar.proxied}
+      title={t.toolbar.proxied}
+      data-testid="proxy-indicator"
+    >
+      <Network size={16} aria-hidden="true" />
+    </span>
+  );
+}
+
+export function Toolbar(props: ToolbarProps) {
+  const { activeTab } = props;
+  const text = t.toolbar;
 
   return (
     <div className="toolbar">
-      <div className="nav-controls">
-        <button
-          type="button"
-          className="icon-button"
-          title={t.toolbar.backShortcut}
-          aria-label={t.toolbar.back}
-          disabled={!activeTab?.canGoBack}
-          onClick={props.onBack}
-        >
-          <ArrowLeft size={19} />
-        </button>
-        <button
-          type="button"
-          className="icon-button"
-          title={t.toolbar.forwardShortcut}
-          aria-label={t.toolbar.forward}
-          disabled={!activeTab?.canGoForward}
-          onClick={props.onForward}
-        >
-          <ArrowRight size={19} />
-        </button>
-        <button
-          type="button"
-          className="icon-button"
-          title={isLoading ? t.toolbar.stop : t.toolbar.reloadShortcut}
-          aria-label={isLoading ? t.toolbar.stop : t.toolbar.reload}
-          onClick={isLoading ? props.onStop : props.onReload}
-        >
-          {isLoading ? <X size={17} /> : <RotateCw size={17} />}
-        </button>
-        <button
-          type="button"
-          className="icon-button home-button"
-          title={t.toolbar.home}
-          aria-label={t.toolbar.home}
-          onClick={props.onHome}
-        >
-          <Home size={18} />
-        </button>
-      </div>
+      <NavControls {...props} />
       <AddressBar
         activeTab={activeTab}
         onNavigate={props.onNavigate}
@@ -96,63 +139,31 @@ export function Toolbar(props: ToolbarProps) {
         onSuggestionsOpenChange={props.onSuggestionsOpenChange}
       />
       {activeTab && <MediaCaptureIndicator kinds={activeTab.mediaCapture} variant="toolbar" />}
-      {props.proxied && (
-        <span
-          className="proxy-indicator"
-          role="img"
-          aria-label={t.toolbar.proxied}
-          title={t.toolbar.proxied}
-          data-testid="proxy-indicator"
-        >
-          <Network size={16} aria-hidden="true" />
-        </span>
-      )}
+      {props.proxied && <ProxyIndicator />}
       {props.findBar}
-      <button
-        type="button"
-        className="icon-button"
-        title={t.toolbar.privateWindowShortcut}
-        aria-label={t.toolbar.privateWindow}
+      <ToolButton
+        title={text.privateWindowShortcut}
+        label={text.privateWindow}
         onClick={props.onOpenPrivateWindow}
       >
         <EyeOff size={18} />
-      </button>
-      <button
-        type="button"
-        className="icon-button"
-        title={t.toolbar.torWindow}
-        aria-label={t.toolbar.torWindow}
-        onClick={props.onOpenTorWindow}
-      >
+      </ToolButton>
+      <ToolButton title={text.torWindow} label={text.torWindow} onClick={props.onOpenTorWindow}>
         <Globe size={18} />
-      </button>
-      <button
-        type="button"
-        className="icon-button"
-        title={t.toolbar.bookmarksShortcut}
-        aria-label={t.toolbar.bookmarks}
+      </ToolButton>
+      <ToolButton
+        title={text.bookmarksShortcut}
+        label={text.bookmarks}
         onClick={props.onOpenBookmarks}
       >
         <BookMarked size={18} />
-      </button>
-      <button
-        type="button"
-        className="icon-button"
-        title={t.toolbar.historyShortcut}
-        aria-label={t.toolbar.history}
-        onClick={props.onOpenHistory}
-      >
+      </ToolButton>
+      <ToolButton title={text.historyShortcut} label={text.history} onClick={props.onOpenHistory}>
         <History size={18} />
-      </button>
-      <button
-        type="button"
-        className="icon-button"
-        title={t.toolbar.settings}
-        aria-label={t.toolbar.settings}
-        onClick={props.onOpenSettings}
-      >
+      </ToolButton>
+      <ToolButton title={text.settings} label={text.settings} onClick={props.onOpenSettings}>
         <Settings size={18} />
-      </button>
+      </ToolButton>
       {props.trailing}
     </div>
   );

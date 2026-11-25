@@ -17,6 +17,99 @@ type NewTabPageProps = {
   onChooseSearchEngine: (id: SearchEngineId) => void;
 };
 
+/** O estado da conexão à rede Tor, com "tentar de novo" se falhou (FEAT-035). */
+function TorStatus({ tor, onRetry }: { tor: TorState; onRetry: () => void }) {
+  const text = t.newTabPage.tor;
+  return (
+    <div className="tor-status" role="status" data-status={tor.status}>
+      {tor.status === 'failed' ? (
+        <>
+          <span>{text.failed}</span>
+          <button type="button" onClick={onRetry}>
+            {text.retry}
+          </button>
+        </>
+      ) : tor.status === 'ready' ? (
+        text.ready
+      ) : (
+        text.starting(tor.progress)
+      )}
+    </div>
+  );
+}
+
+/** A busca grande da nova guia: um endereço ou um termo para o buscador. */
+function HomeSearch({ onNavigate }: { onNavigate: (address: string) => void }) {
+  const [query, setQuery] = useState('');
+
+  function submit(event: SubmitEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    onNavigate(query);
+  }
+
+  return (
+    <form className="home-search" onSubmit={submit}>
+      <Search size={20} />
+      <input
+        autoFocus
+        value={query}
+        onChange={(event) => {
+          setQuery(event.target.value);
+        }}
+        placeholder={t.newTabPage.searchPlaceholder}
+        aria-label={t.newTabPage.searchLabel}
+      />
+      <button
+        type="submit"
+        title={t.newTabPage.searchButton}
+        aria-label={t.newTabPage.searchButton}
+      >
+        <ArrowRight size={19} />
+      </button>
+    </form>
+  );
+}
+
+function QuickLinks({ onNavigate }: { onNavigate: (address: string) => void }) {
+  return (
+    <>
+      <div className="quick-links-label">{t.newTabPage.quickLinks}</div>
+      <div className="quick-links">
+        {QUICK_LINKS.map((link) => (
+          <button
+            type="button"
+            className="quick-link"
+            key={link.label}
+            onClick={() => {
+              onNavigate(link.url);
+            }}
+          >
+            <div className={`quick-icon ${link.className}`}>{link.mark}</div>
+            <span>{link.label}</span>
+            <ArrowUpRight size={13} className="shortcut-arrow" />
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function HomeFooter() {
+  return (
+    <div className="home-footer">
+      <div>
+        <Zap size={15} /> {t.newTabPage.footerEngine}
+      </div>
+      <span className="footer-dot" />
+      <div>
+        <Check size={15} /> {t.newTabPage.footerOpenSource}
+      </div>
+      <span className="footer-dot" />
+      <div>{t.newTabPage.footerExperimental}</div>
+    </div>
+  );
+}
+
 export function NewTabPage({
   isPrivate,
   tor,
@@ -25,13 +118,7 @@ export function NewTabPage({
   onNavigate,
   onChooseSearchEngine,
 }: NewTabPageProps) {
-  const [query, setQuery] = useState('');
   const text = tor ? t.newTabPage.tor : isPrivate ? t.newTabPage.private : t.newTabPage;
-
-  function submit(event: SubmitEvent<HTMLFormElement>): void {
-    event.preventDefault();
-    onNavigate(query);
-  }
 
   return (
     <main className="home-page">
@@ -55,71 +142,12 @@ export function NewTabPage({
             {tor ? t.newTabPage.tor.notice : t.newTabPage.private.notice}
           </p>
         )}
-        {tor && (
-          <div className="tor-status" role="status" data-status={tor.status}>
-            {tor.status === 'failed' ? (
-              <>
-                <span>{t.newTabPage.tor.failed}</span>
-                <button type="button" onClick={onRetryTor}>
-                  {t.newTabPage.tor.retry}
-                </button>
-              </>
-            ) : tor.status === 'ready' ? (
-              t.newTabPage.tor.ready
-            ) : (
-              t.newTabPage.tor.starting(tor.progress)
-            )}
-          </div>
-        )}
+        {tor && <TorStatus tor={tor} onRetry={onRetryTor} />}
         {needsSearchEngine && <SearchEngineChoice onChoose={onChooseSearchEngine} />}
-        <form className="home-search" onSubmit={submit}>
-          <Search size={20} />
-          <input
-            autoFocus
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-            }}
-            placeholder={t.newTabPage.searchPlaceholder}
-            aria-label={t.newTabPage.searchLabel}
-          />
-          <button
-            type="submit"
-            title={t.newTabPage.searchButton}
-            aria-label={t.newTabPage.searchButton}
-          >
-            <ArrowRight size={19} />
-          </button>
-        </form>
-        <div className="quick-links-label">{t.newTabPage.quickLinks}</div>
-        <div className="quick-links">
-          {QUICK_LINKS.map((link) => (
-            <button
-              type="button"
-              className="quick-link"
-              key={link.label}
-              onClick={() => {
-                onNavigate(link.url);
-              }}
-            >
-              <div className={`quick-icon ${link.className}`}>{link.mark}</div>
-              <span>{link.label}</span>
-              <ArrowUpRight size={13} className="shortcut-arrow" />
-            </button>
-          ))}
-        </div>
+        <HomeSearch onNavigate={onNavigate} />
+        <QuickLinks onNavigate={onNavigate} />
       </div>
-      <div className="home-footer">
-        <div>
-          <Zap size={15} /> {t.newTabPage.footerEngine}
-        </div>
-        <span className="footer-dot" />
-        <div>
-          <Check size={15} /> {t.newTabPage.footerOpenSource}
-        </div>
-        <span className="footer-dot" />
-        <div>{t.newTabPage.footerExperimental}</div>
-      </div>
+      <HomeFooter />
     </main>
   );
 }
