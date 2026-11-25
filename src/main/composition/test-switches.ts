@@ -1,0 +1,49 @@
+import { join } from 'node:path';
+import { app } from 'electron';
+import { bundledTorCommand, type TorCommand } from '../infrastructure/tor/tor-process';
+
+/**
+ * Opções de linha de comando só para os testes E2E. Nenhuma vale no app empacotado: lá, cada
+ * função devolve o comportamento normal.
+ */
+
+/** Nos testes, um script faz o papel do tor (FEAT-035). */
+const TEST_TOR_SWITCH = 'glove-test-tor';
+/** Nos testes, a pasta do usuário onde procurar outros navegadores (FEAT-036). */
+const TEST_HOME_SWITCH = 'glove-test-home';
+/** Suspende abas depois de poucos milissegundos em vez de esperar o perfil (FEAT-007). */
+const TEST_SUSPEND_SWITCH = 'glove-test-suspend-after-ms';
+
+function testSwitch(name: string): string | null {
+  if (app.isPackaged || !app.commandLine.hasSwitch(name)) return null;
+  return app.commandLine.getSwitchValue(name);
+}
+
+export function torCommand(): TorCommand {
+  const script = testSwitch(TEST_TOR_SWITCH);
+  if (script !== null) {
+    return {
+      file: process.execPath,
+      args: [script],
+      libraryDirectory: null,
+      geoipDirectory: null,
+      env: { ELECTRON_RUN_AS_NODE: '1' },
+    };
+  }
+  return bundledTorCommand(
+    app.isPackaged
+      ? join(process.resourcesPath, 'tor')
+      : join(app.getAppPath(), 'resources', 'tor'),
+  );
+}
+
+export function importHome(): string {
+  return testSwitch(TEST_HOME_SWITCH) ?? app.getPath('home');
+}
+
+export function testSuspendAfterMs(): number | null {
+  const text = testSwitch(TEST_SUSPEND_SWITCH);
+  if (text === null) return null;
+  const value = Number(text);
+  return Number.isInteger(value) && value > 0 ? value : null;
+}

@@ -100,6 +100,7 @@ glove-browser/
   src/
     main/
       index.ts               # composition root: cria serviços e injeta adaptadores
+      composition/           # partes do composition root: sessões, grupos de handlers IPC, opções de teste
       ipc/                   # roteador, autenticação de remetente, mapeamento de erros
       application/           # casos de uso, portas (interfaces)
       domain/                # regras puras + testes unitários ao lado (*.test.ts)

@@ -1,0 +1,147 @@
+import type { BlockCount } from '../../contracts/block-count';
+import type { FindResult, TabLoadError, TabState } from '../../contracts/browser-state';
+import type { ExternalProtocolPrompt } from '../../contracts/external-protocols';
+import type { MediaCaptureKind } from '../../contracts/permissions';
+import type { TaskState } from '../../contracts/tasks';
+import { EMPTY_BLOCK_COUNT } from '../domain/blocker/block-counter';
+import type { SuspensionCandidate } from '../domain/resources/tab-suspension';
+import type { TaskTab } from '../domain/resources/task-list';
+import { DEFAULT_ZOOM } from '../domain/zoom/site-zoom';
+import type { TabHistory, TabView } from './ports';
+
+/**
+ * O que o `TabManager` guarda de cada aba, e as fotos dela para a UI, o gerenciador de tarefas e
+ * a suspensão. Sem lógica de ciclo de vida: isso fica no `TabManager`.
+ */
+export type TabRecord = {
+  readonly id: number;
+  /**
+   * Criada só na primeira navegação: uma nova guia é desenhada pela UI e não precisa de
+   * processo de página. Isso economiza memória e evita WebContents vazios.
+   */
+  view: TabView | null;
+  title: string;
+  url: string;
+  isNewTab: boolean;
+  isLoading: boolean;
+  error: TabLoadError | null;
+  blocked: BlockCount;
+  /** Histórico da aba suspensa; com ele, `view` é `null` e o processo da página foi liberado. */
+  suspended: TabHistory | null;
+  /** Quando a aba deixou de ser a ativa (ms desde 1970). */
+  inactiveSince: number;
+  /** A página recusou sair na última tentativa de suspensão; só tenta de novo noutra página. */
+  refusedSuspension: boolean;
+  /** Endereço HTTP trocado por HTTPS na última navegação; `null` se não houve troca (FEAT-011). */
+  upgradedFrom: string | null;
+  /** Pedido para abrir outro aplicativo esperando o usuário (FEAT-012). */
+  externalPrompt: ExternalProtocolPrompt | null;
+  /** Texto buscado agora na página e o último resultado (FEAT-010). */
+  findText: string | null;
+  find: FindResult | null;
+  /** Pop-ups que a página tentou abrir sem gesto do usuário (FEAT-009). */
+  blockedPopups: readonly string[];
+  /** Título e endereço antes da última navegação pedida, para voltar se ela virar download. */
+  beforeLoad: { title: string; url: string } | null;
+  /** A navegação atual virou download (FEAT-016): a falha que vem dela não é erro. */
+  downloading: boolean;
+  /** Zoom aplicado à página da aba; 1 é 100% (FEAT-022). */
+  zoom: number;
+};
+
+/** Uma nova guia, ainda sem view nem página. */
+export function newTabRecord(id: number, now: number): TabRecord {
+  return {
+    id,
+    view: null,
+    title: '',
+    url: '',
+    isNewTab: true,
+    isLoading: false,
+    error: null,
+    blocked: EMPTY_BLOCK_COUNT,
+    suspended: null,
+    inactiveSince: now,
+    refusedSuspension: false,
+    blockedPopups: [],
+    findText: null,
+    find: null,
+    upgradedFrom: null,
+    externalPrompt: null,
+    beforeLoad: null,
+    downloading: false,
+    zoom: DEFAULT_ZOOM,
+  };
+}
+
+/** A view da aba, se ela existe e ainda não foi destruída. */
+export function liveView(tab: TabRecord): TabView | null {
+  return tab.view && !tab.view.isDestroyed() ? tab.view : null;
+}
+
+/** Lido por função: o TypeScript não sabe que `downloading` muda durante um `await`. */
+export function isDownloading(tab: TabRecord): boolean {
+  return tab.downloading;
+}
+
+/** O que só o `TabManager` sabe sobre a aba na hora da foto. */
+export type TabStateExtras = {
+  site: string | null;
+  mediaCapture: readonly MediaCaptureKind[];
+  isBookmarked: boolean;
+};
+
+export function tabStateOf(tab: TabRecord, extras: TabStateExtras): TabState {
+  return {
+    id: tab.id,
+    title: tab.title,
+    url: tab.url,
+    isNewTab: tab.isNewTab,
+    isLoading: tab.isLoading,
+    canGoBack: !tab.isNewTab && (tab.view?.canGoBack() ?? false),
+    canGoForward: !tab.isNewTab && (tab.view?.canGoForward() ?? false),
+    error: tab.error,
+    blocked: tab.blocked,
+    site: extras.site,
+    isSuspended: tab.suspended !== null,
+    find: tab.find,
+    blockedPopups: tab.blockedPopups,
+    mediaCapture: extras.mediaCapture,
+    isBookmarked: extras.isBookmarked,
+    zoom: tab.zoom,
+  };
+}
+
+/** A aba no gerenciador de tarefas (FEAT-031). */
+export function taskTabOf(tab: TabRecord, isActive: boolean): TaskTab {
+  const view = liveView(tab);
+  let state: TaskState = 'running';
+  if (tab.suspended) state = 'suspended';
+  else if (tab.isNewTab || !view) state = 'new';
+  return {
+    id: tab.id,
+    title: tab.title,
+    url: tab.isNewTab ? '' : tab.url,
+    isActive,
+    state,
+    contentsId: state === 'running' && view ? view.contentsId : null,
+  };
+}
+
+/** A aba para as regras de suspensão (FEAT-007). */
+export function suspensionCandidateOf(
+  tab: TabRecord,
+  isActive: boolean,
+  usesCameraOrMicrophone: (view: TabView) => boolean,
+): SuspensionCandidate {
+  const view = liveView(tab);
+  return {
+    id: tab.id,
+    isActive,
+    hasPage: view !== null && !tab.isNewTab && !tab.error && !tab.refusedSuspension,
+    isLoading: tab.isLoading,
+    inactiveSince: tab.inactiveSince,
+    isAudible: view?.isAudible() ?? false,
+    usesCameraOrMicrophone: view !== null && usesCameraOrMicrophone(view),
+  };
+}
