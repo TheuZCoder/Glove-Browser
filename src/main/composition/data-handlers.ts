@@ -4,6 +4,8 @@ import {
   type ClearBrowsingDataDependencies,
 } from '../application/clear-browsing-data';
 import { suggestAddresses } from '../application/address-suggestions';
+import { siteOf } from '../domain/blocker/site';
+import { MAX_CLEAR_ORIGINS } from '../infrastructure/electron/browsing-data';
 import type { SqliteBookmarkRepository } from '../infrastructure/storage/sqlite-bookmark-repository';
 import type { SqliteHistoryRepository } from '../infrastructure/storage/sqlite-history-repository';
 import type { IpcHandlers } from '../ipc/router';
@@ -54,4 +56,23 @@ export function dataHandlers({
     'suggestions:query': (text) =>
       suggestAddresses(text, { history: history(), bookmarks: bookmarks() }),
   };
+}
+
+/**
+ * As origens de um site que o usuário visitou nas janelas normais: pelo histórico e pelas abas
+ * abertas. "Limpar dados" de um site apaga o que cada uma delas guardou (FEAT-023).
+ */
+export function knownOriginsOf(
+  site: string,
+  history: Pick<SqliteHistoryRepository, 'originsOf'> | null,
+  runtimes: Iterable<BrowserRuntime>,
+): string[] {
+  const origins = new Set(history?.originsOf(site, MAX_CLEAR_ORIGINS) ?? []);
+  for (const { tabs, scope } of runtimes) {
+    if (scope !== 'normal') continue;
+    for (const { url } of tabs.snapshot()) {
+      if (siteOf(url) === site) origins.add(new URL(url).origin);
+    }
+  }
+  return [...origins];
 }
