@@ -164,7 +164,7 @@ Objetivo: arquivos que se leem de cima a baixo, com um assunto só, e regras que
 
 ### Testes
 
-- [ ] **P2** `tab-manager.test.ts` (1.391 linhas): um arquivo por assunto (navegação, suspensão, abas fechadas, pop-ups, HTTPS, zoom), com o `setup` num ajudante comum
+- [x] **P2** `tab-manager.test.ts` (1.391 linhas): um arquivo por assunto (navegação, suspensão, abas fechadas, pop-ups, HTTPS, zoom), com o `setup` num ajudante comum
 
 ---
 
