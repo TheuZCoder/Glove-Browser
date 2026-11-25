@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { AboutInfo } from '../../../contracts/about';
 import type { GloveError } from '../../../contracts/result';
 import { t } from '../../i18n';
+import { useEscape } from '../../shared/use-escape';
 import { COMMUNICATION_ERROR } from '../../shared/use-command';
 
 type LicensesPageProps = {
@@ -35,15 +36,7 @@ export function LicensesPage({ onClose, onError }: LicensesPageProps) {
     };
   }, [onError]);
 
-  useEffect(() => {
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', closeOnEscape);
-    return () => {
-      window.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [onClose]);
+  useEscape(onClose);
 
   return (
     <main className="settings-page licenses-page" aria-labelledby="licenses-title">

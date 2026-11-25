@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { HistoryEntry } from '../../../contracts/history';
 import type { GloveError } from '../../../contracts/result';
 import { t } from '../../i18n';
+import { useEscape } from '../../shared/use-escape';
 import { hostOf } from '../../shared/host-of';
 import { useGloveCall } from '../../shared/use-command';
 import { daysAgo, groupByDay } from './history-days';
@@ -54,15 +55,7 @@ export function HistoryPage({ isPrivate, onClose, onOpen, onError }: HistoryPage
     };
   }, [query, search]);
 
-  useEffect(() => {
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', closeOnEscape);
-    return () => {
-      window.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [onClose]);
+  useEscape(onClose);
 
   const remove = async (id: number) => {
     if ((await call(window.glove.history.remove(id))) === null) return;
