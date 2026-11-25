@@ -33,7 +33,7 @@ const sizeLimitExceptions = {
   'src/main/composition/window-handlers.ts': ['max-lines-per-function'],
   'src/main/domain/bookmarks/browser-import.ts': ['complexity'],
   'src/main/domain/bookmarks/netscape-html.ts': ['complexity'],
-  'src/main/index.ts': ['max-lines', 'max-lines-per-function'],
+  'src/main/index.ts': ['max-lines'],
   'src/ui/features/blocked-popups/BlockedPopups.tsx': ['max-lines-per-function'],
   'src/ui/features/history/HistoryPage.tsx': ['max-lines-per-function'],
   'src/ui/features/new-tab/NewTabPage.tsx': ['max-lines-per-function'],
