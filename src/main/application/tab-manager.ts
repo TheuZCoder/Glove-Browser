@@ -86,6 +86,9 @@ export type TabManagerOptions = {
   siteZoom?: SiteZoomStore;
 };
 
+/** Aplica uma mudança na aba, se ela ainda existir, e avisa a UI. */
+type WithTab = (update: (tab: TabRecord) => void) => () => void;
+
 /**
  * Ciclo de vida das abas: abrir, ativar, fechar, navegar e publicar o estado.
  *
@@ -630,14 +633,29 @@ export class TabManager {
     return (this.options.now ?? Date.now)();
   }
 
+  /** Os eventos da página de uma aba, separados por grupo. */
   private eventsFor(id: number): TabViewEvents {
-    const withTab = (update: (tab: TabRecord) => void) => () => {
+    const withTab: WithTab = (update) => () => {
       const tab = this.find(id);
       if (!tab) return;
       update(tab);
       this.syncVisibility();
       this.options.onChange();
     };
+    return {
+      ...this.loadEvents(withTab),
+      ...this.navigationEvents(id, withTab),
+      ...this.pageRequestEvents(id, withTab),
+    };
+  }
+
+  /** Título, carregamento e falha de carregamento. */
+  private loadEvents(
+    withTab: WithTab,
+  ): Pick<
+    TabViewEvents,
+    'onTitleChanged' | 'onLoadingStarted' | 'onLoadingStopped' | 'onNavigated' | 'onLoadFailed'
+  > {
     return {
       onTitleChanged: (title) => {
         withTab((tab) => {
@@ -658,6 +676,25 @@ export class TabManager {
         this.recordVisit(tab);
         this.restoreZoom(tab);
       }),
+      onLoadFailed: (url, description) => {
+        withTab((tab) => {
+          if (tab.downloading) return;
+          tab.error = this.loadError(tab, url, description);
+          tab.isLoading = false;
+        })();
+      },
+    };
+  }
+
+  /** Troca de documento, HTTPS e parâmetros de rastreio nos links, e outros aplicativos. */
+  private navigationEvents(
+    id: number,
+    withTab: WithTab,
+  ): Pick<
+    TabViewEvents,
+    'onDocumentNavigationStarted' | 'onNavigationRequested' | 'onExternalProtocol'
+  > {
+    return {
       onDocumentNavigationStarted: (navigation) => {
         withTab((tab) => {
           tab.blocked = countAfterNavigation(tab.blocked, navigation);
@@ -669,13 +706,6 @@ export class TabManager {
             tab.find = null;
             tab.blockedPopups = [];
           }
-        })();
-      },
-      onLoadFailed: (url, description) => {
-        withTab((tab) => {
-          if (tab.downloading) return;
-          tab.error = this.loadError(tab, url, description);
-          tab.isLoading = false;
         })();
       },
       onNavigationRequested: (url) => {
@@ -695,6 +725,18 @@ export class TabManager {
           tab.externalPrompt = { id: this.nextPromptId++, site, scheme, url };
         })();
       },
+    };
+  }
+
+  /** O que a página pede ou responde por conta própria: busca, pop-ups e fechar. */
+  private pageRequestEvents(
+    id: number,
+    withTab: WithTab,
+  ): Pick<
+    TabViewEvents,
+    'onFindResult' | 'onPopupRequested' | 'onPopupBlocked' | 'onClosedByPage'
+  > {
+    return {
       onFindResult: (result) => {
         withTab((tab) => {
           if (tab.findText !== null) tab.find = result;

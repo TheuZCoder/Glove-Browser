@@ -243,34 +243,7 @@ export class ElectronTabSurface implements TabSurface {
   private registerEvents(contents: WebContents, events: TabViewEvents): void {
     // Evita que o IP local vaze por WebRTC fora de um proxy (RF-PRV-04).
     contents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp');
-
-    contents.on('page-title-updated', (_event, title) => {
-      events.onTitleChanged(title);
-    });
-    contents.on('did-start-loading', () => {
-      events.onLoadingStarted();
-    });
-    contents.on('did-stop-loading', () => {
-      events.onLoadingStopped();
-    });
-    contents.on('did-navigate', () => {
-      events.onNavigated();
-    });
-    contents.on('did-navigate-in-page', () => {
-      events.onNavigated();
-    });
-    contents.on('did-start-navigation', (details) => {
-      if (details.isMainFrame) {
-        events.onDocumentNavigationStarted({ isSameDocument: details.isSameDocument });
-      }
-    });
-    contents.on('found-in-page', (_event, result) => {
-      events.onFindResult({ activeMatch: result.activeMatchOrdinal, matches: result.matches });
-    });
-    contents.on('did-fail-load', (_event, code, description, validatedUrl, isMainFrame) => {
-      if (code === ERR_ABORTED || !isMainFrame) return;
-      events.onLoadFailed(validatedUrl, description);
-    });
+    forwardPageEvents(contents, events);
 
     // Pop-up só com gesto do usuário, e sempre como aba do Glove, nunca janela (FEAT-009).
     const activation = new UserActivation();
@@ -286,6 +259,20 @@ export class ElectronTabSurface implements TabSurface {
         events.onExternalProtocol(url);
       }
     };
+    this.handleWindowOpen(contents, events, activation, requestExternal);
+    guardNavigation(contents, events, requestExternal);
+    contents.on('before-input-event', (event, input) => {
+      if (this.options.onKeyInput(input)) event.preventDefault();
+    });
+  }
+
+  /** Pedidos de `window.open` e `target=_blank`: viram aba do Glove ou são negados. */
+  private handleWindowOpen(
+    contents: WebContents,
+    events: TabViewEvents,
+    activation: UserActivation,
+    requestExternal: (url: string) => void,
+  ): void {
     contents.setWindowOpenHandler(({ url }) => {
       if (!isSafeWebUrl(url)) {
         requestExternal(url);
@@ -311,25 +298,62 @@ export class ElectronTabSurface implements TabSurface {
         },
       };
     });
-    // Links, scripts e redirecionamentos passam pelo HTTPS por padrão (FEAT-011) e perdem os
-    // parâmetros de rastreio (FEAT-018).
-    contents.on('will-navigate', (event) => {
-      if (!isSafeWebUrl(event.url)) {
-        event.preventDefault();
-        requestExternal(event.url);
-      } else if (events.onNavigationRequested(event.url)) {
-        event.preventDefault();
-      }
-    });
-    contents.on('will-redirect', (event) => {
-      if (!isSafeWebUrl(event.url)) {
-        event.preventDefault();
-      } else if (event.isMainFrame && events.onNavigationRequested(event.url)) {
-        event.preventDefault();
-      }
-    });
-    contents.on('before-input-event', (event, input) => {
-      if (this.options.onKeyInput(input)) event.preventDefault();
-    });
   }
+}
+
+/** Repassa ao gerenciador o que a página informa: título, carregamento, navegação e busca. */
+function forwardPageEvents(contents: WebContents, events: TabViewEvents): void {
+  contents.on('page-title-updated', (_event, title) => {
+    events.onTitleChanged(title);
+  });
+  contents.on('did-start-loading', () => {
+    events.onLoadingStarted();
+  });
+  contents.on('did-stop-loading', () => {
+    events.onLoadingStopped();
+  });
+  contents.on('did-navigate', () => {
+    events.onNavigated();
+  });
+  contents.on('did-navigate-in-page', () => {
+    events.onNavigated();
+  });
+  contents.on('did-start-navigation', (details) => {
+    if (details.isMainFrame) {
+      events.onDocumentNavigationStarted({ isSameDocument: details.isSameDocument });
+    }
+  });
+  contents.on('found-in-page', (_event, result) => {
+    events.onFindResult({ activeMatch: result.activeMatchOrdinal, matches: result.matches });
+  });
+  contents.on('did-fail-load', (...[, code, description, validatedUrl, isMainFrame]) => {
+    if (code === ERR_ABORTED || !isMainFrame) return;
+    events.onLoadFailed(validatedUrl, description);
+  });
+}
+
+/**
+ * Links, scripts e redirecionamentos passam pelo HTTPS por padrão (FEAT-011) e perdem os
+ * parâmetros de rastreio (FEAT-018). Esquemas fora da web nunca carregam na aba.
+ */
+function guardNavigation(
+  contents: WebContents,
+  events: TabViewEvents,
+  requestExternal: (url: string) => void,
+): void {
+  contents.on('will-navigate', (event) => {
+    if (!isSafeWebUrl(event.url)) {
+      event.preventDefault();
+      requestExternal(event.url);
+    } else if (events.onNavigationRequested(event.url)) {
+      event.preventDefault();
+    }
+  });
+  contents.on('will-redirect', (event) => {
+    if (!isSafeWebUrl(event.url)) {
+      event.preventDefault();
+    } else if (event.isMainFrame && events.onNavigationRequested(event.url)) {
+      event.preventDefault();
+    }
+  });
 }
