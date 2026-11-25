@@ -150,7 +150,7 @@ Objetivo: arquivos que se leem de cima a baixo, com um assunto só, e regras que
 - [x] **P1** Configurações: um `useSaveStatus` com `<StatusMessage>` no lugar do tipo `Status` copiado em `ClearDataSection`, `CustomFiltersSection`, `ProxySection` e `SecureDnsSection`. O `SettingsPage` (224 linhas) fica só montando as seções
 - [x] **P2** `AddressBar.tsx` (167 linhas, complexidade 20): passar as sugestões e o teclado para um `useAddressSuggestions`
 - [x] **P2** `TabStrip.tsx` (171 linhas): passar o arrastar e soltar para um hook
-- [ ] **P2** Os outros componentes acima de 100 linhas (`ProtectionPanel`, `ProxySection`, `CustomFiltersSection`, `HistoryPage`, `Toolbar`, `NewTabPage`, `TaskManagerPage`): dividir em partes com nome
+- [x] **P2** Os outros componentes acima de 100 linhas (`ProtectionPanel`, `ProxySection`, `CustomFiltersSection`, `HistoryPage`, `Toolbar`, `NewTabPage`, `TaskManagerPage`): dividir em partes com nome
 - [ ] **P2** `i18n/pt-BR.ts` (545 linhas): um arquivo por área (`pt-BR/settings.ts`, `pt-BR/bookmarks.ts`...), com o mesmo objeto `t` para quem usa
 - [ ] **P3** `styles.css` (1.696 linhas): um arquivo de estilo por feature, importado pelo componente. O Vite junta tudo no build, então o peso não muda
 

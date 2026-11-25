@@ -1,8 +1,8 @@
-import { X } from 'lucide-react';
 import type { BlockerState } from '../../../contracts/browser-state';
 import type { PermissionKind } from '../../../contracts/permissions';
 import type { ResourceProfile, SearchEngineId, SettingsState } from '../../../contracts/settings';
 import { t } from '../../i18n';
+import { PageHead } from '../../shared/PageHead';
 import { useEscape } from '../../shared/use-escape';
 import { AboutSection } from './AboutSection';
 import { BlockerSection } from './BlockerSection';
@@ -53,12 +53,12 @@ export function SettingsPage(props: SettingsPageProps) {
   return (
     <main className="settings-page" aria-labelledby="settings-title">
       <div className="settings-content">
-        <header className="settings-head">
-          <h1 id="settings-title">{text.title}</h1>
-          <button type="button" className="icon-button" aria-label={text.close} onClick={onClose}>
-            <X size={18} />
-          </button>
-        </header>
+        <PageHead
+          id="settings-title"
+          title={text.title}
+          closeLabel={text.close}
+          onClose={onClose}
+        />
 
         <SearchSection {...props} />
         <ResourcesSection {...props} />

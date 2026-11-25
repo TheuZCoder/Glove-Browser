@@ -1,7 +1,7 @@
-import { X } from 'lucide-react';
 import { useState } from 'react';
 import type { GloveError } from '../../../contracts/result';
 import { t } from '../../i18n';
+import { PageHead } from '../../shared/PageHead';
 import { useEscape } from '../../shared/use-escape';
 import { BookmarkRow } from './BookmarkRow';
 import { BookmarksToolbar } from './BookmarksToolbar';
@@ -30,12 +30,12 @@ export function BookmarksPage({ onClose, onOpen, onError }: BookmarksPageProps) 
   return (
     <main className="settings-page bookmarks-page" aria-labelledby="bookmarks-title">
       <div className="settings-content">
-        <header className="settings-head">
-          <h1 id="bookmarks-title">{text.title}</h1>
-          <button type="button" className="icon-button" aria-label={text.close} onClick={onClose}>
-            <X size={18} />
-          </button>
-        </header>
+        <PageHead
+          id="bookmarks-title"
+          title={text.title}
+          closeLabel={text.close}
+          onClose={onClose}
+        />
         <p className="history-note">{text.note}</p>
         <BookmarksToolbar
           model={model}

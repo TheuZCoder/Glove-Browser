@@ -1,12 +1,11 @@
 import type { IpcHandlers, IpcSender } from '../ipc/router';
 import type { BrowserRuntime } from './runtime';
 
-/**
- * Pedidos da UI que agem só na janela que pediu: abas, sobreposições, pedidos de outro
- * aplicativo e downloads. Nenhum precisa de outro serviço além da própria janela.
- */
-export function windowHandlers(
-  runtimeOf: (sender: IpcSender) => BrowserRuntime,
+type RuntimeOf = (sender: IpcSender) => BrowserRuntime;
+
+/** As abas da janela que pediu, a busca na página, a sobreposição e outro aplicativo. */
+function tabHandlers(
+  runtimeOf: RuntimeOf,
 ): Pick<
   IpcHandlers,
   | 'tabs:open'
@@ -25,11 +24,6 @@ export function windowHandlers(
   | 'tabs:open-blocked-popup'
   | 'ui:set-overlay'
   | 'protocols:answer'
-  | 'downloads:pause'
-  | 'downloads:resume'
-  | 'downloads:cancel'
-  | 'downloads:show-in-folder'
-  | 'downloads:clear'
 > {
   return {
     'tabs:open': (address, sender) => {
@@ -78,6 +72,21 @@ export function windowHandlers(
     'protocols:answer': ({ promptId, open }, sender) => {
       runtimeOf(sender).tabs.answerExternalProtocol(promptId, open);
     },
+  };
+}
+
+/** Os downloads da sessão da janela que pediu (FEAT-016). */
+function downloadHandlers(
+  runtimeOf: RuntimeOf,
+): Pick<
+  IpcHandlers,
+  | 'downloads:pause'
+  | 'downloads:resume'
+  | 'downloads:cancel'
+  | 'downloads:show-in-folder'
+  | 'downloads:clear'
+> {
+  return {
     'downloads:pause': (id, sender) => {
       runtimeOf(sender).downloads.pause(id);
     },
@@ -94,4 +103,12 @@ export function windowHandlers(
       runtimeOf(sender).downloads.clearFinished();
     },
   };
+}
+
+/**
+ * Pedidos da UI que agem só na janela que pediu: abas, sobreposições, pedidos de outro
+ * aplicativo e downloads. Nenhum precisa de outro serviço além da própria janela.
+ */
+export function windowHandlers(runtimeOf: RuntimeOf) {
+  return { ...tabHandlers(runtimeOf), ...downloadHandlers(runtimeOf) };
 }
