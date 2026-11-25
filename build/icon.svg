@@ -1,31 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <defs>
-    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2b2b2f"/>
-      <stop offset="1" stop-color="#08080a"/>
-    </linearGradient>
-    <linearGradient id="glove" gradientUnits="userSpaceOnUse" x1="0" y1="220" x2="0" y2="790">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="1" stop-color="#d9d9dd"/>
-    </linearGradient>
-    <linearGradient id="cuff" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#9c9ca3"/>
-      <stop offset="1" stop-color="#6e6e75"/>
-    </linearGradient>
-  </defs>
-  <rect width="1024" height="1024" rx="230" fill="url(#tile)"/>
-  <rect x="6" y="6" width="1012" height="1012" rx="224" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="4"/>
-  <g transform="translate(6 -34) rotate(-8 512 560)">
-    <g fill="url(#glove)" stroke="url(#glove)" stroke-linecap="round">
-      <rect x="338" y="470" width="366" height="300" rx="80" stroke="none"/>
-      <line x1="384" y1="560" x2="384" y2="318" stroke-width="88"/>
-      <line x1="482" y1="560" x2="482" y2="252" stroke-width="88"/>
-      <line x1="580" y1="560" x2="580" y2="276" stroke-width="88"/>
-      <line x1="668" y1="580" x2="668" y2="352" stroke-width="76"/>
-      <line x1="372" y1="676" x2="238" y2="500" stroke-width="96"/>
+  <rect width="1024" height="1024" rx="230" fill="#111113"/>
+  <g transform="translate(18 -20)">
+    <g fill="#f5f5f5" stroke="#f5f5f5" stroke-linecap="round">
+      <rect x="338" y="470" width="366" height="290" rx="84" stroke="none"/>
+      <line x1="384" y1="560" x2="384" y2="330" stroke-width="84"/>
+      <line x1="482" y1="560" x2="482" y2="270" stroke-width="84"/>
+      <line x1="580" y1="560" x2="580" y2="292" stroke-width="84"/>
+      <line x1="668" y1="580" x2="668" y2="366" stroke-width="72"/>
+      <line x1="392" y1="704" x2="250" y2="520" stroke-width="90"/>
     </g>
-    <path d="M300 590 C 360 640, 400 690, 470 700" fill="none" stroke="#a8a8ae" stroke-width="12" stroke-linecap="round"/>
-    <rect x="336" y="788" width="370" height="104" rx="34" fill="url(#cuff)"/>
-    <line x1="378" y1="840" x2="664" y2="840" stroke="#4a4a50" stroke-width="8" stroke-linecap="round" stroke-dasharray="22 18"/>
+    <rect x="348" y="784" width="346" height="72" rx="36" fill="#8e8e93"/>
   </g>
 </svg>
