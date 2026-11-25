@@ -1,3 +1,4 @@
+import { isOneOf } from '../../../contracts/guards';
 /**
  * Suspensão de abas inativas (FEAT-007, RF-RES-01..03, ADR-0007). Regras puras: quem chama
  * informa o estado de cada aba e recebe as que podem ser suspensas agora.
@@ -27,7 +28,7 @@ export const SUSPEND_AFTER_MS: Record<ResourceProfile, number | null> = {
 export const SUSPENSION_RETRY_MS = MINUTE;
 
 export function isResourceProfile(value: unknown): value is ResourceProfile {
-  return typeof value === 'string' && (RESOURCE_PROFILES as readonly string[]).includes(value);
+  return isOneOf(RESOURCE_PROFILES, value);
 }
 
 export type SuspensionCandidate = {

@@ -1,3 +1,4 @@
+import { isOneOf, isRecord } from '../../contracts/guards';
 import {
   MAX_PROXY_HOST_LENGTH,
   NO_PROXY,
@@ -31,7 +32,7 @@ export function isProxyPort(port: number): boolean {
 }
 
 function isProxyKind(value: unknown): value is ProxyKind {
-  return typeof value === 'string' && (PROXY_KINDS as readonly string[]).includes(value);
+  return isOneOf(PROXY_KINDS, value);
 }
 
 /** O servidor pronto para guardar, ou o motivo da recusa. */
@@ -58,12 +59,12 @@ export function proxyRulesFor(settings: ProxySettings, scope: 'normal' | 'privat
 
 /** Lê o que veio do disco; qualquer coisa estranha vira "sem proxy". */
 export function normalizeProxySettings(raw: unknown): ProxySettings {
-  if (typeof raw !== 'object' || raw === null) return NO_PROXY;
-  const { server, normalWindows, privateWindows } = raw as Record<string, unknown>;
+  if (!isRecord(raw)) return NO_PROXY;
+  const { server, normalWindows, privateWindows } = raw;
   if (typeof normalWindows !== 'boolean' || typeof privateWindows !== 'boolean') return NO_PROXY;
   if (server === null) return { server: null, normalWindows, privateWindows };
-  if (typeof server !== 'object') return NO_PROXY;
-  const { kind, host, port } = server as Record<string, unknown>;
+  if (!isRecord(server)) return NO_PROXY;
+  const { kind, host, port } = server;
   if (!isProxyKind(kind) || typeof host !== 'string' || typeof port !== 'number') return NO_PROXY;
   const checked = checkProxyServer({ kind, host, port });
   return checked.ok ? { server: checked.server, normalWindows, privateWindows } : NO_PROXY;

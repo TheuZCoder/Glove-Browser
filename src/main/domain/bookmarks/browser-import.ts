@@ -1,3 +1,4 @@
+import { isRecord } from '../../../contracts/guards';
 import type { BookmarkSourceId } from '../../../contracts/bookmarks';
 import { MAX_BOOKMARK_TITLE_LENGTH } from '../../../contracts/bookmarks';
 import {
@@ -108,9 +109,10 @@ export function parseChromiumBookmarks(json: unknown): ParseResult {
   const counter = new Counter();
   const walk = (nodes: unknown, depth: number, into: ImportedBookmark[]): void => {
     if (!Array.isArray(nodes)) return;
-    for (const node of nodes as unknown[]) {
-      if (typeof node !== 'object' || node === null) continue;
-      const { type, name, url, children } = node as Record<string, unknown>;
+    const list: readonly unknown[] = nodes;
+    for (const node of list) {
+      if (!isRecord(node)) continue;
+      const { type, name, url, children } = node;
       if (type === 'url' && typeof url === 'string') {
         const href = bookmarkUrl(url);
         if (href && counter.add())
@@ -126,16 +128,13 @@ export function parseChromiumBookmarks(json: unknown): ParseResult {
       }
     }
   };
-  const roots =
-    typeof json === 'object' && json !== null
-      ? (json as { roots?: Record<string, unknown> }).roots
-      : undefined;
+  const roots = isRecord(json) && isRecord(json.roots) ? json.roots : {};
   const items: ImportedBookmark[] = [];
   for (const [key, name] of CHROMIUM_ROOTS) {
-    const root = roots?.[key];
-    if (typeof root !== 'object' || root === null) continue;
+    const root = roots[key];
+    if (!isRecord(root)) continue;
     const children: ImportedBookmark[] = [];
-    walk((root as { children?: unknown }).children, 1, children);
+    walk(root.children, 1, children);
     if (children.length > 0) items.push({ kind: 'folder', title: name, children });
   }
   if (counter.tooMany) return { ok: false, reason: 'too-many' };
@@ -202,6 +201,15 @@ export type FirefoxBookmarkRow = {
   guid: string;
   url: string | null;
 };
+
+/** Confere uma linha lida do banco do Firefox: o arquivo é de outro programa. */
+export function isFirefoxBookmarkRow(row: unknown): row is FirefoxBookmarkRow {
+  if (!isRecord(row)) return false;
+  const { id, parent, type, title, guid, url } = row;
+  const numbers = typeof id === 'number' && typeof parent === 'number' && typeof type === 'number';
+  const texts = (title === null || typeof title === 'string') && typeof guid === 'string';
+  return numbers && texts && (url === null || typeof url === 'string');
+}
 
 /** Raízes do Firefox, pelo guid fixo, com o nome que a pasta recebe no Glove. */
 const FIREFOX_ROOTS = [

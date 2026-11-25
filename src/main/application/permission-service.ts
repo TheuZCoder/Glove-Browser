@@ -1,3 +1,4 @@
+import { isOneOf } from '../../contracts/guards';
 import type {
   MediaCaptureKind,
   PermissionAnswer,
@@ -31,7 +32,7 @@ export type PermissionServiceOptions = {
 const MEDIA_CAPTURE_KINDS: readonly MediaCaptureKind[] = ['camera', 'microphone'];
 
 function isMediaCapture(kind: PermissionKind): kind is MediaCaptureKind {
-  return (MEDIA_CAPTURE_KINDS as readonly PermissionKind[]).includes(kind);
+  return isOneOf(MEDIA_CAPTURE_KINDS, kind);
 }
 
 type Pending = PermissionPrompt & {

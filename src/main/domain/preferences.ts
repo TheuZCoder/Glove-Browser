@@ -1,3 +1,4 @@
+import { isRecord } from '../../contracts/guards';
 import { normalizeExceptions, type SiteExceptions } from './blocker/site-exceptions';
 import { normalizeSitePermissions, type SitePermissions } from './permissions/site-permissions';
 import {
@@ -67,10 +68,6 @@ export type ParsedPreferences =
 
 function isSearchEngine(value: unknown): value is SearchEngineId {
   return typeof value === 'string' && Object.hasOwn(SEARCH_ENGINES, value);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /** Um campo salvo que não serve: as preferências inteiras voltam ao padrão. */
