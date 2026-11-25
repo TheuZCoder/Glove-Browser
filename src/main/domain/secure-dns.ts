@@ -1,3 +1,4 @@
+import { isRecord } from '../../contracts/guards';
 import {
   SYSTEM_SECURE_DNS,
   MAX_DOH_TEMPLATE_LENGTH,
@@ -60,8 +61,8 @@ function isProviderId(value: unknown): value is SecureDnsProviderId {
 
 /** Lê o que veio do disco; qualquer coisa estranha volta ao DNS do sistema. */
 export function normalizeSecureDnsSettings(raw: unknown): SecureDnsSettings {
-  if (typeof raw !== 'object' || raw === null) return SYSTEM_SECURE_DNS;
-  const { mode, provider, template } = raw as Record<string, unknown>;
+  if (!isRecord(raw)) return SYSTEM_SECURE_DNS;
+  const { mode, provider, template } = raw;
   if (mode === 'provider' && isProviderId(provider)) return { mode, provider };
   if (mode === 'custom' && typeof template === 'string') {
     const checked = normalizeDohTemplate(template);

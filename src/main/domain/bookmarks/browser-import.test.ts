@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  isFirefoxBookmarkRow,
   firefoxBookmarkTree,
   firefoxDefaultProfile,
   parseChromiumBookmarks,
@@ -177,5 +178,21 @@ describe('firefoxBookmarkTree', () => {
       row(3, 5, 2, 'b'),
     ];
     expect(firefoxBookmarkTree(rows).ok).toBe(true);
+  });
+});
+
+describe('isFirefoxBookmarkRow', () => {
+  const ROW = { id: 1, parent: 0, type: 1, title: null, guid: 'abc', url: 'https://a.test/' };
+
+  it('aceita a linha com os tipos do banco do Firefox', () => {
+    expect(isFirefoxBookmarkRow(ROW)).toBe(true);
+    expect(isFirefoxBookmarkRow({ ...ROW, url: null, title: 'Pasta' })).toBe(true);
+  });
+
+  it('recusa a linha com um campo de tipo errado', () => {
+    expect(isFirefoxBookmarkRow({ ...ROW, id: '1' })).toBe(false);
+    expect(isFirefoxBookmarkRow({ ...ROW, guid: null })).toBe(false);
+    expect(isFirefoxBookmarkRow({ ...ROW, url: 7 })).toBe(false);
+    expect(isFirefoxBookmarkRow(null)).toBe(false);
   });
 });

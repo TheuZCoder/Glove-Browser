@@ -1,6 +1,16 @@
 import type { DownloadStateName } from '../../../contracts/downloads';
 import type { PermissionKind } from '../../../contracts/permissions';
 
+/** Os aplicativos conhecidos, pelo esquema do endereço (FEAT-012). */
+const APP_NAMES: Partial<Record<string, string>> = {
+  mailto: 'o seu aplicativo de e-mail',
+  tel: 'o aplicativo de telefone',
+  sms: 'o aplicativo de mensagens',
+  callto: 'o aplicativo de chamadas',
+  magnet: 'o seu aplicativo de torrent',
+  webcal: 'o seu calendário',
+};
+
 /** Os painéis e pedidos da barra: downloads, pop-ups, proteção e permissões. */
 export const panels = {
   downloads: {
@@ -94,16 +104,8 @@ export const panels = {
   externalProtocol: {
     /** Nome amigável do aplicativo pelo esquema; sem nome conhecido, mostra o esquema. */
     app: (scheme: string) =>
-      (
-        ({
-          mailto: 'o seu aplicativo de e-mail',
-          tel: 'o aplicativo de telefone',
-          sms: 'o aplicativo de mensagens',
-          callto: 'o aplicativo de chamadas',
-          magnet: 'o seu aplicativo de torrent',
-          webcal: 'o seu calendário',
-        }) as Record<string, string | undefined>
-      )[scheme] ?? `um aplicativo (${scheme}:)`,
+      (Object.hasOwn(APP_NAMES, scheme) ? APP_NAMES[scheme] : undefined) ??
+      `um aplicativo (${scheme}:)`,
     title: (site: string | null, app: string) =>
       site === null ? `Esta página quer abrir ${app}` : `${site} quer abrir ${app}`,
     note: 'O Glove não sabe o que o outro aplicativo vai fazer com este endereço.',

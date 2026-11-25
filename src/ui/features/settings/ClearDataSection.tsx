@@ -5,6 +5,7 @@ import {
   type ClearDataInput,
   type ClearDataPeriod,
 } from '../../../contracts/clear-data';
+import { isOneOf } from '../../../contracts/guards';
 import { t } from '../../i18n';
 import { StatusMessage, useSaveStatus } from './save-status';
 
@@ -45,7 +46,8 @@ export function ClearDataSection() {
           <select
             value={period}
             onChange={(event) => {
-              setPeriod(event.target.value as ClearDataPeriod);
+              const next = event.target.value;
+              if (isOneOf(CLEAR_DATA_PERIODS, next)) setPeriod(next);
               saving.reset();
             }}
           >

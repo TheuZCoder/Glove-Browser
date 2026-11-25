@@ -50,7 +50,7 @@ Os limites abaixo valem no ESLint como erro. Os arquivos que ainda passam deles 
 
 ## 5. Tipos e erros
 
-- **Sem `any`.** Sem `as` em dado que vem de fora (disco, IPC, rede): ele passa por um esquema valibot ou por uma guarda de tipo (`isRecord`, `isProviderId`).
+- **Sem `any`.** Sem `as` em dado que vem de fora (disco, IPC, rede): ele passa por um esquema valibot ou por uma guarda de tipo (`isRecord` e `isOneOf` em `src/contracts/guards.ts`, `isProviderId`). O `as` fica só onde o tipo já foi garantido de outro jeito: a coluna de uma consulta SQL do próprio Glove, `Object.keys` de um objeto constante, a resposta do IPC já validada no principal.
 - **Erros esperados** usam `GloveFailure` com um código de `GloveErrorCode`. O IPC devolve `Result`, nunca uma exceção crua.
 - **Nada de exceção engolida em silêncio**: ou registra no `logger`, sem dado sensível, ou explica no comentário por que pode ignorar.
 
