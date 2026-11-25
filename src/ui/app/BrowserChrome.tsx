@@ -1,0 +1,168 @@
+import type { BrowserState, TabState } from '../../contracts/browser-state';
+import { FindBar } from '../features/find-bar/FindBar';
+import { BlockedPopups } from '../features/blocked-popups/BlockedPopups';
+import { Downloads } from '../features/downloads/Downloads';
+import { ProtectionPanel } from '../features/protection-panel/ProtectionPanel';
+import { TabStrip } from '../features/tabs/TabStrip';
+import { Toolbar } from '../features/toolbar/Toolbar';
+import type { useCommand } from '../shared/use-command';
+import { useOverlayToggle, type OverlayReason } from '../shared/use-page-overlay';
+import type { useFindBar } from './use-find-bar';
+import type { FullPage } from './use-full-page';
+
+const NO_BLOCKS = { ads: 0, trackers: 0 } as const;
+const NO_POPUPS: readonly string[] = [];
+
+type BrowserChromeProps = {
+  state: BrowserState;
+  activeTab: TabState | undefined;
+  run: ReturnType<typeof useCommand>;
+  onNavigate: (address: string) => void;
+  onShowPage: (page: FullPage) => void;
+  setOverlay: (reason: OverlayReason, open: boolean) => void;
+  find: ReturnType<typeof useFindBar>;
+};
+
+/** A parte de cima da janela: abas, barra de ferramentas e os painéis à direita dela. */
+export function BrowserChrome(props: BrowserChromeProps) {
+  const { state, activeTab, run, onNavigate, onShowPage, setOverlay, find } = props;
+  const { tabs, windows } = window.glove;
+  const onSuggestionsOpenChange = useOverlayToggle(setOverlay, 'suggestions');
+  return (
+    <header className="chrome">
+      <TabStrip
+        tabs={state.tabs}
+        activeTabId={state.activeTabId}
+        isPrivate={state.isPrivate}
+        tor={state.tor}
+        onActivate={(tabId) => {
+          run(tabs.activate(tabId));
+        }}
+        onClose={(tabId) => {
+          run(tabs.close(tabId));
+        }}
+        onMove={(tabId, toIndex) => {
+          run(tabs.move(tabId, toIndex));
+        }}
+        onOpen={() => {
+          run(tabs.open());
+        }}
+      />
+      <Toolbar
+        activeTab={activeTab}
+        proxied={state.proxied}
+        onBack={() => {
+          run(tabs.goBack());
+        }}
+        onForward={() => {
+          run(tabs.goForward());
+        }}
+        onReload={() => {
+          run(tabs.reload());
+        }}
+        onStop={() => {
+          run(tabs.stop());
+        }}
+        onHome={() => {
+          run(tabs.open());
+        }}
+        onNavigate={onNavigate}
+        onOpenPrivateWindow={() => {
+          run(windows.openPrivate());
+        }}
+        onOpenTorWindow={() => {
+          run(windows.openTor());
+        }}
+        onOpenSettings={() => {
+          onShowPage('settings');
+        }}
+        onOpenHistory={() => {
+          onShowPage('history');
+        }}
+        onOpenBookmarks={() => {
+          onShowPage('bookmarks');
+        }}
+        onSuggestionsOpenChange={onSuggestionsOpenChange}
+        onToggleBookmark={() => {
+          run(window.glove.bookmarks.toggle());
+        }}
+        onResetZoom={() => {
+          run(tabs.resetZoom());
+        }}
+        findBar={find.isShown && <ActiveFindBar {...props} />}
+        trailing={<ToolbarPanels {...props} />}
+      />
+    </header>
+  );
+}
+
+/** Downloads, pop-ups bloqueados e proteção: cada painel pede a área da página ao abrir. */
+function ToolbarPanels({ state, activeTab, run, setOverlay }: BrowserChromeProps) {
+  const { tabs, blocker, downloads } = window.glove;
+  const onDownloadsOpenChange = useOverlayToggle(setOverlay, 'downloads');
+  const onPopupsOpenChange = useOverlayToggle(setOverlay, 'popups');
+  const onPanelOpenChange = useOverlayToggle(setOverlay, 'panel');
+  return (
+    <>
+      <Downloads
+        downloads={state.downloads}
+        onPause={(id) => {
+          run(downloads.pause(id));
+        }}
+        onResume={(id) => {
+          run(downloads.resume(id));
+        }}
+        onCancel={(id) => {
+          run(downloads.cancel(id));
+        }}
+        onShowInFolder={(id) => {
+          run(downloads.showInFolder(id));
+        }}
+        onClear={() => {
+          run(downloads.clear());
+        }}
+        onOpenChange={onDownloadsOpenChange}
+      />
+      <BlockedPopups
+        popups={activeTab?.blockedPopups ?? NO_POPUPS}
+        onOpenPopup={(index) => {
+          run(tabs.openBlockedPopup(index));
+        }}
+        onOpenChange={onPopupsOpenChange}
+      />
+      <ProtectionPanel
+        blocker={state.blocker}
+        pageBlocked={activeTab?.blocked ?? NO_BLOCKS}
+        site={activeTab?.site ?? null}
+        onToggle={() => {
+          run(blocker.toggle());
+        }}
+        onToggleSite={() => {
+          run(blocker.toggleSite());
+        }}
+        onSetFilterUpdates={(enabled) => {
+          run(blocker.setFilterUpdates(enabled));
+        }}
+        onOpenChange={onPanelOpenChange}
+      />
+    </>
+  );
+}
+
+/** A barra de busca na página da aba ativa (FEAT-010). */
+function ActiveFindBar({ activeTab, run, find }: BrowserChromeProps) {
+  const { tabs } = window.glove;
+  return (
+    <FindBar
+      result={activeTab?.find ?? null}
+      focusRequest={find.focusRequest}
+      onFind={(text, forward) => {
+        run(tabs.findInPage(text, forward));
+      }}
+      onClose={() => {
+        find.close();
+        run(tabs.stopFindInPage());
+      }}
+    />
+  );
+}

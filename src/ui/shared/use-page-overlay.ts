@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GloveError } from '../../contracts/result';
 
 /** Quem pede a área da página: painéis, diálogos e a página de configurações. */
@@ -46,4 +46,27 @@ export function usePageOverlay(onError: (error: GloveError) => void) {
   );
 
   return { snapshot, setOverlay };
+}
+
+type SetOverlay = (reason: OverlayReason, open: boolean) => void;
+
+/** Pede a área da página enquanto `active` for verdadeiro, e devolve quando deixa de ser. */
+export function useOverlayWhile(setOverlay: SetOverlay, reason: OverlayReason, active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    setOverlay(reason, true);
+    return () => {
+      setOverlay(reason, false);
+    };
+  }, [active, reason, setOverlay]);
+}
+
+/** O `onOpenChange` de um painel: abrir pede a área da página, fechar devolve. */
+export function useOverlayToggle(setOverlay: SetOverlay, reason: OverlayReason) {
+  return useCallback(
+    (open: boolean) => {
+      setOverlay(reason, open);
+    },
+    [reason, setOverlay],
+  );
 }
