@@ -1,0 +1,162 @@
+import type { ClearDataPeriod } from '../../../contracts/clear-data';
+import type { PermissionKind } from '../../../contracts/permissions';
+import type { ResourceProfile, UpdateStatus } from '../../../contracts/settings';
+
+/** A página de configurações (FEAT-008). */
+export const settings = {
+  settings: {
+    title: 'Configurações',
+    close: 'Fechar configurações',
+    search: { title: 'Buscador' },
+    resources: {
+      title: 'Uso de memória',
+      profiles: {
+        economy: { name: 'Economia', hint: 'Suspende abas paradas há 5 minutos' },
+        balanced: { name: 'Equilíbrio', hint: 'Suspende abas paradas há 30 minutos' },
+        performance: { name: 'Desempenho', hint: 'Nunca suspende abas' },
+      } satisfies Record<ResourceProfile, { name: string; hint: string }>,
+    },
+    privacy: {
+      title: 'Privacidade',
+      thirdPartyCookies: 'Bloquear cookies de terceiros',
+      thirdPartyCookiesHint: 'Alguns logins embutidos em outros sites podem deixar de funcionar.',
+      restartNotice: 'Reinicie o Glove para a mudança valer.',
+    },
+    proxy: {
+      title: 'Proteção de IP',
+      intro:
+        'Com um proxy, os sites veem o IP do proxy, não o seu, e os nomes dos sites são resolvidos por ele. Se o proxy cair, as páginas não abrem: o Glove nunca sai direto.',
+      limits:
+        'Isso não é anonimato: os sites ainda podem reconhecer o navegador. Para anonimato forte, use o Tor Browser.',
+      kind: 'Tipo',
+      host: 'Endereço do proxy',
+      port: 'Porta',
+      where: 'Onde usar',
+      normalWindows: 'Usar nas janelas normais',
+      privateWindows: 'Usar nas janelas privadas',
+      save: 'Salvar proxy',
+      remove: 'Remover proxy',
+      saved: 'Proxy salvo.',
+      removed: 'Proxy removido. As janelas voltam a sair direto.',
+      current: (address: string) => `Em uso: ${address}`,
+      none: 'Nenhum proxy configurado.',
+    },
+    secureDns: {
+      title: 'DNS seguro',
+      intro:
+        'Antes de abrir um site, o navegador pergunta o endereço dele a um servidor de DNS. Com DNS sobre HTTPS, essa pergunta vai criptografada: a rede e o provedor de internet não veem quais sites você abre.',
+      system: 'DNS do sistema',
+      systemHint:
+        'O DNS configurado no computador, sem criptografia. Não envia nada a um servidor novo.',
+      providerHint: 'Todos os nomes vão para este servidor, criptografados.',
+      custom: 'Outro servidor',
+      customHint: 'Um servidor de DNS sobre HTTPS que você confia.',
+      template: 'Endereço do servidor',
+      save: 'Salvar servidor',
+      saved: 'DNS seguro salvo.',
+      strictNote:
+        'Com um servidor escolhido, o Glove não usa o DNS comum: se o servidor cair, as páginas não abrem. Janelas com proxy ou Tor continuam resolvendo os nomes pelo proxy.',
+    },
+    startup: {
+      title: 'Ao abrir o Glove',
+      restore: 'Reabrir as abas da última vez',
+      restoreHint:
+        'Só as abas das janelas normais, nunca as privadas. Elas carregam quando você as abre.',
+    },
+    updates: {
+      title: 'Atualizações',
+      auto: 'Atualizar o Glove automaticamente',
+      autoHint:
+        'Confere uma vez por dia nos releases do GitHub, sem nenhum identificador seu. A versão nova é instalada quando você fecha o Glove.',
+      status: {
+        unsupported: 'Disponível só no Glove instalado.',
+        off: 'Desligado: acompanhe os releases para receber correções de segurança.',
+        idle: 'Você está na versão mais recente.',
+        checking: 'Conferindo…',
+        downloading: 'Baixando a versão nova…',
+        ready: 'Versão nova pronta: é instalada quando você fechar o Glove.',
+        error: 'Não deu para conferir agora; tenta de novo amanhã.',
+      } satisfies Record<UpdateStatus, string>,
+    },
+    about: {
+      title: 'Sobre o Glove',
+      licenses: 'Avisos de licença de terceiros',
+      licensesHint: 'Electron, Chromium, listas de filtros e as bibliotecas que o Glove usa.',
+      open: 'Ver',
+      taskManager: 'Gerenciador de tarefas',
+      taskManagerHint: 'Memória e CPU de cada aba (Shift+Esc).',
+    },
+    downloads: {
+      title: 'Downloads',
+      ask: 'Perguntar onde salvar cada arquivo',
+      askHint: 'Desligado, os arquivos vão direto para a pasta Downloads do sistema.',
+    },
+    blocker: {
+      title: 'Bloqueador',
+      exceptions: 'Sites com a proteção desligada',
+      noExceptions: 'Nenhum site liberado.',
+      protectAgain: (site: string) => `Proteger ${site} de novo`,
+      protectAgainShort: 'Proteger',
+    },
+    customFilters: {
+      rulesTitle: 'Minhas regras',
+      rulesHint:
+        'Uma regra por linha, no formato do Adblock Plus ou do uBlock Origin. Linhas com ! são comentários.',
+      rulesPlaceholder: '||anuncios.example^\nexample.com##.banner',
+      saveRules: 'Salvar regras',
+      saved: (count: number) =>
+        count === 1 ? '1 regra em uso.' : `${String(count)} regras em uso.`,
+      listsTitle: 'Listas a mais',
+      noLists: 'Nenhuma lista a mais. As listas embutidas continuam valendo.',
+      listUrl: 'Endereço da lista (https)',
+      addList: 'Adicionar lista',
+      adding: 'Baixando…',
+      removeShort: 'Remover',
+      removeList: (url: string) => `Remover a lista ${url}`,
+      listInfo: (count: number, updatedAt: string, failed: boolean) => {
+        const date = new Date(updatedAt).toLocaleDateString('pt-BR');
+        const rules = count === 1 ? '1 regra' : `${String(count)} regras`;
+        return failed ? `${rules} · não atualizou em ${date}` : `${rules} · baixada em ${date}`;
+      },
+    },
+    clearData: {
+      title: 'Limpar dados de navegação',
+      period: 'Período',
+      periods: {
+        hour: 'Última hora',
+        day: 'Últimas 24 horas',
+        week: 'Últimos 7 dias',
+        month: 'Últimas 4 semanas',
+        all: 'Desde sempre',
+      } satisfies Record<ClearDataPeriod, string>,
+      site: 'Só deste site (opcional)',
+      sitePlaceholder: 'exemplo.com',
+      what: 'O que apagar',
+      kinds: {
+        history: 'Histórico e abas fechadas',
+        siteData: 'Cookies e dados de sites',
+        cache: 'Imagens e arquivos em cache',
+        permissions: 'Permissões lembradas',
+      },
+      hint: 'O período vale para o histórico. Cookies, cache e permissões saem inteiros, ou só do site escolhido. Janelas privadas não guardam nada.',
+      submit: 'Apagar dados',
+      busy: 'Apagando…',
+      done: 'Dados apagados.',
+    },
+    permissions: {
+      title: 'Permissões lembradas',
+      empty: 'Nenhuma permissão lembrada.',
+      kinds: {
+        camera: 'Câmera',
+        microphone: 'Microfone',
+        geolocation: 'Localização',
+        notifications: 'Notificações',
+        'clipboard-read': 'Área de transferência',
+        midi: 'MIDI',
+      } satisfies Record<PermissionKind, string>,
+      decision: { allow: 'permitida', block: 'bloqueada' },
+      forget: (site: string, kind: string) => `Esquecer ${kind} de ${site}`,
+      forgetShort: 'Esquecer',
+    },
+  },
+} as const;
