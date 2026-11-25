@@ -29,7 +29,6 @@ const sizeLimits = {
  * @type {Record<string, (keyof typeof sizeLimits)[]>}
  */
 const sizeLimitExceptions = {
-  'src/main/application/browser-commands.ts': ['complexity'],
   'src/main/application/tab-manager.ts': ['max-lines'],
   'src/main/composition/window-handlers.ts': ['max-lines-per-function'],
   'src/main/domain/bookmarks/browser-import.ts': ['complexity'],
