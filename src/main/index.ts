@@ -1,10 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { app, ipcMain, Menu, session, shell, webContents, type Session } from 'electron';
+import { app, ipcMain, Menu, session, shell, type Session } from 'electron';
 import type { BrowserState } from '../contracts/browser-state';
-import type { TaskList } from '../contracts/tasks';
 import type { SecureDnsSettings } from '../contracts/secure-dns';
-import { buildTaskList } from './domain/resources/task-list';
 import { EventChannel } from '../contracts/channels';
 import { BlockerService } from './application/blocker-service';
 import { executeBrowserCommand } from './application/browser-commands';
@@ -14,24 +12,9 @@ import { recordBlockedRequest } from './application/record-blocked-request';
 import { HttpExceptions } from './domain/https-first';
 import { savePreferences, type PreferencesStore } from './application/save-preferences';
 import { memorySiteZoom, withSiteZoom, zoomFor, type SiteZoomStore } from './domain/zoom/site-zoom';
-import { setFilterUpdates } from './application/set-filter-updates';
-import {
-  removeSiteException,
-  revokePermission,
-  setResourceProfile,
-  setSearchEngine,
-  setAskDownloadLocation,
-  setRestoreSession,
-  setAutoUpdate,
-  setProxy,
-  setSecureDns,
-  setThirdPartyCookies,
-  type SettingsDependencies,
-} from './application/settings-commands';
+import type { SettingsDependencies } from './application/settings-commands';
 import { StatePublisher } from './application/state-publisher';
 import { TabManager } from './application/tab-manager';
-import { toggleProtection } from './application/toggle-protection';
-import { toggleSiteProtection } from './application/toggle-site-protection';
 import { FILTER_UPDATE_CHECK_MS } from './domain/blocker/filter-updates';
 import { hostResolverOptions } from './domain/secure-dns';
 import { SUSPEND_AFTER_MS } from './domain/resources/tab-suspension';
@@ -62,10 +45,8 @@ import { SessionSaver } from './application/session-saver';
 import { UpdateService } from './application/update-service';
 import { electronUpdater } from './infrastructure/electron/electron-updater';
 import type { SavedWindow } from './domain/session/saved-session';
-import { clearBrowsingData } from './application/clear-browsing-data';
 import { electronBrowsingData, MAX_CLEAR_ORIGINS } from './infrastructure/electron/browsing-data';
 import { siteOf } from './domain/blocker/site';
-import { suggestAddresses } from './application/address-suggestions';
 import { nodeOneShotTimer, SuspensionScheduler } from './application/suspension-scheduler';
 import { isMainFrame, registerIpcRouter, type IpcSender } from './ipc/router';
 import { bookmarkHandlers, toggleActiveBookmark } from './composition/bookmark-handlers';
@@ -73,6 +54,10 @@ import { BROWSING_PARTITION, BrowsingSessions } from './composition/browsing-ses
 import { showInUi, type BrowserRuntime } from './composition/runtime';
 import { importHome, testSuspendAfterMs, torCommand } from './composition/test-switches';
 import { windowHandlers } from './composition/window-handlers';
+import { settingsHandlers } from './composition/settings-handlers';
+import { dataHandlers } from './composition/data-handlers';
+import { protectionHandlers } from './composition/protection-handlers';
+import { taskHandlers } from './composition/task-handlers';
 
 /**
  * Composition root: cria os adaptadores, injeta nos casos de uso e liga o ciclo de vida do app.
@@ -194,27 +179,6 @@ function runtimeOf(sender: IpcSender): BrowserRuntime {
   return runtime;
 }
 
-/** Números de cada aba e do navegador, de todas as janelas (FEAT-031). */
-function taskList(viewer: BrowserRuntime): TaskList {
-  return buildTaskList(
-    [...runtimes.entries()].map(([windowId, { scope, tabs }]) => ({
-      windowId,
-      isPrivate: scope === 'private',
-      tabs: tabs.taskTabs(),
-    })),
-    app.getAppMetrics().map(({ pid, memory, cpu }) => ({
-      pid,
-      memoryKb: memory.workingSetSize,
-      cpuPercent: cpu.percentCPUUsage,
-    })),
-    (contentsId) => {
-      const contents = webContents.fromId(contentsId);
-      return contents && !contents.isDestroyed() ? contents.getOSProcessId() : null;
-    },
-    viewer.scope === 'private',
-  );
-}
-
 function handleKeyInput(runtime: BrowserRuntime, input: KeyInput): boolean {
   const command = commandForKey(input);
   if (!command) return false;
@@ -290,24 +254,15 @@ function discardPrivateSession(target: Session): void {
   }
 }
 
-function openBrowserWindow(
-  scope: ProtectionScope,
-  restore?: SavedWindow,
-  { tor = false }: { tor?: boolean } = {},
-): void {
-  const window = createMainWindow({
-    preloadPath: join(__dirname, '../preload/index.js'),
-    devServerUrl: process.env.ELECTRON_RENDERER_URL,
-    uiUrl: UI_URL,
-    isPrivate: scope === 'private',
-  });
-  const { partition, target, downloads } = browsingSessions.prepare(scope, tor);
-  const surface = new ElectronTabSurface({
-    window,
-    partition,
-    onKeyInput: (input) => handleKeyInput(runtime, input),
-  });
-  const tabs = new TabManager({
+/** As abas de uma janela, ligadas ao bloqueador, ao proxy, às permissões e às preferências. */
+function createTabManager(
+  surface: ElectronTabSurface,
+  { scope, tor, target }: { scope: ProtectionScope; tor: boolean; target: Session },
+  onChange: () => void,
+): TabManager {
+  // Lido a cada uso: a lista privada é trocada quando a última janela privada fecha.
+  const httpExceptionsNow = () => (scope === 'private' ? privateHttpExceptions : httpExceptions);
+  return new TabManager({
     surface,
     logger,
     maxTabs: MAX_TABS,
@@ -326,13 +281,11 @@ function openBrowserWindow(
       });
     },
     searchUrl: () => SEARCH_ENGINES[preferences.searchEngine ?? FALLBACK_SEARCH_ENGINE].searchUrl,
-    // Lido a cada uso: a lista privada é trocada quando a última janela privada fecha.
     httpExceptions: {
       allow: (host) => {
-        (scope === 'private' ? privateHttpExceptions : httpExceptions).allow(host);
+        httpExceptionsNow().allow(host);
       },
-      isAllowed: (host) =>
-        (scope === 'private' ? privateHttpExceptions : httpExceptions).isAllowed(host),
+      isAllowed: (host) => httpExceptionsNow().isAllowed(host),
     },
     removesTrackingParams: (url) => blocker.protects(url, scope),
     usesCameraOrMicrophone: (contentsId, url) =>
@@ -342,24 +295,14 @@ function openBrowserWindow(
     ...(scope === 'normal' && history && { history }),
     isBookmarked: (url) => bookmarks?.isBookmarked(url) ?? false,
     siteZoom: scope === 'private' ? memorySiteZoom() : normalSiteZoom,
-    onChange: () => {
-      publisher.schedule();
-      if (scope === 'normal') sessionSaver.schedule();
-      tabSuspension.reschedule();
-    },
+    onChange,
   });
-  const publisher = new StatePublisher(
-    () => snapshot(runtime),
-    (state) => {
-      if (!window.isDestroyed() && !window.webContents.isDestroyed()) {
-        window.webContents.send(EventChannel.stateChanged, state);
-      }
-    },
-  );
-  const runtime: BrowserRuntime = { window, tabs, publisher, scope, downloads, tor };
-  const senderId = window.webContents.id;
-  runtimes.set(senderId, runtime);
+}
 
+/** Liga a janela ao teclado, à sessão salva e à limpeza de quando ela fecha. */
+function watchWindow(runtime: BrowserRuntime, target: Session): void {
+  const { window, tabs, publisher, scope, tor } = runtime;
+  const senderId = window.webContents.id;
   window.webContents.on('before-input-event', (event, input) => {
     if (handleKeyInput(runtime, input)) event.preventDefault();
   });
@@ -382,6 +325,41 @@ function openBrowserWindow(
     if (scope === 'private') discardPrivateSession(target);
     if (tor) torService.release();
   });
+}
+
+function openBrowserWindow(
+  scope: ProtectionScope,
+  restore?: SavedWindow,
+  { tor = false }: { tor?: boolean } = {},
+): void {
+  const window = createMainWindow({
+    preloadPath: join(__dirname, '../preload/index.js'),
+    devServerUrl: process.env.ELECTRON_RENDERER_URL,
+    uiUrl: UI_URL,
+    isPrivate: scope === 'private',
+  });
+  const { partition, target, downloads } = browsingSessions.prepare(scope, tor);
+  const surface = new ElectronTabSurface({
+    window,
+    partition,
+    onKeyInput: (input) => handleKeyInput(runtime, input),
+  });
+  const tabs = createTabManager(surface, { scope, tor, target }, () => {
+    publisher.schedule();
+    if (scope === 'normal') sessionSaver.schedule();
+    tabSuspension.reschedule();
+  });
+  const publisher = new StatePublisher(
+    () => snapshot(runtime),
+    (state) => {
+      if (!window.isDestroyed() && !window.webContents.isDestroyed()) {
+        window.webContents.send(EventChannel.stateChanged, state);
+      }
+    },
+  );
+  const runtime: BrowserRuntime = { window, tabs, publisher, scope, downloads, tor };
+  runtimes.set(window.webContents.id, runtime);
+  watchWindow(runtime, target);
   if (scope === 'normal') sessionSaver.resume();
   if (restore) tabs.restore(restore);
   else tabs.open();
@@ -496,6 +474,22 @@ function registerIpc(): void {
       'browser:get-state': (_input, sender) => snapshot(runtimeOf(sender)),
       ...windowHandlers(runtimeOf),
       ...bookmarkHandlers({ bookmarks: () => bookmarks, runtimeOf, publishState, importHome }),
+      ...settingsHandlers({
+        settings: settingsDeps,
+        session: sessionSaver,
+        updates,
+        reapplyProxy: () => browsingSessions.reapplyProxy(),
+        applySecureDns,
+      }),
+      ...dataHandlers({
+        history: () => history,
+        bookmarks: () => bookmarks,
+        runtimes: () => runtimes.values(),
+        browsingData: normalBrowsingData,
+        permissions,
+      }),
+      ...protectionHandlers({ store: preferencesStore, blocker, customFilters, runtimeOf }),
+      ...taskHandlers({ runtimes, runtimeOf }),
       'window:open-private': () => {
         openBrowserWindow('private');
       },
@@ -508,80 +502,11 @@ function registerIpc(): void {
         const shown = permissions.promptFor(runtimeOf(sender).tabs.activeContentsId());
         return shown?.id === promptId ? permissions.answer(promptId, answer) : undefined;
       },
-      'permissions:revoke': ({ site, kind }) => revokePermission(settingsDeps(), site, kind),
-      'blocker:remove-exception': (site) => removeSiteException(settingsDeps(), site),
-      'settings:set-search-engine': (id) => setSearchEngine(settingsDeps(), id),
-      'settings:set-resource-profile': (profile) => setResourceProfile(settingsDeps(), profile),
-      'settings:set-third-party-cookies': (block) => setThirdPartyCookies(settingsDeps(), block),
-      'settings:set-ask-download-location': (ask) => setAskDownloadLocation(settingsDeps(), ask),
-      'settings:set-restore-session': (restore) =>
-        setRestoreSession(settingsDeps(), restore, sessionSaver),
-      'settings:set-auto-update': (enabled) => setAutoUpdate(settingsDeps(), enabled, updates),
-      'settings:set-proxy': (proxy) =>
-        setProxy(settingsDeps(), proxy, {
-          applyProxy: () => browsingSessions.reapplyProxy(),
-        }),
-      'settings:set-secure-dns': (secureDns) =>
-        setSecureDns(settingsDeps(), secureDns, { apply: applySecureDns }),
-      'history:search': (input) => history?.search(input) ?? { entries: [], hasMore: false },
-      'history:remove': (id) => {
-        history?.remove(id);
-      },
-      'history:clear': () => {
-        history?.clear();
-      },
-      'data:clear': (input) =>
-        clearBrowsingData(input, {
-          now: Date.now,
-          history,
-          forgetClosedTabs: (site) => {
-            for (const { tabs, scope } of runtimes.values()) {
-              if (scope === 'normal') tabs.forgetClosedTabs(site);
-            }
-          },
-          browsingData: normalBrowsingData,
-          permissions,
-        }),
-      'suggestions:query': (text) => suggestAddresses(text, { history, bookmarks }),
-      'filters:get-custom': () => customFilters.get(),
-      'filters:set-rules': (text) => customFilters.setRules(text),
-      'filters:add-list': (url) => customFilters.addList(url),
-      'filters:remove-list': (url) => customFilters.removeList(url),
-      'tasks:list': (_input, sender) => taskList(runtimeOf(sender)),
-      'tasks:suspend': async ({ windowId, tabId }) => {
-        await runtimes.get(windowId)?.tabs.suspendTab(tabId);
-      },
-      'tasks:close': ({ windowId, tabId }) => {
-        runtimes.get(windowId)?.tabs.close(tabId);
-      },
+      // Fica aqui: o arquivo de avisos é achado por `__dirname`, que só vale neste arquivo.
       'app:about': async () => ({
         version: app.getVersion(),
         notices: await readFile(join(__dirname, 'third-party-notices.txt'), 'utf8'),
       }),
-      'blocker:toggle': (_input, sender) => {
-        const { tabs } = runtimeOf(sender);
-        return toggleProtection({
-          ...preferencesStore,
-          blocker,
-          reloadActiveTab: () => {
-            tabs.reload();
-          },
-        });
-      },
-      'blocker:set-filter-updates': (enabled) =>
-        setFilterUpdates({ ...preferencesStore, blocker, now: Date.now }, enabled),
-      'blocker:toggle-site': (_input, sender) => {
-        const { tabs, scope } = runtimeOf(sender);
-        return toggleSiteProtection({
-          ...preferencesStore,
-          blocker,
-          scope,
-          activeSite: () => tabs.activeSite(),
-          reloadActiveTab: () => {
-            tabs.reload();
-          },
-        });
-      },
     },
   });
 }

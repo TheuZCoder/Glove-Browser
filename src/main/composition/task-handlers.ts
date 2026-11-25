@@ -1,0 +1,48 @@
+import { app, webContents } from 'electron';
+import type { TaskList } from '../../contracts/tasks';
+import { buildTaskList } from '../domain/resources/task-list';
+import type { IpcHandlers, IpcSender } from '../ipc/router';
+import type { BrowserRuntime } from './runtime';
+
+export type TaskHandlerDependencies = {
+  /** As janelas abertas, pela id do WebContents da UI de cada uma. */
+  runtimes: ReadonlyMap<number, BrowserRuntime>;
+  runtimeOf: (sender: IpcSender) => BrowserRuntime;
+};
+
+/** Números de cada aba e do navegador, de todas as janelas (FEAT-031). */
+function taskList(runtimes: TaskHandlerDependencies['runtimes'], viewer: BrowserRuntime): TaskList {
+  return buildTaskList(
+    [...runtimes.entries()].map(([windowId, { scope, tabs }]) => ({
+      windowId,
+      isPrivate: scope === 'private',
+      tabs: tabs.taskTabs(),
+    })),
+    app.getAppMetrics().map(({ pid, memory, cpu }) => ({
+      pid,
+      memoryKb: memory.workingSetSize,
+      cpuPercent: cpu.percentCPUUsage,
+    })),
+    (contentsId) => {
+      const contents = webContents.fromId(contentsId);
+      return contents && !contents.isDestroyed() ? contents.getOSProcessId() : null;
+    },
+    viewer.scope === 'private',
+  );
+}
+
+/** O gerenciador de tarefas (FEAT-031): listar, suspender e fechar abas de qualquer janela. */
+export function taskHandlers({
+  runtimes,
+  runtimeOf,
+}: TaskHandlerDependencies): Pick<IpcHandlers, 'tasks:list' | 'tasks:suspend' | 'tasks:close'> {
+  return {
+    'tasks:list': (_input, sender) => taskList(runtimes, runtimeOf(sender)),
+    'tasks:suspend': async ({ windowId, tabId }) => {
+      await runtimes.get(windowId)?.tabs.suspendTab(tabId);
+    },
+    'tasks:close': ({ windowId, tabId }) => {
+      runtimes.get(windowId)?.tabs.close(tabId);
+    },
+  };
+}
