@@ -138,7 +138,7 @@ Objetivo: arquivos que se leem de cima a baixo, com um assunto só, e regras que
 
 ### Regras e guarda-corpos
 
-- [ ] **P1** Guia curto de convenções em `docs/CONVENCOES.md`: nomes, quando comentar (o porquê, em português), tamanho de arquivo e de função, onde cada coisa mora (camadas, `main/composition/`, hooks da UI) e como escrever teste
+- [x] **P1** Guia curto de convenções em [`docs/CONVENCOES.md`](docs/CONVENCOES.md): nomes, quando comentar (o porquê, em português), tamanho de arquivo e de função, onde cada coisa mora (camadas, `main/composition/`, hooks da UI) e como escrever teste
 - [ ] **P1** Limites no ESLint como erro: `complexity` 12, `max-depth` 3, `max-params` 4, `max-lines-per-function` 80 e `max-lines` 400. Os arquivos que hoje passam do limite ficam numa lista de exceções, e cada item abaixo tira o seu da lista
 - [ ] **P3** Rever os 24 `as` do código de produção e trocar por guarda de tipo ou esquema valibot onde o dado vem de fora
 
