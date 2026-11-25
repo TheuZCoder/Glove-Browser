@@ -40,7 +40,6 @@ const sizeLimitExceptions = {
   'src/ui/features/protection-panel/ProtectionPanel.tsx': ['max-lines-per-function'],
   'src/ui/features/settings/CustomFiltersSection.tsx': ['max-lines-per-function'],
   'src/ui/features/settings/ProxySection.tsx': ['max-lines-per-function'],
-  'src/ui/features/tabs/TabStrip.tsx': ['max-lines-per-function'],
   'src/ui/features/task-manager/TaskManagerPage.tsx': ['max-lines-per-function'],
   'src/ui/features/toolbar/Toolbar.tsx': ['max-lines-per-function'],
   'src/ui/i18n/pt-BR.ts': ['max-lines'],
