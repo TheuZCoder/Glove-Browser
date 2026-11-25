@@ -1,0 +1,197 @@
+.app {
+  min-height: 100vh;
+  background: #10141e;
+}
+.chrome {
+  position: relative;
+  z-index: 10;
+  height: var(--chrome-height);
+  background: #191d29;
+  box-shadow: 0 1px 0 #323746;
+}
+.tab-strip {
+  height: var(--tabs-height);
+  display: flex;
+  align-items: end;
+  padding: 0 14px 0 17px;
+  gap: 8px;
+  background: #151923;
+}
+.logo {
+  height: 43px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 2.1px;
+  color: #d8e1ff;
+  padding-right: 12px;
+  user-select: none;
+}
+.logo svg {
+  color: #9b9aff;
+}
+.tabs {
+  display: flex;
+  align-items: end;
+  height: 38px;
+  gap: 5px;
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+}
+.tab {
+  height: 34px;
+  min-width: 96px;
+  max-width: 215px;
+  width: 190px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 10px 10px 0 0;
+  padding: 0 10px 0 14px;
+  background: #222735;
+  color: #a8b0c2;
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  flex-shrink: 1;
+  font-size: 12px;
+}
+.tab:hover {
+  background: #2b3041;
+}
+.tab.selected {
+  background: #2f3546;
+  color: #f0f3fb;
+  border-color: #3c4558;
+}
+/* Arrastar abas (FEAT-015): a aba arrastada fica apagada e uma linha marca onde ela cai. */
+.tab.dragging {
+  opacity: 0.45;
+}
+.tab.drop-before {
+  box-shadow: inset 2px 0 0 #8fa8ff;
+}
+.tab.drop-after {
+  box-shadow: inset -2px 0 0 #8fa8ff;
+}
+/* Câmera ou microfone em uso (FEAT-013): vermelho, como nos outros navegadores. */
+.media-capture {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  color: #ff6b6b;
+}
+.media-capture-toolbar {
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: rgba(255, 107, 107, 0.14);
+}
+/* Aba suspensa (FEAT-007): mais apagada, volta ao normal quando é aberta. */
+.tab.suspended:not(.selected) {
+  opacity: 0.6;
+}
+.tab svg {
+  flex-shrink: 0;
+}
+/* A parte com `role="tab"`: ícone e título. O botão de fechar fica ao lado (FEAT-030). */
+.tab-main {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 8px;
+}
+.tab-main:focus-visible {
+  outline: 2px solid #7aa2ff;
+  outline-offset: -2px;
+}
+.tab-label {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.close-tab {
+  border: 0;
+  background: transparent;
+  padding: 4px;
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+  color: #8a95ae;
+  border-radius: 6px;
+  opacity: 0.7;
+}
+.close-tab:hover {
+  background: #494f60;
+  color: white;
+  opacity: 1;
+}
+.icon-button {
+  color: #bec7d8;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+.icon-button:hover:not(:disabled) {
+  background: #363d50;
+  color: white;
+}
+.new-tab {
+  margin-bottom: 3px;
+}
+.tab-spacer {
+  flex: 1;
+}
+.version {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.3px;
+  /* Contraste de 4,5:1 sobre o fundo da faixa de abas (WCAG 1.4.3). */
+  color: #8d98b0;
+  padding: 0 3px 15px 0;
+  white-space: nowrap;
+}
+.private-badge {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 11px;
+  padding: 3px 9px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #e4d9ff;
+  background: #5b3fb8;
+  white-space: nowrap;
+  user-select: none;
+}
+/* Janela privada (FEAT-004): o tom roxo deixa claro, de relance, que tipo de janela é. */
+.app.private .tab-strip {
+  background: #1d1638;
+}
+.app.private .chrome {
+  background: #241c44;
+  box-shadow: 0 1px 0 #4a3a86;
+}
+.private-notice {
+  max-width: 560px;
+  margin: 14px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #8f9bb5;
+  text-align: center;
+}

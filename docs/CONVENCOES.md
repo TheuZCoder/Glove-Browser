@@ -16,6 +16,7 @@ O objetivo é um código que se lê de cima a baixo, onde cada arquivo trata de 
 | `src/contracts` | Canais, tipos e esquemas valibot compartilhados | Código que roda só de um lado |
 | `src/ui/features/<feature>` | Componentes e hooks de uma feature | Chamadas a `window.glove` espalhadas em JSX; elas ficam em hooks |
 | `src/ui/shared` | Hooks e componentes usados por duas ou mais features | Algo usado por uma feature só |
+| `src/ui/app/styles/` | CSS, um arquivo por área, importados em ordem por `styles.css` | Importar CSS no componente: a ordem da cascata passaria a depender da ordem dos imports |
 
 ## 2. Tamanho e forma
 

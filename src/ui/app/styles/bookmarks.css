@@ -1,0 +1,100 @@
+/* Favoritos (FEAT-020): estrela na barra e página no mesmo molde do histórico. */
+.address-star {
+  color: #768096;
+  border: 0;
+  background: none;
+  padding: 0;
+  display: grid;
+}
+.address-star:hover,
+.address-star.bookmarked {
+  color: #f2c46d;
+}
+.address-zoom {
+  color: #c9d1e4;
+  border: 1px solid #3a4257;
+  border-radius: 10px;
+  background: none;
+  padding: 1px 7px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.address-zoom:hover {
+  border-color: #6f7a94;
+}
+.bookmarks-path {
+  flex: 1 1 260px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: #8f99b3;
+}
+.history-tools .bookmarks-crumb {
+  color: #d5dbea;
+  background: transparent;
+  border: 0;
+  padding: 4px 6px;
+}
+.history-tools .bookmarks-crumb[aria-current='location'] {
+  color: #fff;
+  font-weight: 700;
+}
+.history-tools .bookmarks-path .icon-button {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.bookmarks-form {
+  flex: 1;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 6px 0;
+}
+.bookmarks-form input {
+  flex: 1;
+  min-width: 0;
+  color: #e9edfb;
+  background: #10141e;
+  border: 1px solid #394052;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.bookmarks-form button,
+.bookmarks-list .history-confirm button {
+  color: #d5dbea;
+  background: #323a4d;
+  border: 1px solid #47516a;
+  border-radius: 9px;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+.bookmarks-list .history-confirm button.danger {
+  color: #fff;
+  background: #8c3443;
+  border-color: #b5485a;
+}
+.bookmarks-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.bookmarks-actions select {
+  max-width: 130px;
+  color: #d5dbea;
+  background: #232937;
+  border: 1px solid #394052;
+  border-radius: 8px;
+  padding: 4px 6px;
+  font-size: 12px;
+}
+.bookmarks-folder .history-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

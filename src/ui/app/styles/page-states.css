@@ -1,0 +1,143 @@
+.page-error {
+  height: calc(100vh - var(--chrome-height));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  color: #c9d1e4;
+}
+.page-error h1 {
+  margin: 6px 0 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #eef1fa;
+}
+.page-error-icon {
+  color: #e58a9c;
+}
+.page-error-url {
+  margin: 0;
+  font-size: 13px;
+  color: #9daac4;
+  max-width: 70vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.page-error-icon.insecure {
+  color: #f2c879;
+}
+.page-error-text {
+  margin: 0;
+  max-width: 520px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #bcc5d7;
+}
+.page-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.page-error button.secondary {
+  background: none;
+  border: 1px solid #485068;
+  color: #c9d1e4;
+}
+.page-error button.secondary:hover {
+  background: #2a3142;
+}
+.page-error-detail {
+  margin: 0;
+  font-size: 12px;
+  color: #7c89a8;
+  font-family: ui-monospace, monospace;
+}
+.page-error button {
+  margin-top: 10px;
+  background: #665fd9;
+  border: 0;
+  border-radius: 9px;
+  padding: 10px 16px;
+  color: #fff;
+  font-weight: 650;
+}
+.page-error button:hover {
+  background: #8279e9;
+}
+.page-snapshot {
+  display: block;
+  width: 100%;
+  height: calc(100vh - var(--chrome-height));
+  object-fit: cover;
+  object-position: top left;
+}
+/* O toast fica na faixa das abas: a página nativa cobre tudo abaixo da moldura (BUG-001). */
+.toast {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  max-width: min(640px, 70vw);
+  background: #5b2c3c;
+  color: #fff;
+  border: 1px solid #b65c70;
+  padding: 8px 12px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  box-shadow: 0 12px 25px #0007;
+}
+.toast button {
+  border: 0;
+  background: transparent;
+  color: #fff;
+  display: grid;
+}
+.spin {
+  animation: rotate 0.9s linear infinite;
+}
+@keyframes rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 1040px) {
+  .protection-label,
+  .home-button,
+  .version {
+    display: none;
+  }
+  .tab {
+    width: 140px;
+  }
+  .toolbar {
+    padding: 0 12px;
+    gap: 8px;
+  }
+}
+@media (max-width: 620px) {
+  .logo span {
+    display: none;
+  }
+  .tab {
+    width: 110px;
+    min-width: 72px;
+  }
+  .quick-links {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .home-content {
+    width: min(100% - 28px, 550px);
+  }
+  .home-footer {
+    flex-wrap: wrap;
+  }
+}
