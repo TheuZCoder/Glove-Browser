@@ -28,80 +28,79 @@ export type BrowserCommandDependencies = {
   openTaskManager: () => void;
 };
 
+type Action = (dependencies: BrowserCommandDependencies) => void;
+
+/**
+ * O que cada comando faz. Ser um `Record` de todos os comandos faz o TypeScript reclamar
+ * quando um atalho novo não tem ação. Criado uma vez, não a cada tecla.
+ */
+const ACTIONS: Record<BrowserCommand, Action> = {
+  'focus-address': (d) => {
+    d.focusAddressBar();
+  },
+  'open-tab': ({ tabs }) => {
+    tabs.open();
+  },
+  'open-private-window': (d) => {
+    d.openPrivateWindow();
+  },
+  'close-active-tab': ({ tabs }) => {
+    tabs.closeActive();
+  },
+  reload: ({ tabs }) => {
+    tabs.reload();
+  },
+  'go-back': ({ tabs }) => {
+    tabs.goBack();
+  },
+  'go-forward': ({ tabs }) => {
+    tabs.goForward();
+  },
+  'find-in-page': (d) => {
+    d.openFindBar();
+  },
+  'next-tab': ({ tabs }) => {
+    tabs.activateNext(1);
+  },
+  'previous-tab': ({ tabs }) => {
+    tabs.activateNext(-1);
+  },
+  'move-tab-left': ({ tabs }) => {
+    tabs.moveActive(-1);
+  },
+  'move-tab-right': ({ tabs }) => {
+    tabs.moveActive(1);
+  },
+  'reopen-closed-tab': ({ tabs }) => {
+    tabs.reopenClosed();
+  },
+  'open-history': (d) => {
+    d.openHistory();
+  },
+  'toggle-bookmark': (d) => {
+    d.toggleBookmark();
+  },
+  'open-bookmarks': (d) => {
+    d.openBookmarks();
+  },
+  'open-task-manager': (d) => {
+    d.openTaskManager();
+  },
+  'zoom-in': ({ tabs }) => {
+    tabs.zoomActive(1);
+  },
+  'zoom-out': ({ tabs }) => {
+    tabs.zoomActive(-1);
+  },
+  'zoom-reset': ({ tabs }) => {
+    tabs.zoomActive(0);
+  },
+};
+
 /** Executa o comando de um atalho de teclado. */
 export function executeBrowserCommand(
   command: BrowserCommand,
-  {
-    tabs,
-    focusAddressBar,
-    openPrivateWindow,
-    openFindBar,
-    openHistory,
-    toggleBookmark,
-    openBookmarks,
-    openTaskManager,
-  }: BrowserCommandDependencies,
+  dependencies: BrowserCommandDependencies,
 ): void {
-  switch (command) {
-    case 'focus-address':
-      focusAddressBar();
-      return;
-    case 'open-tab':
-      tabs.open();
-      return;
-    case 'open-private-window':
-      openPrivateWindow();
-      return;
-    case 'close-active-tab':
-      tabs.closeActive();
-      return;
-    case 'reload':
-      tabs.reload();
-      return;
-    case 'go-back':
-      tabs.goBack();
-      return;
-    case 'go-forward':
-      tabs.goForward();
-      return;
-    case 'find-in-page':
-      openFindBar();
-      return;
-    case 'next-tab':
-      tabs.activateNext(1);
-      return;
-    case 'previous-tab':
-      tabs.activateNext(-1);
-      return;
-    case 'move-tab-left':
-      tabs.moveActive(-1);
-      return;
-    case 'move-tab-right':
-      tabs.moveActive(1);
-      return;
-    case 'reopen-closed-tab':
-      tabs.reopenClosed();
-      return;
-    case 'open-history':
-      openHistory();
-      return;
-    case 'toggle-bookmark':
-      toggleBookmark();
-      return;
-    case 'open-bookmarks':
-      openBookmarks();
-      return;
-    case 'open-task-manager':
-      openTaskManager();
-      return;
-    case 'zoom-in':
-      tabs.zoomActive(1);
-      return;
-    case 'zoom-out':
-      tabs.zoomActive(-1);
-      return;
-    case 'zoom-reset':
-      tabs.zoomActive(0);
-      return;
-  }
+  ACTIONS[command](dependencies);
 }
