@@ -132,6 +132,40 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 - [x] **P2** Suspensão de abas sem varredura a cada minuto (RF-RES-01) · [FEAT-041](docs/spec/features/041-suspensao-sem-varredura.md): um só temporizador para o próximo prazo; nenhum quando não há o que suspender
 - [x] **P2** Dividir `index.ts` e `tab-manager.ts` sem mudar comportamento (RNF-QUA) · [FEAT-042](docs/spec/features/042-dividir-arquivos-grandes.md): sessões, handlers IPC e opções de teste em `main/composition/`; registro da aba e abas fechadas em módulos próprios
 
+## Fase 6 — Qualidade de código (Clean Code)
+
+Objetivo: arquivos que se leem de cima a baixo, com um assunto só, e regras que impedem a volta atrás. Cada item é um PR que não muda comportamento: os testes unitários e E2E passam sem mudança e o benchmark (FEAT-037) não piora. Medições de 2026-11-24, depois do FEAT-042. A ferramenta foi o ESLint com limites provisórios: funções acima de 60 linhas, complexidade acima de 12 e arquivos acima de 300 linhas.
+
+### Regras e guarda-corpos
+
+- [ ] **P1** Guia curto de convenções em `docs/CONVENCOES.md`: nomes, quando comentar (o porquê, em português), tamanho de arquivo e de função, onde cada coisa mora (camadas, `main/composition/`, hooks da UI) e como escrever teste
+- [ ] **P1** Limites no ESLint como erro: `complexity` 12, `max-depth` 3, `max-params` 4, `max-lines-per-function` 80 e `max-lines` 400. Os arquivos que hoje passam do limite ficam numa lista de exceções, e cada item abaixo tira o seu da lista
+- [ ] **P3** Rever os 24 `as` do código de produção e trocar por guarda de tipo ou esquema valibot onde o dado vem de fora
+
+### Interface (React)
+
+- [ ] **P1** Hook `useGloveCall` em `ui/shared/`: trocar a função `call` copiada em `HistoryPage`, `BookmarksPage` e `TaskManagerPage`, e juntar com o `useCommand` a mensagem de falha de comunicação
+- [ ] **P1** `App.tsx`: o componente tem 359 linhas e complexidade 39. Extrair `useOverlayWhile` (o mesmo efeito aparece 3 vezes), as respostas aos pedidos de permissão e de outro aplicativo, e a troca de página cheia num componente próprio
+- [ ] **P1** `BookmarksPage.tsx`: o componente tem 310 linhas, com uma função interna de 116. Separar árvore, linha da árvore e menu de importação
+- [ ] **P1** Configurações: um `useSaveStatus` com `<StatusMessage>` no lugar do tipo `Status` copiado em `ClearDataSection`, `CustomFiltersSection`, `ProxySection` e `SecureDnsSection`. O `SettingsPage` (224 linhas) fica só montando as seções
+- [ ] **P2** `AddressBar.tsx` (167 linhas, complexidade 20): passar as sugestões e o teclado para um `useAddressSuggestions`
+- [ ] **P2** `TabStrip.tsx` (171 linhas): passar o arrastar e soltar para um hook
+- [ ] **P2** Os outros componentes acima de 100 linhas (`ProtectionPanel`, `ProxySection`, `CustomFiltersSection`, `HistoryPage`, `Toolbar`, `NewTabPage`, `TaskManagerPage`): dividir em partes com nome
+- [ ] **P2** `i18n/pt-BR.ts` (545 linhas): um arquivo por área (`pt-BR/settings.ts`, `pt-BR/bookmarks.ts`...), com o mesmo objeto `t` para quem usa
+- [ ] **P3** `styles.css` (1.696 linhas): um arquivo de estilo por feature, importado pelo componente. O Vite junta tudo no build, então o peso não muda
+
+### Processo principal
+
+- [ ] **P1** `parsePreferences` (complexidade 25): uma tabela de campos e uma migração por versão, no lugar dos `if` em sequência
+- [ ] **P2** `executeBrowserCommand` (20 `case`, complexidade 21): um mapa de comando para ação
+- [ ] **P2** `TabManager.eventsFor` (77 linhas) e `ElectronTabSurface.registerEvents` (82 linhas, uma função de 5 parâmetros): separar por grupo de eventos (navegação, busca, pop-ups, mídia)
+- [ ] **P2** `registerIpc` (102 linhas) e `openBrowserWindow` (88): passar os grupos de handlers que faltam (configurações, histórico e dados, filtros, tarefas) para `main/composition/`, e a montagem do `TabManager` para uma função própria
+- [ ] **P3** `parseBookmarksHtml` (complexidade 18) e `firefoxDefaultProfile` (14): quebrar em funções menores
+
+### Testes
+
+- [ ] **P2** `tab-manager.test.ts` (1.391 linhas): um arquivo por assunto (navegação, suspensão, abas fechadas, pop-ups, HTTPS, zoom), com o `setup` num ajudante comum
+
 ---
 
 ## Fora de escopo (até nova decisão)
