@@ -30,8 +30,6 @@ const sizeLimits = {
  */
 const sizeLimitExceptions = {
   'src/main/application/tab-manager.ts': ['max-lines'],
-  'src/main/domain/bookmarks/browser-import.ts': ['complexity'],
-  'src/main/domain/bookmarks/netscape-html.ts': ['complexity'],
   'src/main/index.ts': ['max-lines'],
 };
 
