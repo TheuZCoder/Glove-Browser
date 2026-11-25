@@ -34,7 +34,6 @@ const sizeLimitExceptions = {
   'src/main/composition/window-handlers.ts': ['max-lines-per-function'],
   'src/main/domain/bookmarks/browser-import.ts': ['complexity'],
   'src/main/domain/bookmarks/netscape-html.ts': ['complexity'],
-  'src/main/domain/preferences.ts': ['complexity'],
   'src/main/index.ts': ['max-lines', 'max-lines-per-function'],
   'src/main/infrastructure/electron/tab-surface.ts': ['max-lines-per-function', 'max-params'],
   'src/ui/features/blocked-popups/BlockedPopups.tsx': ['max-lines-per-function'],

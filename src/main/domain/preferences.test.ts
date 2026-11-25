@@ -87,6 +87,11 @@ describe('parsePreferences', () => {
     );
   });
 
+  it('devolve os campos na ordem do padrão, que é a do arquivo salvo', () => {
+    const { preferences } = parsePreferences({ adblockEnabled: false });
+    expect(Object.keys(preferences)).toEqual(Object.keys(DEFAULT_PREFERENCES));
+  });
+
   it('aceita a versão atual', () => {
     expect(parsePreferences(CURRENT)).toEqual({ status: 'valid', preferences: CURRENT });
   });

@@ -73,69 +73,92 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** Um campo salvo que não serve: as preferências inteiras voltam ao padrão. */
+const REJECT = Symbol('reject');
+
+type Field<T> = {
+  /** A versão em que o campo surgiu; antes dela, ele recebe o padrão. */
+  since: number;
+  /** Lê o valor salvo: o valor a usar, ou `REJECT` se ele não serve. */
+  read: (value: unknown) => T | typeof REJECT;
+};
+
+type FieldKey = Exclude<keyof Preferences, 'version'>;
+
+const flagSince = (since: number): Field<boolean> => ({
+  since,
+  read: (value) => (typeof value === 'boolean' ? value : REJECT),
+});
+
+/**
+ * Como ler cada campo. Os que guardam listas por site só descartam o que for inválido; os
+ * demais rejeitam tudo se o valor salvo não servir. A ordem é a do arquivo salvo.
+ */
+const FIELDS: { [K in FieldKey]: Field<Preferences[K]> } = {
+  adblockEnabled: flagSince(0),
+  protectionExceptions: {
+    since: 2,
+    read: (value) => (Array.isArray(value) ? normalizeExceptions(value) : REJECT),
+  },
+  filterUpdatesEnabled: flagSince(3),
+  blockThirdPartyCookies: flagSince(4),
+  sitePermissions: { since: 5, read: normalizeSitePermissions },
+  resourceProfile: { since: 6, read: (value) => (isResourceProfile(value) ? value : REJECT) },
+  searchEngine: {
+    since: 7,
+    read: (value) => (value === null || isSearchEngine(value) ? value : REJECT),
+  },
+  askDownloadLocation: flagSince(8),
+  restoreSession: flagSince(10),
+  autoUpdate: flagSince(11),
+  siteZoom: { since: 9, read: normalizeSiteZooms },
+  proxy: { since: 12, read: normalizeProxySettings },
+  secureDns: { since: 13, read: normalizeSecureDnsSettings },
+};
+
+const FIELD_KEYS = Object.keys(FIELDS) as FieldKey[];
+
+/** Lê um campo do arquivo salvo na `version` dele. */
+function readField<K extends FieldKey>(
+  raw: Record<string, unknown>,
+  version: number,
+  key: K,
+): Preferences[K] | typeof REJECT {
+  const field: Field<Preferences[K]> = FIELDS[key];
+  return version < field.since ? DEFAULT_PREFERENCES[key] : field.read(raw[key]);
+}
+
+/** A versão do arquivo salvo; o MVP 0.1 não tinha `version` e conta como 0. */
+function versionOf(raw: Record<string, unknown>): number | null {
+  const version = raw.version ?? 0;
+  if (typeof version !== 'number' || !Number.isInteger(version)) return null;
+  return version >= 0 && version <= PREFERENCES_VERSION ? version : null;
+}
+
 const INVALID: ParsedPreferences = { status: 'invalid', preferences: DEFAULT_PREFERENCES };
 
 /**
  * Interpreta o conteúdo salvo das preferências.
  * - versão atual: usada como está, descartando o que for inválido nas listas por site;
- * - versões anteriores (o MVP 0.1 não tinha `version` e conta como 0): migradas. Cada campo
- *   vale a partir da versão em que surgiu; antes dela, recebe o padrão;
+ * - versões anteriores: migradas. Cada campo vale a partir da versão em que surgiu (`since`
+ *   em `FIELDS`); antes dela, recebe o padrão;
  * - qualquer outra coisa, inclusive um campo obrigatório ausente ou de tipo errado: inválida.
  *   Volta ao padrão, e o chamador decide como registrar.
  */
 export function parsePreferences(raw: unknown): ParsedPreferences {
   if (!isRecord(raw)) return INVALID;
-  const version = raw.version ?? 0;
-  if (typeof version !== 'number' || !Number.isInteger(version)) return INVALID;
-  if (version < 0 || version > PREFERENCES_VERSION) return INVALID;
+  const version = versionOf(raw);
+  if (version === null) return INVALID;
 
-  /** Lê um campo booleano que existe desde `since`; `null` quando deveria existir e não serve. */
-  const flag = (key: keyof Preferences, since: number): boolean | null => {
-    if (version < since) return DEFAULT_PREFERENCES[key] as boolean;
-    const value = raw[key];
-    return typeof value === 'boolean' ? value : null;
-  };
-
-  const adblockEnabled = flag('adblockEnabled', 0);
-  const filterUpdatesEnabled = flag('filterUpdatesEnabled', 3);
-  const blockThirdPartyCookies = flag('blockThirdPartyCookies', 4);
-  const askDownloadLocation = flag('askDownloadLocation', 8);
-  const restoreSession = flag('restoreSession', 10);
-  const autoUpdate = flag('autoUpdate', 11);
-  const exceptions = version < 2 ? [] : raw.protectionExceptions;
-  const resourceProfile = version < 6 ? DEFAULT_RESOURCE_PROFILE : raw.resourceProfile;
-  const searchEngine = version < 7 ? null : raw.searchEngine;
-  if (
-    adblockEnabled === null ||
-    filterUpdatesEnabled === null ||
-    blockThirdPartyCookies === null ||
-    askDownloadLocation === null ||
-    restoreSession === null ||
-    autoUpdate === null ||
-    !Array.isArray(exceptions) ||
-    !isResourceProfile(resourceProfile) ||
-    (searchEngine !== null && !isSearchEngine(searchEngine))
-  ) {
-    return INVALID;
+  const preferences: Record<string, unknown> = { version: PREFERENCES_VERSION };
+  for (const key of FIELD_KEYS) {
+    const value = readField(raw, version, key);
+    if (value === REJECT) return INVALID;
+    preferences[key] = value;
   }
-
   return {
     status: version === PREFERENCES_VERSION ? 'valid' : 'migrated',
-    preferences: {
-      version: PREFERENCES_VERSION,
-      adblockEnabled,
-      protectionExceptions: normalizeExceptions(exceptions),
-      filterUpdatesEnabled,
-      blockThirdPartyCookies,
-      sitePermissions: version < 5 ? {} : normalizeSitePermissions(raw.sitePermissions),
-      resourceProfile,
-      searchEngine,
-      askDownloadLocation,
-      restoreSession,
-      autoUpdate,
-      siteZoom: version < 9 ? {} : normalizeSiteZooms(raw.siteZoom),
-      proxy: version < 12 ? NO_PROXY : normalizeProxySettings(raw.proxy),
-      secureDns: version < 13 ? SYSTEM_SECURE_DNS : normalizeSecureDnsSettings(raw.secureDns),
-    },
+    // Todo campo de `FIELDS` foi lido acima, com o tipo que a tabela garante.
+    preferences: preferences as Preferences,
   };
 }
