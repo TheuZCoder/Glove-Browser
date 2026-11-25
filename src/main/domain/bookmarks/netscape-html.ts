@@ -75,43 +75,67 @@ const HREF = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i;
 export type ParseResult =
   { ok: true; items: ImportedBookmark[]; count: number } | { ok: false; reason: 'too-many' };
 
+/** O endereço de um `<A>`, se for da web. */
+function linkUrl(attributes: string): string | null {
+  const href = HREF.exec(attributes);
+  const raw = href ? decodeEntities(href[1] ?? href[2] ?? href[3] ?? '').trim() : '';
+  return bookmarkUrl(raw);
+}
+
+/** Monta a árvore enquanto o arquivo é lido, uma marca por vez. */
+class TreeBuilder {
+  readonly root: ImportedBookmark[] = [];
+  count = 0;
+  private readonly stack: ImportedBookmark[][] = [];
+  private current = this.root;
+  /** Pasta lida por último: o próximo `<DL>` abre o conteúdo dela. */
+  private pendingFolder: ImportedBookmark[] | null = null;
+
+  add(match: RegExpMatchArray): void {
+    const token = match[0].toLowerCase();
+    if (token.startsWith('<dl')) this.openList();
+    else if (token.startsWith('</dl')) this.closeList();
+    else if (token.startsWith('<h3')) this.addFolder(match[1] ?? '');
+    else this.addLink(match[2] ?? '', match[3] ?? '');
+  }
+
+  private openList(): void {
+    // Todo `<DL>` empilha, para o `</DL>` dele voltar ao lugar certo. O da raiz e os que
+    // passam da profundidade máxima continuam no nível atual.
+    this.stack.push(this.current);
+    if (this.pendingFolder && this.stack.length <= MAX_DEPTH) this.current = this.pendingFolder;
+    this.pendingFolder = null;
+  }
+
+  private closeList(): void {
+    this.current = this.stack.pop() ?? this.root;
+    this.pendingFolder = null;
+  }
+
+  private addFolder(rawTitle: string): void {
+    const children: ImportedBookmark[] = [];
+    this.current.push({ kind: 'folder', title: cleanTitle(rawTitle), children });
+    this.pendingFolder = children;
+    this.count++;
+  }
+
+  private addLink(attributes: string, rawTitle: string): void {
+    this.pendingFolder = null;
+    const url = linkUrl(attributes);
+    if (!url) return;
+    this.current.push({ kind: 'bookmark', title: cleanTitle(rawTitle) || url, url });
+    this.count++;
+  }
+}
+
 /** Lê um arquivo de favoritos. Itens inválidos são pulados sem interromper o resto. */
 export function parseBookmarksHtml(html: string): ParseResult {
-  const root: ImportedBookmark[] = [];
-  const stack: ImportedBookmark[][] = [];
-  let current = root;
-  /** Pasta lida por último: o próximo `<DL>` abre o conteúdo dela. */
-  let pendingFolder: ImportedBookmark[] | null = null;
-  let count = 0;
-
+  const tree = new TreeBuilder();
   for (const match of html.matchAll(TOKEN)) {
-    const token = match[0].toLowerCase();
-    if (token.startsWith('<dl')) {
-      // Todo `<DL>` empilha, para o `</DL>` dele voltar ao lugar certo. O da raiz e os que
-      // passam da profundidade máxima continuam no nível atual.
-      stack.push(current);
-      if (pendingFolder && stack.length <= MAX_DEPTH) current = pendingFolder;
-      pendingFolder = null;
-    } else if (token.startsWith('</dl')) {
-      current = stack.pop() ?? root;
-      pendingFolder = null;
-    } else if (token.startsWith('<h3')) {
-      const children: ImportedBookmark[] = [];
-      current.push({ kind: 'folder', title: cleanTitle(match[1] ?? ''), children });
-      pendingFolder = children;
-      count++;
-    } else {
-      pendingFolder = null;
-      const href = HREF.exec(match[2] ?? '');
-      const raw = href ? decodeEntities(href[1] ?? href[2] ?? href[3] ?? '').trim() : '';
-      const url = bookmarkUrl(raw);
-      if (!url) continue;
-      current.push({ kind: 'bookmark', title: cleanTitle(match[3] ?? '') || url, url });
-      count++;
-    }
-    if (count > MAX_IMPORTED_ITEMS) return { ok: false, reason: 'too-many' };
+    tree.add(match);
+    if (tree.count > MAX_IMPORTED_ITEMS) return { ok: false, reason: 'too-many' };
   }
-  return { ok: true, items: root, count };
+  return { ok: true, items: tree.root, count: tree.count };
 }
 
 /** Gera o arquivo de favoritos a partir da árvore guardada, na ordem em que ela vem. */

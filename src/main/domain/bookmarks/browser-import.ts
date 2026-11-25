@@ -142,13 +142,13 @@ export function parseChromiumBookmarks(json: unknown): ParseResult {
   return { ok: true, items, count: counter.count };
 }
 
-/**
- * O perfil padrão no `profiles.ini` do Firefox: o da seção `[Install…]` (Firefox 67+) ou, sem
- * ela, o perfil marcado com `Default=1`. Devolve o caminho e se é relativo à pasta do ini.
- */
-export function firefoxDefaultProfile(ini: string): { path: string; relative: boolean } | null {
-  const sections: Record<string, string>[] = [];
-  let current: Record<string, string> | null = null;
+type IniSection = Record<string, string>;
+type FirefoxProfile = { path: string; relative: boolean };
+
+/** As seções de um `.ini`, na ordem; o nome de cada uma fica em `#name`. */
+function iniSections(ini: string): IniSection[] {
+  const sections: IniSection[] = [];
+  let current: IniSection | null = null;
   for (const raw of ini.split(/\r?\n/)) {
     const line = raw.trim();
     const header = /^\[(.+)\]$/.exec(line);
@@ -160,19 +160,36 @@ export function firefoxDefaultProfile(ini: string): { path: string; relative: bo
     const pair = /^([^=]+)=(.*)$/.exec(line);
     if (current && pair) current[(pair[1] ?? '').trim()] = (pair[2] ?? '').trim();
   }
+  return sections;
+}
+
+/** O perfil que a seção `[Install…]` aponta (Firefox 67+). */
+function installedProfile(sections: readonly IniSection[]): FirefoxProfile | null {
   const install = sections.find(
     (section) => section['#name']?.startsWith('Install') && section.Default,
   );
-  if (install?.Default) {
-    const profile = sections.find((section) => section.Path === install.Default);
-    return { path: install.Default, relative: profile ? profile.IsRelative !== '0' : true };
-  }
+  if (!install?.Default) return null;
+  const profile = sections.find((section) => section.Path === install.Default);
+  return { path: install.Default, relative: profile ? profile.IsRelative !== '0' : true };
+}
+
+/** O perfil marcado com `Default=1` ou, sem marca, o primeiro. */
+function markedProfile(sections: readonly IniSection[]): FirefoxProfile | null {
   const profiles = sections.filter(
     (section) => section['#name']?.startsWith('Profile') && section.Path,
   );
   const chosen = profiles.find((section) => section.Default === '1') ?? profiles[0];
   if (!chosen?.Path) return null;
   return { path: chosen.Path, relative: chosen.IsRelative !== '0' };
+}
+
+/**
+ * O perfil padrão no `profiles.ini` do Firefox: o da seção `[Install…]` (Firefox 67+) ou, sem
+ * ela, o perfil marcado com `Default=1`. Devolve o caminho e se é relativo à pasta do ini.
+ */
+export function firefoxDefaultProfile(ini: string): FirefoxProfile | null {
+  const sections = iniSections(ini);
+  return installedProfile(sections) ?? markedProfile(sections);
 }
 
 /** Uma linha de `moz_bookmarks` com o endereço de `moz_places`. */
