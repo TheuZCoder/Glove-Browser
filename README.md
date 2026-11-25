@@ -60,7 +60,7 @@ As regras de dependência entre camadas estão em [docs/spec/02-arquitetura.md](
 - Atalhos `Ctrl+L`, `Ctrl+T`, `Ctrl+W`, `Ctrl+R`, `Alt+←`, `Alt+→`.
 - Bloqueio Ghostery de anúncios e rastreadores, com interruptor global persistente e estado honesto ("Indisponível" se os filtros não carregarem).
 - Segurança: sandbox, isolamento de contexto, sem Node nas páginas, IPC com remetente autenticado e entrada validada, CSP estrita, só `http`/`https` navegáveis, permissões sensíveis negadas.
-- Privacidade básica: User-Agent sem Electron/Glove, WebRTC sem vazar IP local, sem download de dicionários.
+- Privacidade básica: User-Agent sem Electron/Glove, WebRTC sem vazar IP local, sem download de dicionários, e Referer só com a origem quando a requisição vai para outro site.
 
 ## Limitações conhecidas
 

@@ -1,4 +1,5 @@
 import type { Session } from 'electron';
+import { withCrossSiteReferrer } from '../../domain/referrer';
 import { toNeutralUserAgent } from '../../domain/user-agent';
 
 export type SessionHardeningOptions = {
@@ -27,4 +28,10 @@ export function hardenSession(session: Session, { appNames }: SessionHardeningOp
   // (`redirector.gvt1.com`). Sem idiomas, não há o que baixar (FEAT-039).
   session.setSpellCheckerEnabled(false);
   session.setSpellCheckerLanguages([]);
+
+  // RF-PRV-13: para outro site, o Referer leva só a origem, mesmo que a página peça mais
+  // (FEAT-043). O bloqueador usa outros eventos (onBeforeRequest e onHeadersReceived).
+  session.webRequest.onBeforeSendHeaders((details, callback) => {
+    callback({ requestHeaders: withCrossSiteReferrer(details.requestHeaders, details.url) });
+  });
 }
