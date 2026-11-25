@@ -1,8 +1,10 @@
 import { Search, Trash2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { HistoryEntry } from '../../../contracts/history';
-import type { GloveError, Result } from '../../../contracts/result';
+import type { GloveError } from '../../../contracts/result';
 import { t } from '../../i18n';
+import { hostOf } from '../../shared/host-of';
+import { useGloveCall } from '../../shared/use-command';
 import { daysAgo, groupByDay } from './history-days';
 
 /** Espera depois da última tecla antes de buscar, para não buscar a cada letra. */
@@ -13,11 +15,6 @@ type HistoryPageProps = {
   onClose: () => void;
   onOpen: (url: string) => void;
   onError: (error: GloveError) => void;
-};
-
-const COMMUNICATION_ERROR: GloveError = {
-  code: 'INTERNAL',
-  message: 'Falha de comunicação com o processo principal.',
 };
 
 /**
@@ -36,19 +33,7 @@ export function HistoryPage({ isPrivate, onClose, onOpen, onError }: HistoryPage
   /** Só a resposta da busca mais recente vale; as anteriores chegam atrasadas e são ignoradas. */
   const latestSearch = useRef(0);
 
-  const call = useCallback(
-    async <T,>(request: Promise<Result<T>>): Promise<T | null> => {
-      try {
-        const result = await request;
-        if (result.ok) return result.value;
-        onError(result.error);
-      } catch {
-        onError(COMMUNICATION_ERROR);
-      }
-      return null;
-    },
-    [onError],
-  );
+  const call = useGloveCall(onError);
 
   const search = useCallback(
     async (searchText: string, before: number | null) => {
@@ -185,14 +170,6 @@ export function HistoryPage({ isPrivate, onClose, onOpen, onError }: HistoryPage
       </div>
     </main>
   );
-}
-
-function hostOf(url: string): string {
-  try {
-    return new URL(url).host;
-  } catch {
-    return url;
-  }
 }
 
 function HistoryItem({

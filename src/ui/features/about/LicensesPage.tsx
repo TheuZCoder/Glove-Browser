@@ -3,15 +3,11 @@ import { useEffect, useState } from 'react';
 import type { AboutInfo } from '../../../contracts/about';
 import type { GloveError } from '../../../contracts/result';
 import { t } from '../../i18n';
+import { COMMUNICATION_ERROR } from '../../shared/use-command';
 
 type LicensesPageProps = {
   onClose: () => void;
   onError: (error: GloveError) => void;
-};
-
-const COMMUNICATION_ERROR: GloveError = {
-  code: 'INTERNAL',
-  message: 'Falha de comunicação com o processo principal.',
 };
 
 /**
