@@ -1,0 +1,81 @@
+/** A janela: abas, barra, endereço, busca na página e indicadores. */
+export const chrome = {
+  app: {
+    name: 'Glove Browser',
+    privateWindowTitle: 'Glove Browser (janela privada)',
+    torWindowTitle: 'Glove Browser (janela Tor)',
+    versionBadge: 'BETA 0.1',
+  },
+  tabs: {
+    listLabel: 'Guias abertas',
+    newTab: 'Nova guia',
+    newTabShortcut: 'Nova guia (Ctrl+T)',
+    untitled: 'Página sem título',
+    close: (title: string) => `Fechar ${title}`,
+    suspended: (url: string) => `${url}\nSuspensa para economizar memória. Recarrega ao abrir.`,
+    privateBadge: 'Privada',
+    privateBadgeTitle: 'Janela privada: nada desta janela é guardado ao fechar',
+    torBadge: {
+      off: 'Tor',
+      starting: (progress: number) => `Tor ${String(progress)}%`,
+      ready: 'Tor',
+      failed: 'Tor parado',
+    },
+    torBadgeTitle:
+      'Janela Tor: os sites veem um IP da rede Tor, e nada desta janela é guardado ao fechar',
+  },
+  toolbar: {
+    proxied: 'Esta janela usa o proxy',
+    back: 'Voltar',
+    backShortcut: 'Voltar (Alt+←)',
+    forward: 'Avançar',
+    forwardShortcut: 'Avançar (Alt+→)',
+    reload: 'Recarregar',
+    reloadShortcut: 'Atualizar (Ctrl+R)',
+    stop: 'Parar carregamento',
+    home: 'Página inicial',
+    privateWindow: 'Nova janela privada',
+    privateWindowShortcut: 'Nova janela privada (Ctrl+Shift+N)',
+    torWindow: 'Nova janela Tor',
+    settings: 'Configurações',
+    history: 'Histórico',
+    historyShortcut: 'Histórico (Ctrl+H)',
+    bookmarks: 'Favoritos',
+    bookmarksShortcut: 'Favoritos (Ctrl+Shift+O)',
+  },
+  addressBar: {
+    label: 'Barra de endereço',
+    placeholder: 'Pesquisar ou digitar um endereço',
+    clear: 'Limpar endereço',
+    bookmarkLabel: 'Favoritar esta página',
+    suggestions: 'Sugestões do histórico e dos favoritos',
+    fromBookmarks: 'Favorito',
+    fromHistory: 'Histórico',
+    bookmark: 'Favoritar esta página (Ctrl+D)',
+    unbookmark: 'Tirar dos favoritos (Ctrl+D)',
+    secure: 'Conexão HTTPS',
+    insecure: 'Conexão HTTP',
+    zoomLabel: (percent: number) => `Zoom de ${String(percent)}%. Voltar para 100%`,
+    resetZoom: 'Voltar o zoom para 100% (Ctrl+0)',
+  },
+  find: {
+    label: 'Buscar na página',
+    placeholder: 'Buscar na página',
+    previous: 'Resultado anterior (Shift+Enter)',
+    next: 'Próximo resultado (Enter)',
+    close: 'Fechar busca (Esc)',
+    /** `null` enquanto o primeiro resultado não chegou. */
+    count: (result: { activeMatch: number; matches: number } | null) => {
+      if (result === null) return '';
+      if (result.matches === 0) return 'Nenhum resultado';
+      return `${result.activeMatch} de ${result.matches}`;
+    },
+  },
+  mediaCapture: {
+    label: (kinds: readonly ('camera' | 'microphone')[]) => {
+      if (kinds.length > 1) return 'Câmera e microfone em uso nesta guia';
+      return kinds[0] === 'camera' ? 'Câmera em uso nesta guia' : 'Microfone em uso nesta guia';
+    },
+    hint: 'O aviso some quando você sai da página ou fecha a guia.',
+  },
+} as const;

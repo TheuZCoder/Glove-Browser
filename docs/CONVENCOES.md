@@ -35,7 +35,7 @@ Os limites abaixo valem no ESLint como erro. Os arquivos que ainda passam deles 
 
 ## 3. Nomes
 
-- **Código em inglês, textos e comentários em português.** Os textos da interface ficam em `src/ui/i18n`, nunca no JSX.
+- **Código em inglês, textos e comentários em português.** Os textos da interface ficam em `src/ui/i18n/pt-BR/`, um arquivo por área, nunca no JSX.
 - **Funções dizem o que fazem**: `selectTabsToSuspend`, `normalizeDohTemplate`. Booleanos começam com `is`, `has`, `can` ou `should`.
 - **Sem abreviações**, exceto as consagradas: `url`, `id`, `ipc`, `ui`, `dns`.
 - **Arquivos** em kebab-case (`tab-manager.ts`). Componentes React em PascalCase (`SettingsPage.tsx`).

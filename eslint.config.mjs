@@ -33,7 +33,6 @@ const sizeLimitExceptions = {
   'src/main/domain/bookmarks/browser-import.ts': ['complexity'],
   'src/main/domain/bookmarks/netscape-html.ts': ['complexity'],
   'src/main/index.ts': ['max-lines'],
-  'src/ui/i18n/pt-BR.ts': ['max-lines'],
 };
 
 /** @param {string[]} groups @param {string} message */
