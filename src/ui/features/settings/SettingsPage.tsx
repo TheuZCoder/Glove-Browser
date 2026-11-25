@@ -1,5 +1,4 @@
 import { X } from 'lucide-react';
-import { useEffect } from 'react';
 import type { BlockerState } from '../../../contracts/browser-state';
 import type { PermissionKind } from '../../../contracts/permissions';
 import {
@@ -11,6 +10,7 @@ import {
   type SettingsState,
 } from '../../../contracts/settings';
 import { t } from '../../i18n';
+import { useEscape } from '../../shared/use-escape';
 import { Switch } from '../../shared/Switch';
 import { ClearDataSection } from './ClearDataSection';
 import { CustomFiltersSection } from './CustomFiltersSection';
@@ -47,15 +47,7 @@ export function SettingsPage(props: SettingsPageProps) {
   const { settings, blocker, onClose } = props;
   const text = t.settings;
 
-  useEffect(() => {
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', closeOnEscape);
-    return () => {
-      window.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [onClose]);
+  useEscape(onClose);
 
   return (
     <main className="settings-page" aria-labelledby="settings-title">

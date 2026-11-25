@@ -38,7 +38,6 @@ const sizeLimitExceptions = {
   'src/main/index.ts': ['max-lines', 'max-lines-per-function'],
   'src/main/infrastructure/electron/tab-surface.ts': ['max-lines-per-function', 'max-params'],
   'src/ui/features/blocked-popups/BlockedPopups.tsx': ['max-lines-per-function'],
-  'src/ui/features/bookmarks/BookmarksPage.tsx': ['max-lines-per-function'],
   'src/ui/features/history/HistoryPage.tsx': ['max-lines-per-function'],
   'src/ui/features/new-tab/NewTabPage.tsx': ['max-lines-per-function'],
   'src/ui/features/protection-panel/ProtectionPanel.tsx': ['max-lines-per-function'],

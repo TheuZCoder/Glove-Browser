@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { GloveError, Result } from '../../../contracts/result';
 import type { TaskList, TaskRow, TaskTarget } from '../../../contracts/tasks';
 import { t } from '../../i18n';
+import { useEscape } from '../../shared/use-escape';
 import { COMMUNICATION_ERROR, useGloveCall } from '../../shared/use-command';
 import { formatCpu, formatMemory } from './task-format';
 
@@ -46,15 +47,7 @@ export function TaskManagerPage({ onClose, onError }: TaskManagerPageProps) {
     };
   }, [onError, version]);
 
-  useEffect(() => {
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.shiftKey) onClose();
-    };
-    window.addEventListener('keydown', closeOnEscape);
-    return () => {
-      window.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [onClose]);
+  useEscape(onClose, { ignoreShift: true });
 
   const act = async (request: Promise<Result<void>>) => {
     if ((await call(request)) !== null) setVersion((value) => value + 1);
