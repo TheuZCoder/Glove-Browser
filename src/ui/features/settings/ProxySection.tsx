@@ -5,14 +5,8 @@ import {
   type ProxyKind,
   type ProxySettings,
 } from '../../../contracts/proxy';
-import type { Result } from '../../../contracts/result';
 import { t } from '../../i18n';
-
-type Status =
-  | { kind: 'idle' }
-  | { kind: 'busy' }
-  | { kind: 'done'; text: string }
-  | { kind: 'error'; text: string };
+import { StatusMessage, useSaveStatus } from './save-status';
 
 const KIND_LABELS: Record<ProxyKind, string> = { socks5: 'SOCKS5', http: 'HTTP' };
 
@@ -27,26 +21,12 @@ export function ProxySection({ proxy }: { proxy: ProxySettings }) {
   const [port, setPort] = useState(proxy.server ? String(proxy.server.port) : '');
   const [normalWindows, setNormalWindows] = useState(proxy.normalWindows);
   const [privateWindows, setPrivateWindows] = useState(proxy.privateWindows);
-  const [status, setStatus] = useState<Status>({ kind: 'idle' });
+  const saving = useSaveStatus();
 
-  const edited = () => {
-    setStatus({ kind: 'idle' });
-  };
+  const edited = saving.reset;
 
   function send(next: ProxySettings, doneText: string): void {
-    setStatus({ kind: 'busy' });
-    void window.glove.settings.setProxy(next).then((result: Result<void>) => {
-      if (result.ok) setStatus({ kind: 'done', text: doneText });
-      else
-        setStatus({
-          kind: 'error',
-          // A mensagem de entrada inválida diz o que o principal recusou.
-          text:
-            result.error.code === 'INVALID_INPUT'
-              ? result.error.message
-              : t.errors[result.error.code],
-        });
-    });
+    void saving.track(window.glove.settings.setProxy(next), () => doneText);
   }
 
   function save(event: SubmitEvent<HTMLFormElement>): void {
@@ -149,17 +129,15 @@ export function ProxySection({ proxy }: { proxy: ProxySettings }) {
           </label>
         </fieldset>
         <div className="clear-data-actions">
-          <button type="submit" disabled={status.kind === 'busy'}>
+          <button type="submit" disabled={saving.isBusy}>
             {text.save}
           </button>
           {proxy.server && (
-            <button type="button" disabled={status.kind === 'busy'} onClick={remove}>
+            <button type="button" disabled={saving.isBusy} onClick={remove}>
               {text.remove}
             </button>
           )}
-          <span role="status" className={status.kind === 'error' ? 'settings-warning' : ''}>
-            {status.kind === 'done' || status.kind === 'error' ? status.text : ''}
-          </span>
+          <StatusMessage status={saving.status} />
         </div>
       </form>
     </section>

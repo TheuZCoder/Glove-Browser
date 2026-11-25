@@ -5,14 +5,8 @@ import {
   MAX_LIST_URL_LENGTH,
   type CustomFilters,
 } from '../../../contracts/custom-filters';
-import type { Result } from '../../../contracts/result';
 import { t } from '../../i18n';
-
-type Status =
-  | { kind: 'idle' }
-  | { kind: 'busy' }
-  | { kind: 'done'; text: string }
-  | { kind: 'error'; text: string };
+import { StatusMessage, useSaveStatus } from './save-status';
 
 /**
  * Regras e listas personalizadas (FEAT-032, RF-ADB-07). O texto das regras só é lido quando as
@@ -23,8 +17,8 @@ export function CustomFiltersSection() {
   const [filters, setFilters] = useState<CustomFilters | null>(null);
   const [rules, setRules] = useState('');
   const [listUrl, setListUrl] = useState('');
-  const [rulesStatus, setRulesStatus] = useState<Status>({ kind: 'idle' });
-  const [listStatus, setListStatus] = useState<Status>({ kind: 'idle' });
+  const rulesSaving = useSaveStatus();
+  const listSaving = useSaveStatus();
 
   useEffect(() => {
     let current = true;
@@ -38,32 +32,25 @@ export function CustomFiltersSection() {
     };
   }, []);
 
-  const errorText = (result: Extract<Result<unknown>, { ok: false }>) =>
-    // A mensagem de entrada inválida diz qual regra ou endereço o principal recusou.
-    result.error.code === 'INVALID_INPUT' ? result.error.message : t.errors[result.error.code];
-
   function saveRules(event: SubmitEvent<HTMLFormElement>): void {
     event.preventDefault();
-    setRulesStatus({ kind: 'busy' });
-    void window.glove.customFilters.setRules(rules).then((result) => {
-      if (result.ok) {
-        setFilters(result.value);
-        setRulesStatus({ kind: 'done', text: text.saved(result.value.ruleCount) });
-      } else setRulesStatus({ kind: 'error', text: errorText(result) });
-    });
+    void rulesSaving
+      .track(window.glove.customFilters.setRules(rules), (saved) => text.saved(saved.ruleCount))
+      .then((saved) => {
+        if (saved) setFilters(saved);
+      });
   }
 
   function addList(event: SubmitEvent<HTMLFormElement>): void {
     event.preventDefault();
     if (!listUrl.trim()) return;
-    setListStatus({ kind: 'busy' });
-    void window.glove.customFilters.addList(listUrl).then((result) => {
-      if (result.ok) {
-        setFilters(result.value);
+    void listSaving
+      .track(window.glove.customFilters.addList(listUrl), () => null)
+      .then((saved) => {
+        if (!saved) return;
+        setFilters(saved);
         setListUrl('');
-        setListStatus({ kind: 'idle' });
-      } else setListStatus({ kind: 'error', text: errorText(result) });
-    });
+      });
   }
 
   function removeList(url: string): void {
@@ -89,15 +76,15 @@ export function CustomFiltersSection() {
             placeholder={text.rulesPlaceholder}
             onChange={(event) => {
               setRules(event.target.value);
-              setRulesStatus({ kind: 'idle' });
+              rulesSaving.reset();
             }}
           />
         </label>
         <div className="clear-data-actions">
-          <button type="submit" disabled={filters === null || rulesStatus.kind === 'busy'}>
+          <button type="submit" disabled={filters === null || rulesSaving.isBusy}>
             {text.saveRules}
           </button>
-          <StatusText status={rulesStatus} />
+          <StatusMessage status={rulesSaving.status} />
         </div>
       </form>
 
@@ -140,26 +127,18 @@ export function CustomFiltersSection() {
               autoComplete="off"
               onChange={(event) => {
                 setListUrl(event.target.value);
-                setListStatus({ kind: 'idle' });
+                listSaving.reset();
               }}
             />
           </label>
           <div className="clear-data-actions">
-            <button type="submit" disabled={filters === null || listStatus.kind === 'busy'}>
-              {listStatus.kind === 'busy' ? text.adding : text.addList}
+            <button type="submit" disabled={filters === null || listSaving.isBusy}>
+              {listSaving.isBusy ? text.adding : text.addList}
             </button>
-            <StatusText status={listStatus} />
+            <StatusMessage status={listSaving.status} />
           </div>
         </form>
       )}
     </>
-  );
-}
-
-function StatusText({ status }: { status: Status }) {
-  return (
-    <span role="status" className={status.kind === 'error' ? 'settings-warning' : ''}>
-      {status.kind === 'done' || status.kind === 'error' ? status.text : ''}
-    </span>
   );
 }

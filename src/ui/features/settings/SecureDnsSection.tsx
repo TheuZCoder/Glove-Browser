@@ -1,5 +1,4 @@
 import { useState, type SubmitEvent } from 'react';
-import type { Result } from '../../../contracts/result';
 import {
   MAX_DOH_TEMPLATE_LENGTH,
   SECURE_DNS_PROVIDER_IDS,
@@ -8,12 +7,7 @@ import {
 } from '../../../contracts/secure-dns';
 import { t } from '../../i18n';
 import { Choice } from './Choice';
-
-type Status =
-  | { kind: 'idle' }
-  | { kind: 'busy' }
-  | { kind: 'done'; text: string }
-  | { kind: 'error'; text: string };
+import { StatusMessage, useSaveStatus } from './save-status';
 
 /**
  * DNS sobre HTTPS (FEAT-040, RF-PRV-12). DNS do sistema, um dos provedores, ou um servidor próprio.
@@ -24,32 +18,15 @@ export function SecureDnsSection({ secureDns }: { secureDns: SecureDnsSettings }
   const text = t.settings.secureDns;
   const [editingCustom, setEditingCustom] = useState(secureDns.mode === 'custom');
   const [template, setTemplate] = useState(secureDns.mode === 'custom' ? secureDns.template : '');
-  const [status, setStatus] = useState<Status>({ kind: 'idle' });
+  const saving = useSaveStatus();
 
   function send(next: SecureDnsSettings): void {
-    setStatus({ kind: 'busy' });
-    void window.glove.settings.setSecureDns(next).then((result: Result<void>) => {
-      if (result.ok) setStatus({ kind: 'done', text: text.saved });
-      else
-        setStatus({
-          kind: 'error',
-          // A mensagem de entrada inválida diz o que o principal recusou.
-          text:
-            result.error.code === 'INVALID_INPUT'
-              ? result.error.message
-              : t.errors[result.error.code],
-        });
-    });
+    void saving.track(window.glove.settings.setSecureDns(next), () => text.saved);
   }
 
   function choose(next: SecureDnsSettings): void {
     setEditingCustom(false);
     send(next);
-  }
-
-  function saveCustom(event: SubmitEvent<HTMLFormElement>): void {
-    event.preventDefault();
-    send({ mode: 'custom', template });
   }
 
   const customChecked = editingCustom || secureDns.mode === 'custom';
@@ -86,38 +63,66 @@ export function SecureDnsSection({ secureDns }: { secureDns: SecureDnsSettings }
           checked={customChecked}
           onSelect={() => {
             setEditingCustom(true);
-            setStatus({ kind: 'idle' });
+            saving.reset();
           }}
         />
       </div>
       {customChecked && (
-        <form className="clear-data" onSubmit={saveCustom}>
-          <label className="clear-data-field">
-            {text.template}
-            <input
-              value={template}
-              maxLength={MAX_DOH_TEMPLATE_LENGTH}
-              placeholder="https://dns.exemplo.net/dns-query"
-              spellCheck={false}
-              autoComplete="off"
-              required
-              onChange={(event) => {
-                setTemplate(event.target.value);
-                setStatus({ kind: 'idle' });
-              }}
-            />
-          </label>
-          <div className="clear-data-actions">
-            <button type="submit" disabled={status.kind === 'busy'}>
-              {text.save}
-            </button>
-          </div>
-        </form>
+        <CustomTemplateForm
+          template={template}
+          busy={saving.isBusy}
+          onChange={(next) => {
+            setTemplate(next);
+            saving.reset();
+          }}
+          onSave={() => {
+            send({ mode: 'custom', template });
+          }}
+        />
       )}
       <p className="settings-note">{text.strictNote}</p>
-      <span role="status" className={status.kind === 'error' ? 'settings-warning' : ''}>
-        {status.kind === 'done' || status.kind === 'error' ? status.text : ''}
-      </span>
+      <StatusMessage status={saving.status} />
     </section>
+  );
+}
+
+type CustomTemplateFormProps = {
+  template: string;
+  busy: boolean;
+  onChange: (template: string) => void;
+  onSave: () => void;
+};
+
+/** O endereço do servidor próprio, que só vale ao salvar. */
+function CustomTemplateForm({ template, busy, onChange, onSave }: CustomTemplateFormProps) {
+  const text = t.settings.secureDns;
+
+  function submit(event: SubmitEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    onSave();
+  }
+
+  return (
+    <form className="clear-data" onSubmit={submit}>
+      <label className="clear-data-field">
+        {text.template}
+        <input
+          value={template}
+          maxLength={MAX_DOH_TEMPLATE_LENGTH}
+          placeholder="https://dns.exemplo.net/dns-query"
+          spellCheck={false}
+          autoComplete="off"
+          required
+          onChange={(event) => {
+            onChange(event.target.value);
+          }}
+        />
+      </label>
+      <div className="clear-data-actions">
+        <button type="submit" disabled={busy}>
+          {text.save}
+        </button>
+      </div>
+    </form>
   );
 }
