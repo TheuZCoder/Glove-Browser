@@ -24,13 +24,11 @@ const sizeLimits = {
 };
 
 /**
- * Arquivos que ainda passam dos limites, com as regras que estouram. A lista só diminui: cada
- * tarefa da Fase 6 do TODO tira o seu arquivo daqui.
+ * Arquivos que ainda passam dos limites, com as regras que estouram. A lista só diminui e está
+ * vazia desde a Fase 6: um arquivo novo que estoure os limites precisa ser dividido.
  * @type {Record<string, (keyof typeof sizeLimits)[]>}
  */
-const sizeLimitExceptions = {
-  'src/main/index.ts': ['max-lines'],
-};
+const sizeLimitExceptions = {};
 
 /** @param {string[]} groups @param {string} message */
 function forbidImports(groups, message) {

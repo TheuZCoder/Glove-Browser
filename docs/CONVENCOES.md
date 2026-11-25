@@ -20,7 +20,7 @@ O objetivo é um código que se lê de cima a baixo, onde cada arquivo trata de 
 
 ## 2. Tamanho e forma
 
-Os limites abaixo valem no ESLint como erro. Os arquivos que ainda passam deles ficam numa lista de exceções em `eslint.config.mjs`, que só pode diminuir.
+Os limites abaixo valem no ESLint como erro, para todos os arquivos. A lista de exceções em `eslint.config.mjs` está vazia e não deve voltar a crescer: arquivo que estoura o limite é dividido.
 
 | Regra | Limite | Por quê |
 |---|---|---|
