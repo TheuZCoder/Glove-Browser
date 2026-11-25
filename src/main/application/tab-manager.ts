@@ -1,24 +1,11 @@
 import type { BlockCategory } from '../../contracts/block-count';
-import type { TabLoadError, TabState } from '../../contracts/browser-state';
+import type { TabState } from '../../contracts/browser-state';
 import type { ExternalProtocolPrompt } from '../../contracts/external-protocols';
 import type { MediaCaptureKind } from '../../contracts/permissions';
-import {
-  countAfterNavigation,
-  EMPTY_BLOCK_COUNT,
-  recordBlock,
-} from '../domain/blocker/block-counter';
-import { siteOf } from '../domain/blocker/site';
-import { externalSchemeOf } from '../domain/external-protocols';
-import { planFind } from '../domain/find/find-in-page';
+import { recordBlock } from '../domain/blocker/block-counter';
 import { GloveFailure } from '../domain/glove-failure';
-import { historyTitle, historyUrl } from '../domain/history';
-import { DEFAULT_ZOOM, stepZoom, type SiteZoomStore } from '../domain/zoom/site-zoom';
-import { HttpExceptions, httpsUpgradeOf } from '../domain/https-first';
+import { DEFAULT_ZOOM, stepZoom } from '../domain/zoom/site-zoom';
 import { savedWindowOf, type SavedWindow } from '../domain/session/saved-session';
-import { withoutTrackingParams } from '../domain/tracking-params';
-import { classifyLoadError, netErrorCode } from '../domain/load-errors';
-import { isSafeWebUrl, resolveNavigation } from '../domain/navigation';
-import { rememberBlockedPopup } from '../domain/popups/popup-policy';
 import {
   nextSuspensionAt,
   selectTabsToSuspend,
@@ -26,8 +13,13 @@ import {
 } from '../domain/resources/tab-suspension';
 import type { TaskTab } from '../domain/resources/task-list';
 import { ClosedTabs } from './closed-tabs';
+import type { PopupAcceptor, PopupContents, TabView, TabViewEvents } from './ports';
+import { tabViewEvents } from './tab-events';
+import type { TabHost } from './tab-host';
+import { TabLoader } from './tab-loader';
+import type { TabManagerOptions } from './tab-manager-options';
+import { applyZoom, backFromDownload, endFind, findInTab, tabSite } from './tab-page';
 import {
-  isDownloading,
   liveView,
   newTabRecord,
   suspensionCandidateOf,
@@ -35,59 +27,11 @@ import {
   taskTabOf,
   type TabRecord,
 } from './tab-record';
-import type {
-  HistoryRepository,
-  Logger,
-  PopupAcceptor,
-  PopupContents,
-  TabSurface,
-  TabView,
-  TabViewEvents,
-} from './ports';
 
 const NO_MEDIA_CAPTURE: readonly MediaCaptureKind[] = [];
 
 export { MAX_CLOSED_TABS } from './closed-tabs';
-
-export type TabManagerOptions = {
-  surface: TabSurface;
-  logger: Logger;
-  maxTabs: number;
-  /** Aguardado antes de cada navegação; usado para não abrir páginas antes do bloqueador. */
-  beforeNavigate: () => Promise<void>;
-  onChange: () => void;
-  now?: () => number;
-  /** Endereço de busca do buscador escolhido, terminando no parâmetro da consulta (FEAT-008). */
-  searchUrl?: () => string;
-  /**
-   * Hosts em que o usuário aceitou HTTP (FEAT-011). Compartilhado pelas janelas do mesmo tipo
-   * (normal ou privada); sem ele, a lista é só desta janela.
-   */
-  httpExceptions?: Pick<HttpExceptions, 'allow' | 'isAllowed'>;
-  /** Entrega a outro aplicativo um endereço confirmado pelo usuário (FEAT-012). */
-  openExternal?: (url: string) => void;
-  /**
-   * Tirar os parâmetros de rastreio deste endereço (FEAT-018)? Falso quando a proteção está
-   * desligada, no geral ou no site. Sem a opção, sempre tira.
-   */
-  removesTrackingParams?: (url: string) => boolean;
-  /** Câmera ou microfone liberados para a página da aba: nunca suspender (RF-RES-02). */
-  usesCameraOrMicrophone?: (contentsId: number, url: string) => boolean;
-  /** Câmera e microfone que a página da aba começou a usar (RF-PRM-04). */
-  mediaCaptureOf?: (contentsId: number) => readonly MediaCaptureKind[];
-  /** Onde as visitas são registradas (FEAT-019). As janelas privadas não recebem: nada é gravado. */
-  history?: Pick<HistoryRepository, 'recordVisit' | 'updateTitle'>;
-  /** A URL está nos favoritos; consulta em memória, feita a cada publicação (FEAT-020). */
-  isBookmarked?: (url: string) => boolean;
-  /**
-   * Zoom lembrado por site (FEAT-022). A janela normal guarda nas preferências; a privada,
-   * só na memória dela. Sem isto, o zoom vale só até a aba trocar de site.
-   */
-  siteZoom?: SiteZoomStore;
-};
-
-/** Aplica uma mudança na aba, se ela ainda existir, e avisa a UI. */
-type WithTab = (update: (tab: TabRecord) => void) => () => void;
+export type { TabManagerOptions } from './tab-manager-options';
 
 /**
  * Ciclo de vida das abas: abrir, ativar, fechar, navegar e publicar o estado.
@@ -103,11 +47,22 @@ export class TabManager {
   private overlayOpen = false;
   private nextPromptId = 1;
   private shownView: TabView | null = null;
-  private readonly httpExceptions: Pick<HttpExceptions, 'allow' | 'isAllowed'>;
   private readonly closedTabs = new ClosedTabs();
+  private readonly host: TabHost;
+  private readonly loader: TabLoader;
 
   constructor(private readonly options: TabManagerOptions) {
-    this.httpExceptions = options.httpExceptions ?? new HttpExceptions();
+    this.host = {
+      options,
+      find: (id) => this.find(id),
+      isActive: (tab) => tab.id === this.activeTabId,
+      refresh: () => {
+        this.syncVisibility();
+        options.onChange();
+      },
+      now: () => this.now(),
+    };
+    this.loader = new TabLoader(this.host, (id) => this.eventsFor(id));
   }
 
   get activeId(): number | null {
@@ -117,7 +72,7 @@ export class TabManager {
   snapshot(): TabState[] {
     return this.tabs.map((tab) =>
       tabStateOf(tab, {
-        site: this.siteOf(tab),
+        site: tabSite(tab),
         mediaCapture: this.mediaCaptureOf(tab),
         isBookmarked:
           !tab.isNewTab && !tab.error && (this.options.isBookmarked?.(tab.url) ?? false),
@@ -143,7 +98,7 @@ export class TabManager {
   async suspendTab(id: number): Promise<boolean> {
     const tab = this.find(id);
     if (!tab || id === this.activeTabId || !tab.view || tab.isNewTab) return false;
-    await this.suspend(id);
+    await this.loader.suspend(tab);
     return tab.suspended !== null;
   }
 
@@ -157,7 +112,7 @@ export class TabManager {
   /** Site da página na aba ativa; `null` na nova guia e na página de erro. */
   activeSite(): string | null {
     const tab = this.active();
-    return tab ? this.siteOf(tab) : null;
+    return tab ? tabSite(tab) : null;
   }
 
   /** Id do conteúdo web da aba ativa; `null` se ela ainda não carregou página. */
@@ -167,10 +122,10 @@ export class TabManager {
 
   /** Abre uma aba e a ativa. Com endereço, ele é validado antes de a aba existir. */
   open(address?: string): void {
-    const destination = address === undefined ? undefined : this.resolve(address);
+    const destination = address === undefined ? undefined : this.loader.resolve(address);
     this.ensureRoomForTab();
     const tab = this.addTab();
-    if (destination !== undefined) void this.load(tab, destination);
+    if (destination !== undefined) void this.loader.load(tab, destination);
     this.options.onChange();
   }
 
@@ -194,10 +149,10 @@ export class TabManager {
     if (previous) {
       previous.inactiveSince = this.now();
       // A busca é da aba que estava na frente; a barra de busca fecha ao trocar de aba.
-      this.endFind(previous);
+      endFind(previous);
     }
     this.activeTabId = id;
-    if (target.suspended) void this.wake(target);
+    if (target.suspended) void this.loader.wake(target);
     this.syncVisibility();
     this.options.onChange();
   }
@@ -231,7 +186,7 @@ export class TabManager {
     const target = created[saved.active] ?? created.at(-1);
     if (!target) return;
     this.activate(target.id);
-    if (target.suspended) void this.wake(target);
+    if (target.suspended) void this.loader.wake(target);
     this.options.onChange();
   }
 
@@ -264,9 +219,9 @@ export class TabManager {
     if (closed.history) {
       // O mesmo caminho da aba suspensa (FEAT-007): a view nova recebe o histórico.
       tab.suspended = closed.history;
-      void this.wake(tab);
+      void this.loader.wake(tab);
     } else {
-      void this.load(tab, closed.url);
+      void this.loader.load(tab, closed.url);
     }
     this.options.onChange();
   }
@@ -311,20 +266,8 @@ export class TabManager {
     const tab = this.tabs.find(({ view }) => view?.contentsId === contentsId);
     const view = tab?.view;
     if (!tab || !view || view.isDestroyed()) return;
-    tab.downloading = true;
-    tab.error = null;
-    tab.isLoading = false;
-    const current = view.currentUrl();
-    if (current === '' || current === 'about:blank') {
-      tab.isNewTab = true;
-      tab.url = '';
-      tab.title = '';
-    } else {
-      if (tab.beforeLoad?.url === current) tab.title = tab.beforeLoad.title;
-      tab.url = current;
-    }
-    this.syncVisibility();
-    this.options.onChange();
+    backFromDownload(tab, view.currentUrl());
+    this.host.refresh();
   }
 
   close(id: number): void {
@@ -355,8 +298,8 @@ export class TabManager {
     const tab = this.active();
     const insecureUrl = tab?.error?.insecureUrl;
     if (!tab || insecureUrl === undefined) return;
-    this.httpExceptions.allow(new URL(insecureUrl).hostname);
-    void this.load(tab, insecureUrl);
+    this.loader.httpExceptions.allow(new URL(insecureUrl).hostname);
+    void this.loader.load(tab, insecureUrl);
   }
 
   /**
@@ -367,22 +310,15 @@ export class TabManager {
     const tab = this.active();
     const view = tab?.view;
     if (!tab || !view || tab.isNewTab || tab.error) return;
-    const step = planFind(tab.findText, text, forward);
-    if (step.kind === 'stop') {
-      this.stopFindInPage();
-      return;
-    }
-    if (step.newSession) tab.find = null;
-    tab.findText = step.text;
-    view.find(step.text, { forward: step.forward, newSession: step.newSession });
-    this.options.onChange();
+    if (findInTab(tab, view, text, forward)) this.options.onChange();
+    else this.stopFindInPage();
   }
 
   /** Encerra a busca na aba ativa. */
   stopFindInPage(): void {
     const tab = this.active();
     if (tab?.findText == null) return;
-    this.endFind(tab);
+    endFind(tab);
     this.options.onChange();
   }
 
@@ -408,7 +344,7 @@ export class TabManager {
   async navigate(address: string): Promise<void> {
     const tab = this.active();
     if (!tab) return;
-    await this.load(tab, this.resolve(address));
+    await this.loader.load(tab, this.loader.resolve(address));
   }
 
   goBack(): void {
@@ -436,27 +372,14 @@ export class TabManager {
    */
   zoomActive(direction: 1 | -1 | 0): void {
     const tab = this.active();
-    const site = tab ? this.siteOf(tab) : null;
+    const site = tab ? tabSite(tab) : null;
     if (!tab || site === null) return;
     const factor = direction === 0 ? DEFAULT_ZOOM : stepZoom(tab.zoom, direction);
     this.options.siteZoom?.set(site, factor);
     for (const other of this.tabs) {
-      if (this.siteOf(other) === site) this.applyZoom(other, factor);
+      if (tabSite(other) === site) applyZoom(other, factor);
     }
     this.options.onChange();
-  }
-
-  private applyZoom(tab: TabRecord, factor: number): void {
-    tab.zoom = factor;
-    liveView(tab)?.setZoomFactor(factor);
-  }
-
-  /** Ao chegar numa página, usa o zoom lembrado para o site dela (ou 100%). */
-  private restoreZoom(tab: TabRecord): void {
-    const site = this.siteOf(tab);
-    if (site === null) return;
-    const factor = this.options.siteZoom?.get(site) ?? DEFAULT_ZOOM;
-    if (factor !== tab.zoom || factor !== DEFAULT_ZOOM) this.applyZoom(tab, factor);
   }
 
   /**
@@ -488,7 +411,8 @@ export class TabManager {
    */
   async suspendInactive(suspendAfterMs: number | null): Promise<void> {
     const ids = selectTabsToSuspend(this.suspensionCandidates(), this.now(), suspendAfterMs);
-    await Promise.all(ids.map((id) => this.suspend(id)));
+    const tabs = ids.map((id) => this.find(id)).filter((tab) => tab !== undefined);
+    await Promise.all(tabs.map((tab) => this.loader.suspend(tab)));
   }
 
   /** Quando alguma aba desta janela pode vencer o prazo; `null` se nenhuma pode (FEAT-041). */
@@ -514,242 +438,20 @@ export class TabManager {
     this.shownView = null;
   }
 
-  private async load(tab: TabRecord, address: string): Promise<void> {
-    // Sem parâmetros de rastreio (RF-PRV-09), antes de qualquer outra coisa.
-    const requested = this.withoutTracking(address);
-    // HTTPS por padrão (RF-PRV-06): o HTTP pedido só vale depois que o HTTPS falhar e o
-    // usuário confirmar.
-    const upgraded = this.httpsUpgradeOf(requested);
-    tab.upgradedFrom = upgraded === null ? null : requested;
-    const destination = upgraded ?? requested;
-    const view = (tab.view ??= this.options.surface.createView(this.eventsFor(tab.id)));
-    tab.suspended = null;
-    tab.beforeLoad = tab.isNewTab ? null : { title: tab.title, url: tab.url };
-    tab.downloading = false;
-    tab.url = destination;
-    tab.title = new URL(destination).hostname;
-    tab.error = null;
-    tab.blocked = EMPTY_BLOCK_COUNT;
-    this.endFind(tab);
-    tab.blockedPopups = [];
-    tab.isNewTab = false;
-    tab.isLoading = true;
-    this.syncVisibility();
-    this.options.onChange();
-
-    await this.options.beforeNavigate();
-    if (view.isDestroyed()) return;
-    try {
-      await view.load(destination);
-    } catch (error) {
-      // `downloadStarted` pode ter marcado a aba enquanto o carregamento esperava.
-      if (view.isDestroyed() || isDownloading(tab)) return;
-      tab.error ??= this.loadError(
-        tab,
-        destination,
-        error instanceof Error ? error.message : 'Falha na navegação.',
-      );
-      tab.isLoading = false;
-      this.syncVisibility();
-      this.options.onChange();
-    }
-  }
-
-  private withoutTracking(url: string): string {
-    if (this.options.removesTrackingParams?.(url) === false) return url;
-    return withoutTrackingParams(url) ?? url;
-  }
-
-  private httpsUpgradeOf(url: string): string | null {
-    return httpsUpgradeOf(url, (host) => this.httpExceptions.isAllowed(host));
-  }
-
-  /** Erro da aba; se falhou o HTTPS tentado no lugar do HTTP pedido, oferece o HTTP. */
-  private loadError(tab: TabRecord, url: string, message: string): TabLoadError {
-    const insecureUrl = tab.upgradedFrom;
-    const kind = classifyLoadError(message);
-    const description = netErrorCode(message) ?? message;
-    if (insecureUrl !== null && url === httpsUpgradeOf(insecureUrl, () => false)) {
-      return { url, description, kind, insecureUrl };
-    }
-    return { url, description, kind };
-  }
-
-  private async suspend(id: number): Promise<void> {
-    const tab = this.find(id);
-    const view = tab?.view;
-    if (!tab || !view) return;
-    const history = await view.discard();
-    if (this.find(id) !== tab || tab.view !== view) return;
-    if (!history) {
-      tab.refusedSuspension = true;
-      return;
-    }
-    tab.view = null;
-    tab.suspended = history;
-    tab.isLoading = false;
-    tab.blocked = EMPTY_BLOCK_COUNT;
-    // O usuário pode ter voltado para a aba enquanto ela saía.
-    if (tab.id === this.activeTabId) void this.wake(tab);
-    this.syncVisibility();
-    this.options.onChange();
-  }
-
-  /** Recria a aba suspensa e recarrega a página em que ela estava. */
-  private async wake(tab: TabRecord): Promise<void> {
-    const history = tab.suspended;
-    if (!history) return;
-    const view = this.options.surface.createView(this.eventsFor(tab.id));
-    tab.view = view;
-    tab.suspended = null;
-    tab.refusedSuspension = false;
-    tab.isLoading = true;
-    this.syncVisibility();
-    this.options.onChange();
-    try {
-      await view.restore(history);
-    } catch (error) {
-      if (view.isDestroyed()) return;
-      const message = error instanceof Error ? error.message : 'Falha ao reabrir a aba.';
-      tab.error ??= {
-        url: tab.url,
-        description: netErrorCode(message) ?? message,
-        kind: classifyLoadError(message),
-      };
-      tab.isLoading = false;
-      this.syncVisibility();
-      this.options.onChange();
-    }
-  }
-
-  private resolve(address: string): string {
-    const searchUrl = this.options.searchUrl?.();
-    return searchUrl === undefined
-      ? resolveNavigation(address)
-      : resolveNavigation(address, searchUrl);
-  }
-
   private now(): number {
     return (this.options.now ?? Date.now)();
   }
 
-  /** Os eventos da página de uma aba, separados por grupo. */
   private eventsFor(id: number): TabViewEvents {
-    const withTab: WithTab = (update) => () => {
-      const tab = this.find(id);
-      if (!tab) return;
-      update(tab);
-      this.syncVisibility();
-      this.options.onChange();
-    };
-    return {
-      ...this.loadEvents(withTab),
-      ...this.navigationEvents(id, withTab),
-      ...this.pageRequestEvents(id, withTab),
-    };
-  }
-
-  /** Título, carregamento e falha de carregamento. */
-  private loadEvents(
-    withTab: WithTab,
-  ): Pick<
-    TabViewEvents,
-    'onTitleChanged' | 'onLoadingStarted' | 'onLoadingStopped' | 'onNavigated' | 'onLoadFailed'
-  > {
-    return {
-      onTitleChanged: (title) => {
-        withTab((tab) => {
-          tab.title = title.trim();
-          this.recordTitle(tab);
-        })();
+    return tabViewEvents(id, {
+      host: this.host,
+      loader: this.loader,
+      acceptPopup: (url) => this.acceptPopup(url),
+      close: (tabId) => {
+        this.close(tabId);
       },
-      onLoadingStarted: withTab((tab) => {
-        tab.isLoading = true;
-        tab.error = null;
-      }),
-      onLoadingStopped: withTab((tab) => {
-        tab.isLoading = false;
-        this.syncUrl(tab);
-      }),
-      onNavigated: withTab((tab) => {
-        this.syncUrl(tab);
-        this.recordVisit(tab);
-        this.restoreZoom(tab);
-      }),
-      onLoadFailed: (url, description) => {
-        withTab((tab) => {
-          if (tab.downloading) return;
-          tab.error = this.loadError(tab, url, description);
-          tab.isLoading = false;
-        })();
-      },
-    };
-  }
-
-  /** Troca de documento, HTTPS e parâmetros de rastreio nos links, e outros aplicativos. */
-  private navigationEvents(
-    id: number,
-    withTab: WithTab,
-  ): Pick<
-    TabViewEvents,
-    'onDocumentNavigationStarted' | 'onNavigationRequested' | 'onExternalProtocol'
-  > {
-    return {
-      onDocumentNavigationStarted: (navigation) => {
-        withTab((tab) => {
-          tab.blocked = countAfterNavigation(tab.blocked, navigation);
-          if (!navigation.isSameDocument) {
-            tab.refusedSuspension = false;
-            tab.externalPrompt = null;
-            // O Chromium encerra a busca quando a página troca.
-            tab.findText = null;
-            tab.find = null;
-            tab.blockedPopups = [];
-          }
-        })();
-      },
-      onNavigationRequested: (url) => {
-        const tab = this.find(id);
-        if (!tab) return false;
-        const changes = this.withoutTracking(url) !== url || this.httpsUpgradeOf(url) !== null;
-        if (!changes) return false;
-        void this.load(tab, url);
-        return true;
-      },
-      onExternalProtocol: (url) => {
-        const scheme = externalSchemeOf(url);
-        if (scheme === null) return;
-        withTab((tab) => {
-          // O pedido mais novo substitui o anterior: só um diálogo por aba.
-          const site = tab.isNewTab ? null : siteOf(tab.url);
-          tab.externalPrompt = { id: this.nextPromptId++, site, scheme, url };
-        })();
-      },
-    };
-  }
-
-  /** O que a página pede ou responde por conta própria: busca, pop-ups e fechar. */
-  private pageRequestEvents(
-    id: number,
-    withTab: WithTab,
-  ): Pick<
-    TabViewEvents,
-    'onFindResult' | 'onPopupRequested' | 'onPopupBlocked' | 'onClosedByPage'
-  > {
-    return {
-      onFindResult: (result) => {
-        withTab((tab) => {
-          if (tab.findText !== null) tab.find = result;
-        })();
-      },
-      onPopupRequested: (url) => this.acceptPopup(url),
-      onPopupBlocked: (url) => {
-        withTab((tab) => (tab.blockedPopups = rememberBlockedPopup(tab.blockedPopups, url)))();
-      },
-      onClosedByPage: () => {
-        this.close(id);
-      },
-    };
+      nextPromptId: () => this.nextPromptId++,
+    });
   }
 
   private acceptPopup(url: string): PopupAcceptor | null {
@@ -792,38 +494,6 @@ export class TabManager {
     return tab;
   }
 
-  private endFind(tab: TabRecord): void {
-    if (tab.findText !== null) liveView(tab)?.stopFind();
-    tab.findText = null;
-    tab.find = null;
-  }
-
-  /** URL da página que a aba mostra agora, como entra no histórico; `null` se não deve entrar. */
-  private historyUrlOf(tab: TabRecord): string | null {
-    if (!this.options.history || !tab.view || tab.view.isDestroyed() || tab.error) return null;
-    return historyUrl(tab.view.currentUrl());
-  }
-
-  private recordVisit(tab: TabRecord): void {
-    const url = this.historyUrlOf(tab);
-    // O título chega depois, em `page-title-updated`; o desta hora ainda é o da página anterior.
-    if (url !== null) this.options.history?.recordVisit(url, this.now());
-  }
-
-  private recordTitle(tab: TabRecord): void {
-    const url = this.historyUrlOf(tab);
-    if (url !== null && tab.title) this.options.history?.updateTitle(url, historyTitle(tab.title));
-  }
-
-  private syncUrl(tab: TabRecord): void {
-    if (!tab.view || tab.view.isDestroyed()) return;
-    const url = tab.view.currentUrl();
-    if (isSafeWebUrl(url)) {
-      tab.url = url;
-      tab.isNewTab = false;
-    }
-  }
-
   /** Coloca na janela apenas a view que deve aparecer agora (no máximo uma). */
   private syncVisibility(): void {
     const tab = this.active();
@@ -850,9 +520,5 @@ export class TabManager {
 
   private find(id: number): TabRecord | undefined {
     return this.tabs.find((tab) => tab.id === id);
-  }
-
-  private siteOf(tab: TabRecord): string | null {
-    return tab.isNewTab || tab.error ? null : siteOf(tab.url);
   }
 }

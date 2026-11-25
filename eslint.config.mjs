@@ -29,7 +29,6 @@ const sizeLimits = {
  * @type {Record<string, (keyof typeof sizeLimits)[]>}
  */
 const sizeLimitExceptions = {
-  'src/main/application/tab-manager.ts': ['max-lines'],
   'src/main/index.ts': ['max-lines'],
 };
 

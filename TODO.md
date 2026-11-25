@@ -162,6 +162,7 @@ Objetivo: arquivos que se leem de cima a baixo, com um assunto só, e regras que
 - [x] **P2** `TabManager.eventsFor` (77 linhas) e `ElectronTabSurface.registerEvents` (82 linhas, uma função de 5 parâmetros): separar por grupo de eventos (navegação, busca, pop-ups, mídia)
 - [x] **P2** `registerIpc` (102 linhas) e `openBrowserWindow` (88): passar os grupos de handlers que faltam (configurações, histórico e dados, filtros, tarefas) para `main/composition/`, e a montagem do `TabManager` para uma função própria
 - [x] **P3** `parseBookmarksHtml` (complexidade 18) e `firefoxDefaultProfile` (14): quebrar em funções menores
+- [x] **P2** `tab-manager.ts` acima de 400 linhas: carregar, suspender e acordar em `tab-loader.ts`, os eventos da página em `tab-events.ts` e as funções da página (busca, zoom, histórico) em `tab-page.ts`. Sai da lista de exceções
 
 ### Testes
 

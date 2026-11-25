@@ -1,0 +1,146 @@
+import type { TabLoadError } from '../../contracts/browser-state';
+import { EMPTY_BLOCK_COUNT } from '../domain/blocker/block-counter';
+import { HttpExceptions, httpsUpgradeOf } from '../domain/https-first';
+import { classifyLoadError, netErrorCode } from '../domain/load-errors';
+import { resolveNavigation } from '../domain/navigation';
+import { withoutTrackingParams } from '../domain/tracking-params';
+import type { TabViewEvents } from './ports';
+import type { TabHost } from './tab-host';
+import { endFind } from './tab-page';
+import { isDownloading, type TabRecord } from './tab-record';
+
+/**
+ * Carregar, suspender e acordar abas. Aqui moram as regras que mudam o endereço antes de ele
+ * sair: parâmetros de rastreio (RF-PRV-09) e HTTPS por padrão (RF-PRV-06).
+ */
+export class TabLoader {
+  readonly httpExceptions: Pick<HttpExceptions, 'allow' | 'isAllowed'>;
+
+  constructor(
+    private readonly host: TabHost,
+    private readonly eventsFor: (id: number) => TabViewEvents,
+  ) {
+    this.httpExceptions = host.options.httpExceptions ?? new HttpExceptions();
+  }
+
+  /** Endereço digitado para endereço navegável, com o buscador escolhido (FEAT-008). */
+  resolve(address: string): string {
+    const searchUrl = this.host.options.searchUrl?.();
+    return searchUrl === undefined
+      ? resolveNavigation(address)
+      : resolveNavigation(address, searchUrl);
+  }
+
+  async load(tab: TabRecord, address: string): Promise<void> {
+    // Sem parâmetros de rastreio (RF-PRV-09), antes de qualquer outra coisa.
+    const requested = this.withoutTracking(address);
+    // HTTPS por padrão (RF-PRV-06): o HTTP pedido só vale depois que o HTTPS falhar e o
+    // usuário confirmar.
+    const upgraded = this.httpsUpgradeOf(requested);
+    tab.upgradedFrom = upgraded === null ? null : requested;
+    const destination = upgraded ?? requested;
+    const view = (tab.view ??= this.host.options.surface.createView(this.eventsFor(tab.id)));
+    startLoading(tab, destination);
+    this.host.refresh();
+
+    await this.host.options.beforeNavigate();
+    if (view.isDestroyed()) return;
+    try {
+      await view.load(destination);
+    } catch (error) {
+      // `downloadStarted` pode ter marcado a aba enquanto o carregamento esperava.
+      if (view.isDestroyed() || isDownloading(tab)) return;
+      tab.error ??= this.loadError(
+        tab,
+        destination,
+        error instanceof Error ? error.message : 'Falha na navegação.',
+      );
+      tab.isLoading = false;
+      this.host.refresh();
+    }
+  }
+
+  /** O link da página precisa de outro endereço: sem rastreio ou em HTTPS. */
+  changesOnNavigation(url: string): boolean {
+    return this.withoutTracking(url) !== url || this.httpsUpgradeOf(url) !== null;
+  }
+
+  /** Erro da aba; se falhou o HTTPS tentado no lugar do HTTP pedido, oferece o HTTP. */
+  loadError(tab: TabRecord, url: string, message: string): TabLoadError {
+    const insecureUrl = tab.upgradedFrom;
+    const kind = classifyLoadError(message);
+    const description = netErrorCode(message) ?? message;
+    if (insecureUrl !== null && url === httpsUpgradeOf(insecureUrl, () => false)) {
+      return { url, description, kind, insecureUrl };
+    }
+    return { url, description, kind };
+  }
+
+  /** Tira a aba da memória e guarda o histórico dela (FEAT-007). A página pode recusar. */
+  async suspend(tab: TabRecord): Promise<void> {
+    const view = tab.view;
+    if (!view) return;
+    const history = await view.discard();
+    if (this.host.find(tab.id) !== tab || tab.view !== view) return;
+    if (!history) {
+      tab.refusedSuspension = true;
+      return;
+    }
+    tab.view = null;
+    tab.suspended = history;
+    tab.isLoading = false;
+    tab.blocked = EMPTY_BLOCK_COUNT;
+    // O usuário pode ter voltado para a aba enquanto ela saía.
+    if (this.host.isActive(tab)) void this.wake(tab);
+    this.host.refresh();
+  }
+
+  /** Recria a aba suspensa e recarrega a página em que ela estava. */
+  async wake(tab: TabRecord): Promise<void> {
+    const history = tab.suspended;
+    if (!history) return;
+    const view = this.host.options.surface.createView(this.eventsFor(tab.id));
+    tab.view = view;
+    tab.suspended = null;
+    tab.refusedSuspension = false;
+    tab.isLoading = true;
+    this.host.refresh();
+    try {
+      await view.restore(history);
+    } catch (error) {
+      if (view.isDestroyed()) return;
+      const message = error instanceof Error ? error.message : 'Falha ao reabrir a aba.';
+      tab.error ??= {
+        url: tab.url,
+        description: netErrorCode(message) ?? message,
+        kind: classifyLoadError(message),
+      };
+      tab.isLoading = false;
+      this.host.refresh();
+    }
+  }
+
+  private withoutTracking(url: string): string {
+    if (this.host.options.removesTrackingParams?.(url) === false) return url;
+    return withoutTrackingParams(url) ?? url;
+  }
+
+  private httpsUpgradeOf(url: string): string | null {
+    return httpsUpgradeOf(url, (host) => this.httpExceptions.isAllowed(host));
+  }
+}
+
+/** A aba passa a mostrar o endereço novo, ainda carregando. */
+function startLoading(tab: TabRecord, destination: string): void {
+  tab.suspended = null;
+  tab.beforeLoad = tab.isNewTab ? null : { title: tab.title, url: tab.url };
+  tab.downloading = false;
+  tab.url = destination;
+  tab.title = new URL(destination).hostname;
+  tab.error = null;
+  tab.blocked = EMPTY_BLOCK_COUNT;
+  endFind(tab);
+  tab.blockedPopups = [];
+  tab.isNewTab = false;
+  tab.isLoading = true;
+}
