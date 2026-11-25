@@ -131,6 +131,7 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 - [x] **P2** DNS sobre HTTPS opcional (RF-PRV-12) · [FEAT-040](docs/spec/features/040-dns-sobre-https.md): DNS do sistema por padrão; Quad9, Mullvad, Cloudflare ou servidor próprio
 - [x] **P2** Suspensão de abas sem varredura a cada minuto (RF-RES-01) · [FEAT-041](docs/spec/features/041-suspensao-sem-varredura.md): um só temporizador para o próximo prazo; nenhum quando não há o que suspender
 - [x] **P2** Dividir `index.ts` e `tab-manager.ts` sem mudar comportamento (RNF-QUA) · [FEAT-042](docs/spec/features/042-dividir-arquivos-grandes.md): sessões, handlers IPC e opções de teste em `main/composition/`; registro da aba e abas fechadas em módulos próprios
+- [x] **P2** Referer entre sites só com a origem (RF-PRV-13) · [FEAT-043](docs/spec/features/043-referer-so-origem.md): vale mesmo quando a página pede o endereço completo
 
 ## Fase 6 — Qualidade de código (Clean Code)
 
