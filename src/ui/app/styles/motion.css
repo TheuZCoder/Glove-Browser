@@ -1,0 +1,10 @@
+/* Movimento reduzido (RNF-A11Y-03): o ícone de carregando para de girar e nada desliza. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

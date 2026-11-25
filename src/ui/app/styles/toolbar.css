@@ -1,0 +1,165 @@
+.toolbar {
+  height: var(--toolbar-height);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 16px;
+  background: #1e2330;
+}
+.nav-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.address-bar {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  flex: 1;
+  min-width: 0;
+  gap: 11px;
+  border-radius: 11px;
+  padding: 0 15px;
+  background: #121721;
+  border: 1px solid #303749;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.address-bar:focus-within {
+  border-color: #7384f0;
+  background: #111626;
+  box-shadow: 0 0 0 2px #7581de1d;
+}
+.address-security {
+  color: #778198;
+  flex: 0 0 auto;
+}
+.address-security.secure {
+  color: #84d6ad;
+}
+.address-bar input {
+  background: transparent;
+  color: #e9edfb;
+  border: 0;
+  outline: 0;
+  min-width: 0;
+  flex: 1;
+  font-size: 13px;
+  font-weight: 450;
+}
+.address-bar input::placeholder {
+  color: #7a8499;
+}
+.address-bar {
+  position: relative;
+}
+/* Sugestões (FEAT-021): logo abaixo da barra, por cima da foto da página. */
+.address-suggestions {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 90;
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  background: #191d29;
+  border: 1px solid #323746;
+  border-radius: 12px;
+  box-shadow: 0 12px 30px #0008;
+}
+.address-suggestions li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #e3e8f6;
+  cursor: pointer;
+  min-width: 0;
+}
+.address-suggestions li svg {
+  flex: 0 0 auto;
+  color: #8f99b3;
+}
+.address-suggestions li:hover,
+.address-suggestions li.highlighted {
+  background: #2e2c52;
+}
+.address-suggestion-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.address-suggestion-url {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #8f99b3;
+  font-size: 12px;
+}
+.address-clear {
+  color: #768096;
+  border: 0;
+  background: none;
+  padding: 0;
+  display: grid;
+}
+.address-clear:hover {
+  color: #fff;
+}
+.find-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  flex: 0 1 300px;
+  min-width: 190px;
+  padding: 0 6px 0 12px;
+  border-radius: 11px;
+  background: #121721;
+  border: 1px solid #7384f0;
+}
+.find-icon {
+  color: #778198;
+  flex: none;
+}
+.find-bar input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  color: #e9edfb;
+  border: 0;
+  outline: 0;
+  font-size: 13px;
+  margin-left: 4px;
+}
+.find-count {
+  flex: none;
+  font-size: 11px;
+  color: #929cb5;
+  white-space: nowrap;
+}
+.find-button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: #b9c2d7;
+}
+.find-button:hover:not(:disabled) {
+  background: #2a3142;
+}
+.find-button:disabled {
+  opacity: 0.4;
+}

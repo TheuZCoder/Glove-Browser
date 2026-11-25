@@ -1,0 +1,23 @@
+/* Regras e listas personalizadas (FEAT-032). */
+.custom-rules-field textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 110px;
+  padding: 10px;
+  font:
+    12px/1.5 ui-monospace,
+    'Cascadia Mono',
+    'DejaVu Sans Mono',
+    monospace;
+  color: #d5dbea;
+  background: #191d29;
+  border: 1px solid #323746;
+  border-radius: 10px;
+}
+.custom-rules-field textarea:focus-visible {
+  outline: 2px solid #758ffb;
+  outline-offset: 2px;
+}
+.custom-list-form {
+  margin-top: 10px;
+}

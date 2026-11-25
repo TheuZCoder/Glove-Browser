@@ -152,7 +152,7 @@ Objetivo: arquivos que se leem de cima a baixo, com um assunto só, e regras que
 - [x] **P2** `TabStrip.tsx` (171 linhas): passar o arrastar e soltar para um hook
 - [x] **P2** Os outros componentes acima de 100 linhas (`ProtectionPanel`, `ProxySection`, `CustomFiltersSection`, `HistoryPage`, `Toolbar`, `NewTabPage`, `TaskManagerPage`): dividir em partes com nome
 - [x] **P2** `i18n/pt-BR.ts` (545 linhas): um arquivo por área (`pt-BR/settings.ts`, `pt-BR/bookmarks.ts`...), com o mesmo objeto `t` para quem usa
-- [ ] **P3** `styles.css` (1.696 linhas): um arquivo de estilo por feature, importado pelo componente. O Vite junta tudo no build, então o peso não muda
+- [x] **P3** `styles.css` (1.696 linhas): um arquivo de estilo por feature, importado pelo componente. O Vite junta tudo no build, então o peso não muda · 19 arquivos em `ui/app/styles/`, importados por `styles.css` na ordem original em vez de pelo componente: assim a cascata não muda (o CSS do build saiu idêntico, byte a byte)
 
 ### Processo principal
 
