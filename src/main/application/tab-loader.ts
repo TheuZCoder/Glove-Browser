@@ -80,6 +80,9 @@ export class TabLoader {
   async suspend(tab: TabRecord): Promise<void> {
     const view = tab.view;
     if (!view) return;
+    // Antes de fechar: depois, não há página para ler (FEAT-052).
+    const fossil = await view.fossil();
+    if (this.host.find(tab.id) !== tab || tab.view !== view) return;
     const history = await view.discard();
     if (this.host.find(tab.id) !== tab || tab.view !== view) return;
     if (!history) {
@@ -88,10 +91,11 @@ export class TabLoader {
     }
     tab.view = null;
     tab.suspended = history;
+    tab.fossil = fossil;
     tab.isLoading = false;
     tab.blocked = EMPTY_BLOCK_COUNT;
-    // O usuário pode ter voltado para a aba enquanto ela saía.
-    if (this.host.isActive(tab)) void this.wake(tab);
+    // O usuário pode ter voltado para a aba enquanto ela saía; com a cópia, ela já se lê.
+    if (this.host.isActive(tab) && !fossil) void this.wake(tab);
     this.host.refresh();
   }
 
@@ -102,6 +106,7 @@ export class TabLoader {
     const view = this.host.options.surface.createView(this.eventsFor(tab.id));
     tab.view = view;
     tab.suspended = null;
+    tab.fossil = null;
     tab.refusedSuspension = false;
     tab.isLoading = true;
     this.host.refresh();
@@ -133,6 +138,7 @@ export class TabLoader {
 /** A aba passa a mostrar o endereço novo, ainda carregando. */
 function startLoading(tab: TabRecord, destination: string): void {
   tab.suspended = null;
+  tab.fossil = null;
   tab.beforeLoad = tab.isNewTab ? null : { title: tab.title, url: tab.url };
   tab.downloading = false;
   tab.url = destination;

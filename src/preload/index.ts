@@ -75,6 +75,7 @@ const api: GloveAPI = {
     findInPage: (text, forward) => invoke(InvokeChannel.findInPage, { text, forward }),
     stopFindInPage: () => invoke(InvokeChannel.stopFindInPage),
     openBlockedPopup: (index) => invoke(InvokeChannel.openBlockedPopup, index),
+    fossil: () => invoke(InvokeChannel.getFossil),
   },
   blocker: {
     toggle: () => invoke(InvokeChannel.toggleBlocker),

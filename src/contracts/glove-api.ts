@@ -1,6 +1,7 @@
 import type { AboutInfo } from './about';
 import type { CustomFilters } from './custom-filters';
 import type { ConnectionsState } from './connections';
+import type { TabFossil } from './fossil';
 import type { TaskList, TaskTarget } from './tasks';
 import type {
   BookmarkExportResult,
@@ -58,6 +59,8 @@ export type GloveAPI = {
     stopFindInPage: Command;
     /** Abre numa aba nova um pop-up que a aba ativa bloqueou (FEAT-009). */
     openBlockedPopup(index: number): Promise<Result<void>>;
+    /** Foto e texto da aba ativa suspensa, para ler sem recarregar (FEAT-052). */
+    fossil(): Promise<Result<TabFossil | null>>;
   };
   blocker: {
     toggle: Command;

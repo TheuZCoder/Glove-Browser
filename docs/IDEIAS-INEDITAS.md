@@ -57,6 +57,8 @@ Sugestão: começar por 1, 2 e 3. A 1 é barata e prova o maior argumento do Glo
 
 **Esforço.** M. Pontos de atenção: não capturar abas com dados sensíveis abertos (formulário de senha, modo cofre da ideia 10); a fóssil herda as regras de limpeza de dados.
 
+> Implementado no FEAT-052 só com o texto: o Chromium não desenha uma aba fora da janela, então não há foto para capturar na hora de suspender. A cópia fica na memória, não em disco.
+
 ## 3. Orçamento de CPU por site
 
 **O que é.** Cada site recebe um orçamento de CPU (ex.: "no máximo 15% de um núcleo em média por minuto", ajustado pelo perfil Economia/Equilíbrio/Desempenho). Se um site em **primeiro plano** passa do limite por muito tempo (minerador, anúncio pesado, script em loop), o Glove reduz a velocidade dele (CDP `Emulation.setCPUThrottlingRate`) e mostra um aviso honesto: "este site está usando muita CPU; deixei mais lento. Liberar?". O usuário pode liberar para sempre por site.

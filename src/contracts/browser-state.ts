@@ -60,6 +60,11 @@ export type TabState = {
   site: string | null;
   /** A aba foi suspensa para liberar memória; recarrega ao ser ativada (FEAT-007). */
   isSuspended: boolean;
+  /**
+   * A aba suspensa guardou foto e texto (FEAT-052): ao abri-la, a UI mostra a cópia e só
+   * recarrega quando o usuário pede.
+   */
+  hasFossil: boolean;
   /** Resultado da busca na página; `null` sem busca ou enquanto o primeiro não chegou. */
   find: FindResult | null;
   /** Pop-ups bloqueados na página atual, do mais antigo ao mais novo; zera a cada página (FEAT-009). */

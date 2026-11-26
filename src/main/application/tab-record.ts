@@ -1,6 +1,7 @@
 import type { BlockCount } from '../../contracts/block-count';
 import type { FindResult, TabLoadError, TabState } from '../../contracts/browser-state';
 import type { ExternalProtocolPrompt } from '../../contracts/external-protocols';
+import type { TabFossil } from '../../contracts/fossil';
 import type { MediaCaptureKind } from '../../contracts/permissions';
 import type { TaskState } from '../../contracts/tasks';
 import { EMPTY_BLOCK_COUNT } from '../domain/blocker/block-counter';
@@ -28,6 +29,8 @@ export type TabRecord = {
   blocked: BlockCount;
   /** Histórico da aba suspensa; com ele, `view` é `null` e o processo da página foi liberado. */
   suspended: TabHistory | null;
+  /** Foto e texto da aba suspensa, lidos sem recarregar (FEAT-052); some ao acordar. */
+  fossil: TabFossil | null;
   /** Quando a aba deixou de ser a ativa (ms desde 1970). */
   inactiveSince: number;
   /** A página recusou sair na última tentativa de suspensão; só tenta de novo noutra página. */
@@ -61,6 +64,7 @@ export function newTabRecord(id: number, now: number): TabRecord {
     error: null,
     blocked: EMPTY_BLOCK_COUNT,
     suspended: null,
+    fossil: null,
     inactiveSince: now,
     refusedSuspension: false,
     blockedPopups: [],
@@ -104,6 +108,7 @@ export function tabStateOf(tab: TabRecord, extras: TabStateExtras): TabState {
     blocked: tab.blocked,
     site: extras.site,
     isSuspended: tab.suspended !== null,
+    hasFossil: tab.suspended !== null && tab.fossil !== null,
     find: tab.find,
     blockedPopups: tab.blockedPopups,
     mediaCapture: extras.mediaCapture,
@@ -144,4 +149,19 @@ export function suspensionCandidateOf(
     isAudible: view?.isAudible() ?? false,
     usesCameraOrMicrophone: view !== null && usesCameraOrMicrophone(view),
   };
+}
+
+/** As abas da janela para as regras de suspensão, com a câmera e o microfone de cada página. */
+export function suspensionCandidatesOf(
+  tabs: readonly TabRecord[],
+  activeId: number | null,
+  usesCameraOrMicrophone: ((contentsId: number, url: string) => boolean) | undefined,
+): SuspensionCandidate[] {
+  return tabs.map((tab) =>
+    suspensionCandidateOf(
+      tab,
+      tab.id === activeId,
+      (view) => usesCameraOrMicrophone?.(view.contentsId, tab.url) ?? false,
+    ),
+  );
 }

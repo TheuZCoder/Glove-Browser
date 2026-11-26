@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import type { MediaCaptureKind } from '../../contracts/permissions';
+import type { TabFossil } from '../../contracts/fossil';
 import type {
   Logger,
   PopupContents,
@@ -38,6 +39,8 @@ export class FakeTabView implements TabView {
   /** Simula uma página com formulário editado, que recusa sair. */
   refusesToLeave = false;
   restoredFrom: TabHistory | null = null;
+  /** O que `fossil()` devolve; sem cópia, a aba suspensa acorda ao ser aberta (FEAT-052). */
+  fossilResult: TabFossil | null = null;
 
   constructor(
     readonly events: TabViewEvents,
@@ -66,6 +69,9 @@ export class FakeTabView implements TabView {
     if (this.refusesToLeave) return Promise.resolve(null);
     this.destroyed = true;
     return Promise.resolve({ kind: 'tab-history', state: this.url });
+  }
+  fossil(): Promise<TabFossil | null> {
+    return Promise.resolve(this.fossilResult);
   }
   historySnapshot(): TabHistory | null {
     return this.url === '' ? null : { kind: 'tab-history', state: this.url };

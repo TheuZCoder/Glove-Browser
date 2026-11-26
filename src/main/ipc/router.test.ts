@@ -115,6 +115,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     })),
     'tasks:suspend': vi.fn(),
     'tasks:close': vi.fn(),
+    'tabs:fossil': () => null,
     'connections:list': () => ({
       entries: [],
       secureDnsServer: null,

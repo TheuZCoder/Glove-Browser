@@ -39,4 +39,9 @@ export const insights = {
         ? 'Atualização do Glove: conferida 1 minuto depois de abrir e uma vez por dia, só no app instalado.'
         : 'Atualização do Glove: desligada.',
   },
+  fossil: {
+    label: 'Cópia da aba suspensa',
+    notice: 'Aba suspensa para economizar memória. Este é o texto dela, para ler sem recarregar.',
+    wake: 'Recarregar a página',
+  },
 } as const;

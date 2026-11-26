@@ -190,6 +190,7 @@ Objetivo: o navegador se recupera sozinho do que der errado, e os testes provam 
 Objetivo: as 12 ideias de [docs/IDEIAS-INEDITAS.md](docs/IDEIAS-INEDITAS.md), que nenhum outro navegador entrega pronto. Matheus pediu todas em 2026-11-26; um PR por ideia, em ordem.
 
 - [~] **P1** Painel "O que o Glove enviou": os pedidos do próprio navegador, conferidos com o ADR-0005 (RF-PRV-15) · [FEAT-051](docs/spec/features/051-conexoes-do-glove.md)
+- [~] **P1** Aba fóssil: a aba suspensa mostra o texto dela sem recarregar, até o usuário pedir (RF-RES-08) · [FEAT-052](docs/spec/features/052-aba-fossil.md)
 
 ---
 
