@@ -78,6 +78,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-RES-04 | Limitar atividade em segundo plano | S | 3 | Abas em segundo plano têm timers limitados (`backgroundThrottling`) |
 | RF-RES-05 | Gerenciador de tarefas | C | 4 | Lista abas com memória e CPU aproximadas; permite suspender ou fechar |
 | RF-RES-06 | Encerrar sem processos residentes | M | 1 | Fechar a última janela encerra o app; nenhum serviço fica rodando (exceto se o usuário ativar algo que exija) |
+| RF-RES-07 | Suspensão sob pressão de memória | S | 7 | Com pouca RAM livre no sistema, a aba de fundo mais antiga é suspensa, uma por vez, em qualquer perfil e com as exceções do RF-RES-02 (FEAT-045) |
 
 ### DAT — Dados do usuário
 

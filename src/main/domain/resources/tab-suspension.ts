@@ -67,7 +67,7 @@ export function selectTabsToSuspend(
 }
 
 /** A aba está impedida de sair agora, mesmo vencida (RF-RES-02). */
-function isHeldBack(tab: SuspensionCandidate): boolean {
+export function isHeldBack(tab: SuspensionCandidate): boolean {
   return tab.isLoading || tab.isAudible || tab.usesCameraOrMicrophone;
 }
 

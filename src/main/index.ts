@@ -15,7 +15,6 @@ import type { SettingsDependencies } from './application/settings-commands';
 import { StatePublisher } from './application/state-publisher';
 import { FILTER_UPDATE_CHECK_MS } from './domain/blocker/filter-updates';
 import { hostResolverOptions } from './domain/secure-dns';
-import { SUSPEND_AFTER_MS } from './domain/resources/tab-suspension';
 import { DEFAULT_PREFERENCES, type Preferences } from './domain/preferences';
 import type { KeyInput } from './domain/shortcuts';
 import { GhosteryBlocker } from './infrastructure/blocker/ghostery-blocker';
@@ -42,7 +41,6 @@ import { UpdateService } from './application/update-service';
 import { electronUpdater } from './infrastructure/electron/electron-updater';
 import type { SavedWindow } from './domain/session/saved-session';
 import { electronBrowsingData } from './infrastructure/electron/browsing-data';
-import { nodeOneShotTimer, SuspensionScheduler } from './application/suspension-scheduler';
 import { isMainFrame, registerIpcRouter, type IpcSender } from './ipc/router';
 import { bookmarkHandlers, toggleActiveBookmark } from './composition/bookmark-handlers';
 import { BROWSING_PARTITION, BrowsingSessions } from './composition/browsing-sessions';
@@ -51,7 +49,8 @@ import { browserSnapshot } from './composition/browser-snapshot';
 import { handleKeyInput } from './composition/key-input';
 import { createTabManager, type TabManagerSources } from './composition/tab-manager-factory';
 import { watchWindow } from './composition/window-lifecycle';
-import { importHome, testSuspendAfterMs, torCommand } from './composition/test-switches';
+import { importHome, torCommand } from './composition/test-switches';
+import { createTabSuspension } from './composition/tab-suspension';
 import { windowHandlers } from './composition/window-handlers';
 import { settingsHandlers } from './composition/settings-handlers';
 import { dataHandlers, knownOriginsOf } from './composition/data-handlers';
@@ -336,20 +335,10 @@ function scheduleFilterUpdates(): void {
   setInterval(check, FILTER_UPDATE_CHECK_MS).unref();
 }
 
-const testSuspendLimit = testSuspendAfterMs();
-
-/**
- * Suspensão de abas inativas em todas as janelas (FEAT-007). Um temporizador só, armado para o
- * próximo prazo, em vez de conferir a cada minuto (FEAT-041).
- */
-const tabSuspension = new SuspensionScheduler({
-  windows: () => [...runtimes.values()].map(({ tabs }) => tabs),
-  suspendAfterMs: () => testSuspendLimit ?? SUSPEND_AFTER_MS[preferences.resourceProfile],
-  now: Date.now,
-  timer: nodeOneShotTimer(),
-  onError: (error) => {
-    logger.error('Glove: falha ao suspender abas.', error);
-  },
+const tabSuspension = createTabSuspension({
+  tabs: () => [...runtimes.values()].map(({ tabs }) => tabs),
+  resourceProfile: () => preferences.resourceProfile,
+  logger,
 });
 
 const settingsDeps = (): SettingsDependencies => ({

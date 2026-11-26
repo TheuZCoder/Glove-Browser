@@ -5,6 +5,7 @@ import type { MediaCaptureKind } from '../../contracts/permissions';
 import { recordBlock } from '../domain/blocker/block-counter';
 import { GloveFailure } from '../domain/glove-failure';
 import { isPageFailure } from '../domain/page-failure';
+import { oldestBackgroundTab } from '../domain/resources/memory-pressure';
 import { DEFAULT_ZOOM, stepZoom } from '../domain/zoom/site-zoom';
 import { savedWindowOf, type SavedWindow } from '../domain/session/saved-session';
 import {
@@ -420,6 +421,11 @@ export class TabManager {
   }
 
   /** Quando alguma aba desta janela pode vencer o prazo; `null` se nenhuma pode (FEAT-041). */
+  /** A aba de fundo que sairia primeiro sob pressão de memória (FEAT-045). */
+  pressureCandidate(): { id: number; inactiveSince: number } | null {
+    return oldestBackgroundTab(this.suspensionCandidates());
+  }
+
   nextSuspensionAt(suspendAfterMs: number | null): number | null {
     return nextSuspensionAt(this.suspensionCandidates(), this.now(), suspendAfterMs);
   }
