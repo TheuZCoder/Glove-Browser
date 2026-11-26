@@ -101,7 +101,10 @@ function navigationEvents(
     },
     onNavigationRequested: (url) => {
       const tab = host.find(id);
-      if (!tab || !loader.changesOnNavigation(url)) return false;
+      if (!tab) return false;
+      // Com a rede cortada, a página não sai para outro endereço sozinha (FEAT-054).
+      if (tab.networkCut) return true;
+      if (!loader.changesOnNavigation(url)) return false;
       void loader.load(tab, url);
       return true;
     },
@@ -120,7 +123,7 @@ function navigationEvents(
 /** O que a página pede ou responde por conta própria: busca, pop-ups e fechar. */
 function pageRequestEvents(
   id: number,
-  { acceptPopup, close }: TabEventsDeps,
+  { host, acceptPopup, close }: TabEventsDeps,
   withTab: WithTab,
 ): Pick<TabViewEvents, 'onFindResult' | 'onPopupRequested' | 'onPopupBlocked' | 'onClosedByPage'> {
   return {
@@ -129,7 +132,12 @@ function pageRequestEvents(
         if (tab.findText !== null) tab.find = result;
       })();
     },
-    onPopupRequested: (url) => acceptPopup(url),
+    onPopupRequested: (url) => {
+      // Uma janela nova teria rede: da aba cortada, o pop-up conta como bloqueado (FEAT-054).
+      if (!host.find(id)?.networkCut) return acceptPopup(url);
+      withTab((tab) => (tab.blockedPopups = rememberBlockedPopup(tab.blockedPopups, url)))();
+      return null;
+    },
     onPopupBlocked: (url) => {
       withTab((tab) => (tab.blockedPopups = rememberBlockedPopup(tab.blockedPopups, url)))();
     },

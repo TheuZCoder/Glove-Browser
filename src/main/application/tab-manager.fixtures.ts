@@ -35,6 +35,7 @@ export class FakeTabView implements TabView {
   readonly find = vi.fn();
   readonly stopFind = vi.fn();
   readonly setZoomFactor = vi.fn();
+  readonly setNetworkCut = vi.fn();
   audible = false;
   /** Simula uma página com formulário editado, que recusa sair. */
   refusesToLeave = false;

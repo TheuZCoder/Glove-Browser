@@ -13,6 +13,7 @@ export type BrowserCommandDependencies = {
     | 'moveActive'
     | 'reopenClosed'
     | 'zoomActive'
+    | 'toggleNetworkCut'
   >;
   focusAddressBar: () => void;
   openPrivateWindow: () => void;
@@ -94,6 +95,9 @@ const ACTIONS: Record<BrowserCommand, Action> = {
   },
   'zoom-reset': ({ tabs }) => {
     tabs.zoomActive(0);
+  },
+  'toggle-network-cut': ({ tabs }) => {
+    tabs.toggleNetworkCut();
   },
 };
 

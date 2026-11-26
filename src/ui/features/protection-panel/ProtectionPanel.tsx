@@ -16,6 +16,9 @@ type ProtectionPanelProps = {
   onToggle: () => void;
   onToggleSite: () => void;
   onSetFilterUpdates: (enabled: boolean) => void;
+  /** A rede da aba ativa está cortada (FEAT-054). */
+  networkCut: boolean;
+  onToggleNetworkCut: () => void;
   /** Avisado quando o painel abre ou fecha, para a página sair da frente (BUG-001). */
   onOpenChange: (open: boolean) => void;
 };
@@ -60,11 +63,23 @@ function BlockedBreakdown({ page, sessionTotal }: { page: BlockCount; sessionTot
 
 type PanelBodyProps = Pick<
   ProtectionPanelProps,
-  'blocker' | 'site' | 'onToggle' | 'onToggleSite' | 'onSetFilterUpdates'
+  | 'blocker'
+  | 'site'
+  | 'onToggle'
+  | 'onToggleSite'
+  | 'onSetFilterUpdates'
+  | 'networkCut'
+  | 'onToggleNetworkCut'
 > & { siteProtected: boolean };
 
 /** Os interruptores: proteção geral, só neste site e atualização das listas. */
-function ProtectionSwitches({ blocker, site, siteProtected, ...actions }: PanelBodyProps) {
+function ProtectionSwitches({
+  blocker,
+  site,
+  siteProtected,
+  networkCut,
+  ...actions
+}: PanelBodyProps) {
   const { filters } = blocker;
   return (
     <>
@@ -91,6 +106,14 @@ function ProtectionSwitches({ blocker, site, siteProtected, ...actions }: PanelB
         checked={filters.updatesEnabled}
         onChange={actions.onSetFilterUpdates}
       />
+      {site !== null && (
+        <ProtectionRow
+          label={t.networkCut.toggleLabel}
+          detail={<small className="protection-site">{t.networkCut.toggleDetail}</small>}
+          checked={networkCut}
+          onChange={actions.onToggleNetworkCut}
+        />
+      )}
     </>
   );
 }

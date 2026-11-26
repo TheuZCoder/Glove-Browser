@@ -77,6 +77,7 @@ const api: GloveAPI = {
     openBlockedPopup: (index) => invoke(InvokeChannel.openBlockedPopup, index),
     fossil: () => invoke(InvokeChannel.getFossil),
     releaseCpu: () => invoke(InvokeChannel.releaseCpu),
+    toggleNetworkCut: () => invoke(InvokeChannel.toggleNetworkCut),
   },
   blocker: {
     toggle: () => invoke(InvokeChannel.toggleBlocker),

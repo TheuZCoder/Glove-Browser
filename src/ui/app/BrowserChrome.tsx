@@ -28,6 +28,7 @@ type BrowserChromeProps = {
 /** O que cada aviso da página desfaz (Fase 8). */
 const pageActions: Record<PageAction, () => ReturnType<GloveAPI['tabs']['releaseCpu']>> = {
   'release-cpu': () => window.glove.tabs.releaseCpu(),
+  'restore-network': () => window.glove.tabs.toggleNetworkCut(),
 };
 
 /** A parte de cima da janela: abas, barra de ferramentas e os painéis à direita dela. */
@@ -152,6 +153,10 @@ function ToolbarPanels({ state, activeTab, run, setOverlay }: BrowserChromeProps
         }}
         onSetFilterUpdates={(enabled) => {
           run(blocker.setFilterUpdates(enabled));
+        }}
+        networkCut={activeTab?.pageStatus.networkCut ?? false}
+        onToggleNetworkCut={() => {
+          run(tabs.toggleNetworkCut());
         }}
         onOpenChange={onPanelOpenChange}
       />

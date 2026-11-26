@@ -2,6 +2,7 @@ import { siteOf } from '../domain/blocker/site';
 import { planFind } from '../domain/find/find-in-page';
 import { historyTitle, historyUrl } from '../domain/history';
 import { isSafeWebUrl } from '../domain/navigation';
+import { isPageFailure } from '../domain/page-failure';
 import { DEFAULT_ZOOM, stepZoom, type SiteZoomStore } from '../domain/zoom/site-zoom';
 import type { HistoryRepository } from './ports';
 import { liveView, type TabRecord } from './tab-record';
@@ -86,6 +87,48 @@ export function recordVisit(tab: TabRecord, history: History, now: number): void
 export function recordTitle(tab: TabRecord, history: History): void {
   const url = historyUrlOf(tab, history);
   if (url !== null && tab.title) history?.updateTitle(url, historyTitle(tab.title));
+}
+
+/**
+ * Corta ou devolve a rede da página da aba (FEAT-054). Devolve `false` se a aba não tem página
+ * aberta: na nova guia, na página de erro e na aba suspensa não há o que cortar.
+ */
+export function setNetworkCut(tab: TabRecord, cut: boolean): boolean {
+  const view = liveView(tab);
+  if (!view || tab.isNewTab || tab.error) return false;
+  tab.networkCut = cut;
+  view.setNetworkCut(cut);
+  return true;
+}
+
+/** Antes de uma navegação pedida pelo usuário pelo Glove, a rede volta (FEAT-054). */
+export function restoreNetwork(tab: TabRecord): void {
+  if (!tab.networkCut) return;
+  tab.networkCut = false;
+  liveView(tab)?.setNetworkCut(false);
+}
+
+/** Volta (`-1`) ou avança (`1`) no histórico da aba, com a rede de volta. `false` se não há para onde. */
+export function goInHistory(tab: TabRecord | undefined, step: 1 | -1): boolean {
+  const view = tab?.view;
+  if (!tab || !view || !(step < 0 ? view.canGoBack() : view.canGoForward())) return false;
+  restoreNetwork(tab);
+  if (step < 0) view.goBack();
+  else view.goForward();
+  return true;
+}
+
+/** Recarrega a aba; a cópia de uma aba suspensa acorda a página de verdade (FEAT-052). */
+export function reloadTab(tab: TabRecord, wake: (tab: TabRecord) => void): void {
+  if (tab.isNewTab) return;
+  if (tab.suspended) {
+    wake(tab);
+    return;
+  }
+  restoreNetwork(tab);
+  // A página caiu ou travou: só um processo novo a traz de volta (FEAT-044).
+  if (tab.error && isPageFailure(tab.error.kind)) tab.view?.recover();
+  else tab.view?.reload();
 }
 
 /** Aplica o zoom na aba e na página dela, se estiver aberta (FEAT-022). */

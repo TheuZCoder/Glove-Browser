@@ -5,6 +5,11 @@
 export type PageStatus = {
   /** A página passou do orçamento de CPU e está mais lenta de propósito (FEAT-053). */
   cpuLimited: boolean;
+  /** O usuário cortou a rede da aba: nenhum pedido novo sai da página (FEAT-054). */
+  networkCut: boolean;
 };
 
-export const NO_PAGE_STATUS: PageStatus = { cpuLimited: false };
+/** O que vem de fora do `TabManager`, por conteúdo web. */
+export type ExternalPageStatus = Pick<PageStatus, 'cpuLimited'>;
+
+export const NO_PAGE_STATUS: PageStatus = { cpuLimited: false, networkCut: false };

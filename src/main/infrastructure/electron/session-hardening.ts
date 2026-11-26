@@ -30,7 +30,7 @@ export function hardenSession(session: Session, { appNames }: SessionHardeningOp
   session.setSpellCheckerLanguages([]);
 
   // RF-PRV-13: para outro site, o Referer leva só a origem, mesmo que a página peça mais
-  // (FEAT-043). O bloqueador usa outros eventos (onBeforeRequest e onHeadersReceived).
+  // (FEAT-043). O `onBeforeRequest` é do `RequestGate` (bloqueador e corte de rede, FEAT-054).
   session.webRequest.onBeforeSendHeaders((details, callback) => {
     callback({ requestHeaders: withCrossSiteReferrer(details.requestHeaders, details.url) });
   });

@@ -1,4 +1,4 @@
-import type { PageStatus } from '../../contracts/page-status';
+import type { ExternalPageStatus } from '../../contracts/page-status';
 import type { MediaCaptureKind } from '../../contracts/permissions';
 import type { HttpExceptions } from '../domain/https-first';
 import type { SiteZoomStore } from '../domain/zoom/site-zoom';
@@ -40,5 +40,5 @@ export type TabManagerOptions = {
    */
   siteZoom?: SiteZoomStore;
   /** O que o Glove faz com a página agora, além do bloqueador: freio de CPU etc. (Fase 8). */
-  pageStatusOf?: (contentsId: number) => PageStatus;
+  pageStatusOf?: (contentsId: number) => ExternalPageStatus;
 };

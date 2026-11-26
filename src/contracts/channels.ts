@@ -107,6 +107,7 @@ export const InvokeChannel = {
   listConnections: 'connections:list',
   getFossil: 'tabs:fossil',
   releaseCpu: 'tabs:release-cpu',
+  toggleNetworkCut: 'tabs:toggle-network-cut',
   removeCpuException: 'settings:remove-cpu-exception',
 } as const;
 
@@ -209,6 +210,7 @@ export type InvokeContract = {
   'tabs:fossil': { input: undefined; output: TabFossil | null };
   /** Libera do orçamento de CPU o site da aba ativa, de vez (FEAT-053). */
   'tabs:release-cpu': { input: undefined; output: void };
+  'tabs:toggle-network-cut': { input: undefined; output: void };
   /** O site volta a ter orçamento de CPU. */
   'settings:remove-cpu-exception': { input: string; output: void };
 };

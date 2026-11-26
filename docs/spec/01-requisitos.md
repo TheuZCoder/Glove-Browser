@@ -60,6 +60,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-PRV-13 | Referer entre sites só com a origem | S | 5 | Requisição para outro site leva no cabeçalho Referer só a origem (`https://site/`), mesmo que a página peça o endereço completo; no mesmo site nada muda: FEAT-043 |
 | RF-PRV-14 | Limpar ao sair | S | 7 | Opção desligada por padrão: ao fechar, apaga cookies, dados dos sites e cache das janelas normais, menos os sites que o usuário mantiver; histórico e favoritos ficam (D-20 = B): FEAT-046 |
 | RF-PRV-15 | O usuário vê o que o navegador enviou | S | 8 | Página interna lista, ao vivo e só em memória, cada pedido que o próprio Glove fez (listas, atualização, Tor), com o motivo da tabela do ADR-0005; pedido fora da tabela aparece em destaque (FEAT-051) |
+| RF-PRV-16 | Cortar a rede de uma aba | S | 8 | Interruptor no painel de proteção e Ctrl+Shift+X: a página fica aberta, mas nenhum pedido novo sai dela, ela não navega nem abre pop-up sozinha; a barra avisa "Rede cortada" e navegar pelo Glove devolve a rede (FEAT-054) |
 
 ### PRM — Permissões
 

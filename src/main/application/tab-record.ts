@@ -3,7 +3,11 @@ import type { FindResult, TabLoadError, TabState } from '../../contracts/browser
 import type { ExternalProtocolPrompt } from '../../contracts/external-protocols';
 import type { TabFossil } from '../../contracts/fossil';
 import type { MediaCaptureKind } from '../../contracts/permissions';
-import { NO_PAGE_STATUS, type PageStatus } from '../../contracts/page-status';
+import {
+  NO_PAGE_STATUS,
+  type ExternalPageStatus,
+  type PageStatus,
+} from '../../contracts/page-status';
 import type { TaskState } from '../../contracts/tasks';
 import { EMPTY_BLOCK_COUNT } from '../domain/blocker/block-counter';
 import type { SuspensionCandidate } from '../domain/resources/tab-suspension';
@@ -51,6 +55,8 @@ export type TabRecord = {
   downloading: boolean;
   /** Zoom aplicado à página da aba; 1 é 100% (FEAT-022). */
   zoom: number;
+  /** A rede da página está cortada (FEAT-054); volta em qualquer navegação pedida pelo Glove. */
+  networkCut: boolean;
 };
 
 /** Uma nova guia, ainda sem view nem página. */
@@ -76,6 +82,7 @@ export function newTabRecord(id: number, now: number): TabRecord {
     beforeLoad: null,
     downloading: false,
     zoom: DEFAULT_ZOOM,
+    networkCut: false,
   };
 }
 
@@ -172,8 +179,12 @@ export function suspensionCandidatesOf(
 /** O que o Glove faz com a página da aba agora; nada sem página aberta (Fase 8). */
 export function pageStatusOf(
   tab: TabRecord,
-  provider: ((contentsId: number) => PageStatus) | undefined,
+  provider: ((contentsId: number) => ExternalPageStatus) | undefined,
 ): PageStatus {
   const view = liveView(tab);
-  return view && provider && !tab.isNewTab ? provider(view.contentsId) : NO_PAGE_STATUS;
+  if (!view || tab.isNewTab) return NO_PAGE_STATUS;
+  return {
+    cpuLimited: provider?.(view.contentsId).cpuLimited ?? false,
+    networkCut: tab.networkCut,
+  };
 }

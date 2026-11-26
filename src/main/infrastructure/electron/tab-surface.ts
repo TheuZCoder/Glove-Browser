@@ -15,6 +15,7 @@ import { isActivatingInput, UserActivation } from '../../domain/popups/popup-pol
 import type { KeyInput } from '../../domain/shortcuts';
 import { tabWebPreferences } from './web-preferences';
 import { capturePageFossil } from './page-fossil';
+import { requestGateOf } from './request-gate';
 
 /** Opções que o Electron passa a `createWindow`; levam o WebContents do pop-up, fora dos tipos. */
 type PopupWindowOptions = BrowserWindowConstructorOptions & { webContents?: WebContents };
@@ -37,6 +38,7 @@ function isAbortError(error: unknown): boolean {
 
 class ElectronTabView implements TabView {
   readonly contentsId: number;
+  private watchingCut = false;
   /** O Glove pediu para fechar a página; sem isso, um `destroyed` foi a página se fechando. */
   closing = false;
   /** O Glove encerrou o processo travado para recarregar: essa queda não é erro (FEAT-044). */
@@ -114,6 +116,20 @@ class ElectronTabView implements TabView {
   }
   setZoomFactor(factor: number): void {
     this.contents.setZoomFactor(factor);
+  }
+  setNetworkCut(cut: boolean): void {
+    const { contents } = this;
+    if (contents.isDestroyed()) return;
+    const gate = requestGateOf(contents.session);
+    const id = contents.id;
+    gate.setCut(id, cut);
+    // A página fechada (ou suspensa) não deixa o corte para trás na sessão.
+    if (cut && !this.watchingCut) {
+      this.watchingCut = true;
+      contents.once('destroyed', () => {
+        gate.setCut(id, false);
+      });
+    }
   }
 
   discard(): Promise<TabHistory | null> {

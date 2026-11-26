@@ -91,6 +91,11 @@ export type TabView = {
   stopFind(): void;
   /** Aumenta ou diminui a página; 1 é 100% (FEAT-022). */
   setZoomFactor(factor: number): void;
+  /**
+   * Corta (`true`) ou devolve a rede da página (FEAT-054): com ela cortada, nenhum pedido novo
+   * sai deste conteúdo web. A página continua aberta.
+   */
+  setNetworkCut(cut: boolean): void;
   /** A página está tocando som agora. */
   isAudible(): boolean;
   /**

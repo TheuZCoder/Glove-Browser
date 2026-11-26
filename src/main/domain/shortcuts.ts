@@ -19,7 +19,8 @@ export type BrowserCommand =
   | 'open-task-manager'
   | 'zoom-in'
   | 'zoom-out'
-  | 'zoom-reset';
+  | 'zoom-reset'
+  | 'toggle-network-cut';
 
 /** Subconjunto de `Electron.Input` de que a regra precisa; mantém o domínio sem Electron. */
 export type KeyInput = {
@@ -69,6 +70,8 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { modifier: 'primary', key: '+', shift: true, command: 'zoom-in' },
   { modifier: 'primary', key: '-', command: 'zoom-out' },
   { modifier: 'primary', key: '0', command: 'zoom-reset' },
+  // Cortar a rede da aba (FEAT-054): "X" de cortar; nenhum outro navegador usa a tecla.
+  { modifier: 'primary', key: 'x', shift: true, command: 'toggle-network-cut' },
 ];
 
 function hasModifier(input: KeyInput, modifier: Shortcut['modifier']): boolean {
