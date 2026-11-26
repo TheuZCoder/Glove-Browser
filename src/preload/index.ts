@@ -79,6 +79,7 @@ const api: GloveAPI = {
     releaseCpu: () => invoke(InvokeChannel.releaseCpu),
     toggleNetworkCut: () => invoke(InvokeChannel.toggleNetworkCut),
     openNormally: () => invoke(InvokeChannel.openNormally),
+    releaseDiet: () => invoke(InvokeChannel.releaseDiet),
   },
   blocker: {
     toggle: () => invoke(InvokeChannel.toggleBlocker),

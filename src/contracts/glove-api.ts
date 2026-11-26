@@ -68,6 +68,8 @@ export type GloveAPI = {
     toggleNetworkCut: Command;
     /** Leva a aba em quarentena para uma janela normal (FEAT-058). */
     openNormally: Command;
+    /** Libera o site da aba ativa da dieta de página e recarrega (FEAT-059). */
+    releaseDiet: Command;
   };
   blocker: {
     toggle: Command;

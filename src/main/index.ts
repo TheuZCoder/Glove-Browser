@@ -18,8 +18,6 @@ import { hardenApp } from './infrastructure/electron/app-hardening';
 import { createMainWindow } from './infrastructure/electron/main-window';
 import { hardenSession } from './infrastructure/electron/session-hardening';
 import { defaultProxyConfig } from './infrastructure/electron/session-proxy';
-import { freeLocalPort, torProcessLauncher } from './infrastructure/tor/tor-process';
-import { TorService } from './application/tor-service';
 import { proxyRulesFor } from './domain/proxy';
 import { ElectronTabSurface } from './infrastructure/electron/tab-surface';
 import { JsonPreferencesRepository } from './infrastructure/storage/json-preferences-repository';
@@ -37,8 +35,8 @@ import { browserSnapshot } from './composition/browser-snapshot';
 import { handleKeyInput } from './composition/key-input';
 import { createTabManager, type TabManagerSources } from './composition/tab-manager-factory';
 import { watchWindow } from './composition/window-lifecycle';
-import { importHome, torCommand } from './composition/test-switches';
-import { createTabSuspension } from './composition/tab-suspension';
+import { importHome } from './composition/test-switches';
+import { createTorService } from './composition/tor';
 import { watchExit } from './composition/exit-cleanup';
 import { windowHandlers } from './composition/window-handlers';
 import { settingsHandlers } from './composition/settings-handlers';
@@ -46,7 +44,7 @@ import { dataHandlers, knownOriginsOf } from './composition/data-handlers';
 import { protectionHandlers } from './composition/protection-handlers';
 import { taskHandlers } from './composition/task-handlers';
 import { createBlocking } from './composition/blocking';
-import { cpuBudgetHandlers, createCpuBudget } from './composition/cpu-budget';
+import { createResourceGuards } from './composition/resource-guards';
 import { createTrackers } from './composition/trackers';
 import { createUpdates } from './composition/updates';
 import { createSessionSaving } from './composition/session-saving';
@@ -97,11 +95,9 @@ const { repository: sessionRepository, saver: sessionSaver } = createSessionSavi
 });
 
 /** O processo tor das janelas Tor: só existe enquanto uma delas está aberta (FEAT-035). */
-const torService = new TorService({
-  launcher: torProcessLauncher(torCommand()),
-  freePort: freeLocalPort,
-  onChange: () => {
-    connections.torChanged(torService.state.status);
+const torService = createTorService({
+  connections,
+  publish: () => {
     publishState();
   },
   logger,
@@ -211,8 +207,7 @@ function openBrowserWindow(
   const onChange = () => {
     publisher.schedule();
     if (scope === 'normal') sessionSaver.schedule();
-    tabSuspension.reschedule();
-    cpuBudget.reschedule();
+    resources.reschedule();
   };
   const tabs = createTabManager(surface, { scope, tor, target }, onChange, tabManagerSources);
   const publisher = new StatePublisher(
@@ -279,6 +274,18 @@ const permissions = new PermissionService({
   onChange: publishState,
 });
 
+/** Suspensão de abas, orçamento de CPU e dieta de página, pelo perfil de recursos. */
+const resources = createResourceGuards({
+  runtimes: () => runtimes.values(),
+  sessions: () => browsingSessions.sessions(),
+  preferences: () => preferences,
+  store: preferencesStore,
+  publish: publishState,
+  runtimeOf,
+  logger,
+});
+const { tabSuspension } = resources;
+
 const browsingSessions = new BrowsingSessions({
   appName: app.getName(),
   contentBlocker,
@@ -287,6 +294,7 @@ const browsingSessions = new BrowsingSessions({
   proxyRules: (scope) => proxyRulesFor(preferences.proxy, scope),
   fallbackProxy: () => defaultProxyConfig(app.commandLine),
   logger,
+  onPrepared: resources.sessionPrepared,
   downloads: {
     publish: publishState,
     askWhereToSave: () => preferences.askDownloadLocation,
@@ -309,22 +317,8 @@ const tabManagerSources: TabManagerSources = {
   history: () => history,
   bookmarks: () => bookmarks,
   normalSiteZoom,
-  pageStatusOf: (contentsId) => ({ cpuLimited: cpuBudget.isLimited(contentsId) }),
+  pageStatusOf: resources.pageStatusOf,
 };
-
-/** Orçamento de CPU por site (FEAT-053): só mede com página aberta e perfil com limite. */
-const cpuBudget = createCpuBudget({
-  tabs: () => [...runtimes.values()].map(({ tabs }) => tabs),
-  preferences: () => preferences,
-  publish: publishState,
-  logger,
-});
-
-const tabSuspension = createTabSuspension({
-  tabs: () => [...runtimes.values()].map(({ tabs }) => tabs),
-  resourceProfile: () => preferences.resourceProfile,
-  logger,
-});
 
 const settingsDeps = (): SettingsDependencies => ({
   ...preferencesStore,
@@ -332,9 +326,8 @@ const settingsDeps = (): SettingsDependencies => ({
   permissions,
   publish: () => {
     publishState();
-    // O perfil de recursos muda o prazo da suspensão e o orçamento de CPU.
-    tabSuspension.reschedule();
-    cpuBudget.reschedule();
+    // O perfil de recursos muda o prazo da suspensão, o orçamento de CPU e a dieta.
+    resources.reschedule();
   },
 });
 
@@ -373,12 +366,7 @@ function registerIpc(): void {
       ...protectionHandlers({ store: preferencesStore, blocker, customFilters, runtimeOf }),
       ...taskHandlers({ runtimes, runtimeOf }),
       ...connectionHandlers(connections),
-      ...cpuBudgetHandlers({
-        monitor: cpuBudget,
-        store: preferencesStore,
-        runtimeOf,
-        publish: publishState,
-      }),
+      ...resources.handlers(),
       'window:open-private': () => {
         openBrowserWindow('private');
       },
@@ -404,6 +392,7 @@ async function start(): Promise<void> {
   // As preferências vêm antes de `whenReady`: algumas viram opções do Chromium (ADR-0011).
   preferences = await preferencesRepository.load();
   fingerprinting.applyLearned();
+  resources.reschedule();
   thirdPartyCookiesBlockedNow = preferences.blockThirdPartyCookies;
   hardenApp(app, { blockThirdPartyCookies: thirdPartyCookiesBlockedNow, menu: Menu });
   await app.whenReady();

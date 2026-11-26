@@ -147,6 +147,8 @@ Sugestão: começar por 1, 2 e 3. A 1 é barata e prova o maior argumento do Glo
 
 **Esforço.** M. Precisa de regras claras do que é "não essencial" e de um jeito fácil de liberar a página.
 
+**Decisão (FEAT-059).** Só no perfil Economia, com 3 MB por página. Param vídeo, áudio e fontes; imagens ficam. O aviso conta os pedidos parados, porque o tamanho de um pedido cancelado não é conhecido.
+
 ## 10. Modo cofre por site
 
 **O que é.** Sites marcados como sensíveis (banco, saúde, governo) abrem num modo endurecido: nenhuma requisição a terceiros, janela protegida contra captura de tela por outros programas (`setContentProtection`), sem salvar histórico nem fóssil, sem sugestões na barra, e os dados do site apagados ao fechar a aba se o usuário quiser.

@@ -27,15 +27,18 @@ type GloveFixtures = {
   glove: { app: ElectronApplication; ui: Page; userDataDir: string };
 };
 
+/** O tipo de cada arquivo pelo fim do endereço; o resto é página. */
+const CONTENT_TYPES: Record<string, string> = {
+  js: 'text/javascript; charset=utf-8',
+  woff2: 'font/woff2',
+};
+
 function startServer(pages: TestPages): Promise<Server> {
   const server = createServer((request, response) => {
     const body = pages[request.url ?? '/'];
     response.statusCode = body === undefined ? 404 : 200;
-    const isScript = (request.url ?? '').endsWith('.js');
-    response.setHeader(
-      'content-type',
-      `${isScript ? 'text/javascript' : 'text/html'}; charset=utf-8`,
-    );
+    const extension = /\.(\w+)$/.exec(request.url ?? '')?.[1] ?? '';
+    response.setHeader('content-type', CONTENT_TYPES[extension] ?? 'text/html; charset=utf-8');
     response.end(body ?? 'não encontrado');
   });
   return new Promise((done) =>

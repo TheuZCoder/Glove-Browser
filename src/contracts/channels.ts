@@ -111,6 +111,7 @@ export const InvokeChannel = {
   releaseCpu: 'tabs:release-cpu',
   toggleNetworkCut: 'tabs:toggle-network-cut',
   openNormally: 'tabs:open-normally',
+  releaseDiet: 'tabs:release-diet',
   trackerReport: 'insights:trackers',
   forgetFingerprinter: 'settings:forget-fingerprinter',
   removeCpuException: 'settings:remove-cpu-exception',
@@ -218,6 +219,7 @@ export type InvokeContract = {
   'tabs:release-cpu': { input: undefined; output: void };
   'tabs:toggle-network-cut': { input: undefined; output: void };
   'tabs:open-normally': { input: undefined; output: void };
+  'tabs:release-diet': { input: undefined; output: void };
   'insights:trackers': { input: undefined; output: TrackerReport };
   'settings:forget-fingerprinter': { input: string; output: void };
   /** O site volta a ter orçamento de CPU. */

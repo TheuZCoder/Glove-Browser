@@ -197,6 +197,7 @@ Objetivo: as 12 ideias de [docs/IDEIAS-INEDITAS.md](docs/IDEIAS-INEDITAS.md), qu
 - [~] **P1** Quem te segue: recibo da página e os domínios barrados em vários sites na semana (RF-PRV-18) · [FEAT-056](docs/spec/features/056-quem-te-segue.md)
 - [~] **P1** Detector de fingerprinting que aprende: o script de outro site que mede o aparelho é avisado e bloqueado dali em diante (RF-PRV-19) · [FEAT-057](docs/spec/features/057-detector-de-fingerprinting.md)
 - [~] **P1** Links de fora em quarentena: o link de e-mail ou chat abre numa janela privada, e um clique o leva para a normal (RF-PRV-20) · [FEAT-058](docs/spec/features/058-links-em-quarentena.md)
+- [~] **P1** Dieta de página: no perfil Economia, a página de mais de 3 MB para vídeos e fontes, e um clique libera (RF-RES-10) · [FEAT-059](docs/spec/features/059-dieta-de-pagina.md)
 
 ---
 

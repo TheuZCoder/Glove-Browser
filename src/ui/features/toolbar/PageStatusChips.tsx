@@ -1,9 +1,9 @@
-import { Gauge, ShieldAlert, Unplug, type LucideIcon } from 'lucide-react';
+import { Feather, Gauge, ShieldAlert, Unplug, type LucideIcon } from 'lucide-react';
 import type { PageStatus } from '../../../contracts/page-status';
 import { t } from '../../i18n';
 
 /** O que o usuário pode desfazer a partir de um aviso da página (Fase 8). */
-export type PageAction = 'release-cpu' | 'restore-network' | 'open-normally';
+export type PageAction = 'release-cpu' | 'restore-network' | 'open-normally' | 'release-diet';
 
 type PageStatusChipsProps = {
   status: PageStatus;
@@ -32,6 +32,16 @@ export function PageStatusChips({ status, onAction }: PageStatusChipsProps) {
       action: 'restore-network',
       icon: Unplug,
       text: text.chip,
+      label: text.chipLabel,
+      hint: text.chipHint,
+    });
+  }
+  if (status.dietTrimmed !== null) {
+    const text = t.pageDiet;
+    chips.push({
+      action: 'release-diet',
+      icon: Feather,
+      text: text.chip(status.dietTrimmed),
       label: text.chipLabel,
       hint: text.chipHint,
     });
