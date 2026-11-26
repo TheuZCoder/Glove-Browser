@@ -82,4 +82,12 @@ describe('JsonPreferencesRepository', () => {
     await expect(repository.load()).resolves.toEqual(DEFAULT_PREFERENCES);
     expect(logger.warn).toHaveBeenCalledOnce();
   });
+
+  it('sem conseguir ler o arquivo, registra o erro e usa o padrão', async () => {
+    await fs.mkdir(filePath);
+    await expect(new JsonPreferencesRepository(filePath, logger).load()).resolves.toEqual(
+      DEFAULT_PREFERENCES,
+    );
+    expect(logger.error).toHaveBeenCalledOnce();
+  });
 });

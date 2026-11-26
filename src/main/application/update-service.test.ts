@@ -108,4 +108,75 @@ describe('UpdateService', () => {
     service.start();
     expect(service.status).toBe('unsupported');
   });
+
+  it('stop cancela a checagem agendada', async () => {
+    const { service, updater } = setup();
+    service.start();
+    service.stop();
+    await vi.advanceTimersByTimeAsync(48 * HOUR);
+    expect(updater.check).not.toHaveBeenCalled();
+  });
+
+  it('desligada durante uma checagem, não agenda a próxima', async () => {
+    const { service, updater, state } = setup();
+    let finish: () => void = () => undefined;
+    updater.check.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    service.start();
+    await vi.advanceTimersByTimeAsync(60_000);
+    state.enabled = false;
+    finish();
+    await vi.advanceTimersByTimeAsync(48 * HOUR);
+    expect(updater.check).toHaveBeenCalledOnce();
+  });
+
+  it('versão baixada durante a checagem para as checagens', async () => {
+    const { service, updater, emit } = setup();
+    let finish: () => void = () => undefined;
+    updater.check.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    service.start();
+    await vi.advanceTimersByTimeAsync(60_000);
+    emit('ready');
+    finish();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(service.status).toBe('ready');
+    await vi.advanceTimersByTimeAsync(48 * HOUR);
+    expect(updater.check).toHaveBeenCalledOnce();
+    // Religar a opção também não volta a conferir: falta só reiniciar.
+    service.reschedule();
+    await vi.advanceTimersByTimeAsync(48 * HOUR);
+    expect(updater.check).toHaveBeenCalledOnce();
+  });
+
+  it('muitas mudanças na opção não acumulam temporizadores', async () => {
+    const { service, updater } = setup();
+    service.start();
+    for (let index = 0; index < 10; index += 1) service.reschedule();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(updater.check).toHaveBeenCalledOnce();
+  });
+
+  it('erro que não é Error vira aviso genérico', async () => {
+    const { service, updater, logger } = setup();
+    updater.check.mockRejectedValueOnce('texto com /home/usuario/caminho');
+    service.start();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(service.status).toBe('error');
+    expect(JSON.stringify(logger.warn.mock.calls)).not.toContain('usuario');
+  });
+
+  it('mesma situação repetida não redesenha a UI', () => {
+    const { service, onChange, emit } = setup();
+    service.start();
+    emit('downloading');
+    emit('downloading');
+    expect(onChange).toHaveBeenCalledOnce();
+  });
 });

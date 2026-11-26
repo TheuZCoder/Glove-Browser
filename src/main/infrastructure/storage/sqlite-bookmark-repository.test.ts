@@ -154,4 +154,23 @@ describe('SqliteBookmarkRepository', () => {
     expect(bookmarks.list()).toEqual([]);
     expect(bookmarks.isBookmarked('https://a.example/')).toBe(false);
   });
+
+  it('arquivo corrompido não derruba o navegador: registra e segue sem favoritos', async () => {
+    await fs.mkdir(join(directory, 'perfil'));
+    await fs.writeFile(path, 'lixo no lugar do banco '.repeat(200));
+    const bookmarks = open();
+    expect(logger.error).toHaveBeenCalledOnce();
+    expect(bookmarks.list()).toEqual([]);
+    expect(bookmarks.add({ parentId: null, title: 'A', url: 'https://a.example/' })).toBeNull();
+  });
+
+  it('depois de fechar, nada é gravado e nada lança', () => {
+    const bookmarks = open();
+    bookmarks.add({ parentId: null, title: 'A', url: 'https://a.example/' });
+    bookmarks.close();
+    expect(bookmarks.add({ parentId: null, title: 'B', url: 'https://b.example/' })).toBeNull();
+    expect(bookmarks.isBookmarked('https://a.example/')).toBe(false);
+    expect(logger.error).not.toHaveBeenCalled();
+    expect(open().isBookmarked('https://a.example/')).toBe(true);
+  });
 });
