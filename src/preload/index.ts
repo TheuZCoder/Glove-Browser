@@ -149,6 +149,9 @@ const api: GloveAPI = {
     suspend: (target) => invoke(InvokeChannel.suspendTask, target),
     close: (target) => invoke(InvokeChannel.closeTask, target),
   },
+  connections: {
+    list: () => invoke(InvokeChannel.listConnections),
+  },
   app: {
     about: () => invoke(InvokeChannel.getAbout),
   },

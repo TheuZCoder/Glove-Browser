@@ -22,3 +22,4 @@
 @import './styles/task-manager.css'; /* Gerenciador de tarefas */
 @import './styles/proxy.css'; /* Proteção de IP */
 @import './styles/tor.css'; /* Janela Tor */
+@import './styles/connections.css'; /* O que o Glove enviou */

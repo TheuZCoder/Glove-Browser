@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { BrowserState } from '../../contracts/browser-state';
+import { InvokeChannel } from '../../contracts/channels';
 import type { Logger } from '../application/ports';
 import { GloveFailure } from '../domain/glove-failure';
 import {
@@ -114,6 +115,12 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     })),
     'tasks:suspend': vi.fn(),
     'tasks:close': vi.fn(),
+    'connections:list': () => ({
+      entries: [],
+      secureDnsServer: null,
+      filterUpdatesEnabled: true,
+      autoUpdateEnabled: true,
+    }),
     'bookmarks:toggle': vi.fn(),
     'bookmarks:create-folder': vi.fn(),
     'bookmarks:rename': vi.fn(),
@@ -144,7 +151,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
 describe('registerIpcRouter', () => {
   it('registra um handler para cada canal do contrato', () => {
     const { listeners } = setup();
-    expect([...listeners.keys()]).toHaveLength(63);
+    expect([...listeners.keys()].sort()).toEqual(Object.values(InvokeChannel).sort());
   });
 
   it('devolve o valor do caso de uso envolvido em Result', async () => {

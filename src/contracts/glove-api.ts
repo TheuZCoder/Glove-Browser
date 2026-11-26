@@ -1,5 +1,6 @@
 import type { AboutInfo } from './about';
 import type { CustomFilters } from './custom-filters';
+import type { ConnectionsState } from './connections';
 import type { TaskList, TaskTarget } from './tasks';
 import type {
   BookmarkExportResult,
@@ -148,6 +149,10 @@ export type GloveAPI = {
     list(): Promise<Result<TaskList>>;
     suspend(target: TaskTarget): Promise<Result<void>>;
     close(target: TaskTarget): Promise<Result<void>>;
+  };
+  /** O que o próprio Glove pediu à rede nesta execução (FEAT-051). */
+  connections: {
+    list(): Promise<Result<ConnectionsState>>;
   };
   app: {
     /** Versão e avisos de licença de terceiros, lidos só quando pedidos (FEAT-028). */
