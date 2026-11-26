@@ -75,6 +75,15 @@ export const insights = {
     blocked: (sites: readonly string[]) =>
       `Escudo de formulário: a página tentou mandar o que você digitou para ${sites.join(', ')} antes de você enviar. O Glove barrou.`,
   },
+  quarantine: {
+    chip: 'Link de outro app',
+    chipLabel: 'Este link veio de outro aplicativo e abriu em quarentena. Abrir normalmente',
+    chipHint:
+      'Links de e-mail e de chat abrem numa janela privada, sem as suas contas e sem deixar rastro. Clique para levar esta página para uma janela normal.',
+    setting: 'Abrir links de outros aplicativos em quarentena',
+    settingHint:
+      'Links vindos de e-mail, chat ou PDF abrem numa janela privada, sem os cookies das suas contas. Um clique os leva para uma janela normal.',
+  },
   networkCut: {
     chip: 'Rede cortada',
     chipLabel: 'A rede desta aba está cortada. Devolver a rede',

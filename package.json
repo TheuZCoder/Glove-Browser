@@ -67,6 +67,15 @@
       "package.json"
     ],
     "asar": true,
+    "protocols": [
+      {
+        "name": "Página da web",
+        "schemes": [
+          "http",
+          "https"
+        ]
+      }
+    ],
     "electronFuses": {
       "runAsNode": false,
       "enableCookieEncryption": true,

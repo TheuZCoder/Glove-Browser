@@ -7,9 +7,15 @@ export type PageStatus = {
   cpuLimited: boolean;
   /** O usuário cortou a rede da aba: nenhum pedido novo sai da página (FEAT-054). */
   networkCut: boolean;
+  /** A aba veio de um link de outro aplicativo e está em quarentena (FEAT-058). */
+  quarantined: boolean;
 };
 
 /** O que vem de fora do `TabManager`, por conteúdo web. */
 export type ExternalPageStatus = Pick<PageStatus, 'cpuLimited'>;
 
-export const NO_PAGE_STATUS: PageStatus = { cpuLimited: false, networkCut: false };
+export const NO_PAGE_STATUS: PageStatus = {
+  cpuLimited: false,
+  networkCut: false,
+  quarantined: false,
+};

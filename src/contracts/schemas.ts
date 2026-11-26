@@ -75,6 +75,7 @@ export const invokeInputSchemas = {
   'settings:set-resource-profile': v.picklist(RESOURCE_PROFILES),
   'settings:set-third-party-cookies': v.boolean(),
   'settings:set-ask-download-location': v.boolean(),
+  'settings:set-quarantine-external-links': v.boolean(),
   'settings:set-restore-session': v.boolean(),
   'settings:set-auto-update': v.boolean(),
   // O domínio confere o endereço; aqui só tipo e tamanho (FEAT-033).
@@ -155,6 +156,7 @@ export const invokeInputSchemas = {
   'tabs:fossil': noInput,
   'tabs:release-cpu': noInput,
   'tabs:toggle-network-cut': noInput,
+  'tabs:open-normally': noInput,
   'insights:trackers': noInput,
   'settings:remove-cpu-exception': site,
   'settings:forget-fingerprinter': site,

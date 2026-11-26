@@ -26,6 +26,7 @@ export type SettingsActions = {
   onSetResourceProfile: (profile: ResourceProfile) => void;
   onSetThirdPartyCookies: (block: boolean) => void;
   onSetAskDownloadLocation: (ask: boolean) => void;
+  onSetQuarantineExternalLinks: (quarantine: boolean) => void;
   onSetRestoreSession: (restore: boolean) => void;
   onSetAutoUpdate: (enabled: boolean) => void;
   onToggleBlocker: () => void;

@@ -64,6 +64,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-PRV-17 | Escudo de formulário | S | 8 | Enquanto o usuário não envia, um pedido da página a outro site que leve a senha ou o e-mail digitado (texto, URL, base64, MD5, SHA-1, SHA-256) é cancelado e o painel de proteção diz para onde ia; o que foi digitado fica só na memória (FEAT-055) |
 | RF-PRV-18 | Quem te segue | S | 8 | O painel de proteção mostra o recibo da página (domínios barrados e contagens); uma página interna lista os domínios barrados que apareceram em mais sites nos últimos 7 dias; só janelas normais gravam, só domínios, apagados com o histórico e depois de 30 dias (FEAT-056) |
 | RF-PRV-19 | Detector de fingerprinting que aprende | S | 8 | Um script de outro site que usa duas técnicas de fingerprinting (canvas com texto, nome da placa de vídeo, áudio fora do alto-falante, varredura de fontes) é avisado no painel e o domínio passa a ser bloqueado como terceiro; captchas e pagamentos nunca entram; a lista fica nas configurações com desfazer; janelas privadas não gravam (FEAT-057) |
+| RF-PRV-20 | Links de fora em quarentena | S | 8 | Links http(s) de outros aplicativos chegam ao Glove (uma instância por perfil) e, por padrão, abrem numa janela privada com o aviso "Link de outro app"; um clique leva a página para uma janela normal; a opção fica em Privacidade; o instalador registra o Glove como navegador sem virar o padrão (FEAT-058) |
 
 ### PRM — Permissões
 

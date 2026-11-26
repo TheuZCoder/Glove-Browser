@@ -86,6 +86,9 @@ function SettingsView({
       onSetAskDownloadLocation={(ask) => {
         run(settings.setAskDownloadLocation(ask));
       }}
+      onSetQuarantineExternalLinks={(quarantine) => {
+        run(settings.setQuarantineExternalLinks(quarantine));
+      }}
       onSetRestoreSession={(restore) => {
         run(settings.setRestoreSession(restore));
       }}

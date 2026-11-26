@@ -74,6 +74,7 @@ export function PrivacySection({
   settings,
   onSetThirdPartyCookies,
   onForgetFingerprinter,
+  onSetQuarantineExternalLinks,
 }: SectionProps) {
   const text = t.settings.privacy;
   return (
@@ -93,6 +94,12 @@ export function PrivacySection({
         }
         checked={settings.blockThirdPartyCookies}
         onChange={onSetThirdPartyCookies}
+      />
+      <SwitchRow
+        label={t.quarantine.setting}
+        hint={<small>{t.quarantine.settingHint}</small>}
+        checked={settings.quarantineExternalLinks}
+        onChange={onSetQuarantineExternalLinks}
       />
       <h3>{t.fingerprinting.title}</h3>
       <p className="settings-hint">{t.fingerprinting.hint}</p>

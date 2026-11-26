@@ -15,7 +15,7 @@ import { normalizeSecureDnsSettings } from './secure-dns';
 import { CLEAR_ON_EXIT_OFF, type ClearOnExitSettings } from '../../contracts/clear-on-exit';
 import { normalizeClearOnExit } from './clear-on-exit';
 
-export const PREFERENCES_VERSION = 16;
+export const PREFERENCES_VERSION = 17;
 
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
@@ -50,6 +50,8 @@ export type Preferences = {
   cpuUnlimitedSites: SiteExceptions;
   /** Domínios que o detector pegou medindo o aparelho e bloqueia (FEAT-057). Desde a versão 16. */
   learnedFingerprinters: SiteExceptions;
+  /** Links vindos de outro aplicativo abrem numa aba privada em quarentena (FEAT-058). Desde a versão 17. */
+  quarantineExternalLinks: boolean;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -70,6 +72,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   clearOnExit: CLEAR_ON_EXIT_OFF,
   cpuUnlimitedSites: [],
   learnedFingerprinters: [],
+  quarantineExternalLinks: true,
 };
 
 export type ParsedPreferences =
@@ -131,6 +134,7 @@ const FIELDS: { [K in FieldKey]: Field<Preferences[K]> } = {
     since: 16,
     read: (value) => (Array.isArray(value) ? normalizeExceptions(value) : REJECT),
   },
+  quarantineExternalLinks: flagSince(17),
 };
 
 const FIELD_KEYS = Object.keys(FIELDS) as FieldKey[];

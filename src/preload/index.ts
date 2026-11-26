@@ -78,6 +78,7 @@ const api: GloveAPI = {
     fossil: () => invoke(InvokeChannel.getFossil),
     releaseCpu: () => invoke(InvokeChannel.releaseCpu),
     toggleNetworkCut: () => invoke(InvokeChannel.toggleNetworkCut),
+    openNormally: () => invoke(InvokeChannel.openNormally),
   },
   blocker: {
     toggle: () => invoke(InvokeChannel.toggleBlocker),
@@ -104,6 +105,8 @@ const api: GloveAPI = {
     setThirdPartyCookies: (block) => invoke(InvokeChannel.setThirdPartyCookies, block),
     removeSiteException: (site) => invoke(InvokeChannel.removeSiteException, site),
     setAskDownloadLocation: (ask) => invoke(InvokeChannel.setAskDownloadLocation, ask),
+    setQuarantineExternalLinks: (quarantine) =>
+      invoke(InvokeChannel.setQuarantineExternalLinks, quarantine),
     setRestoreSession: (restore) => invoke(InvokeChannel.setRestoreSession, restore),
     setAutoUpdate: (enabled) => invoke(InvokeChannel.setAutoUpdate, enabled),
     setProxy: (proxy) => invoke(InvokeChannel.setProxy, proxy),

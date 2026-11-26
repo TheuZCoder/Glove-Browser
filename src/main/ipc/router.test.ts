@@ -49,6 +49,7 @@ const STATE: BrowserState = {
     clearOnExit: { enabled: false, keepSites: [] },
     cpuUnlimitedSites: [],
     learnedFingerprinters: [],
+    quarantineExternalLinks: true,
   },
 };
 
@@ -65,6 +66,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'tabs:close': vi.fn(noop),
     'tabs:move': noop,
     'settings:set-ask-download-location': noop,
+    'settings:set-quarantine-external-links': noop,
     'settings:set-restore-session': noop,
     'settings:set-auto-update': noop,
     'settings:set-proxy': noop,
@@ -120,6 +122,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'tabs:fossil': () => null,
     'tabs:release-cpu': noop,
     'tabs:toggle-network-cut': noop,
+    'tabs:open-normally': noop,
     'insights:trackers': () => ({ since: 0, trackers: [] }),
     'settings:remove-cpu-exception': noop,
     'settings:forget-fingerprinter': noop,

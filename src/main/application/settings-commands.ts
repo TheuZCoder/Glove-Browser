@@ -63,6 +63,16 @@ export async function setAskDownloadLocation(
   await saving;
 }
 
+/** Vale para o próximo link vindo de outro aplicativo (FEAT-058). */
+export async function setQuarantineExternalLinks(
+  deps: SettingsDependencies,
+  quarantineExternalLinks: boolean,
+): Promise<void> {
+  const saving = savePreferences(deps, { quarantineExternalLinks });
+  deps.publish();
+  await saving;
+}
+
 /**
  * Restaurar abas ao iniciar (FEAT-024). Ligar grava as abas de agora; desligar apaga o arquivo
  * na hora, para não ficar lista de sites no disco.

@@ -64,6 +64,8 @@ export type TabRecord = {
   receipt: readonly ReceiptEntry[];
   /** Domínios pegos medindo o aparelho nesta página (FEAT-057). */
   fingerprinters: readonly string[];
+  /** Aberta a partir de outro aplicativo, numa janela privada (FEAT-058). */
+  quarantined: boolean;
 };
 
 /** Avisos por site que a aba guarda até trocar de documento. */
@@ -96,6 +98,7 @@ export function newTabRecord(id: number, now: number): TabRecord {
     formLeaks: [],
     receipt: [],
     fingerprinters: [],
+    quarantined: false,
   };
 }
 
@@ -231,5 +234,6 @@ export function pageStatusOf(
   return {
     cpuLimited: provider?.(view.contentsId).cpuLimited ?? false,
     networkCut: tab.networkCut,
+    quarantined: tab.quarantined,
   };
 }

@@ -43,6 +43,7 @@ const SAVED: Omit<Preferences, 'version'> = {
   // Ainda sem arquivo de teste salvo nesta versão: só confere que entra com o padrão.
   cpuUnlimitedSites: [],
   learnedFingerprinters: [],
+  quarantineExternalLinks: true,
 };
 
 /**
@@ -66,6 +67,7 @@ const ADDED_IN: Record<keyof typeof SAVED, number> = {
   clearOnExit: 14,
   cpuUnlimitedSites: 15,
   learnedFingerprinters: 16,
+  quarantineExternalLinks: 17,
 };
 
 function expectedFor(version: number): Preferences {
