@@ -43,7 +43,7 @@ import { protectionHandlers } from './composition/protection-handlers';
 import { taskHandlers } from './composition/task-handlers';
 import { createBlocking } from './composition/blocking';
 import { createResourceGuards } from './composition/resource-guards';
-import { createTrackers } from './composition/trackers';
+import { createInsights } from './composition/insights';
 import { createUpdates } from './composition/updates';
 import { createSessionSaving } from './composition/session-saving';
 import { createVault } from './composition/vault';
@@ -121,8 +121,8 @@ const presenting = createPresenting(() => {
   publishState();
 });
 
-/** "Quem te segue" (FEAT-056): o arquivo abre em `start`, com o histórico. */
-const trackers = createTrackers({ runtimes: () => runtimes.values(), logger });
+/** "Quem te segue" (FEAT-056) e o diário de permissões (FEAT-062): abrem em `start`. */
+const insights = createInsights({ runtimes: () => runtimes.values(), logger });
 
 const { contentBlocker, blocker, customFilters, scheduleFilterUpdates } = createBlocking({
   logger,
@@ -130,7 +130,7 @@ const { contentBlocker, blocker, customFilters, scheduleFilterUpdates } = create
   filterUpdatesEnabled: () => preferences.filterUpdatesEnabled,
   recordBlocked: (contentsId, category, site) =>
     [...runtimes.values()].some(({ tabs }) => tabs.recordBlocked(contentsId, category, site)),
-  sighted: trackers.sighted,
+  sighted: insights.trackers.sighted,
   beforeCustomListDownload: (url) => {
     connections.expectCustomList(url);
   },
@@ -280,6 +280,8 @@ const normalSiteZoom = preferencesSiteZoom(preferencesStore);
 const permissions = new PermissionService({
   save: (sitePermissions) => savePreferences(preferencesStore, { sitePermissions }),
   onChange: publishState,
+  onUseStarted: insights.permissionDiary.started,
+  onUsesEnded: insights.permissionDiary.ended,
 });
 
 /** Modo cofre por site (FEAT-060). */
@@ -364,12 +366,12 @@ function registerIpc(): void {
         reapplyProxy: () => browsingSessions.reapplyProxy(),
         applySecureDns,
       }),
-      ...trackers.handlers(),
+      ...insights.handlers(),
       ...fingerprinting.handlers(),
       ...externalLinks.handlers(),
       ...dataHandlers({
         history: () => history,
-        trackers: trackers.map,
+        insights: insights.clearable,
         bookmarks: () => bookmarks,
         runtimes: () => runtimes.values(),
         browsingData: normalBrowsingData,
@@ -423,7 +425,7 @@ async function start(): Promise<void> {
     logger,
     now: Date.now,
   });
-  trackers.open(app.getPath('userData'));
+  insights.open(app.getPath('userData'));
   bookmarks = new SqliteBookmarkRepository({
     path: join(app.getPath('userData'), 'bookmarks.sqlite'),
     logger,
@@ -459,7 +461,7 @@ watchExit(app, {
   closeStorage: () => {
     history?.close();
     history = null;
-    trackers.close();
+    insights.close();
     bookmarks?.close();
     bookmarks = null;
   },

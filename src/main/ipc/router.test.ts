@@ -130,6 +130,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'blocker:toggle-vault': noop,
     'settings:remove-vault-site': noop,
     'insights:trackers': () => ({ since: 0, trackers: [] }),
+    'insights:permission-diary': () => ({ since: 0, uses: [] }),
     'settings:remove-cpu-exception': noop,
     'settings:forget-fingerprinter': noop,
     'connections:list': () => ({

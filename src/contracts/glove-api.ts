@@ -2,6 +2,7 @@ import type { AboutInfo } from './about';
 import type { CustomFilters } from './custom-filters';
 import type { ConnectionsState } from './connections';
 import type { TrackerReport } from './trackers';
+import type { PermissionDiary } from './permission-diary';
 import type { TabFossil } from './fossil';
 import type { TaskList, TaskTarget } from './tasks';
 import type {
@@ -97,6 +98,8 @@ export type GloveAPI = {
     answer(promptId: number, answer: PermissionAnswer): Promise<Result<void>>;
     /** Esquece uma decisão lembrada (FEAT-008, RF-PRM-03). */
     revoke(site: string, kind: PermissionKind): Promise<Result<void>>;
+    /** Quando cada site usou câmera, microfone e as outras permissões (FEAT-062). */
+    diary(): Promise<Result<PermissionDiary>>;
   };
   protocols: {
     /** Responde ao pedido da aba ativa para abrir outro aplicativo (FEAT-012). */

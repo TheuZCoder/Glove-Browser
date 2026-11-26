@@ -2,6 +2,23 @@ import type { ClearDataPeriod } from '../../../contracts/clear-data';
 import type { PermissionKind } from '../../../contracts/permissions';
 import type { ResourceProfile, UpdateStatus } from '../../../contracts/settings';
 
+const momentFormat = new Intl.DateTimeFormat('pt-BR', {
+  day: '2-digit',
+  month: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+const clockFormat = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+/** "49 min", "1 h 05 min"; menos de um minuto não vira zero. */
+function durationOf(ms: number): string {
+  const minutes = Math.round(ms / 60_000);
+  if (minutes < 1) return 'menos de 1 min';
+  if (minutes < 60) return `${String(minutes)} min`;
+  const rest = String(minutes % 60).padStart(2, '0');
+  return `${String(Math.floor(minutes / 60))} h ${rest} min`;
+}
+
 /** A página de configurações (FEAT-008). */
 export const settings = {
   settings: {
@@ -182,6 +199,15 @@ export const settings = {
       decision: { allow: 'permitida', block: 'bloqueada' },
       forget: (site: string, kind: string) => `Esquecer ${kind} de ${site}`,
       forgetShort: 'Esquecer',
+    },
+    diary: {
+      title: 'Diário de permissões',
+      note: 'Quando cada site usou a câmera, o microfone, a localização e as outras permissões nos últimos 30 dias. Fica só neste computador; janelas privadas e Tor não entram. Limpar o histórico apaga também o diário.',
+      empty: 'Nenhum uso nos últimos 30 dias.',
+      loading: 'Carregando…',
+      inUse: (startedAt: number) => `em uso desde ${momentFormat.format(startedAt)}`,
+      period: (startedAt: number, endedAt: number) =>
+        `${momentFormat.format(startedAt)} até ${clockFormat.format(endedAt)} (${durationOf(endedAt - startedAt)})`,
     },
   },
 } as const;

@@ -95,6 +95,7 @@ const api: GloveAPI = {
   permissions: {
     answer: (promptId, answer) => invoke(InvokeChannel.answerPermission, { promptId, answer }),
     revoke: (site, kind) => invoke(InvokeChannel.revokePermission, { site, kind }),
+    diary: () => invoke(InvokeChannel.permissionDiary),
   },
   tor: {
     retry: () => invoke(InvokeChannel.retryTor),

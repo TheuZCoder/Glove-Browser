@@ -16,6 +16,7 @@ import {
   StartupSection,
   UpdatesSection,
 } from './PreferenceSections';
+import { PermissionDiarySection } from './PermissionDiarySection';
 import { ProxySection } from './ProxySection';
 import { SecureDnsSection } from './SecureDnsSection';
 import { SitePermissionsSection } from './SitePermissionsSection';
@@ -79,6 +80,7 @@ export function SettingsPage(props: SettingsPageProps) {
         <DownloadsSection {...props} />
         <BlockerSection {...props} />
         <SitePermissionsSection {...props} />
+        <PermissionDiarySection />
         <AboutSection {...props} />
       </div>
     </main>

@@ -2,6 +2,7 @@ import type { BlockCategory } from '../../contracts/block-count';
 import type { BookmarkNode } from '../../contracts/bookmarks';
 import type { TabFossil } from '../../contracts/fossil';
 import type { TrackerSighting } from '../../contracts/trackers';
+import type { PermissionUse } from '../../contracts/permission-diary';
 import type { ImportedBookmark } from '../domain/bookmarks/netscape-html';
 import type { HistorySearchInput, HistorySearchResult } from '../../contracts/history';
 import type { Preferences } from '../domain/preferences';
@@ -197,6 +198,15 @@ export type TrackerSightingsRepository = {
   record(sightings: readonly { tracker: string; site: string; seenAt: number }[]): void;
   /** Os domínios vistos em mais sites desde `since`. */
   report(since: number): TrackerSighting[];
+  /** Mesma regra do histórico: desde `since` (ou tudo) e no site (ou em todos). */
+  removeMatching(filter: { since: number | null; site: string | null }): void;
+};
+
+/** Diário de permissões (FEAT-062): só usos encerrados, num SQLite próprio. */
+export type PermissionDiaryRepository = {
+  record(uses: readonly (PermissionUse & { endedAt: number })[]): void;
+  /** Os usos que terminaram desde `since`, do mais recente ao mais antigo. */
+  list(since: number, limit: number): PermissionUse[];
   /** Mesma regra do histórico: desde `since` (ou tudo) e no site (ou em todos). */
   removeMatching(filter: { since: number | null; site: string | null }): void;
 };

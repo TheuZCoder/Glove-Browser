@@ -214,4 +214,26 @@ describe('PermissionService', () => {
     expect(service.savedDecisions).toEqual({});
     expect(save).toHaveBeenCalledTimes(2);
   });
+
+  it('avisa o diário quando a página recebe a permissão e quando a aba troca (FEAT-062)', async () => {
+    const onUseStarted = vi.fn();
+    const onUsesEnded = vi.fn();
+    const service = new PermissionService({
+      save: () => Promise.resolve(),
+      onChange: vi.fn(),
+      onUseStarted,
+      onUsesEnded,
+    });
+    service.start({ 'example.com': { camera: 'allow', microphone: 'block' } });
+    await expect(service.request(camera)).resolves.toBe(true);
+    expect(onUseStarted).toHaveBeenCalledWith({
+      contentsId: TAB,
+      site: 'example.com',
+      kinds: ['camera'],
+    });
+    await expect(service.request({ ...camera, kinds: ['microphone'] })).resolves.toBe(false);
+    expect(onUseStarted).toHaveBeenCalledOnce();
+    service.resetTab(TAB);
+    expect(onUsesEnded).toHaveBeenCalledWith(TAB);
+  });
 });

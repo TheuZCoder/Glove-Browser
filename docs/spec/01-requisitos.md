@@ -76,6 +76,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-PRM-02 | Lembrar ou não a decisão | M | 2 | "Permitir uma vez", "Sempre neste site", "Bloquear"; no modo privado nada é lembrado |
 | RF-PRM-03 | Revisar e revogar permissões | M | 3 | Página de configurações lista permissões por site; revogar tem efeito imediato |
 | RF-PRM-04 | Indicador de uso ativo | M | 2 | Ícone na barra quando câmera/microfone estão em uso na aba |
+| RF-PRM-05 | Diário de permissões | C | 8 | As configurações listam, dos últimos 30 dias, quando cada site usou cada permissão, com início, fim e duração; nada das janelas privadas e do Tor; sai com o histórico (FEAT-062) |
 
 ### RES — Recursos
 
