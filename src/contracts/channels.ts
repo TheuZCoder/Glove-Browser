@@ -72,6 +72,7 @@ export const InvokeChannel = {
   setResourceProfile: 'settings:set-resource-profile',
   setThirdPartyCookies: 'settings:set-third-party-cookies',
   setAskDownloadLocation: 'settings:set-ask-download-location',
+  setQuarantineExternalLinks: 'settings:set-quarantine-external-links',
   setRestoreSession: 'settings:set-restore-session',
   setAutoUpdate: 'settings:set-auto-update',
   setProxy: 'settings:set-proxy',
@@ -109,6 +110,7 @@ export const InvokeChannel = {
   getFossil: 'tabs:fossil',
   releaseCpu: 'tabs:release-cpu',
   toggleNetworkCut: 'tabs:toggle-network-cut',
+  openNormally: 'tabs:open-normally',
   trackerReport: 'insights:trackers',
   forgetFingerprinter: 'settings:forget-fingerprinter',
   removeCpuException: 'settings:remove-cpu-exception',
@@ -157,6 +159,7 @@ export type InvokeContract = {
   'settings:set-resource-profile': { input: ResourceProfile; output: void };
   'settings:set-third-party-cookies': { input: boolean; output: void };
   'settings:set-ask-download-location': { input: boolean; output: void };
+  'settings:set-quarantine-external-links': { input: boolean; output: void };
   'settings:set-restore-session': { input: boolean; output: void };
   'settings:set-auto-update': { input: boolean; output: void };
   /** Proxy das janelas normais e privadas (FEAT-033). */
@@ -214,6 +217,7 @@ export type InvokeContract = {
   /** Libera do orçamento de CPU o site da aba ativa, de vez (FEAT-053). */
   'tabs:release-cpu': { input: undefined; output: void };
   'tabs:toggle-network-cut': { input: undefined; output: void };
+  'tabs:open-normally': { input: undefined; output: void };
   'insights:trackers': { input: undefined; output: TrackerReport };
   'settings:forget-fingerprinter': { input: string; output: void };
   /** O site volta a ter orçamento de CPU. */

@@ -133,6 +133,8 @@ Sugestão: começar por 1, 2 e 3. A 1 é barata e prova o maior argumento do Glo
 
 **Esforço.** P. Desligado ou ligado por padrão vira uma decisão (D-*).
 
+**Decisão (FEAT-058).** Ligada por padrão, com a opção em Privacidade. O Glove passou a ter uma instância por perfil, que recebe os links de outros aplicativos, e o instalador o registra como navegador.
+
 ## 9. Dieta de página
 
 **O que é.** O usuário define um orçamento de peso por página (ex.: 3 MB). Quando a página passa disso, o Glove para de carregar o que é pesado e não essencial: vídeos que tocam sozinhos, fontes da web, imagens fora da tela, e mostra "economizei 12 MB nesta página". Pode ser só no perfil Economia ou em redes móveis.

@@ -66,6 +66,8 @@ export type GloveAPI = {
     releaseCpu: Command;
     /** Corta ou devolve a rede da aba ativa (FEAT-054). */
     toggleNetworkCut: Command;
+    /** Leva a aba em quarentena para uma janela normal (FEAT-058). */
+    openNormally: Command;
   };
   blocker: {
     toggle: Command;
@@ -103,6 +105,7 @@ export type GloveAPI = {
     removeSiteException(site: string): Promise<Result<void>>;
     /** Perguntar onde salvar cada download (FEAT-016). */
     setAskDownloadLocation(ask: boolean): Promise<Result<void>>;
+    setQuarantineExternalLinks(quarantine: boolean): Promise<Result<void>>;
     setRestoreSession(restore: boolean): Promise<Result<void>>;
     setAutoUpdate(enabled: boolean): Promise<Result<void>>;
     setProxy(proxy: ProxySettings): Promise<Result<void>>;

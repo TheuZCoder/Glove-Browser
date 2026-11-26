@@ -50,6 +50,7 @@ export function browserSnapshot(
       clearOnExit: preferences.clearOnExit,
       cpuUnlimitedSites: preferences.cpuUnlimitedSites,
       learnedFingerprinters: preferences.learnedFingerprinters,
+      quarantineExternalLinks: preferences.quarantineExternalLinks,
     },
   };
 }

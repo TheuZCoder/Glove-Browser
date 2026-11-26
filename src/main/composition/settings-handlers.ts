@@ -4,6 +4,7 @@ import {
   removeSiteException,
   revokePermission,
   setAskDownloadLocation,
+  setQuarantineExternalLinks,
   setAutoUpdate,
   setClearOnExit,
   setProxy,
@@ -43,6 +44,7 @@ export function settingsHandlers({
   | 'settings:set-resource-profile'
   | 'settings:set-third-party-cookies'
   | 'settings:set-ask-download-location'
+  | 'settings:set-quarantine-external-links'
   | 'settings:set-restore-session'
   | 'settings:set-auto-update'
   | 'settings:set-proxy'
@@ -56,6 +58,8 @@ export function settingsHandlers({
     'settings:set-resource-profile': (profile) => setResourceProfile(settings(), profile),
     'settings:set-third-party-cookies': (block) => setThirdPartyCookies(settings(), block),
     'settings:set-ask-download-location': (ask) => setAskDownloadLocation(settings(), ask),
+    'settings:set-quarantine-external-links': (quarantine) =>
+      setQuarantineExternalLinks(settings(), quarantine),
     'settings:set-restore-session': (restore) => setRestoreSession(settings(), restore, session),
     'settings:set-auto-update': (enabled) => setAutoUpdate(settings(), enabled, updates),
     'settings:set-proxy': (proxy) => setProxy(settings(), proxy, { applyProxy: reapplyProxy }),

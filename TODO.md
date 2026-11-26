@@ -196,6 +196,7 @@ Objetivo: as 12 ideias de [docs/IDEIAS-INEDITAS.md](docs/IDEIAS-INEDITAS.md), qu
 - [~] **P1** Escudo de formulário: o e-mail e a senha digitados não vão a outro site antes do envio (RF-PRV-17) · [FEAT-055](docs/spec/features/055-escudo-de-formulario.md)
 - [~] **P1** Quem te segue: recibo da página e os domínios barrados em vários sites na semana (RF-PRV-18) · [FEAT-056](docs/spec/features/056-quem-te-segue.md)
 - [~] **P1** Detector de fingerprinting que aprende: o script de outro site que mede o aparelho é avisado e bloqueado dali em diante (RF-PRV-19) · [FEAT-057](docs/spec/features/057-detector-de-fingerprinting.md)
+- [~] **P1** Links de fora em quarentena: o link de e-mail ou chat abre numa janela privada, e um clique o leva para a normal (RF-PRV-20) · [FEAT-058](docs/spec/features/058-links-em-quarentena.md)
 
 ---
 

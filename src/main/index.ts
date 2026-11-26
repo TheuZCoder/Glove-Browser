@@ -27,10 +27,6 @@ import { SqliteHistoryRepository } from './infrastructure/storage/sqlite-history
 import { SqliteBookmarkRepository } from './infrastructure/storage/sqlite-bookmark-repository';
 import { UI_URL } from './infrastructure/electron/ui-files';
 import { registerUiScheme, serveUi } from './infrastructure/electron/ui-protocol';
-import { JsonSessionRepository } from './infrastructure/storage/json-session-repository';
-import { SessionSaver } from './application/session-saver';
-import { UpdateService } from './application/update-service';
-import { electronUpdater } from './infrastructure/electron/electron-updater';
 import type { SavedWindow } from './domain/session/saved-session';
 import { electronBrowsingData } from './infrastructure/electron/browsing-data';
 import { isMainFrame, registerIpcRouter, type IpcSender } from './ipc/router';
@@ -52,6 +48,9 @@ import { taskHandlers } from './composition/task-handlers';
 import { createBlocking } from './composition/blocking';
 import { cpuBudgetHandlers, createCpuBudget } from './composition/cpu-budget';
 import { createTrackers } from './composition/trackers';
+import { createUpdates } from './composition/updates';
+import { createSessionSaving } from './composition/session-saving';
+import { createExternalLinks } from './composition/external-links';
 import { createPageGuards } from './composition/page-guards';
 import { preferencesSiteZoom } from './composition/site-zoom-store';
 import {
@@ -67,11 +66,6 @@ import {
 
 // Antes de `whenReady`: o Electron só aceita esquemas privilegiados nesse momento.
 registerUiScheme();
-/** Junta as mudanças de abas antes de gravar a sessão: poucas gravações, quase nada perdido. */
-const SESSION_SAVE_DELAY_MS = 2_000;
-/** Atualizações: um minuto depois de abrir e, daí, uma vez por dia (D-10). */
-const UPDATE_FIRST_CHECK_DELAY_MS = 60_000;
-const UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 /** Janelas abertas, pela id do WebContents da UI de cada uma (o remetente dos pedidos IPC). */
 const runtimes = new Map<number, BrowserRuntime>();
@@ -95,21 +89,11 @@ let history: SqliteHistoryRepository | null = null;
  */
 let bookmarks: SqliteBookmarkRepository | null = null;
 
-/** Abas das janelas normais para a próxima partida, se o usuário ligou a opção (FEAT-024). */
-const sessionRepository = new JsonSessionRepository(
-  join(app.getPath('userData'), 'session.json'),
-  logger,
-);
-const sessionSaver = new SessionSaver({
-  windows: () =>
-    [...runtimes.values()].flatMap(({ scope, tabs }) => {
-      const saved = scope === 'normal' ? tabs.sessionWindow() : null;
-      return saved ? [saved] : [];
-    }),
-  repository: sessionRepository,
+const { repository: sessionRepository, saver: sessionSaver } = createSessionSaving({
+  userData: app.getPath('userData'),
+  runtimes: () => runtimes.values(),
   enabled: () => preferences.restoreSession,
   logger,
-  delayMs: SESSION_SAVE_DELAY_MS,
 });
 
 /** O processo tor das janelas Tor: só existe enquanto uma delas está aberta (FEAT-035). */
@@ -123,19 +107,12 @@ const torService = new TorService({
   logger,
 });
 
-/**
- * Atualização automática (FEAT-027, D-10). Só no app instalado: em desenvolvimento e nos testes
- * não há para onde atualizar.
- */
-const updates = new UpdateService({
-  updater: app.isPackaged ? electronUpdater() : null,
+const updates = createUpdates({
   enabled: () => preferences.autoUpdate,
-  onChange: () => {
+  publish: () => {
     publishState();
   },
   logger,
-  firstDelayMs: UPDATE_FIRST_CHECK_DELAY_MS,
-  intervalMs: UPDATE_CHECK_INTERVAL_MS,
 });
 
 /** O estado do bloqueador é comum a todas as janelas; todas precisam ser avisadas. */
@@ -208,10 +185,16 @@ function discardPrivateSession(target: Session): void {
   }
 }
 
+type WindowOptions = {
+  tor?: boolean;
+  address?: string | undefined;
+  quarantined?: boolean | undefined;
+};
+
 function openBrowserWindow(
   scope: ProtectionScope,
   restore?: SavedWindow,
-  { tor = false }: { tor?: boolean } = {},
+  { tor = false, address, quarantined = false }: WindowOptions = {},
 ): void {
   const window = createMainWindow({
     preloadPath: join(__dirname, '../preload/index.js'),
@@ -252,8 +235,18 @@ function openBrowserWindow(
   });
   if (scope === 'normal') sessionSaver.resume();
   if (restore) tabs.restore(restore);
-  else tabs.open();
+  else tabs.open(address, quarantined);
 }
+
+/** Links de outros aplicativos, em quarentena se o usuário quiser (FEAT-058). */
+const externalLinks = createExternalLinks(app, {
+  runtimes: () => runtimes.values(),
+  quarantine: () => preferences.quarantineExternalLinks,
+  openWindow: (scope, address, quarantined) => {
+    openBrowserWindow(scope, undefined, { address, quarantined });
+  },
+  runtimeOf,
+});
 
 const preferencesStore: PreferencesStore = {
   preferences: preferencesRepository,
@@ -368,6 +361,7 @@ function registerIpc(): void {
       }),
       ...trackers.handlers(),
       ...fingerprinting.handlers(),
+      ...externalLinks.handlers(),
       ...dataHandlers({
         history: () => history,
         trackers: trackers.map,
@@ -442,8 +436,10 @@ async function start(): Promise<void> {
   permissions.start(preferences.sitePermissions);
   scheduleFilterUpdates();
   const saved = preferences.restoreSession ? sessionRepository.load() : [];
-  if (saved.length === 0) openBrowserWindow('normal');
+  // Aberto por um link de fora: só a janela dele, sem uma normal vazia ao lado.
+  if (saved.length === 0 && !externalLinks.opensWindow(process.argv)) openBrowserWindow('normal');
   for (const window of saved) openBrowserWindow('normal', window);
+  externalLinks.ready(process.argv);
   updates.start();
 }
 
@@ -471,7 +467,10 @@ app.on('window-all-closed', () => {
   app.quit();
 });
 
-start().catch((error: unknown) => {
-  logger.error('Glove: erro de inicialização.', error);
-  app.quit();
-});
+// Uma instância por perfil: abrir o Glove de novo, ou um link de outro app, cai nesta.
+if (app.requestSingleInstanceLock()) {
+  start().catch((error: unknown) => {
+    logger.error('Glove: erro de inicialização.', error);
+    app.quit();
+  });
+} else app.quit();

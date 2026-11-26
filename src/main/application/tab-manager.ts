@@ -137,11 +137,14 @@ export class TabManager {
     return this.active()?.view?.contentsId ?? null;
   }
 
-  /** Abre uma aba e a ativa. Com endereço, ele é validado antes de a aba existir. */
-  open(address?: string): void {
+  /**
+   * Abre uma aba e a ativa. Com endereço, ele é validado antes de a aba existir. `quarantined`
+   * marca o link que veio de outro aplicativo (FEAT-058).
+   */
+  open(address?: string, quarantined = false): void {
     const destination = address === undefined ? undefined : this.loader.resolve(address);
     this.ensureRoomForTab();
-    const tab = this.addTab();
+    const tab = this.addTab(quarantined);
     if (destination !== undefined) void this.loader.load(tab, destination);
     this.options.onChange();
   }
@@ -154,6 +157,7 @@ export class TabManager {
     const tab = this.active();
     const url = tab?.blockedPopups[index];
     if (!tab || url === undefined) return;
+    // Antes de tirar da lista: sem espaço, o pop-up continua lá.
     this.ensureRoomForTab();
     tab.blockedPopups = tab.blockedPopups.filter((_, position) => position !== index);
     this.open(url);
@@ -514,8 +518,8 @@ export class TabManager {
   }
 
   /** Cria uma aba de nova guia e a ativa; quem chama avisa a UI. */
-  private addTab(): TabRecord {
-    const tab = newTabRecord(this.nextTabId++, this.now());
+  private addTab(quarantined = false): TabRecord {
+    const tab = { ...newTabRecord(this.nextTabId++, this.now()), quarantined };
     this.tabs.push(tab);
     this.activate(tab.id);
     return tab;

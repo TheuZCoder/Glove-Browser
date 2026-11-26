@@ -36,6 +36,7 @@ const INITIAL_STATE: BrowserState = {
     secureDns: SYSTEM_SECURE_DNS,
     cpuUnlimitedSites: [],
     learnedFingerprinters: [],
+    quarantineExternalLinks: true,
   },
 };
 

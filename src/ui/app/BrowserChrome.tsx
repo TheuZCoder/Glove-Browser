@@ -32,6 +32,7 @@ type BrowserChromeProps = {
 const pageActions: Record<PageAction, () => ReturnType<GloveAPI['tabs']['releaseCpu']>> = {
   'release-cpu': () => window.glove.tabs.releaseCpu(),
   'restore-network': () => window.glove.tabs.toggleNetworkCut(),
+  'open-normally': () => window.glove.tabs.openNormally(),
 };
 
 /** A parte de cima da janela: abas, barra de ferramentas e os painéis à direita dela. */
