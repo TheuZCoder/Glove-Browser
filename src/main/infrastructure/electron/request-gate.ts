@@ -1,4 +1,5 @@
 import type { CallbackResponse, OnBeforeRequestListenerDetails, Session } from 'electron';
+import { isTrimmable } from '../../domain/resources/page-diet';
 
 type BeforeRequestHandler = (
   details: OnBeforeRequestListenerDetails,
@@ -12,9 +13,10 @@ const ALL_URLS = { urls: ['<all_urls>'] };
 
 /**
  * Dono único do `webRequest.onBeforeRequest` de uma sessão. O Electron aceita um só ouvinte por
- * evento; o bloqueador (Ghostery), o corte de rede da aba (FEAT-054) e o escudo de formulário
- * (FEAT-055) passam por aqui. O ouvinte só existe enquanto alguém precisa dele: sem bloqueador,
- * sem aba cortada e sem conteúdo vigiado, nenhum pedido passa por código do Glove.
+ * evento; o bloqueador (Ghostery), o corte de rede da aba (FEAT-054), o escudo de formulário
+ * (FEAT-055) e a dieta de página (FEAT-059) passam por aqui. O ouvinte só existe enquanto
+ * alguém precisa dele: sem bloqueador, sem aba cortada e sem conteúdo vigiado, nenhum pedido
+ * passa por código do Glove.
  */
 export class RequestGate {
   private handler: BeforeRequestHandler | null = null;
@@ -22,6 +24,8 @@ export class RequestGate {
   private readonly cut = new Set<number>();
   /** Conteúdos cujos pedidos são examinados antes de sair. */
   private readonly inspectors = new Map<number, RequestInspector>();
+  /** Conteúdos em dieta: o que é pesado e dispensável não sai, e cada pedido parado é avisado. */
+  private readonly trimmed = new Map<number, () => void>();
   private installed = false;
 
   constructor(private readonly session: Session) {}
@@ -45,8 +49,19 @@ export class RequestGate {
     this.sync();
   }
 
+  /** Põe (ou tira, com `null`) o conteúdo em dieta (FEAT-059). */
+  setTrimmed(contentsId: number, onTrimmed: (() => void) | null): void {
+    if (onTrimmed) this.trimmed.set(contentsId, onTrimmed);
+    else this.trimmed.delete(contentsId);
+    this.sync();
+  }
+
   private sync(): void {
-    const needed = this.handler !== null || this.cut.size > 0 || this.inspectors.size > 0;
+    const needed =
+      this.handler !== null ||
+      this.cut.size > 0 ||
+      this.inspectors.size > 0 ||
+      this.trimmed.size > 0;
     if (needed === this.installed) return;
     this.installed = needed;
     if (!needed) {
@@ -65,10 +80,19 @@ export class RequestGate {
     const { webContentsId } = details;
     const cancel =
       webContentsId !== undefined &&
-      (this.cut.has(webContentsId) || this.inspectors.get(webContentsId)?.(details) === true);
+      (this.cut.has(webContentsId) ||
+        this.inspectors.get(webContentsId)?.(details) === true ||
+        this.trims(webContentsId, details.resourceType));
     if (cancel) callback({ cancel: true });
     else if (this.handler) this.handler(details, callback);
     else callback({});
+  }
+
+  private trims(contentsId: number, resourceType: string): boolean {
+    const onTrimmed = this.trimmed.get(contentsId);
+    if (!onTrimmed || !isTrimmable(resourceType)) return false;
+    onTrimmed();
+    return true;
   }
 }
 

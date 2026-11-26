@@ -157,6 +157,7 @@ export const invokeInputSchemas = {
   'tabs:release-cpu': noInput,
   'tabs:toggle-network-cut': noInput,
   'tabs:open-normally': noInput,
+  'tabs:release-diet': noInput,
   'insights:trackers': noInput,
   'settings:remove-cpu-exception': site,
   'settings:forget-fingerprinter': site,

@@ -33,6 +33,7 @@ const pageActions: Record<PageAction, () => ReturnType<GloveAPI['tabs']['release
   'release-cpu': () => window.glove.tabs.releaseCpu(),
   'restore-network': () => window.glove.tabs.toggleNetworkCut(),
   'open-normally': () => window.glove.tabs.openNormally(),
+  'release-diet': () => window.glove.tabs.releaseDiet(),
 };
 
 /** A parte de cima da janela: abas, barra de ferramentas e os painéis à direita dela. */

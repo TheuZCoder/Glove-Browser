@@ -13,7 +13,7 @@ export const settings = {
       profiles: {
         economy: {
           name: 'Economia',
-          hint: 'Suspende abas paradas há 5 minutos e freia sites que passam de 30% de CPU',
+          hint: 'Suspende abas paradas há 5 minutos, freia sites que passam de 30% de CPU e para vídeos e fontes de páginas com mais de 3 MB',
         },
         balanced: {
           name: 'Equilíbrio',

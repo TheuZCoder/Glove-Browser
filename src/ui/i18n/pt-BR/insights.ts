@@ -75,6 +75,16 @@ export const insights = {
     blocked: (sites: readonly string[]) =>
       `Escudo de formulário: a página tentou mandar o que você digitou para ${sites.join(', ')} antes de você enviar. O Glove barrou.`,
   },
+  pageDiet: {
+    chip: (trimmed: number) =>
+      trimmed === 0
+        ? 'Dieta'
+        : `Dieta: ${String(trimmed)} ${trimmed === 1 ? 'item parado' : 'itens parados'}`,
+    chipLabel:
+      'Esta página passou de 3 MB e o Glove parou vídeos e fontes. Carregar tudo neste site',
+    chipHint:
+      'No perfil Economia, a página que passa de 3 MB deixa de baixar vídeo, áudio e fontes da web. Clique para liberar este site até fechar o Glove; a página recarrega.',
+  },
   quarantine: {
     chip: 'Link de outro app',
     chipLabel: 'Este link veio de outro aplicativo e abriu em quarentena. Abrir normalmente',

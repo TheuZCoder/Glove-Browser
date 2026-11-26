@@ -78,4 +78,24 @@ describe('RequestGate: conteúdo vigiado (FEAT-055)', () => {
     gate.setInspector(7, null);
     expect(installed()).toBe(false);
   });
+
+  it('FEAT-059: em dieta, só vídeo, áudio e fontes param, e cada um é avisado', () => {
+    const { session, request, installed } = fakeSession();
+    const gate = new RequestGate(session);
+    const onTrimmed = vi.fn();
+    gate.setTrimmed(7, onTrimmed);
+    expect(installed()).toBe(true);
+    expect(request({ webContentsId: 7, resourceType: 'media' })).toHaveBeenCalledWith({
+      cancel: true,
+    });
+    expect(request({ webContentsId: 7, resourceType: 'font' })).toHaveBeenCalledWith({
+      cancel: true,
+    });
+    expect(request({ webContentsId: 7, resourceType: 'image' })).toHaveBeenCalledWith({});
+    expect(request({ webContentsId: 8, resourceType: 'media' })).toHaveBeenCalledWith({});
+    expect(onTrimmed).toHaveBeenCalledTimes(2);
+
+    gate.setTrimmed(7, null);
+    expect(installed()).toBe(false);
+  });
 });

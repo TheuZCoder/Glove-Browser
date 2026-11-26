@@ -232,7 +232,7 @@ export function pageStatusOf(
   const view = liveView(tab);
   if (!view || tab.isNewTab) return NO_PAGE_STATUS;
   return {
-    cpuLimited: provider?.(view.contentsId).cpuLimited ?? false,
+    ...(provider?.(view.contentsId) ?? { cpuLimited: false, dietTrimmed: null }),
     networkCut: tab.networkCut,
     quarantined: tab.quarantined,
   };

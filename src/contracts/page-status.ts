@@ -9,13 +9,16 @@ export type PageStatus = {
   networkCut: boolean;
   /** A aba veio de um link de outro aplicativo e está em quarentena (FEAT-058). */
   quarantined: boolean;
+  /** Pedidos de vídeo, áudio e fontes parados porque a página passou do peso; `null` se não passou (FEAT-059). */
+  dietTrimmed: number | null;
 };
 
 /** O que vem de fora do `TabManager`, por conteúdo web. */
-export type ExternalPageStatus = Pick<PageStatus, 'cpuLimited'>;
+export type ExternalPageStatus = Pick<PageStatus, 'cpuLimited' | 'dietTrimmed'>;
 
 export const NO_PAGE_STATUS: PageStatus = {
   cpuLimited: false,
   networkCut: false,
   quarantined: false,
+  dietTrimmed: null,
 };
