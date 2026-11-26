@@ -108,6 +108,8 @@ export const settings = {
       taskManagerHint: 'Memória e CPU de cada aba (Shift+Esc).',
       connections: 'O que o Glove enviou',
       connectionsHint: 'Cada pedido que o próprio navegador fez à rede, para você conferir.',
+      trackers: 'Quem te segue',
+      trackersHint: 'Os domínios que o bloqueador barrou em vários sites que você abriu na semana.',
     },
     downloads: {
       title: 'Downloads',

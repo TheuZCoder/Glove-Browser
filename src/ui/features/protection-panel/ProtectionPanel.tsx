@@ -5,6 +5,8 @@ import type { BlockerState } from '../../../contracts/browser-state';
 import { t } from '../../i18n';
 import { PopoverHead, usePopover } from '../../shared/popover';
 import { Switch } from '../../shared/Switch';
+import type { ReceiptEntry } from '../../../contracts/trackers';
+import { PageReceipt } from './PageReceipt';
 import { blockedBadge, protectionStatus, showsSiteSwitch } from './protection-status';
 
 type ProtectionPanelProps = {
@@ -18,6 +20,9 @@ type ProtectionPanelProps = {
   onSetFilterUpdates: (enabled: boolean) => void;
   /** Sites a que o escudo não deixou a página mandar o que foi digitado (FEAT-055). */
   formLeaks: readonly string[];
+  /** Com quem a página tentou falar e foi barrada (FEAT-056). */
+  receipt: readonly ReceiptEntry[];
+  onOpenTrackers: () => void;
   /** A rede da aba ativa está cortada (FEAT-054). */
   networkCut: boolean;
   onToggleNetworkCut: () => void;
@@ -121,7 +126,7 @@ function ProtectionSwitches({
 }
 
 export function ProtectionPanel(props: ProtectionPanelProps) {
-  const { blocker, pageBlocked, site, formLeaks, onOpenChange } = props;
+  const { blocker, pageBlocked, site, formLeaks, receipt, onOpenTrackers, onOpenChange } = props;
   const [open, setOpen] = useState(false);
   const status = protectionStatus(blocker, site);
   const Icon = status === 'disabled' || status === 'allowed' ? ShieldOff : ShieldCheck;
@@ -174,6 +179,13 @@ export function ProtectionPanel(props: ProtectionPanelProps) {
               {t.formShield.blocked(formLeaks)}
             </p>
           )}
+          <PageReceipt
+            receipt={status === 'active' ? receipt : []}
+            onOpenTrackers={() => {
+              setOpen(false);
+              onOpenTrackers();
+            }}
+          />
           <ProtectionSwitches {...props} siteProtected={status !== 'allowed'} />
           <div className="popover-foot">
             <CircleHelp size={14} /> {t.protection.footnote}

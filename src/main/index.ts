@@ -53,6 +53,7 @@ import { taskHandlers } from './composition/task-handlers';
 import { createBlocking } from './composition/blocking';
 import { cpuBudgetHandlers, createCpuBudget } from './composition/cpu-budget';
 import { createFormShield } from './composition/form-shield';
+import { createTrackers } from './composition/trackers';
 import {
   connectionHandlers,
   createConnectionMonitor,
@@ -142,12 +143,18 @@ function publishState(urgency?: Parameters<StatePublisher<BrowserState>['schedul
   for (const { publisher } of runtimes.values()) publisher.schedule(urgency);
 }
 
+/** "Quem te segue" (FEAT-056): o arquivo abre em `start`, com o histórico. */
+const trackers = createTrackers({ runtimes: () => runtimes.values(), logger });
+
 const { contentBlocker, blocker, customFilters, scheduleFilterUpdates } = createBlocking({
   logger,
   publishState,
   filterUpdatesEnabled: () => preferences.filterUpdatesEnabled,
-  recordBlocked: (contentsId, category) =>
-    [...runtimes.values()].some(({ tabs }) => tabs.recordBlocked(contentsId, category)),
+  recordBlocked: (contentsId, category, site) =>
+    [...runtimes.values()].some(({ tabs }) => tabs.recordBlocked(contentsId, category, site)),
+  sighted: (contentsId, sighting) => {
+    trackers.sighted(contentsId, sighting);
+  },
   beforeCustomListDownload: (url) => {
     connections.expectCustomList(url);
   },
@@ -363,8 +370,10 @@ function registerIpc(): void {
         reapplyProxy: () => browsingSessions.reapplyProxy(),
         applySecureDns,
       }),
+      ...trackers.handlers(),
       ...dataHandlers({
         history: () => history,
+        trackers: trackers.map,
         bookmarks: () => bookmarks,
         runtimes: () => runtimes.values(),
         browsingData: normalBrowsingData,
@@ -418,6 +427,7 @@ async function start(): Promise<void> {
     logger,
     now: Date.now,
   });
+  trackers.open(app.getPath('userData'));
   bookmarks = new SqliteBookmarkRepository({
     path: join(app.getPath('userData'), 'bookmarks.sqlite'),
     logger,
@@ -451,6 +461,7 @@ watchExit(app, {
   closeStorage: () => {
     history?.close();
     history = null;
+    trackers.close();
     bookmarks?.close();
     bookmarks = null;
   },

@@ -11,6 +11,7 @@ export type OverlayReason =
   | 'licenses'
   | 'tasks'
   | 'connections'
+  | 'trackers'
   | 'suggestions'
   | 'popups'
   | 'protocol'

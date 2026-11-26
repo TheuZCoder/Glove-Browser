@@ -6,6 +6,7 @@ import { CustomFiltersService } from '../application/custom-filters-service';
 import type { Logger } from '../application/ports';
 import { recordBlockedRequest } from '../application/record-blocked-request';
 import { FILTER_UPDATE_CHECK_MS } from '../domain/blocker/filter-updates';
+import type { Sighting } from '../domain/trackers/tracker-map';
 import { downloadText } from '../infrastructure/blocker/download-text';
 import { GhosteryBlocker } from '../infrastructure/blocker/ghostery-blocker';
 import { JsonCustomFiltersRepository } from '../infrastructure/storage/json-custom-filters-repository';
@@ -14,8 +15,10 @@ export type BlockingDependencies = {
   logger: Logger;
   publishState: () => void;
   filterUpdatesEnabled: () => boolean;
-  /** Conta o bloqueio na aba dona do conteúdo; `false` se nenhuma é dona. */
-  recordBlocked: (contentsId: number, category: BlockCategory) => boolean;
+  /** Conta o bloqueio na aba dona do conteúdo, com o domínio no recibo; `false` se nenhuma é dona. */
+  recordBlocked: (contentsId: number, category: BlockCategory, site: string | null) => boolean;
+  /** O domínio barrado foi visto no site da página (FEAT-056). */
+  sighted: (contentsId: number, sighting: Sighting) => void;
   /** Avisado antes de baixar uma lista do usuário (FEAT-051). */
   beforeCustomListDownload: (url: string) => void;
 };
@@ -49,6 +52,7 @@ export function createBlocking(deps: BlockingDependencies) {
     recordBlockedRequest(event, {
       blocker,
       tabs: { recordBlocked: deps.recordBlocked },
+      sighted: deps.sighted,
       publish: publishState,
     });
   });

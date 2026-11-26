@@ -9,6 +9,7 @@ import {
   type PageStatus,
 } from '../../contracts/page-status';
 import type { TaskState } from '../../contracts/tasks';
+import type { ReceiptEntry } from '../../contracts/trackers';
 import { EMPTY_BLOCK_COUNT } from '../domain/blocker/block-counter';
 import type { SuspensionCandidate } from '../domain/resources/tab-suspension';
 import type { TaskTab } from '../domain/resources/task-list';
@@ -59,6 +60,8 @@ export type TabRecord = {
   networkCut: boolean;
   /** Sites a que o escudo não deixou a página mandar o que foi digitado (FEAT-055). */
   formLeaks: readonly string[];
+  /** Com quem a página tentou falar e foi barrada (FEAT-056). */
+  receipt: readonly ReceiptEntry[];
 };
 
 /** Uma nova guia, ainda sem view nem página. */
@@ -86,7 +89,17 @@ export function newTabRecord(id: number, now: number): TabRecord {
     zoom: DEFAULT_ZOOM,
     networkCut: false,
     formLeaks: [],
+    receipt: [],
   };
+}
+
+/** A aba do pop-up nasce com a view que o Chromium criou, já carregando (FEAT-009). */
+export function showPopup(tab: TabRecord, view: TabView, url: string): void {
+  tab.view = view;
+  tab.url = url;
+  tab.title = new URL(url).hostname;
+  tab.isNewTab = false;
+  tab.isLoading = true;
 }
 
 /** A aba passa a mostrar uma página salva, ainda sem view (sessão restaurada, aba reaberta). */
@@ -144,6 +157,7 @@ export function tabStateOf(tab: TabRecord, extras: TabStateExtras): TabState {
     find: tab.find,
     blockedPopups: tab.blockedPopups,
     formLeaks: tab.formLeaks,
+    receipt: tab.receipt,
     mediaCapture: extras.mediaCapture,
     isBookmarked: extras.isBookmarked,
     zoom: tab.zoom,

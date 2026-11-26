@@ -1,3 +1,4 @@
+import type { ReceiptEntry } from './trackers';
 /** Estado publicado pelo processo principal para a UI. A UI apenas projeta este estado. */
 
 import type { BlockCount } from './block-count';
@@ -72,6 +73,8 @@ export type TabState = {
   blockedPopups: readonly string[];
   /** Sites a que o escudo de formulário não deixou a página mandar o que foi digitado (FEAT-055). */
   formLeaks: readonly string[];
+  /** Com quem a página tentou falar e foi barrada, os que mais tentaram primeiro (FEAT-056). */
+  receipt: readonly ReceiptEntry[];
   /**
    * Câmera e microfone que a página começou a usar (RF-PRM-04). O Electron não avisa quando a
    * captura termina: a marca fica até a aba trocar de página ou fechar (FEAT-013).

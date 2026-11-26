@@ -24,3 +24,4 @@
 @import './styles/tor.css'; /* Janela Tor */
 @import './styles/connections.css'; /* O que o Glove enviou */
 @import './styles/fossil.css'; /* Cópia leve da aba suspensa */
+@import './styles/trackers.css'; /* Quem te segue */

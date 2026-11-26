@@ -119,6 +119,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'tabs:fossil': () => null,
     'tabs:release-cpu': noop,
     'tabs:toggle-network-cut': noop,
+    'insights:trackers': () => ({ since: 0, trackers: [] }),
     'settings:remove-cpu-exception': noop,
     'connections:list': () => ({
       entries: [],

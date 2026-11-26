@@ -1,0 +1,64 @@
+/* Quem te segue (FEAT-056): o recibo da página no painel e a página da semana. */
+.page-receipt {
+  margin: 0 0 14px;
+  font-size: 12px;
+  color: #bcc5d7;
+}
+.page-receipt h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #e8ecf5;
+}
+.page-receipt ul {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.page-receipt li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 0;
+  overflow-wrap: anywhere;
+}
+.page-receipt-count {
+  font-weight: 700;
+  color: #e8ecf5;
+  font-variant-numeric: tabular-nums;
+}
+.page-receipt-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #8fd3b6;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.tracker-list {
+  margin: 16px 0 0;
+  padding-left: 22px;
+}
+.tracker-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #2a3142;
+  color: #e8ecf5;
+  font-size: 14px;
+}
+.tracker-list strong {
+  overflow-wrap: anywhere;
+}
+.tracker-count {
+  font-weight: 700;
+  color: #ffcf8a;
+  font-variant-numeric: tabular-nums;
+}
+.tracker-list small {
+  grid-column: 1 / -1;
+  color: #929cb5;
+  overflow-wrap: anywhere;
+}

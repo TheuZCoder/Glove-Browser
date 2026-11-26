@@ -340,9 +340,13 @@ export class GhosteryBlocker implements ContentBlocker, CustomRuleEngine {
 
   private emit(request: Request): void {
     // O Ghostery usa o id do WebContents como `tabId`; sem WebContents, ele fica negativo ou 0.
+    const contentsId = request.tabId > 0 ? request.tabId : null;
     const event: BlockedRequest = {
-      contentsId: request.tabId > 0 ? request.tabId : null,
+      contentsId,
       category: this.categorize(request),
+      requestUrl: request.url,
+      // A página que a aba pediu por último (FEAT-056); serve também à exceção por site.
+      pageUrl: (contentsId === null ? undefined : this.navigations.get(contentsId)) ?? null,
     };
     for (const listener of this.listeners) listener(event);
   }

@@ -194,6 +194,7 @@ Objetivo: as 12 ideias de [docs/IDEIAS-INEDITAS.md](docs/IDEIAS-INEDITAS.md), qu
 - [~] **P1** Orçamento de CPU por site: o site que abusa da CPU por 30 s fica mais lento e avisa; um clique libera (RF-RES-09) · [FEAT-053](docs/spec/features/053-orcamento-de-cpu.md)
 - [~] **P1** Cortar a rede da aba: a página fica aberta sem pedir nada à rede, até o usuário devolver (RF-PRV-16) · [FEAT-054](docs/spec/features/054-cortar-rede-da-aba.md)
 - [~] **P1** Escudo de formulário: o e-mail e a senha digitados não vão a outro site antes do envio (RF-PRV-17) · [FEAT-055](docs/spec/features/055-escudo-de-formulario.md)
+- [~] **P1** Quem te segue: recibo da página e os domínios barrados em vários sites na semana (RF-PRV-18) · [FEAT-056](docs/spec/features/056-quem-te-segue.md)
 
 ---
 
