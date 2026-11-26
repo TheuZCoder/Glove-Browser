@@ -13,6 +13,8 @@ const TEST_TOR_SWITCH = 'glove-test-tor';
 const TEST_HOME_SWITCH = 'glove-test-home';
 /** Suspende abas depois de poucos milissegundos em vez de esperar o perfil (FEAT-007). */
 const TEST_SUSPEND_SWITCH = 'glove-test-suspend-after-ms';
+/** Finge falta de memória e confere a cada N ms, com N ms mínimos no fundo (FEAT-045). */
+const TEST_MEMORY_PRESSURE_SWITCH = 'glove-test-memory-pressure-ms';
 
 function testSwitch(name: string): string | null {
   if (app.isPackaged || !app.commandLine.hasSwitch(name)) return null;
@@ -43,6 +45,14 @@ export function importHome(): string {
 
 export function testSuspendAfterMs(): number | null {
   const text = testSwitch(TEST_SUSPEND_SWITCH);
+  if (text === null) return null;
+  const value = Number(text);
+  return Number.isInteger(value) && value > 0 ? value : null;
+}
+
+/** Prazo curto e memória sempre em falta, para o E2E da pressão de memória; `null` fora dele. */
+export function testMemoryPressureMs(): number | null {
+  const text = testSwitch(TEST_MEMORY_PRESSURE_SWITCH);
   if (text === null) return null;
   const value = Number(text);
   return Number.isInteger(value) && value > 0 ? value : null;

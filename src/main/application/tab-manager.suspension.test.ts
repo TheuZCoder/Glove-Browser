@@ -110,6 +110,23 @@ describe('TabManager: suspensão e gerenciador de tarefas', () => {
       expect(manager.nextSuspensionAt(LIMIT)).toBeNull();
     });
 
+    it('FEAT-045: sob pressão, indica a aba de fundo há mais tempo, nunca a ativa', async () => {
+      const { manager, advance } = await twoTabs();
+      const [first] = manager.snapshot();
+      expect(manager.pressureCandidate()).toEqual({ id: first?.id, inactiveSince: 0 });
+      advance(100);
+      manager.activate(first?.id ?? 0);
+      const [, second] = manager.snapshot();
+      expect(manager.pressureCandidate()).toEqual({ id: second?.id, inactiveSince: 100 });
+    });
+
+    it('FEAT-045: a aba suspensa ou que recusou sair não é indicada de novo', async () => {
+      const { manager, background } = await twoTabs();
+      background.refusesToLeave = true;
+      await manager.suspendTab(manager.snapshot()[0]?.id ?? 0);
+      expect(manager.pressureCandidate()).toBeNull();
+    });
+
     it('navegar numa aba suspensa cria uma view nova', async () => {
       const { manager, surface, advance } = await twoTabs();
       advance(LIMIT);
