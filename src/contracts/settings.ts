@@ -73,4 +73,6 @@ export type SettingsState = {
   learnedFingerprinters: readonly string[];
   /** Links de outros aplicativos abrem em quarentena (FEAT-058). */
   quarantineExternalLinks: boolean;
+  /** Sites em modo cofre, em ordem alfabética (FEAT-060). */
+  vaultSites: readonly string[];
 };

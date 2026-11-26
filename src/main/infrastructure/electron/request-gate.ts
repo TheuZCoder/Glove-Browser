@@ -14,7 +14,7 @@ const ALL_URLS = { urls: ['<all_urls>'] };
 /**
  * Dono único do `webRequest.onBeforeRequest` de uma sessão. O Electron aceita um só ouvinte por
  * evento; o bloqueador (Ghostery), o corte de rede da aba (FEAT-054), o escudo de formulário
- * (FEAT-055) e a dieta de página (FEAT-059) passam por aqui. O ouvinte só existe enquanto
+ * (FEAT-055), a dieta de página (FEAT-059) e o modo cofre (FEAT-060) passam por aqui. O ouvinte só existe enquanto
  * alguém precisa dele: sem bloqueador, sem aba cortada e sem conteúdo vigiado, nenhum pedido
  * passa por código do Glove.
  */
@@ -26,6 +26,8 @@ export class RequestGate {
   private readonly inspectors = new Map<number, RequestInspector>();
   /** Conteúdos em dieta: o que é pesado e dispensável não sai, e cada pedido parado é avisado. */
   private readonly trimmed = new Map<number, () => void>();
+  /** Examina todo pedido da sessão enquanto há site em modo cofre (FEAT-060). */
+  private vault: RequestInspector | null = null;
   private installed = false;
 
   constructor(private readonly session: Session) {}
@@ -56,12 +58,19 @@ export class RequestGate {
     this.sync();
   }
 
+  /** Passa a examinar (ou para, com `null`) todo pedido da sessão pelo modo cofre. */
+  setVault(inspector: RequestInspector | null): void {
+    this.vault = inspector;
+    this.sync();
+  }
+
   private sync(): void {
     const needed =
       this.handler !== null ||
       this.cut.size > 0 ||
       this.inspectors.size > 0 ||
-      this.trimmed.size > 0;
+      this.trimmed.size > 0 ||
+      this.vault !== null;
     if (needed === this.installed) return;
     this.installed = needed;
     if (!needed) {
@@ -82,7 +91,8 @@ export class RequestGate {
       webContentsId !== undefined &&
       (this.cut.has(webContentsId) ||
         this.inspectors.get(webContentsId)?.(details) === true ||
-        this.trims(webContentsId, details.resourceType));
+        this.trims(webContentsId, details.resourceType) ||
+        this.vault?.(details) === true);
     if (cancel) callback({ cancel: true });
     else if (this.handler) this.handler(details, callback);
     else callback({});

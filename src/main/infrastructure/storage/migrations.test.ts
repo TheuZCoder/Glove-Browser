@@ -44,6 +44,7 @@ const SAVED: Omit<Preferences, 'version'> = {
   cpuUnlimitedSites: [],
   learnedFingerprinters: [],
   quarantineExternalLinks: true,
+  vaultSites: [],
 };
 
 /**
@@ -68,6 +69,7 @@ const ADDED_IN: Record<keyof typeof SAVED, number> = {
   cpuUnlimitedSites: 15,
   learnedFingerprinters: 16,
   quarantineExternalLinks: 17,
+  vaultSites: 18,
 };
 
 function expectedFor(version: number): Preferences {

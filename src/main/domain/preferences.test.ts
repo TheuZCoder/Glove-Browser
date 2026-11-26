@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
 
 const CURRENT = {
-  version: 17,
+  version: 18,
   adblockEnabled: false,
   protectionExceptions: ['a.com'],
   filterUpdatesEnabled: false,
@@ -20,6 +20,7 @@ const CURRENT = {
   cpuUnlimitedSites: [],
   learnedFingerprinters: [],
   quarantineExternalLinks: true,
+  vaultSites: [],
 };
 
 /** Arquivo antigo migrado: o que veio dele, mais o padrão dos campos novos. */

@@ -28,6 +28,9 @@ type ProtectionPanelProps = {
   /** A rede da aba ativa está cortada (FEAT-054). */
   networkCut: boolean;
   onToggleNetworkCut: () => void;
+  /** O site da aba ativa está em modo cofre (FEAT-060). */
+  vault: boolean;
+  onToggleVault: () => void;
   /** Avisado quando o painel abre ou fecha, para a página sair da frente (BUG-001). */
   onOpenChange: (open: boolean) => void;
 };
@@ -79,6 +82,8 @@ type PanelBodyProps = Pick<
   | 'onSetFilterUpdates'
   | 'networkCut'
   | 'onToggleNetworkCut'
+  | 'vault'
+  | 'onToggleVault'
 > & { siteProtected: boolean };
 
 /** Os interruptores: proteção geral, só neste site e atualização das listas. */
@@ -87,6 +92,7 @@ function ProtectionSwitches({
   site,
   siteProtected,
   networkCut,
+  vault,
   ...actions
 }: PanelBodyProps) {
   const { filters } = blocker;
@@ -121,6 +127,14 @@ function ProtectionSwitches({
           detail={<small className="protection-site">{t.networkCut.toggleDetail}</small>}
           checked={networkCut}
           onChange={actions.onToggleNetworkCut}
+        />
+      )}
+      {site !== null && (
+        <ProtectionRow
+          label={t.vault.toggleLabel}
+          detail={<small className="protection-site">{t.vault.toggleDetail}</small>}
+          checked={vault}
+          onChange={actions.onToggleVault}
         />
       )}
     </>

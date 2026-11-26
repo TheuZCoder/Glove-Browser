@@ -11,6 +11,8 @@ export type PageStatus = {
   quarantined: boolean;
   /** Pedidos de vídeo, áudio e fontes parados porque a página passou do peso; `null` se não passou (FEAT-059). */
   dietTrimmed: number | null;
+  /** O site da aba está em modo cofre (FEAT-060). */
+  vault: boolean;
 };
 
 /** O que vem de fora do `TabManager`, por conteúdo web. */
@@ -21,4 +23,5 @@ export const NO_PAGE_STATUS: PageStatus = {
   networkCut: false,
   quarantined: false,
   dietTrimmed: null,
+  vault: false,
 };

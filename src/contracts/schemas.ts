@@ -158,6 +158,8 @@ export const invokeInputSchemas = {
   'tabs:toggle-network-cut': noInput,
   'tabs:open-normally': noInput,
   'tabs:release-diet': noInput,
+  'blocker:toggle-vault': noInput,
+  'settings:remove-vault-site': site,
   'insights:trackers': noInput,
   'settings:remove-cpu-exception': site,
   'settings:forget-fingerprinter': site,

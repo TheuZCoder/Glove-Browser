@@ -39,6 +39,7 @@ export type SettingsActions = {
   onOpenTrackers: () => void;
   onRemoveCpuException: (site: string) => void;
   onForgetFingerprinter: (site: string) => void;
+  onRemoveVaultSite: (site: string) => void;
 };
 
 type SettingsPageProps = SettingsActions & {

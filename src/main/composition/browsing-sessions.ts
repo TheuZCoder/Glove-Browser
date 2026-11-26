@@ -25,8 +25,8 @@ export type BrowsingSessionsOptions = {
   /** O proxy de quando o Glove não aplica nenhum (linha de comando ou sistema). */
   fallbackProxy: () => Parameters<typeof applySessionProxy>[2];
   logger: Logger;
-  /** Cada sessão de página preparada, para quem precisa ouvir a rede dela (FEAT-059). */
-  onPrepared?: (target: Session) => void;
+  /** Quem precisa de cada sessão de página preparada: dieta (FEAT-059), cofre (FEAT-060). */
+  onPrepared?: readonly ((target: Session) => void)[];
   /** As opções de download que valem em todas as sessões (FEAT-016). */
   downloads: {
     /** Só os bytes mudaram: `background`, para a UI não redesenhar a cada pedaço. */
@@ -79,7 +79,7 @@ export class BrowsingSessions {
     // A navegação espera o proxy por `proxyReady`; a falha já é registrada ao aplicar.
     if (tor) void this.applyTorProxy(target);
     else void this.applyProxy(target, scope);
-    this.options.onPrepared?.(target);
+    for (const prepared of this.options.onPrepared ?? []) prepared(target);
     return { partition, target, downloads: this.downloadListFor(target) };
   }
 

@@ -125,6 +125,9 @@ function SettingsView({
       onForgetFingerprinter={(site) => {
         run(settings.forgetFingerprinter(site));
       }}
+      onRemoveVaultSite={(site) => {
+        run(settings.removeVaultSite(site));
+      }}
     />
   );
 }

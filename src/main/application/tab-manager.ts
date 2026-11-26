@@ -92,7 +92,7 @@ export class TabManager {
         mediaCapture: this.mediaCaptureOf(tab),
         isBookmarked:
           !tab.isNewTab && !tab.error && (this.options.isBookmarked?.(tab.url) ?? false),
-        pageStatus: pageStatusOf(tab, this.options.pageStatusOf),
+        pageStatus: pageStatusOf(tab, this.options),
       }),
     );
   }

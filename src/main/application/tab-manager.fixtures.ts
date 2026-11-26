@@ -122,6 +122,7 @@ export type SetupOptions = {
   history?: TabManagerOptions['history'];
   isBookmarked?: (url: string) => boolean;
   siteZoom?: TabManagerOptions['siteZoom'];
+  isVault?: (url: string) => boolean;
 };
 
 export function setup(options: SetupOptions = {}) {
@@ -143,6 +144,7 @@ export function setup(options: SetupOptions = {}) {
     ...(options.history && { history: options.history }),
     ...(options.isBookmarked && { isBookmarked: options.isBookmarked }),
     ...(options.siteZoom && { siteZoom: options.siteZoom }),
+    ...(options.isVault && { isVault: options.isVault }),
   });
   return { manager, surface, logger, onChange };
 }
