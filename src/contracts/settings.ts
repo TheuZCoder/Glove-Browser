@@ -67,4 +67,6 @@ export type SettingsState = {
   secureDns: SecureDnsSettings;
   /** Limpar ao sair (FEAT-046). */
   clearOnExit: ClearOnExitSettings;
+  /** Sites liberados do orçamento de CPU, em ordem alfabética (FEAT-053). */
+  cpuUnlimitedSites: readonly string[];
 };

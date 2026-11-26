@@ -3,6 +3,7 @@
 import type { BlockCount } from './block-count';
 import type { DownloadState } from './downloads';
 import type { ExternalProtocolPrompt } from './external-protocols';
+import type { PageStatus } from './page-status';
 import type { MediaCaptureKind, PermissionPrompt } from './permissions';
 import type { SettingsState } from './settings';
 import type { TorState } from './tor';
@@ -78,6 +79,8 @@ export type TabState = {
   isBookmarked: boolean;
   /** Zoom da página; 1 é 100% (FEAT-022). A barra mostra o valor quando não é 100%. */
   zoom: number;
+  /** O que o Glove está fazendo com a página agora: freio de CPU etc. (Fase 8). */
+  pageStatus: PageStatus;
 };
 
 /** Listas de filtros em uso (FEAT-003). */

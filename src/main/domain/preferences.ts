@@ -15,7 +15,7 @@ import { normalizeSecureDnsSettings } from './secure-dns';
 import { CLEAR_ON_EXIT_OFF, type ClearOnExitSettings } from '../../contracts/clear-on-exit';
 import { normalizeClearOnExit } from './clear-on-exit';
 
-export const PREFERENCES_VERSION = 14;
+export const PREFERENCES_VERSION = 15;
 
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
@@ -46,6 +46,8 @@ export type Preferences = {
   secureDns: SecureDnsSettings;
   /** Apagar cookies e dados dos sites ao fechar (FEAT-046, D-20). Desde a versão 14. */
   clearOnExit: ClearOnExitSettings;
+  /** Sites que podem passar do orçamento de CPU (FEAT-053). Desde a versão 15. */
+  cpuUnlimitedSites: SiteExceptions;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -64,6 +66,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   proxy: NO_PROXY,
   secureDns: SYSTEM_SECURE_DNS,
   clearOnExit: CLEAR_ON_EXIT_OFF,
+  cpuUnlimitedSites: [],
 };
 
 export type ParsedPreferences =
@@ -117,6 +120,10 @@ const FIELDS: { [K in FieldKey]: Field<Preferences[K]> } = {
   proxy: { since: 12, read: normalizeProxySettings },
   secureDns: { since: 13, read: normalizeSecureDnsSettings },
   clearOnExit: { since: 14, read: normalizeClearOnExit },
+  cpuUnlimitedSites: {
+    since: 15,
+    read: (value) => (Array.isArray(value) ? normalizeExceptions(value) : REJECT),
+  },
 };
 
 const FIELD_KEYS = Object.keys(FIELDS) as FieldKey[];

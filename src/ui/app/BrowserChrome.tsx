@@ -5,6 +5,8 @@ import { Downloads } from '../features/downloads/Downloads';
 import { ProtectionPanel } from '../features/protection-panel/ProtectionPanel';
 import { TabStrip } from '../features/tabs/TabStrip';
 import { Toolbar } from '../features/toolbar/Toolbar';
+import type { PageAction } from '../features/toolbar/PageStatusChips';
+import type { GloveAPI } from '../../contracts/glove-api';
 import type { useCommand } from '../shared/use-command';
 import { useOverlayToggle, type OverlayReason } from '../shared/use-page-overlay';
 import type { useFindBar } from './use-find-bar';
@@ -21,6 +23,11 @@ type BrowserChromeProps = {
   onShowPage: (page: FullPage) => void;
   setOverlay: (reason: OverlayReason, open: boolean) => void;
   find: ReturnType<typeof useFindBar>;
+};
+
+/** O que cada aviso da página desfaz (Fase 8). */
+const pageActions: Record<PageAction, () => ReturnType<GloveAPI['tabs']['releaseCpu']>> = {
+  'release-cpu': () => window.glove.tabs.releaseCpu(),
 };
 
 /** A parte de cima da janela: abas, barra de ferramentas e os painéis à direita dela. */
@@ -88,6 +95,9 @@ export function BrowserChrome(props: BrowserChromeProps) {
         }}
         onResetZoom={() => {
           run(tabs.resetZoom());
+        }}
+        onPageAction={(action) => {
+          run(pageActions[action]());
         }}
         findBar={find.isShown && <ActiveFindBar {...props} />}
         trailing={<ToolbarPanels {...props} />}

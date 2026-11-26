@@ -82,6 +82,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-RES-06 | Encerrar sem processos residentes | M | 1 | Fechar a última janela encerra o app; nenhum serviço fica rodando (exceto se o usuário ativar algo que exija) |
 | RF-RES-07 | Suspensão sob pressão de memória | S | 7 | Com pouca RAM livre no sistema, a aba de fundo mais antiga é suspensa, uma por vez, em qualquer perfil e com as exceções do RF-RES-02 (FEAT-045) |
 | RF-RES-08 | Ler a aba suspensa sem recarregar | S | 8 | Ao suspender, o Glove guarda na memória o título e o texto da página; abrir a aba mostra esse texto sem criar processo; a página só recarrega quando o usuário pede (FEAT-052) |
+| RF-RES-09 | Orçamento de CPU por site | S | 8 | Uma aba acima do limite do perfil (Economia 30%, Equilíbrio 60% de um núcleo) por 30 s fica 4× mais lenta e a barra avisa; um clique libera o site para sempre; nada é medido sem página aberta ou no perfil Desempenho (FEAT-053) |
 
 ### DAT — Dados do usuário
 

@@ -3,6 +3,7 @@ import type { FindResult, TabLoadError, TabState } from '../../contracts/browser
 import type { ExternalProtocolPrompt } from '../../contracts/external-protocols';
 import type { TabFossil } from '../../contracts/fossil';
 import type { MediaCaptureKind } from '../../contracts/permissions';
+import { NO_PAGE_STATUS, type PageStatus } from '../../contracts/page-status';
 import type { TaskState } from '../../contracts/tasks';
 import { EMPTY_BLOCK_COUNT } from '../domain/blocker/block-counter';
 import type { SuspensionCandidate } from '../domain/resources/tab-suspension';
@@ -93,6 +94,7 @@ export type TabStateExtras = {
   site: string | null;
   mediaCapture: readonly MediaCaptureKind[];
   isBookmarked: boolean;
+  pageStatus: PageStatus;
 };
 
 export function tabStateOf(tab: TabRecord, extras: TabStateExtras): TabState {
@@ -114,6 +116,7 @@ export function tabStateOf(tab: TabRecord, extras: TabStateExtras): TabState {
     mediaCapture: extras.mediaCapture,
     isBookmarked: extras.isBookmarked,
     zoom: tab.zoom,
+    pageStatus: extras.pageStatus,
   };
 }
 
@@ -164,4 +167,13 @@ export function suspensionCandidatesOf(
       (view) => usesCameraOrMicrophone?.(view.contentsId, tab.url) ?? false,
     ),
   );
+}
+
+/** O que o Glove faz com a página da aba agora; nada sem página aberta (Fase 8). */
+export function pageStatusOf(
+  tab: TabRecord,
+  provider: ((contentsId: number) => PageStatus) | undefined,
+): PageStatus {
+  const view = liveView(tab);
+  return view && provider && !tab.isNewTab ? provider(view.contentsId) : NO_PAGE_STATUS;
 }

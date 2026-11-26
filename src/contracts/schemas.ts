@@ -153,4 +153,6 @@ export const invokeInputSchemas = {
   'tasks:close': v.strictObject({ windowId: tabId, tabId }),
   'connections:list': noInput,
   'tabs:fossil': noInput,
+  'tabs:release-cpu': noInput,
+  'settings:remove-cpu-exception': site,
 } satisfies InputSchemas;

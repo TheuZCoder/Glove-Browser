@@ -110,6 +110,9 @@ function SettingsView({
       onOpenConnections={() => {
         onShow('connections');
       }}
+      onRemoveCpuException={(site) => {
+        run(settings.removeCpuException(site));
+      }}
     />
   );
 }

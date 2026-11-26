@@ -5,6 +5,7 @@ import {
   type SettingsState,
 } from '../../../contracts/settings';
 import { t } from '../../i18n';
+import { SiteList } from '../../shared/SiteList';
 import { Choice } from './Choice';
 import type { SettingsActions } from './SettingsPage';
 import { SwitchRow } from './SwitchRow';
@@ -32,8 +33,12 @@ export function SearchSection({ settings, onSetSearchEngine }: SectionProps) {
   );
 }
 
-/** Perfil de recursos: Economia, Equilíbrio ou Desempenho (RF-RES-03). */
-export function ResourcesSection({ settings, onSetResourceProfile }: SectionProps) {
+/** Perfil de recursos (RF-RES-03) e os sites liberados do limite de CPU (FEAT-053). */
+export function ResourcesSection({
+  settings,
+  onSetResourceProfile,
+  onRemoveCpuException,
+}: SectionProps) {
   const text = t.settings.resources;
   return (
     <section aria-labelledby="settings-resources">
@@ -51,6 +56,15 @@ export function ResourcesSection({ settings, onSetResourceProfile }: SectionProp
           />
         ))}
       </div>
+      <h3>{t.cpuBudget.title}</h3>
+      <SiteList
+        label={t.cpuBudget.title}
+        sites={settings.cpuUnlimitedSites}
+        empty={t.cpuBudget.empty}
+        actionLabel={t.cpuBudget.limitAgain}
+        actionText={t.cpuBudget.limitAgainShort}
+        onAction={onRemoveCpuException}
+      />
     </section>
   );
 }

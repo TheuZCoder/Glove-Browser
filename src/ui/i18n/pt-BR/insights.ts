@@ -39,6 +39,19 @@ export const insights = {
         ? 'Atualização do Glove: conferida 1 minuto depois de abrir e uma vez por dia, só no app instalado.'
         : 'Atualização do Glove: desligada.',
   },
+  pageStatus: {
+    cpuLimited: 'CPU limitada',
+    cpuLimitedLabel: 'Este site usou CPU demais e ficou mais lento. Liberar o site',
+    cpuLimitedHint:
+      'Este site passou do limite de CPU por mais de 30 segundos e o Glove o deixou mais lento. Clique para liberar este site de vez.',
+  },
+  cpuBudget: {
+    title: 'Sites liberados do limite de CPU',
+    empty:
+      'Nenhum site liberado. Sites que usam CPU demais por mais de 30 segundos ficam mais lentos.',
+    limitAgain: (site: string) => `Limitar ${site} de novo`,
+    limitAgainShort: 'Limitar de novo',
+  },
   fossil: {
     label: 'Cópia da aba suspensa',
     notice: 'Aba suspensa para economizar memória. Este é o texto dela, para ler sem recarregar.',

@@ -76,6 +76,7 @@ const api: GloveAPI = {
     stopFindInPage: () => invoke(InvokeChannel.stopFindInPage),
     openBlockedPopup: (index) => invoke(InvokeChannel.openBlockedPopup, index),
     fossil: () => invoke(InvokeChannel.getFossil),
+    releaseCpu: () => invoke(InvokeChannel.releaseCpu),
   },
   blocker: {
     toggle: () => invoke(InvokeChannel.toggleBlocker),
@@ -107,6 +108,7 @@ const api: GloveAPI = {
     setProxy: (proxy) => invoke(InvokeChannel.setProxy, proxy),
     setSecureDns: (secureDns) => invoke(InvokeChannel.setSecureDns, secureDns),
     setClearOnExit: (settings) => invoke(InvokeChannel.setClearOnExit, settings),
+    removeCpuException: (site) => invoke(InvokeChannel.removeCpuException, site),
   },
   downloads: {
     pause: (id) => invoke(InvokeChannel.pauseDownload, id),

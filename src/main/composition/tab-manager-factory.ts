@@ -1,4 +1,5 @@
 import { shell, type Session } from 'electron';
+import type { PageStatus } from '../../contracts/page-status';
 import { FALLBACK_SEARCH_ENGINE, SEARCH_ENGINES } from '../../contracts/settings';
 import type { BlockerService } from '../application/blocker-service';
 import type { PermissionService } from '../application/permission-service';
@@ -31,6 +32,7 @@ export type TabManagerSources = {
   history: () => Pick<HistoryRepository, 'recordVisit' | 'updateTitle'> | null;
   bookmarks: () => Pick<BookmarkRepository, 'isBookmarked'> | null;
   normalSiteZoom: SiteZoomStore;
+  pageStatusOf: (contentsId: number) => PageStatus;
 };
 
 type WindowKind = { scope: ProtectionScope; tor: boolean; target: Session };
@@ -78,6 +80,7 @@ export function createTabManager(
     ...(scope === 'normal' && history && { history }),
     isBookmarked: (url) => sources.bookmarks()?.isBookmarked(url) ?? false,
     siteZoom: scope === 'private' ? memorySiteZoom() : sources.normalSiteZoom,
+    pageStatusOf: sources.pageStatusOf,
     onChange,
   });
 }

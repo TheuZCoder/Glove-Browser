@@ -11,9 +11,15 @@ export const settings = {
     resources: {
       title: 'Uso de memória',
       profiles: {
-        economy: { name: 'Economia', hint: 'Suspende abas paradas há 5 minutos' },
-        balanced: { name: 'Equilíbrio', hint: 'Suspende abas paradas há 30 minutos' },
-        performance: { name: 'Desempenho', hint: 'Nunca suspende abas' },
+        economy: {
+          name: 'Economia',
+          hint: 'Suspende abas paradas há 5 minutos e freia sites que passam de 30% de CPU',
+        },
+        balanced: {
+          name: 'Equilíbrio',
+          hint: 'Suspende abas paradas há 30 minutos e freia sites que passam de 60% de CPU',
+        },
+        performance: { name: 'Desempenho', hint: 'Nunca suspende abas nem freia sites' },
       } satisfies Record<ResourceProfile, { name: string; hint: string }>,
     },
     privacy: {

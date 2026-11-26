@@ -51,6 +51,7 @@ import { dataHandlers, knownOriginsOf } from './composition/data-handlers';
 import { protectionHandlers } from './composition/protection-handlers';
 import { taskHandlers } from './composition/task-handlers';
 import { createBlocking } from './composition/blocking';
+import { cpuBudgetHandlers, createCpuBudget } from './composition/cpu-budget';
 import {
   connectionHandlers,
   createConnectionMonitor,
@@ -222,6 +223,7 @@ function openBrowserWindow(
     publisher.schedule();
     if (scope === 'normal') sessionSaver.schedule();
     tabSuspension.reschedule();
+    cpuBudget.reschedule();
   };
   const tabs = createTabManager(surface, { scope, tor, target }, onChange, tabManagerSources);
   const publisher = new StatePublisher(
@@ -307,7 +309,16 @@ const tabManagerSources: TabManagerSources = {
   history: () => history,
   bookmarks: () => bookmarks,
   normalSiteZoom,
+  pageStatusOf: (contentsId) => ({ cpuLimited: cpuBudget.isLimited(contentsId) }),
 };
+
+/** Orçamento de CPU por site (FEAT-053): só mede com página aberta e perfil com limite. */
+const cpuBudget = createCpuBudget({
+  tabs: () => [...runtimes.values()].map(({ tabs }) => tabs),
+  preferences: () => preferences,
+  publish: publishState,
+  logger,
+});
 
 const tabSuspension = createTabSuspension({
   tabs: () => [...runtimes.values()].map(({ tabs }) => tabs),
@@ -321,8 +332,9 @@ const settingsDeps = (): SettingsDependencies => ({
   permissions,
   publish: () => {
     publishState();
-    // O perfil de recursos muda o prazo da suspensão.
+    // O perfil de recursos muda o prazo da suspensão e o orçamento de CPU.
     tabSuspension.reschedule();
+    cpuBudget.reschedule();
   },
 });
 
@@ -357,6 +369,12 @@ function registerIpc(): void {
       ...protectionHandlers({ store: preferencesStore, blocker, customFilters, runtimeOf }),
       ...taskHandlers({ runtimes, runtimeOf }),
       ...connectionHandlers(connections),
+      ...cpuBudgetHandlers({
+        monitor: cpuBudget,
+        store: preferencesStore,
+        runtimeOf,
+        publish: publishState,
+      }),
       'window:open-private': () => {
         openBrowserWindow('private');
       },

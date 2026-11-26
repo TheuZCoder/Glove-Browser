@@ -35,6 +35,7 @@ export type SettingsActions = {
   onOpenLicenses: () => void;
   onOpenTaskManager: () => void;
   onOpenConnections: () => void;
+  onRemoveCpuException: (site: string) => void;
 };
 
 type SettingsPageProps = SettingsActions & {

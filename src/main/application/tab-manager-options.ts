@@ -1,3 +1,4 @@
+import type { PageStatus } from '../../contracts/page-status';
 import type { MediaCaptureKind } from '../../contracts/permissions';
 import type { HttpExceptions } from '../domain/https-first';
 import type { SiteZoomStore } from '../domain/zoom/site-zoom';
@@ -38,4 +39,6 @@ export type TabManagerOptions = {
    * só na memória dela. Sem isto, o zoom vale só até a aba trocar de site.
    */
   siteZoom?: SiteZoomStore;
+  /** O que o Glove faz com a página agora, além do bloqueador: freio de CPU etc. (Fase 8). */
+  pageStatusOf?: (contentsId: number) => PageStatus;
 };

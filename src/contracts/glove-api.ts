@@ -61,6 +61,8 @@ export type GloveAPI = {
     openBlockedPopup(index: number): Promise<Result<void>>;
     /** Foto e texto da aba ativa suspensa, para ler sem recarregar (FEAT-052). */
     fossil(): Promise<Result<TabFossil | null>>;
+    /** Tira do orçamento de CPU o site da aba ativa (FEAT-053). */
+    releaseCpu: Command;
   };
   blocker: {
     toggle: Command;
@@ -104,6 +106,8 @@ export type GloveAPI = {
     setSecureDns(secureDns: SecureDnsSettings): Promise<Result<void>>;
     /** Limpar ao sair; o principal confere os sites (FEAT-046). */
     setClearOnExit(settings: ClearOnExitSettings): Promise<Result<void>>;
+    /** O site volta a ter orçamento de CPU (FEAT-053). */
+    removeCpuException(site: string): Promise<Result<void>>;
   };
   /** Downloads da janela, pelo id da lista (FEAT-016). */
   downloads: {

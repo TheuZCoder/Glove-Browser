@@ -106,6 +106,8 @@ export const InvokeChannel = {
   closeTask: 'tasks:close',
   listConnections: 'connections:list',
   getFossil: 'tabs:fossil',
+  releaseCpu: 'tabs:release-cpu',
+  removeCpuException: 'settings:remove-cpu-exception',
 } as const;
 
 export type InvokeChannelName = (typeof InvokeChannel)[keyof typeof InvokeChannel];
@@ -205,6 +207,10 @@ export type InvokeContract = {
   'connections:list': { input: undefined; output: ConnectionsState };
   /** Foto e texto da aba ativa suspensa; `null` sem cópia (FEAT-052). */
   'tabs:fossil': { input: undefined; output: TabFossil | null };
+  /** Libera do orçamento de CPU o site da aba ativa, de vez (FEAT-053). */
+  'tabs:release-cpu': { input: undefined; output: void };
+  /** O site volta a ter orçamento de CPU. */
+  'settings:remove-cpu-exception': { input: string; output: void };
 };
 /* eslint-enable @typescript-eslint/no-invalid-void-type */
 
