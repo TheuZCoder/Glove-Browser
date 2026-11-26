@@ -1,5 +1,6 @@
 import type { PermissionKind } from './permissions';
 import type { ProxySettings } from './proxy';
+import type { ClearOnExitSettings } from './clear-on-exit';
 import type { SecureDnsSettings } from './secure-dns';
 
 /** Buscadores oferecidos (RF-NAV-10, D-07). A ordem é a da tela de escolha. */
@@ -64,4 +65,6 @@ export type SettingsState = {
   proxy: ProxySettings;
   /** DNS sobre HTTPS (FEAT-040). */
   secureDns: SecureDnsSettings;
+  /** Limpar ao sair (FEAT-046). */
+  clearOnExit: ClearOnExitSettings;
 };

@@ -51,6 +51,7 @@ import { createTabManager, type TabManagerSources } from './composition/tab-mana
 import { watchWindow } from './composition/window-lifecycle';
 import { importHome, torCommand } from './composition/test-switches';
 import { createTabSuspension } from './composition/tab-suspension';
+import { watchExit } from './composition/exit-cleanup';
 import { windowHandlers } from './composition/window-handlers';
 import { settingsHandlers } from './composition/settings-handlers';
 import { dataHandlers, knownOriginsOf } from './composition/data-handlers';
@@ -446,12 +447,17 @@ app.on('before-quit', () => {
   sessionSaver.freeze();
 });
 
-// Fecha o arquivo do histórico para o SQLite juntar o diário (WAL) ao arquivo principal.
-app.on('will-quit', () => {
-  history?.close();
-  history = null;
-  bookmarks?.close();
-  bookmarks = null;
+// Limpar ao sair (FEAT-046), e depois fecha o histórico para o SQLite juntar o diário (WAL).
+watchExit(app, {
+  settings: () => preferences.clearOnExit,
+  cleaner: normalBrowsingData,
+  closeStorage: () => {
+    history?.close();
+    history = null;
+    bookmarks?.close();
+    bookmarks = null;
+  },
+  logger,
 });
 
 // Fechar a última janela encerra o processo: nada fica residente (RF-RES-06).

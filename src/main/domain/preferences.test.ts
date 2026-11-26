@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
 
 const CURRENT = {
-  version: 13,
+  version: 14,
   adblockEnabled: false,
   protectionExceptions: ['a.com'],
   filterUpdatesEnabled: false,
@@ -16,6 +16,7 @@ const CURRENT = {
   autoUpdate: false,
   proxy: { server: null, normalWindows: true, privateWindows: true },
   secureDns: { mode: 'system' },
+  clearOnExit: { enabled: false, keepSites: [] },
 };
 
 /** Arquivo antigo migrado: o que veio dele, mais o padrão dos campos novos. */
@@ -33,6 +34,27 @@ describe('parsePreferences', () => {
     normalWindows: false,
     privateWindows: true,
   };
+
+  it('guarda o limpar ao sair e migra a versão 13 sem limpar (FEAT-046)', () => {
+    const clearOnExit = { enabled: true, keepSites: ['a.com', 'b.org'] };
+    expect(parsePreferences({ ...CURRENT, clearOnExit })).toEqual({
+      status: 'valid',
+      preferences: { ...CURRENT, clearOnExit },
+    });
+    expect(parsePreferences({ ...CURRENT, version: 13, clearOnExit })).toEqual({
+      status: 'migrated',
+      preferences: CURRENT,
+    });
+    // Valor estragado vira desligado, sem derrubar as outras preferências.
+    expect(parsePreferences({ ...CURRENT, clearOnExit: 'sim' })).toEqual({
+      status: 'valid',
+      preferences: CURRENT,
+    });
+    expect(
+      parsePreferences({ ...CURRENT, clearOnExit: { enabled: true, keepSites: ['a.com', 7, ''] } })
+        .preferences.clearOnExit,
+    ).toEqual({ enabled: true, keepSites: ['a.com'] });
+  });
 
   it('guarda o DNS sobre HTTPS e migra a versão 12 no DNS do sistema (FEAT-040, CA-05)', () => {
     const secureDns = { mode: 'provider', provider: 'quad9' };

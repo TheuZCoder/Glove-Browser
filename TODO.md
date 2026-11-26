@@ -177,7 +177,7 @@ Objetivo: o navegador se recupera sozinho do que der errado, e os testes provam 
 
 - [~] **P1** Aba que caiu ou travou mostra página de erro e se recupera (RF-NAV-11) · [FEAT-044](docs/spec/features/044-aba-travada.md)
 - [~] **P1** Suspender abas de fundo sob pressão de memória, em qualquer perfil (RF-RES-07) · [FEAT-045](docs/spec/features/045-pressao-de-memoria.md)
-- [ ] **P1** "Limpar ao sair" para cookies e dados, global ou por site (D-20)
+- [~] **P1** "Limpar ao sair" para cookies e dados, com sites mantidos (RF-PRV-14, D-20) · [FEAT-046](docs/spec/features/046-limpar-ao-sair.md)
 - [ ] **P2** Teste de vazamento de memória: abrir e fechar abas e janelas privadas em série
 - [ ] **P2** Fuzz da barra de endereço e dos esquemas IPC
 - [ ] **P2** Testes de migração de preferências, sessão e histórico de versões antigas

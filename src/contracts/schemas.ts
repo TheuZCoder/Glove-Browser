@@ -2,6 +2,7 @@ import * as v from 'valibot';
 import { MAX_CUSTOM_RULES_LENGTH, MAX_LIST_URL_LENGTH } from './custom-filters';
 import { BOOKMARK_SOURCE_IDS, MAX_BOOKMARK_TITLE_LENGTH } from './bookmarks';
 import { CLEAR_DATA_PERIODS, MAX_CLEAR_SITE_LENGTH } from './clear-data';
+import { MAX_KEEP_SITE_INPUT_LENGTH, MAX_KEEP_SITES } from './clear-on-exit';
 import { MAX_HISTORY_QUERY_LENGTH } from './history';
 import { MAX_SUGGESTION_QUERY_LENGTH } from './suggestions';
 import { MAX_ADDRESS_LENGTH, MAX_FIND_TEXT_LENGTH } from './limits';
@@ -97,6 +98,14 @@ export const invokeInputSchemas = {
       template: v.pipe(v.string(), v.maxLength(MAX_DOH_TEMPLATE_LENGTH + 16)),
     }),
   ]),
+  // O domínio confere cada site (FEAT-046); aqui só tipo, tamanho e quantidade.
+  'settings:set-clear-on-exit': v.strictObject({
+    enabled: v.boolean(),
+    keepSites: v.pipe(
+      v.array(v.pipe(v.string(), v.maxLength(MAX_KEEP_SITE_INPUT_LENGTH))),
+      v.maxLength(MAX_KEEP_SITES),
+    ),
+  }),
   'downloads:pause': downloadId,
   'downloads:resume': downloadId,
   'downloads:cancel': downloadId,

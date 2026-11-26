@@ -5,6 +5,7 @@ import {
   revokePermission,
   setAskDownloadLocation,
   setAutoUpdate,
+  setClearOnExit,
   setProxy,
   setResourceProfile,
   setRestoreSession,
@@ -46,6 +47,7 @@ export function settingsHandlers({
   | 'settings:set-auto-update'
   | 'settings:set-proxy'
   | 'settings:set-secure-dns'
+  | 'settings:set-clear-on-exit'
 > {
   return {
     'permissions:revoke': ({ site, kind }) => revokePermission(settings(), site, kind),
@@ -59,5 +61,6 @@ export function settingsHandlers({
     'settings:set-proxy': (proxy) => setProxy(settings(), proxy, { applyProxy: reapplyProxy }),
     'settings:set-secure-dns': (secureDns) =>
       setSecureDns(settings(), secureDns, { apply: applySecureDns }),
+    'settings:set-clear-on-exit': (clearOnExit) => setClearOnExit(settings(), clearOnExit),
   };
 }
