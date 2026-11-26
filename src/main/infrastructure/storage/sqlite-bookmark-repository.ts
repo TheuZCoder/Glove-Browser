@@ -5,6 +5,7 @@ import { MAX_BOOKMARK_TITLE_LENGTH, type BookmarkNode } from '../../../contracts
 import type { BookmarkRepository, Logger } from '../../application/ports';
 import type { ImportedBookmark } from '../../domain/bookmarks/netscape-html';
 import { matchAll } from './text-match';
+import { markSchemaVersion } from './schema-version';
 
 const SCHEMA_VERSION = 1;
 
@@ -57,7 +58,7 @@ export class SqliteBookmarkRepository implements BookmarkRepository {
       database.exec('PRAGMA foreign_keys = ON');
       database.exec('PRAGMA secure_delete = ON');
       database.exec(SCHEMA);
-      database.exec(`PRAGMA user_version = ${String(SCHEMA_VERSION)}`);
+      markSchemaVersion(database, SCHEMA_VERSION);
       const rows = database
         .prepare("SELECT url FROM nodes WHERE kind = 'bookmark' AND url IS NOT NULL")
         .all() as { url: string }[];

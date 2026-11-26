@@ -1,0 +1,18 @@
+{
+  "version": 7,
+  "adblockEnabled": false,
+  "protectionExceptions": ["banco.com.br", "exemplo.com"],
+  "filterUpdatesEnabled": false,
+  "blockThirdPartyCookies": false,
+  "sitePermissions": {
+    "meet.exemplo.com": {
+      "camera": "allow",
+      "microphone": "allow"
+    },
+    "spam.test": {
+      "notifications": "block"
+    }
+  },
+  "resourceProfile": "economy",
+  "searchEngine": "mojeek"
+}
