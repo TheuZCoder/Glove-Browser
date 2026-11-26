@@ -11,6 +11,7 @@ import type { HistoryRepository, Logger } from '../../application/ports';
 import { siteOf } from '../../domain/blocker/site';
 import { HISTORY_RETENTION_MS } from '../../domain/history';
 import { matchAll } from './text-match';
+import { markSchemaVersion } from './schema-version';
 
 const SCHEMA_VERSION = 1;
 
@@ -63,7 +64,7 @@ export class SqliteHistoryRepository implements HistoryRepository {
       database.function('glove_site', { deterministic: true }, (url) =>
         typeof url === 'string' ? siteOf(url) : null,
       );
-      database.exec(`PRAGMA user_version = ${String(SCHEMA_VERSION)}`);
+      markSchemaVersion(database, SCHEMA_VERSION);
       database
         .prepare('DELETE FROM pages WHERE last_visit < ?')
         .run(options.now() - HISTORY_RETENTION_MS);

@@ -1,0 +1,5 @@
+{
+  "version": 2,
+  "adblockEnabled": false,
+  "protectionExceptions": ["banco.com.br", "exemplo.com"]
+}
