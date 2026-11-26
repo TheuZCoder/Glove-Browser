@@ -28,12 +28,12 @@ export type FormShieldPort = {
 export const nodeHasher: Hasher = (algorithm, text) =>
   createHash(algorithm).update(text).digest('hex');
 
-/** Gerado pelo electron-vite ao lado do preload da UI. */
-const PAGE_SCRIPT_PATH = join(__dirname, '../preload/form-shield.js');
+/** Gerado pelo electron-vite ao lado do preload da UI (`src/preload/page`). */
+const PAGE_SCRIPT_PATH = join(__dirname, '../preload/page.js');
 
 const sessionsWithScript = new WeakSet<Session>();
 
-/** O script que conta o que foi digitado roda em toda página da sessão. */
+/** O script das abas (escudo e detector de fingerprinting) roda em toda página da sessão. */
 export function installFormShieldScript(session: Session): void {
   if (sessionsWithScript.has(session)) return;
   sessionsWithScript.add(session);

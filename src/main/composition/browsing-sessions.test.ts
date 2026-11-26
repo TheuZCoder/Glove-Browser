@@ -123,7 +123,7 @@ describe('BrowsingSessions', () => {
       { type: string; filePath: string },
     ];
     expect(preload.type).toBe('frame');
-    expect(preload.filePath).toMatch(/form-shield\.js$/);
+    expect(preload.filePath).toMatch(/page\.js$/);
   });
 
   it('a navegação espera o proxy do escopo', async () => {

@@ -35,6 +35,7 @@ const INITIAL_STATE: BrowserState = {
     proxy: NO_PROXY,
     secureDns: SYSTEM_SECURE_DNS,
     cpuUnlimitedSites: [],
+    learnedFingerprinters: [],
   },
 };
 

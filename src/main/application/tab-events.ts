@@ -98,6 +98,7 @@ function navigationEvents(
           tab.blockedPopups = [];
           tab.formLeaks = [];
           tab.receipt = [];
+          tab.fingerprinters = [];
         }
       })();
     },

@@ -46,8 +46,8 @@ export default defineConfig({
       rolldownOptions: {
         input: {
           index: resolve(__dirname, 'src/preload/index.ts'),
-          // Script das abas, não da UI (FEAT-055).
-          'form-shield': resolve(__dirname, 'src/preload/form-shield.ts'),
+          // Script das abas, não da UI (FEAT-055, FEAT-057).
+          page: resolve(__dirname, 'src/preload/page/index.ts'),
         },
       },
     },

@@ -62,7 +62,12 @@ export type TabRecord = {
   formLeaks: readonly string[];
   /** Com quem a página tentou falar e foi barrada (FEAT-056). */
   receipt: readonly ReceiptEntry[];
+  /** Domínios pegos medindo o aparelho nesta página (FEAT-057). */
+  fingerprinters: readonly string[];
 };
+
+/** Avisos por site que a aba guarda até trocar de documento. */
+export type PageFinding = 'formLeaks' | 'fingerprinters';
 
 /** Uma nova guia, ainda sem view nem página. */
 export function newTabRecord(id: number, now: number): TabRecord {
@@ -90,6 +95,7 @@ export function newTabRecord(id: number, now: number): TabRecord {
     networkCut: false,
     formLeaks: [],
     receipt: [],
+    fingerprinters: [],
   };
 }
 
@@ -114,12 +120,12 @@ export function showSavedPage(
   tab.suspended = history;
 }
 
-/** Sites barrados pelo escudo de formulário guardados por página; o mais novo fica no fim. */
-const MAX_FORM_LEAK_SITES = 5;
+/** Sites guardados em cada aviso da página; o mais novo fica no fim. */
+const MAX_FINDING_SITES = 5;
 
-export function rememberFormLeak(sites: readonly string[], site: string): readonly string[] {
+export function rememberSite(sites: readonly string[], site: string): readonly string[] {
   if (sites.includes(site)) return sites;
-  return [...sites, site].slice(-MAX_FORM_LEAK_SITES);
+  return [...sites, site].slice(-MAX_FINDING_SITES);
 }
 
 /** A view da aba, se ela existe e ainda não foi destruída. */
@@ -158,6 +164,7 @@ export function tabStateOf(tab: TabRecord, extras: TabStateExtras): TabState {
     blockedPopups: tab.blockedPopups,
     formLeaks: tab.formLeaks,
     receipt: tab.receipt,
+    fingerprinters: tab.fingerprinters,
     mediaCapture: extras.mediaCapture,
     isBookmarked: extras.isBookmarked,
     zoom: tab.zoom,

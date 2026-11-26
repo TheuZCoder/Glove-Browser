@@ -8,7 +8,6 @@ import { PermissionService } from './application/permission-service';
 import type { ProtectionScope } from './application/ports';
 import { HttpExceptions } from './domain/https-first';
 import { savePreferences, type PreferencesStore } from './application/save-preferences';
-import { withSiteZoom, zoomFor, type SiteZoomStore } from './domain/zoom/site-zoom';
 import type { SettingsDependencies } from './application/settings-commands';
 import { StatePublisher } from './application/state-publisher';
 import { hostResolverOptions } from './domain/secure-dns';
@@ -52,8 +51,9 @@ import { protectionHandlers } from './composition/protection-handlers';
 import { taskHandlers } from './composition/task-handlers';
 import { createBlocking } from './composition/blocking';
 import { cpuBudgetHandlers, createCpuBudget } from './composition/cpu-budget';
-import { createFormShield } from './composition/form-shield';
 import { createTrackers } from './composition/trackers';
+import { createPageGuards } from './composition/page-guards';
+import { preferencesSiteZoom } from './composition/site-zoom-store';
 import {
   connectionHandlers,
   createConnectionMonitor,
@@ -152,16 +152,11 @@ const { contentBlocker, blocker, customFilters, scheduleFilterUpdates } = create
   filterUpdatesEnabled: () => preferences.filterUpdatesEnabled,
   recordBlocked: (contentsId, category, site) =>
     [...runtimes.values()].some(({ tabs }) => tabs.recordBlocked(contentsId, category, site)),
-  sighted: (contentsId, sighting) => {
-    trackers.sighted(contentsId, sighting);
-  },
+  sighted: trackers.sighted,
   beforeCustomListDownload: (url) => {
     connections.expectCustomList(url);
   },
 });
-
-// Escudo de formulário (FEAT-055): nada digitado vai a outro site antes do envio.
-createFormShield({ runtimes: () => [...runtimes.values()], blocker });
 
 /** HTTP aceito por site (FEAT-011): só na memória; o das janelas privadas some com elas. */
 const httpExceptions = new HttpExceptions();
@@ -267,6 +262,15 @@ const preferencesStore: PreferencesStore = {
   logger,
 };
 
+// Escudo de formulário (FEAT-055) e detector de fingerprinting que aprende (FEAT-057).
+const fingerprinting = createPageGuards({
+  runtimes: () => [...runtimes.values()],
+  blocker,
+  contentBlocker,
+  store: preferencesStore,
+  publish: publishState,
+});
+
 /** Cookies, dados e cache das janelas normais, para "Limpar dados de navegação" (FEAT-023). */
 const normalBrowsingData = electronBrowsingData({
   // A sessão só existe depois que o app fica pronto.
@@ -275,15 +279,7 @@ const normalBrowsingData = electronBrowsingData({
 });
 
 /** Zoom por site das janelas normais, guardado nas preferências (FEAT-022). */
-const normalSiteZoom: SiteZoomStore = {
-  get: (site) => zoomFor(preferences.siteZoom, site),
-  set: (site, factor) => {
-    // `savePreferences` já registra a falha; o zoom continua valendo nesta sessão.
-    savePreferences(preferencesStore, {
-      siteZoom: withSiteZoom(preferences.siteZoom, site, factor),
-    }).catch(() => undefined);
-  },
-};
+const normalSiteZoom = preferencesSiteZoom(preferencesStore);
 
 const permissions = new PermissionService({
   save: (sitePermissions) => savePreferences(preferencesStore, { sitePermissions }),
@@ -371,6 +367,7 @@ function registerIpc(): void {
         applySecureDns,
       }),
       ...trackers.handlers(),
+      ...fingerprinting.handlers(),
       ...dataHandlers({
         history: () => history,
         trackers: trackers.map,
@@ -412,6 +409,7 @@ function registerIpc(): void {
 async function start(): Promise<void> {
   // As preferências vêm antes de `whenReady`: algumas viram opções do Chromium (ADR-0011).
   preferences = await preferencesRepository.load();
+  fingerprinting.applyLearned();
   thirdPartyCookiesBlockedNow = preferences.blockThirdPartyCookies;
   hardenApp(app, { blockThirdPartyCookies: thirdPartyCookiesBlockedNow, menu: Menu });
   await app.whenReady();

@@ -29,7 +29,7 @@ export function createFormShield({ runtimes, blocker }: FormShieldSources): Form
       watchContentsRequests(shield, contentsId, watching);
     },
     onLeakBlocked: (contentsId, site) => {
-      ownerOf(contentsId)?.tabs.recordFormLeak(contentsId, site);
+      ownerOf(contentsId)?.tabs.recordFinding(contentsId, 'formLeaks', site);
     },
   });
   listenFormShield(shield);

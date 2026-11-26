@@ -15,7 +15,7 @@ import { normalizeSecureDnsSettings } from './secure-dns';
 import { CLEAR_ON_EXIT_OFF, type ClearOnExitSettings } from '../../contracts/clear-on-exit';
 import { normalizeClearOnExit } from './clear-on-exit';
 
-export const PREFERENCES_VERSION = 15;
+export const PREFERENCES_VERSION = 16;
 
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
@@ -48,6 +48,8 @@ export type Preferences = {
   clearOnExit: ClearOnExitSettings;
   /** Sites que podem passar do orçamento de CPU (FEAT-053). Desde a versão 15. */
   cpuUnlimitedSites: SiteExceptions;
+  /** Domínios que o detector pegou medindo o aparelho e bloqueia (FEAT-057). Desde a versão 16. */
+  learnedFingerprinters: SiteExceptions;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -67,6 +69,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   secureDns: SYSTEM_SECURE_DNS,
   clearOnExit: CLEAR_ON_EXIT_OFF,
   cpuUnlimitedSites: [],
+  learnedFingerprinters: [],
 };
 
 export type ParsedPreferences =
@@ -122,6 +125,10 @@ const FIELDS: { [K in FieldKey]: Field<Preferences[K]> } = {
   clearOnExit: { since: 14, read: normalizeClearOnExit },
   cpuUnlimitedSites: {
     since: 15,
+    read: (value) => (Array.isArray(value) ? normalizeExceptions(value) : REJECT),
+  },
+  learnedFingerprinters: {
+    since: 16,
     read: (value) => (Array.isArray(value) ? normalizeExceptions(value) : REJECT),
   },
 };

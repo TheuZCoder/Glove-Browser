@@ -48,6 +48,7 @@ const STATE: BrowserState = {
     secureDns: { mode: 'system' },
     clearOnExit: { enabled: false, keepSites: [] },
     cpuUnlimitedSites: [],
+    learnedFingerprinters: [],
   },
 };
 
@@ -121,6 +122,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'tabs:toggle-network-cut': noop,
     'insights:trackers': () => ({ since: 0, trackers: [] }),
     'settings:remove-cpu-exception': noop,
+    'settings:forget-fingerprinter': noop,
     'connections:list': () => ({
       entries: [],
       secureDnsServer: null,

@@ -62,6 +62,15 @@ export const insights = {
     receiptTitle: 'Recibo desta página: tentou falar com',
     open: 'Ver quem te segue entre sites',
   },
+  fingerprinting: {
+    title: 'Aprendidos pelo detector de fingerprinting',
+    hint: 'Domínios de outros sites que o Glove pegou medindo o seu aparelho (canvas, placa de vídeo, áudio, fontes). Eles ficam bloqueados quando aparecem dentro de outro site. A lista só existe neste computador.',
+    empty: 'Nenhum domínio aprendido ainda.',
+    forget: (site: string) => `Deixar de bloquear ${site}`,
+    forgetShort: 'Desfazer',
+    detected: (sites: readonly string[]) =>
+      `Fingerprinting: ${sites.join(', ')} mediu o seu aparelho nesta página. O Glove bloqueia a partir da próxima página.`,
+  },
   formShield: {
     blocked: (sites: readonly string[]) =>
       `Escudo de formulário: a página tentou mandar o que você digitou para ${sites.join(', ')} antes de você enviar. O Glove barrou.`,

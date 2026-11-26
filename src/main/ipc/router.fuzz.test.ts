@@ -119,8 +119,11 @@ describe('roteador IPC (fuzz)', () => {
     const { listeners, calls, logger } = setup();
     const accepted = new Set<InvokeChannelName>();
     const rejected = new Set<InvokeChannelName>();
+    let run = 0;
     await fuzzAsync(FUZZ_RUNS * 2, async (random) => {
-      const channel = random.pick(CHANNELS);
+      // Em rodízio: cada canal recebe a mesma parte das rodadas, por mais canais que existam.
+      const channel = CHANNELS[run++ % CHANNELS.length];
+      if (channel === undefined) throw new Error('sem canais');
       const payload = payloadFor(channel, random);
       const listener = listeners.get(channel);
       if (!listener) throw new Error(`canal sem handler: ${channel}`);

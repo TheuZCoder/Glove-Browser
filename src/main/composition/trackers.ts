@@ -32,7 +32,7 @@ export function createTrackers({ runtimes, logger }: TrackersSources) {
       repository?.close();
       repository = null;
     },
-    sighted(contentsId: number, sighting: Sighting): void {
+    sighted: (contentsId: number, sighting: Sighting): void => {
       for (const { tabs, scope, tor } of runtimes()) {
         if (!tabs.ownsContents(contentsId)) continue;
         if (scope === 'normal' && !tor) map.sighted(sighting);

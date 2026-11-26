@@ -69,4 +69,6 @@ export type SettingsState = {
   clearOnExit: ClearOnExitSettings;
   /** Sites liberados do orçamento de CPU, em ordem alfabética (FEAT-053). */
   cpuUnlimitedSites: readonly string[];
+  /** Domínios que o detector de fingerprinting aprendeu e bloqueia (FEAT-057). */
+  learnedFingerprinters: readonly string[];
 };

@@ -110,6 +110,7 @@ const api: GloveAPI = {
     setSecureDns: (secureDns) => invoke(InvokeChannel.setSecureDns, secureDns),
     setClearOnExit: (settings) => invoke(InvokeChannel.setClearOnExit, settings),
     removeCpuException: (site) => invoke(InvokeChannel.removeCpuException, site),
+    forgetFingerprinter: (site) => invoke(InvokeChannel.forgetFingerprinter, site),
   },
   downloads: {
     pause: (id) => invoke(InvokeChannel.pauseDownload, id),

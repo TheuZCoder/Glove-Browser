@@ -103,6 +103,7 @@ export class GhosteryBlocker implements ContentBlocker, CustomRuleEngine {
   private readonly navigations = new Map<number, string>();
   /** Regras do usuário (FEAT-032) e as que já estão no motor atual. */
   private customRules: readonly string[] = [];
+  private learnedRules: readonly string[] = [];
   private appliedCustomRules: readonly string[] = [];
 
   constructor(private readonly options: GhosteryBlockerOptions) {}
@@ -153,11 +154,18 @@ export class GhosteryBlocker implements ContentBlocker, CustomRuleEngine {
     this.applyCustomRules();
   }
 
+  /** Regras dos domínios que o detector de fingerprinting aprendeu (FEAT-057). */
+  setLearnedRules(lines: readonly string[]): void {
+    this.learnedRules = lines;
+    this.applyCustomRules();
+  }
+
   private applyCustomRules(): void {
     if (!this.engine) return;
-    const { added, removed } = diffRules(this.appliedCustomRules, this.customRules);
+    const wanted = [...this.customRules, ...this.learnedRules];
+    const { added, removed } = diffRules(this.appliedCustomRules, wanted);
     if (added.length > 0 || removed.length > 0) this.engine.updateFromDiff({ added, removed });
-    this.appliedCustomRules = this.customRules;
+    this.appliedCustomRules = wanted;
   }
 
   setExemption(isExempt: ExemptionRule): void {
