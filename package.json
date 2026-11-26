@@ -22,7 +22,8 @@
     "test:e2e": "npm run build && playwright test",
     "benchmark": "npm run build && playwright test -c playwright.benchmark.config.ts",
     "filters:build": "node scripts/build-filter-engines.mjs",
-    "tor:fetch": "node scripts/fetch-tor.mjs"
+    "tor:fetch": "node scripts/fetch-tor.mjs",
+    "smoke": "playwright test -c playwright.smoke.config.ts"
   },
   "dependencies": {
     "@ghostery/adblocker-electron": "^2.20.3",
