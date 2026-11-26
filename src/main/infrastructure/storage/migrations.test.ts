@@ -40,6 +40,8 @@ const SAVED: Omit<Preferences, 'version'> = {
   },
   secureDns: { mode: 'provider', provider: 'quad9' },
   clearOnExit: { enabled: true, keepSites: ['banco.com.br'] },
+  // Ainda sem arquivo de teste salvo nesta versão: só confere que entra com o padrão.
+  cpuUnlimitedSites: [],
 };
 
 /**
@@ -61,6 +63,7 @@ const ADDED_IN: Record<keyof typeof SAVED, number> = {
   proxy: 12,
   secureDns: 13,
   clearOnExit: 14,
+  cpuUnlimitedSites: 15,
 };
 
 function expectedFor(version: number): Preferences {

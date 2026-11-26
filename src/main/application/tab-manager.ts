@@ -24,6 +24,7 @@ import { backFromDownload, endFind, findInTab, tabSite, zoomSite } from './tab-p
 import {
   liveView,
   newTabRecord,
+  pageStatusOf,
   suspensionCandidatesOf,
   tabStateOf,
   taskTabOf,
@@ -78,6 +79,7 @@ export class TabManager {
         mediaCapture: this.mediaCaptureOf(tab),
         isBookmarked:
           !tab.isNewTab && !tab.error && (this.options.isBookmarked?.(tab.url) ?? false),
+        pageStatus: pageStatusOf(tab, this.options.pageStatusOf),
       }),
     );
   }

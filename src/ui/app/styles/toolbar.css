@@ -163,3 +163,20 @@
 .find-button:disabled {
   opacity: 0.4;
 }
+/* Aviso do que o Glove faz com a página: freio de CPU (FEAT-053). */
+.page-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  color: #ffd8a8;
+  background: #3b2a17;
+  border: 1px solid #7a5426;
+  border-radius: 10px;
+  padding: 3px 9px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.page-status-chip:hover {
+  border-color: #b27a3a;
+}

@@ -1,3 +1,4 @@
+import { PageStatusChips, type PageAction } from './PageStatusChips';
 import {
   ArrowLeft,
   ArrowRight,
@@ -35,6 +36,8 @@ type ToolbarProps = {
   onOpenBookmarks: () => void;
   onToggleBookmark: () => void;
   onResetZoom: () => void;
+  /** Desfaz o que o Glove está fazendo com a página (Fase 8). */
+  onPageAction: (action: PageAction) => void;
   onSuggestionsOpenChange: (open: boolean) => void;
   /** Barra de busca na página, quando aberta (FEAT-010). */
   findBar: ReactNode;
@@ -139,6 +142,7 @@ export function Toolbar(props: ToolbarProps) {
         onSuggestionsOpenChange={props.onSuggestionsOpenChange}
       />
       {activeTab && <MediaCaptureIndicator kinds={activeTab.mediaCapture} variant="toolbar" />}
+      {activeTab && <PageStatusChips status={activeTab.pageStatus} onAction={props.onPageAction} />}
       {props.proxied && <ProxyIndicator />}
       {props.findBar}
       <ToolButton

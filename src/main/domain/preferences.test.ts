@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
 
 const CURRENT = {
-  version: 14,
+  version: 15,
   adblockEnabled: false,
   protectionExceptions: ['a.com'],
   filterUpdatesEnabled: false,
@@ -17,6 +17,7 @@ const CURRENT = {
   proxy: { server: null, normalWindows: true, privateWindows: true },
   secureDns: { mode: 'system' },
   clearOnExit: { enabled: false, keepSites: [] },
+  cpuUnlimitedSites: [],
 };
 
 /** Arquivo antigo migrado: o que veio dele, mais o padrão dos campos novos. */
@@ -34,6 +35,18 @@ describe('parsePreferences', () => {
     normalWindows: false,
     privateWindows: true,
   };
+
+  it('guarda os sites liberados do limite de CPU e migra a versão 14 sem nenhum (FEAT-053)', () => {
+    const cpuUnlimitedSites = ['jogo.com', 'a.com'];
+    expect(
+      parsePreferences({ ...CURRENT, cpuUnlimitedSites }).preferences.cpuUnlimitedSites,
+    ).toEqual(['a.com', 'jogo.com']);
+    expect(parsePreferences({ ...CURRENT, version: 14, cpuUnlimitedSites })).toEqual({
+      status: 'migrated',
+      preferences: { ...CURRENT, cpuUnlimitedSites: [] },
+    });
+    expect(parsePreferences({ ...CURRENT, cpuUnlimitedSites: 'x' }).status).toBe('invalid');
+  });
 
   it('guarda o limpar ao sair e migra a versão 13 sem limpar (FEAT-046)', () => {
     const clearOnExit = { enabled: true, keepSites: ['a.com', 'b.org'] };

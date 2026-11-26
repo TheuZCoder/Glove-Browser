@@ -47,6 +47,7 @@ const STATE: BrowserState = {
     proxy: { server: null, normalWindows: true, privateWindows: true },
     secureDns: { mode: 'system' },
     clearOnExit: { enabled: false, keepSites: [] },
+    cpuUnlimitedSites: [],
   },
 };
 
@@ -116,6 +117,8 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'tasks:suspend': vi.fn(),
     'tasks:close': vi.fn(),
     'tabs:fossil': () => null,
+    'tabs:release-cpu': noop,
+    'settings:remove-cpu-exception': noop,
     'connections:list': () => ({
       entries: [],
       secureDnsServer: null,
