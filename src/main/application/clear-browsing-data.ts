@@ -12,8 +12,11 @@ export type BrowsingDataCleaner = {
 export type ClearBrowsingDataDependencies = {
   now: () => number;
   history: Pick<HistoryRepository, 'removeMatching'> | null;
-  /** "Quem te segue" (FEAT-056): diz quais sites o usuário abriu, então sai com o histórico. */
-  trackers: Pick<HistoryRepository, 'removeMatching'>;
+  /**
+   * "Quem te segue" (FEAT-056) e o diário de permissões (FEAT-062): dizem quais sites o usuário
+   * abriu, então saem com o histórico.
+   */
+  insights: readonly Pick<HistoryRepository, 'removeMatching'>[];
   /** As abas fechadas das janelas normais, que o Ctrl+Shift+T reabriria. */
   forgetClosedTabs: (site: string | null) => void;
   browsingData: BrowsingDataCleaner;
@@ -43,7 +46,7 @@ export async function clearBrowsingData(
   if (input.history) {
     const filter = { since: clearSince(input.period, dependencies.now()), site };
     dependencies.history?.removeMatching(filter);
-    dependencies.trackers.removeMatching(filter);
+    for (const insight of dependencies.insights) insight.removeMatching(filter);
     dependencies.forgetClosedTabs(site);
   }
   await Promise.all(work);

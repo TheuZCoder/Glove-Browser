@@ -162,6 +162,7 @@ export const invokeInputSchemas = {
   'blocker:toggle-vault': noInput,
   'settings:remove-vault-site': site,
   'insights:trackers': noInput,
+  'insights:permission-diary': noInput,
   'settings:remove-cpu-exception': site,
   'settings:forget-fingerprinter': site,
 } satisfies InputSchemas;

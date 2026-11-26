@@ -12,6 +12,7 @@ import type { AboutInfo } from './about';
 import type { CustomFilters } from './custom-filters';
 import type { ConnectionsState } from './connections';
 import type { TrackerReport } from './trackers';
+import type { PermissionDiary } from './permission-diary';
 import type { TabFossil } from './fossil';
 import type { TaskList, TaskTarget } from './tasks';
 import type { BrowserState } from './browser-state';
@@ -116,6 +117,7 @@ export const InvokeChannel = {
   toggleVault: 'blocker:toggle-vault',
   removeVaultSite: 'settings:remove-vault-site',
   trackerReport: 'insights:trackers',
+  permissionDiary: 'insights:permission-diary',
   forgetFingerprinter: 'settings:forget-fingerprinter',
   removeCpuException: 'settings:remove-cpu-exception',
 } as const;
@@ -227,6 +229,8 @@ export type InvokeContract = {
   'blocker:toggle-vault': { input: undefined; output: void };
   'settings:remove-vault-site': { input: string; output: void };
   'insights:trackers': { input: undefined; output: TrackerReport };
+  /** Diário de permissões (FEAT-062). */
+  'insights:permission-diary': { input: undefined; output: PermissionDiary };
   'settings:forget-fingerprinter': { input: string; output: void };
   /** O site volta a ter orçamento de CPU. */
   'settings:remove-cpu-exception': { input: string; output: void };

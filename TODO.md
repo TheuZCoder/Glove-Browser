@@ -200,6 +200,7 @@ Objetivo: as 12 ideias de [docs/IDEIAS-INEDITAS.md](docs/IDEIAS-INEDITAS.md), qu
 - [~] **P1** Dieta de página: no perfil Economia, a página de mais de 3 MB para vídeos e fontes, e um clique libera (RF-RES-10) · [FEAT-059](docs/spec/features/059-dieta-de-pagina.md)
 - [~] **P1** Modo cofre por site: sem terceiros, sem histórico e fora das capturas de tela (RF-PRV-21) · [FEAT-060](docs/spec/features/060-modo-cofre.md)
 - [~] **P1** Modo tela compartilhada: Alt+Shift+P esconde abas, sugestões, histórico e downloads durante a reunião (RF-PRV-22) · [FEAT-061](docs/spec/features/061-tela-compartilhada.md)
+- [~] **P2** Diário de permissões: quando cada site usou câmera, microfone e as outras permissões, com duração, nas configurações (RF-PRM-05) · [FEAT-062](docs/spec/features/062-diario-de-permissoes.md)
 
 ---
 

@@ -189,6 +189,8 @@ Sugestão: começar por 1, 2 e 3. A 1 é barata e prova o maior argumento do Glo
 
 **Esforço.** P. O indicador de câmera/microfone (FEAT-013) já sabe quando o uso começa e termina.
 
+**Decisão (FEAT-062).** Seção nas configurações, abaixo das permissões lembradas, com todas as permissões do RF-PRM-01 e 30 dias. O uso termina quando a aba troca de página ou fecha, o mesmo limite do FEAT-013.
+
 ---
 
 ## Próximo passo

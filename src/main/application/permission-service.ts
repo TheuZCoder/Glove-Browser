@@ -27,6 +27,14 @@ export type PermissionServiceOptions = {
   /** Grava as decisões lembradas. Se rejeitar, a decisão vale só nesta sessão. */
   save: (permissions: SitePermissions) => Promise<void>;
   onChange: () => void;
+  /** A página recebeu estas permissões: começa um uso no diário (FEAT-062). */
+  onUseStarted?: (use: {
+    contentsId: number;
+    site: string;
+    kinds: readonly PermissionKind[];
+  }) => void;
+  /** A aba trocou de página ou fechou: os usos dela terminam. */
+  onUsesEnded?: (contentsId: number) => void;
 };
 
 const MEDIA_CAPTURE_KINDS: readonly MediaCaptureKind[] = ['camera', 'microphone'];
@@ -122,7 +130,13 @@ export class PermissionService {
   /** Resolve com a decisão; se for preciso, mostra o diálogo e espera a resposta. */
   async request(request: PermissionRequest): Promise<boolean> {
     const granted = await this.decide(request);
-    if (granted) this.recordCapture(request);
+    if (granted) {
+      this.recordCapture(request);
+      const site = siteOf(request.url);
+      if (site !== null) {
+        this.options.onUseStarted?.({ contentsId: request.contentsId, site, kinds: request.kinds });
+      }
+    }
     return granted;
   }
 
@@ -190,6 +204,7 @@ export class PermissionService {
     this.blockedOnce.delete(contentsId);
     const wasCapturing = this.capturing.delete(contentsId);
     for (const prompt of queue) prompt.resolve(false);
+    this.options.onUsesEnded?.(contentsId);
     if (queue.length > 0 || wasCapturing) this.options.onChange();
   }
 
