@@ -185,6 +185,14 @@ Objetivo: o navegador se recupera sozinho do que der errado, e os testes provam 
 
 ---
 
+## Fase 8 — Ideias inéditas
+
+Objetivo: as 12 ideias de [docs/IDEIAS-INEDITAS.md](docs/IDEIAS-INEDITAS.md), que nenhum outro navegador entrega pronto. Matheus pediu todas em 2026-11-26; um PR por ideia, em ordem.
+
+- [~] **P1** Painel "O que o Glove enviou": os pedidos do próprio navegador, conferidos com o ADR-0005 (RF-PRV-15) · [FEAT-051](docs/spec/features/051-conexoes-do-glove.md)
+
+---
+
 ## Fora de escopo (até nova decisão)
 
 Sincronização e contas, loja de extensões (D-12), mobile, IA, cripto, conteúdo patrocinado.

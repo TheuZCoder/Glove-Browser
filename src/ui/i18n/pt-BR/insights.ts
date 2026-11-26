@@ -1,0 +1,42 @@
+import type { ConnectionOutcome, ConnectionPurpose } from '../../../contracts/connections';
+
+/** Páginas que mostram o que o Glove e as páginas fizeram (FEAT-051 em diante). */
+export const insights = {
+  connections: {
+    title: 'O que o Glove enviou',
+    close: 'Fechar o que o Glove enviou',
+    note: 'Todo pedido que o próprio navegador fez à rede desde que foi aberto. As páginas que você visita não entram aqui. Nada desta lista é gravado.',
+    loading: 'Carregando…',
+    empty: 'Nenhum pedido do navegador até agora.',
+    unexpectedWarning: (count: number) =>
+      count === 1
+        ? 'Um pedido está fora da lista de pedidos permitidos (ADR-0005).'
+        : `${String(count)} pedidos estão fora da lista de pedidos permitidos (ADR-0005).`,
+    columns: { time: 'Hora', purpose: 'Motivo', destination: 'Destino', outcome: 'Resultado' },
+    purpose: {
+      'filter-lists': 'Listas de filtros',
+      'custom-list': 'Lista que você adicionou',
+      update: 'Atualização do Glove',
+      tor: 'Rede Tor',
+      unexpected: 'Fora da lista permitida',
+    } satisfies Record<ConnectionPurpose, string>,
+    outcome: {
+      ok: 'Concluído',
+      failed: 'Falhou',
+      started: 'Conectou',
+      stopped: 'Desconectou',
+    } satisfies Record<ConnectionOutcome, string>,
+    torDestination: 'Relays escolhidos pelo tor',
+    standingTitle: 'Também pode falar com a rede',
+    secureDns: (server: string) => `DNS seguro: cada nome de site vai para ${server}.`,
+    systemDns: 'DNS do sistema: os nomes de sites vão para o DNS que o sistema já usa.',
+    filterUpdates: (enabled: boolean) =>
+      enabled
+        ? 'Listas de filtros: atualizadas no máximo uma vez por dia.'
+        : 'Listas de filtros: atualização automática desligada.',
+    autoUpdate: (enabled: boolean) =>
+      enabled
+        ? 'Atualização do Glove: conferida 1 minuto depois de abrir e uma vez por dia, só no app instalado.'
+        : 'Atualização do Glove: desligada.',
+  },
+} as const;

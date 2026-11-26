@@ -34,6 +34,7 @@ export type SettingsActions = {
   onRevokePermission: (site: string, kind: PermissionKind) => void;
   onOpenLicenses: () => void;
   onOpenTaskManager: () => void;
+  onOpenConnections: () => void;
 };
 
 type SettingsPageProps = SettingsActions & {

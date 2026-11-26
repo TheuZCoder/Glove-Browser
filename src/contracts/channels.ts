@@ -10,6 +10,7 @@ import type {
 } from './bookmarks';
 import type { AboutInfo } from './about';
 import type { CustomFilters } from './custom-filters';
+import type { ConnectionsState } from './connections';
 import type { TaskList, TaskTarget } from './tasks';
 import type { BrowserState } from './browser-state';
 import type { ClearDataInput } from './clear-data';
@@ -102,6 +103,7 @@ export const InvokeChannel = {
   listTasks: 'tasks:list',
   suspendTask: 'tasks:suspend',
   closeTask: 'tasks:close',
+  listConnections: 'connections:list',
 } as const;
 
 export type InvokeChannelName = (typeof InvokeChannel)[keyof typeof InvokeChannel];
@@ -197,6 +199,8 @@ export type InvokeContract = {
   'tasks:list': { input: undefined; output: TaskList };
   'tasks:suspend': { input: TaskTarget; output: void };
   'tasks:close': { input: TaskTarget; output: void };
+  /** Pedidos do próprio navegador (FEAT-051): só é lido enquanto a página está aberta. */
+  'connections:list': { input: undefined; output: ConnectionsState };
 };
 /* eslint-enable @typescript-eslint/no-invalid-void-type */
 

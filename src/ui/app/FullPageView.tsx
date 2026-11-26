@@ -1,6 +1,7 @@
 import type { BrowserState } from '../../contracts/browser-state';
 import type { GloveError } from '../../contracts/result';
 import { LicensesPage } from '../features/about/LicensesPage';
+import { ConnectionsPage } from '../features/connections/ConnectionsPage';
 import { BookmarksPage } from '../features/bookmarks/BookmarksPage';
 import { HistoryPage } from '../features/history/HistoryPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
@@ -32,6 +33,8 @@ export function FullPageView(props: FullPageViewProps) {
       return <SettingsView state={state} run={run} onShow={onShow} onClose={close} />;
     case 'tasks':
       return <TaskManagerPage onClose={close} onError={onError} />;
+    case 'connections':
+      return <ConnectionsPage onClose={close} onError={onError} />;
     case 'licenses':
       return (
         <LicensesPage
@@ -103,6 +106,9 @@ function SettingsView({
       }}
       onOpenTaskManager={() => {
         onShow('tasks');
+      }}
+      onOpenConnections={() => {
+        onShow('connections');
       }}
     />
   );

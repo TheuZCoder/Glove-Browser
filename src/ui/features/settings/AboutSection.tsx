@@ -1,16 +1,26 @@
 import { t } from '../../i18n';
 import type { SettingsActions } from './SettingsPage';
 
-/** Gerenciador de tarefas (FEAT-031) e licenças de terceiros (FEAT-028). */
+/** O que o Glove enviou (FEAT-051), gerenciador de tarefas (FEAT-031) e licenças (FEAT-028). */
 export function AboutSection({
   onOpenTaskManager,
   onOpenLicenses,
-}: Pick<SettingsActions, 'onOpenTaskManager' | 'onOpenLicenses'>) {
+  onOpenConnections,
+}: Pick<SettingsActions, 'onOpenTaskManager' | 'onOpenLicenses' | 'onOpenConnections'>) {
   const text = t.settings.about;
   return (
     <section aria-labelledby="settings-about">
       <h2 id="settings-about">{text.title}</h2>
       <ul className="settings-list">
+        <li>
+          <span>
+            {text.connections}
+            <small>{text.connectionsHint}</small>
+          </span>
+          <button type="button" aria-label={text.connections} onClick={onOpenConnections}>
+            {text.open}
+          </button>
+        </li>
         <li>
           <span>
             {text.taskManager}

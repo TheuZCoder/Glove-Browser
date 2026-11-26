@@ -4,23 +4,16 @@ import { app, ipcMain, Menu, session, type Session } from 'electron';
 import type { BrowserState } from '../contracts/browser-state';
 import type { SecureDnsSettings } from '../contracts/secure-dns';
 import { EventChannel } from '../contracts/channels';
-import { BlockerService } from './application/blocker-service';
 import { PermissionService } from './application/permission-service';
 import type { ProtectionScope } from './application/ports';
-import { recordBlockedRequest } from './application/record-blocked-request';
 import { HttpExceptions } from './domain/https-first';
 import { savePreferences, type PreferencesStore } from './application/save-preferences';
 import { withSiteZoom, zoomFor, type SiteZoomStore } from './domain/zoom/site-zoom';
 import type { SettingsDependencies } from './application/settings-commands';
 import { StatePublisher } from './application/state-publisher';
-import { FILTER_UPDATE_CHECK_MS } from './domain/blocker/filter-updates';
 import { hostResolverOptions } from './domain/secure-dns';
 import { DEFAULT_PREFERENCES, type Preferences } from './domain/preferences';
 import type { KeyInput } from './domain/shortcuts';
-import { GhosteryBlocker } from './infrastructure/blocker/ghostery-blocker';
-import { downloadText } from './infrastructure/blocker/download-text';
-import { JsonCustomFiltersRepository } from './infrastructure/storage/json-custom-filters-repository';
-import { CustomFiltersService } from './application/custom-filters-service';
 import { consoleLogger as logger } from './infrastructure/console-logger';
 import { hardenApp } from './infrastructure/electron/app-hardening';
 import { createMainWindow } from './infrastructure/electron/main-window';
@@ -57,6 +50,12 @@ import { settingsHandlers } from './composition/settings-handlers';
 import { dataHandlers, knownOriginsOf } from './composition/data-handlers';
 import { protectionHandlers } from './composition/protection-handlers';
 import { taskHandlers } from './composition/task-handlers';
+import { createBlocking } from './composition/blocking';
+import {
+  connectionHandlers,
+  createConnectionMonitor,
+  observeBrowserSessions,
+} from './composition/connections';
 
 /**
  * Composition root: cria os adaptadores, injeta nos casos de uso e liga o ciclo de vida do app.
@@ -76,6 +75,9 @@ const runtimes = new Map<number, BrowserRuntime>();
 let preferences: Preferences = DEFAULT_PREFERENCES;
 /** O que vale nesta execução para cookies de terceiros: só muda ao reiniciar (ADR-0011). */
 let thirdPartyCookiesBlockedNow = DEFAULT_PREFERENCES.blockThirdPartyCookies;
+
+/** Pedidos do próprio navegador (FEAT-051): o observador entra antes de qualquer `fetch`. */
+const connections = createConnectionMonitor(() => preferences);
 
 const preferencesRepository = new JsonPreferencesRepository(
   join(app.getPath('userData'), 'preferences.json'),
@@ -112,6 +114,7 @@ const torService = new TorService({
   launcher: torProcessLauncher(torCommand()),
   freePort: freeLocalPort,
   onChange: () => {
+    connections.torChanged(torService.state.status);
     publishState();
   },
   logger,
@@ -137,34 +140,15 @@ function publishState(urgency?: Parameters<StatePublisher<BrowserState>['schedul
   for (const { publisher } of runtimes.values()) publisher.schedule(urgency);
 }
 
-const contentBlocker = new GhosteryBlocker({
-  engineCachePath: join(app.getPath('userData'), 'adblock-engine.bin'),
-  trackerEngineCachePath: join(app.getPath('userData'), 'tracker-engine.bin'),
-  bundledDirectory: app.isPackaged
-    ? join(process.resourcesPath, 'filters')
-    : join(app.getAppPath(), 'resources', 'filters'),
+const { contentBlocker, blocker, customFilters, scheduleFilterUpdates } = createBlocking({
   logger,
-});
-const blocker = new BlockerService(contentBlocker, logger, publishState);
-/** Regras e listas do usuário (FEAT-032); ficam fora das preferências por serem grandes. */
-const customFilters = new CustomFiltersService({
-  engine: contentBlocker,
-  store: new JsonCustomFiltersRepository(
-    join(app.getPath('userData'), 'custom-filters.json'),
-    logger,
-  ),
-  download: (url) => downloadText(url),
-  logger,
-});
-contentBlocker.onRequestBlocked((event) => {
-  recordBlockedRequest(event, {
-    blocker,
-    tabs: {
-      recordBlocked: (contentsId, category) =>
-        [...runtimes.values()].some(({ tabs }) => tabs.recordBlocked(contentsId, category)),
-    },
-    publish: publishState,
-  });
+  publishState,
+  filterUpdatesEnabled: () => preferences.filterUpdatesEnabled,
+  recordBlocked: (contentsId, category) =>
+    [...runtimes.values()].some(({ tabs }) => tabs.recordBlocked(contentsId, category)),
+  beforeCustomListDownload: (url) => {
+    connections.expectCustomList(url);
+  },
 });
 
 /** HTTP aceito por site (FEAT-011): só na memória; o das janelas privadas some com elas. */
@@ -325,17 +309,6 @@ const tabManagerSources: TabManagerSources = {
   normalSiteZoom,
 };
 
-/** Confere as listas logo depois da carga e, daí em diante, de hora em hora (FEAT-003). */
-function scheduleFilterUpdates(): void {
-  const check = () => {
-    void blocker.updateFiltersIfDue(Date.now());
-    // As listas do usuário seguem o mesmo interruptor das embutidas (FEAT-003, ADR-0005).
-    if (preferences.filterUpdatesEnabled) void customFilters.refreshIfDue();
-  };
-  void blocker.settled().then(check);
-  setInterval(check, FILTER_UPDATE_CHECK_MS).unref();
-}
-
 const tabSuspension = createTabSuspension({
   tabs: () => [...runtimes.values()].map(({ tabs }) => tabs),
   resourceProfile: () => preferences.resourceProfile,
@@ -383,6 +356,7 @@ function registerIpc(): void {
       }),
       ...protectionHandlers({ store: preferencesStore, blocker, customFilters, runtimeOf }),
       ...taskHandlers({ runtimes, runtimeOf }),
+      ...connectionHandlers(connections),
       'window:open-private': () => {
         openBrowserWindow('private');
       },
@@ -415,6 +389,7 @@ async function start(): Promise<void> {
   if (preferences.secureDns.mode !== 'system') applySecureDns(preferences.secureDns);
   // A sessão padrão é a da UI; endurecê-la evita, por exemplo, o download de dicionários.
   hardenSession(session.defaultSession, { appNames: [app.getName()] });
+  observeBrowserSessions(connections, app.getName());
   serveUi(session.defaultSession, join(__dirname, '../renderer'));
   history = new SqliteHistoryRepository({
     path: join(app.getPath('userData'), 'history.sqlite'),

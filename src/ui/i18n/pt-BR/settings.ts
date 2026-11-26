@@ -100,6 +100,8 @@ export const settings = {
       open: 'Ver',
       taskManager: 'Gerenciador de tarefas',
       taskManagerHint: 'Memória e CPU de cada aba (Shift+Esc).',
+      connections: 'O que o Glove enviou',
+      connectionsHint: 'Cada pedido que o próprio navegador fez à rede, para você conferir.',
     },
     downloads: {
       title: 'Downloads',

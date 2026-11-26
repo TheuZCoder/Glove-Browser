@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { OverlayReason } from '../shared/use-page-overlay';
 
 /** Páginas que cobrem a área da página, uma por vez (BUG-001). */
-export type FullPage = 'settings' | 'history' | 'bookmarks' | 'licenses' | 'tasks';
+export type FullPage = 'settings' | 'history' | 'bookmarks' | 'licenses' | 'tasks' | 'connections';
 
 /**
  * A página cheia aberta agora. Enquanto há uma, ela pede a área da página. Ctrl+H, Ctrl+Shift+O

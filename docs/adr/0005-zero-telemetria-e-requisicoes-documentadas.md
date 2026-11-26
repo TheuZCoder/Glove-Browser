@@ -33,3 +33,4 @@ Proibido por padrão:
 ## Consequências
 - Teste automatizado de privacidade (Fase 1): inicia o app com proxy de captura, sem abrir sites, e falha se aparecer requisição fora da tabela. Implementado no FEAT-039 com o log de rede do Chromium (`--log-net-log`, todas as sessões, inclusive resoluções de nome) e um gancho no Node do processo principal, em vez de um proxy: um proxy esconderia as resoluções de nome.
 - Atalhos da nova guia não podem carregar ícones remotos.
+- O usuário confere a tabela sozinho (FEAT-051): a página "O que o Glove enviou" lista cada pedido do `fetch` do processo principal, da sessão do `electron-updater` e da sessão da interface, com a linha desta tabela que o autoriza. Pedido fora dela aparece em destaque. O DNS sobre HTTPS não aparece pedido a pedido (o Chromium resolve por dentro); a página diz qual servidor está em uso.
