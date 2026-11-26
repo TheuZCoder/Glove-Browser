@@ -5,18 +5,23 @@ type BeforeRequestHandler = (
   callback: (response: CallbackResponse) => void,
 ) => void;
 
+/** Examina um pedido de um conteúdo vigiado; `true` cancela. */
+export type RequestInspector = (details: OnBeforeRequestListenerDetails) => boolean;
+
 const ALL_URLS = { urls: ['<all_urls>'] };
 
 /**
  * Dono único do `webRequest.onBeforeRequest` de uma sessão. O Electron aceita um só ouvinte por
- * evento; o bloqueador (Ghostery) e o corte de rede da aba (FEAT-054) passam por aqui. O ouvinte
- * só existe enquanto alguém precisa dele: sem bloqueador e sem aba cortada, nenhum pedido passa
- * por código do Glove.
+ * evento; o bloqueador (Ghostery), o corte de rede da aba (FEAT-054) e o escudo de formulário
+ * (FEAT-055) passam por aqui. O ouvinte só existe enquanto alguém precisa dele: sem bloqueador,
+ * sem aba cortada e sem conteúdo vigiado, nenhum pedido passa por código do Glove.
  */
 export class RequestGate {
   private handler: BeforeRequestHandler | null = null;
   /** Conteúdos web cuja rede foi cortada: nenhum pedido novo sai deles. */
   private readonly cut = new Set<number>();
+  /** Conteúdos cujos pedidos são examinados antes de sair. */
+  private readonly inspectors = new Map<number, RequestInspector>();
   private installed = false;
 
   constructor(private readonly session: Session) {}
@@ -33,8 +38,15 @@ export class RequestGate {
     this.sync();
   }
 
+  /** Passa a examinar (ou para, com `null`) os pedidos do conteúdo. */
+  setInspector(contentsId: number, inspector: RequestInspector | null): void {
+    if (inspector) this.inspectors.set(contentsId, inspector);
+    else this.inspectors.delete(contentsId);
+    this.sync();
+  }
+
   private sync(): void {
-    const needed = this.handler !== null || this.cut.size > 0;
+    const needed = this.handler !== null || this.cut.size > 0 || this.inspectors.size > 0;
     if (needed === this.installed) return;
     this.installed = needed;
     if (!needed) {
@@ -51,7 +63,10 @@ export class RequestGate {
     callback: (response: CallbackResponse) => void,
   ): void {
     const { webContentsId } = details;
-    if (webContentsId !== undefined && this.cut.has(webContentsId)) callback({ cancel: true });
+    const cancel =
+      webContentsId !== undefined &&
+      (this.cut.has(webContentsId) || this.inspectors.get(webContentsId)?.(details) === true);
+    if (cancel) callback({ cancel: true });
     else if (this.handler) this.handler(details, callback);
     else callback({});
   }

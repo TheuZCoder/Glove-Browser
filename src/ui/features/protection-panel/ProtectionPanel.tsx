@@ -16,6 +16,8 @@ type ProtectionPanelProps = {
   onToggle: () => void;
   onToggleSite: () => void;
   onSetFilterUpdates: (enabled: boolean) => void;
+  /** Sites a que o escudo não deixou a página mandar o que foi digitado (FEAT-055). */
+  formLeaks: readonly string[];
   /** A rede da aba ativa está cortada (FEAT-054). */
   networkCut: boolean;
   onToggleNetworkCut: () => void;
@@ -119,7 +121,7 @@ function ProtectionSwitches({
 }
 
 export function ProtectionPanel(props: ProtectionPanelProps) {
-  const { blocker, pageBlocked, site, onOpenChange } = props;
+  const { blocker, pageBlocked, site, formLeaks, onOpenChange } = props;
   const [open, setOpen] = useState(false);
   const status = protectionStatus(blocker, site);
   const Icon = status === 'disabled' || status === 'allowed' ? ShieldOff : ShieldCheck;
@@ -166,6 +168,11 @@ export function ProtectionPanel(props: ProtectionPanelProps) {
           <p>{t.protection.description[status]}</p>
           {status === 'active' && (
             <BlockedBreakdown page={pageBlocked} sessionTotal={sessionTotal} />
+          )}
+          {formLeaks.length > 0 && (
+            <p className="form-shield-notice" role="status">
+              {t.formShield.blocked(formLeaks)}
+            </p>
           )}
           <ProtectionSwitches {...props} siteProtected={status !== 'allowed'} />
           <div className="popover-foot">

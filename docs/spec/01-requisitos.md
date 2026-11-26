@@ -61,6 +61,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-PRV-14 | Limpar ao sair | S | 7 | Opção desligada por padrão: ao fechar, apaga cookies, dados dos sites e cache das janelas normais, menos os sites que o usuário mantiver; histórico e favoritos ficam (D-20 = B): FEAT-046 |
 | RF-PRV-15 | O usuário vê o que o navegador enviou | S | 8 | Página interna lista, ao vivo e só em memória, cada pedido que o próprio Glove fez (listas, atualização, Tor), com o motivo da tabela do ADR-0005; pedido fora da tabela aparece em destaque (FEAT-051) |
 | RF-PRV-16 | Cortar a rede de uma aba | S | 8 | Interruptor no painel de proteção e Ctrl+Shift+X: a página fica aberta, mas nenhum pedido novo sai dela, ela não navega nem abre pop-up sozinha; a barra avisa "Rede cortada" e navegar pelo Glove devolve a rede (FEAT-054) |
+| RF-PRV-17 | Escudo de formulário | S | 8 | Enquanto o usuário não envia, um pedido da página a outro site que leve a senha ou o e-mail digitado (texto, URL, base64, MD5, SHA-1, SHA-256) é cancelado e o painel de proteção diz para onde ia; o que foi digitado fica só na memória (FEAT-055) |
 
 ### PRM — Permissões
 

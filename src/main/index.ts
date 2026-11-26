@@ -52,6 +52,7 @@ import { protectionHandlers } from './composition/protection-handlers';
 import { taskHandlers } from './composition/task-handlers';
 import { createBlocking } from './composition/blocking';
 import { cpuBudgetHandlers, createCpuBudget } from './composition/cpu-budget';
+import { createFormShield } from './composition/form-shield';
 import {
   connectionHandlers,
   createConnectionMonitor,
@@ -151,6 +152,9 @@ const { contentBlocker, blocker, customFilters, scheduleFilterUpdates } = create
     connections.expectCustomList(url);
   },
 });
+
+// Escudo de formulário (FEAT-055): nada digitado vai a outro site antes do envio.
+createFormShield({ runtimes: () => [...runtimes.values()], blocker });
 
 /** HTTP aceito por site (FEAT-011): só na memória; o das janelas privadas some com elas. */
 const httpExceptions = new HttpExceptions();

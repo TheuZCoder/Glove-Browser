@@ -13,6 +13,7 @@ import type { useFindBar } from './use-find-bar';
 import type { FullPage } from './use-full-page';
 
 const NO_BLOCKS = { ads: 0, trackers: 0 } as const;
+/** Lista vazia estável, para pop-ups bloqueados e vazamentos barrados. */
 const NO_POPUPS: readonly string[] = [];
 
 type BrowserChromeProps = {
@@ -154,6 +155,7 @@ function ToolbarPanels({ state, activeTab, run, setOverlay }: BrowserChromeProps
         onSetFilterUpdates={(enabled) => {
           run(blocker.setFilterUpdates(enabled));
         }}
+        formLeaks={activeTab?.formLeaks ?? NO_POPUPS}
         networkCut={activeTab?.pageStatus.networkCut ?? false}
         onToggleNetworkCut={() => {
           run(tabs.toggleNetworkCut());

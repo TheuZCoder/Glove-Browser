@@ -65,3 +65,17 @@ describe('RequestGate (FEAT-054)', () => {
     expect(request({ webContentsId: 7 })).toHaveBeenCalledWith({ cancel: true });
   });
 });
+
+describe('RequestGate: conteúdo vigiado (FEAT-055)', () => {
+  it('cancela o pedido que o inspetor recusa e solta o ouvinte ao parar', () => {
+    const { session, request, installed } = fakeSession();
+    const gate = new RequestGate(session);
+    gate.setInspector(7, (details) => details.url.includes('segredo'));
+    expect(request({ webContentsId: 7, url: 'https://x.test/?segredo' })).toHaveBeenCalledWith({
+      cancel: true,
+    });
+    expect(request({ webContentsId: 7, url: 'https://x.test/' })).toHaveBeenCalledWith({});
+    gate.setInspector(7, null);
+    expect(installed()).toBe(false);
+  });
+});

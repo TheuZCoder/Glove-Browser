@@ -95,6 +95,8 @@ Sugestão: começar por 1, 2 e 3. A 1 é barata e prova o maior argumento do Glo
 
 **Esforço.** G. Exige pesquisa: identificar a origem do script que lê o campo sem quebrar o próprio site, e testar em sites reais de login.
 
+**Decisão da pesquisa (FEAT-055).** Barrar a *leitura* quebraria o login de sites que servem o próprio código de outro domínio (ex.: twitter.com e twimg.com). O Glove barra o *envio*: um pedido a outro site que leva o que foi digitado (texto, URL, base64, MD5, SHA-1 ou SHA-256) antes de o usuário enviar é cancelado. É exatamente o vazamento que o Leaky Forms mediu.
+
 ## 6. "Quem te segue"
 
 **O que é.** Uma página local que cruza os bloqueios que o Glove já registra e mostra quais empresas tentaram te acompanhar entre sites: "o rastreador X apareceu em 37 sites diferentes que você abriu nesta semana". Cada página também ganha um "recibo" no painel de proteção: com quem ela tentou falar e o que foi bloqueado.

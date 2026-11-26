@@ -45,6 +45,10 @@ export const insights = {
     cpuLimitedHint:
       'Este site passou do limite de CPU por mais de 30 segundos e o Glove o deixou mais lento. Clique para liberar este site de vez.',
   },
+  formShield: {
+    blocked: (sites: readonly string[]) =>
+      `Escudo de formulário: a página tentou mandar o que você digitou para ${sites.join(', ')} antes de você enviar. O Glove barrou.`,
+  },
   networkCut: {
     chip: 'Rede cortada',
     chipLabel: 'A rede desta aba está cortada. Devolver a rede',

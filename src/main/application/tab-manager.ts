@@ -33,6 +33,8 @@ import {
   liveView,
   newTabRecord,
   pageStatusOf,
+  rememberFormLeak,
+  showSavedPage,
   suspensionCandidatesOf,
   tabStateOf,
   taskTabOf,
@@ -190,10 +192,7 @@ export class TabManager {
     const room = Math.max(this.options.maxTabs - this.tabs.length, 0);
     const created = saved.tabs.slice(0, room).map((page) => {
       const tab = this.addTab();
-      tab.isNewTab = false;
-      tab.url = page.url;
-      tab.title = page.title;
-      tab.suspended = this.options.surface.historyOf(page);
+      showSavedPage(tab, page, this.options.surface.historyOf(page));
       return tab;
     });
     const target = created[saved.active] ?? created.at(-1);
@@ -226,16 +225,10 @@ export class TabManager {
     this.closedTabs.pop();
     const tab = this.addTab();
     this.move(tab.id, closed.index);
-    tab.isNewTab = false;
-    tab.title = closed.title;
-    tab.url = closed.url;
-    if (closed.history) {
-      // O mesmo caminho da aba suspensa (FEAT-007): a view nova recebe o histórico.
-      tab.suspended = closed.history;
-      void this.loader.wake(tab);
-    } else {
-      void this.loader.load(tab, closed.url);
-    }
+    // Com histórico, o mesmo caminho da aba suspensa (FEAT-007): a view nova o recebe.
+    showSavedPage(tab, closed, closed.history ?? null);
+    if (closed.history) void this.loader.wake(tab);
+    else void this.loader.load(tab, closed.url);
     this.options.onChange();
   }
 
@@ -405,6 +398,18 @@ export class TabManager {
    * Conta um bloqueio na aba dona do conteúdo. Devolve `false` se nenhuma aba é dona
    * (ex.: service worker); o bloqueio ainda conta no total da sessão.
    */
+  /** Alguma aba desta janela mostra o conteúdo web. */
+  ownsContents(contentsId: number): boolean {
+    return this.tabs.some(({ view }) => view?.contentsId === contentsId);
+  }
+
+  /** O escudo barrou um pedido que levaria o que foi digitado a outro site (FEAT-055). */
+  recordFormLeak(contentsId: number, site: string): void {
+    const tab = this.tabs.find(({ view }) => view?.contentsId === contentsId);
+    if (tab) tab.formLeaks = rememberFormLeak(tab.formLeaks, site);
+    this.options.onChange();
+  }
+
   recordBlocked(contentsId: number, category: BlockCategory): boolean {
     const tab = this.tabs.find((candidate) => candidate.view?.contentsId === contentsId);
     if (!tab) return false;
