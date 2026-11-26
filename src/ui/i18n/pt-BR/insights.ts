@@ -75,6 +75,14 @@ export const insights = {
     blocked: (sites: readonly string[]) =>
       `Escudo de formulário: a página tentou mandar o que você digitou para ${sites.join(', ')} antes de você enviar. O Glove barrou.`,
   },
+  presenting: {
+    maskedTab: 'Aba',
+    pageTitle: 'Tela compartilhada',
+    close: 'Fechar',
+    pageNote:
+      'Enquanto a tela é compartilhada, o histórico, os favoritos e as configurações ficam escondidos: eles mostram sites que você visitou.',
+    stop: 'Parar de esconder',
+  },
   vault: {
     chip: 'Cofre',
     chipLabel: 'Este site está em modo cofre. Sair do modo cofre',

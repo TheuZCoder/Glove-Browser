@@ -27,6 +27,8 @@ export type BrowserCommandDependencies = {
   openBookmarks: () => void;
   /** Abre o gerenciador de tarefas (FEAT-031). */
   openTaskManager: () => void;
+  /** Liga ou desliga o modo tela compartilhada, em todas as janelas (FEAT-061). */
+  togglePresenting: () => void;
 };
 
 type Action = (dependencies: BrowserCommandDependencies) => void;
@@ -98,6 +100,9 @@ const ACTIONS: Record<BrowserCommand, Action> = {
   },
   'toggle-network-cut': ({ tabs }) => {
     tabs.toggleNetworkCut();
+  },
+  'toggle-presenting': (d) => {
+    d.togglePresenting();
   },
 };
 

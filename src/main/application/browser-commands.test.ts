@@ -23,6 +23,7 @@ function dependencies() {
     toggleBookmark: vi.fn(),
     openBookmarks: vi.fn(),
     openTaskManager: vi.fn(),
+    togglePresenting: vi.fn(),
   };
   const all: BrowserCommandDependencies = { tabs, ...window };
   return { all, calls: { ...tabs, ...window } };
@@ -50,6 +51,7 @@ const CASES: [BrowserCommand, string, unknown[]][] = [
   ['zoom-out', 'zoomActive', [-1]],
   ['zoom-reset', 'zoomActive', [0]],
   ['toggle-network-cut', 'toggleNetworkCut', []],
+  ['toggle-presenting', 'togglePresenting', []],
 ];
 
 describe('executeBrowserCommand', () => {

@@ -20,7 +20,8 @@ export type BrowserCommand =
   | 'zoom-in'
   | 'zoom-out'
   | 'zoom-reset'
-  | 'toggle-network-cut';
+  | 'toggle-network-cut'
+  | 'toggle-presenting';
 
 /** Subconjunto de `Electron.Input` de que a regra precisa; mantém o domínio sem Electron. */
 export type KeyInput = {
@@ -72,6 +73,9 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { modifier: 'primary', key: '0', command: 'zoom-reset' },
   // Cortar a rede da aba (FEAT-054): "X" de cortar; nenhum outro navegador usa a tecla.
   { modifier: 'primary', key: 'x', shift: true, command: 'toggle-network-cut' },
+  // Modo tela compartilhada (FEAT-061): "P" de apresentar, com Alt para não pegar o Ctrl+Shift+P
+  // da janela privada dos outros navegadores.
+  { modifier: 'alt', key: 'p', shift: true, command: 'toggle-presenting' },
 ];
 
 function hasModifier(input: KeyInput, modifier: Shortcut['modifier']): boolean {

@@ -175,6 +175,8 @@ Sugestão: começar por 1, 2 e 3. A 1 é barata e prova o maior argumento do Glo
 
 **Esforço.** P. Detectar o compartilhamento de tela do sistema pode não ser possível em todas as plataformas; o atalho manual resolve o resto.
 
+**Decisão (FEAT-061).** Manual, com botão e Alt+Shift+P, valendo em todas as janelas. O principal responde vazio às sugestões e ao histórico enquanto o modo está ligado.
+
 ## 12. Diário de permissões
 
 **O que é.** Um registro local de **quando** cada site usou câmera, microfone, localização ou área de transferência, com duração: "meet.example usou o microfone ontem das 14h02 às 14h51". O FEAT-008 mostra o que está permitido; o diário mostra o que foi usado.

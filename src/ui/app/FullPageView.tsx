@@ -8,11 +8,12 @@ import { HistoryPage } from '../features/history/HistoryPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { TaskManagerPage } from '../features/task-manager/TaskManagerPage';
 import type { useCommand } from '../shared/use-command';
+import { PresentingNotice } from '../features/presenting/PresentingNotice';
 import type { FullPage } from './use-full-page';
 
 type FullPageViewProps = {
   page: FullPage;
-  state: Pick<BrowserState, 'settings' | 'blocker' | 'isPrivate'>;
+  state: Pick<BrowserState, 'settings' | 'blocker' | 'isPrivate' | 'presenting'>;
   run: ReturnType<typeof useCommand>;
   onError: (error: GloveError) => void;
   onNavigate: (address: string) => void;
@@ -28,6 +29,18 @@ export function FullPageView(props: FullPageViewProps) {
     onShow(null);
     onNavigate(url);
   };
+
+  // Com a tela compartilhada, nenhuma página interna aparece (FEAT-061).
+  if (state.presenting) {
+    return (
+      <PresentingNotice
+        onClose={close}
+        onStop={() => {
+          run(window.glove.browser.togglePresenting());
+        }}
+      />
+    );
+  }
 
   switch (page) {
     case 'settings':

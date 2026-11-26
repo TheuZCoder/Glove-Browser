@@ -34,6 +34,7 @@ function subscribe(channel: string, callback: (payload: unknown) => void): Unsub
 const api: GloveAPI = {
   browser: {
     getState: () => invoke(InvokeChannel.getState),
+    togglePresenting: () => invoke(InvokeChannel.togglePresenting),
     onStateChanged: (callback) =>
       subscribe(EventChannel.stateChanged, (state) => {
         // O principal é a única origem deste evento e publica sempre um BrowserState.

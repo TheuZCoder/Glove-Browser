@@ -127,4 +127,6 @@ export type BrowserState = {
   /** Conexão à rede Tor, só nas janelas Tor (FEAT-035); `null` nas outras. */
   tor: TorState | null;
   settings: SettingsState;
+  /** Modo tela compartilhada (FEAT-061): vale em todas as janelas ao mesmo tempo. */
+  presenting: boolean;
 };

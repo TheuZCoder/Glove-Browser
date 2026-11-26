@@ -36,6 +36,10 @@ export const chrome = {
     home: 'Página inicial',
     privateWindow: 'Nova janela privada',
     privateWindowShortcut: 'Nova janela privada (Ctrl+Shift+N)',
+    presenting: 'Modo tela compartilhada',
+    presentingShortcut:
+      'Modo tela compartilhada (Alt+Shift+P): esconde as outras abas, as sugestões, o histórico e os downloads',
+    presentingOn: 'Apresentando',
     torWindow: 'Nova janela Tor',
     settings: 'Configurações',
     history: 'Histórico',

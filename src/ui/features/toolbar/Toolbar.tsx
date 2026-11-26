@@ -7,6 +7,7 @@ import {
   Globe,
   History,
   Home,
+  MonitorUp,
   Network,
   RotateCw,
   Settings,
@@ -39,6 +40,9 @@ type ToolbarProps = {
   /** Desfaz o que o Glove está fazendo com a página (Fase 8). */
   onPageAction: (action: PageAction) => void;
   onSuggestionsOpenChange: (open: boolean) => void;
+  /** Modo tela compartilhada (FEAT-061). */
+  presenting: boolean;
+  onTogglePresenting: () => void;
   /** Barra de busca na página, quando aberta (FEAT-010). */
   findBar: ReactNode;
   /** Conteúdo à direita da barra de endereço (painel de proteção). */
@@ -145,6 +149,21 @@ export function Toolbar(props: ToolbarProps) {
       {activeTab && <PageStatusChips status={activeTab.pageStatus} onAction={props.onPageAction} />}
       {props.proxied && <ProxyIndicator />}
       {props.findBar}
+      <button
+        type="button"
+        className={
+          props.presenting
+            ? 'icon-button presenting-button active'
+            : 'icon-button presenting-button'
+        }
+        title={text.presentingShortcut}
+        aria-label={text.presenting}
+        aria-pressed={props.presenting}
+        onClick={props.onTogglePresenting}
+      >
+        <MonitorUp size={18} aria-hidden="true" />
+        {props.presenting && <span>{text.presentingOn}</span>}
+      </button>
       <ToolButton
         title={text.privateWindowShortcut}
         label={text.privateWindow}

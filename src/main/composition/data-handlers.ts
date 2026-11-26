@@ -22,6 +22,8 @@ export type DataHandlerDependencies = {
   /** Cookies, dados e cache das janelas normais (FEAT-023). */
   browsingData: BrowsingDataCleaner;
   permissions: ClearBrowsingDataDependencies['permissions'];
+  /** Com a tela compartilhada, a barra não sugere nada do histórico nem dos favoritos (FEAT-061). */
+  presenting: () => boolean;
 };
 
 /** Histórico (FEAT-019), sugestões da barra (FEAT-021) e "Limpar dados de navegação" (FEAT-023). */
@@ -32,12 +34,14 @@ export function dataHandlers({
   runtimes,
   browsingData,
   permissions,
+  presenting,
 }: DataHandlerDependencies): Pick<
   IpcHandlers,
   'history:search' | 'history:remove' | 'history:clear' | 'data:clear' | 'suggestions:query'
 > {
   return {
-    'history:search': (input) => history()?.search(input) ?? { entries: [], hasMore: false },
+    'history:search': (input) =>
+      (presenting() ? null : history()?.search(input)) ?? { entries: [], hasMore: false },
     'history:remove': (id) => {
       history()?.remove(id);
     },
@@ -58,7 +62,7 @@ export function dataHandlers({
         permissions,
       }),
     'suggestions:query': (text) =>
-      suggestAddresses(text, { history: history(), bookmarks: bookmarks() }),
+      presenting() ? [] : suggestAddresses(text, { history: history(), bookmarks: bookmarks() }),
   };
 }
 
