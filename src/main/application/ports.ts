@@ -1,6 +1,7 @@
 import type { BlockCategory } from '../../contracts/block-count';
 import type { BookmarkNode } from '../../contracts/bookmarks';
 import type { TabFossil } from '../../contracts/fossil';
+import type { TrackerSighting } from '../../contracts/trackers';
 import type { ImportedBookmark } from '../domain/bookmarks/netscape-html';
 import type { HistorySearchInput, HistorySearchResult } from '../../contracts/history';
 import type { Preferences } from '../domain/preferences';
@@ -159,6 +160,9 @@ export type BlockedRequest = {
   /** Conteúdo web que fez a requisição; `null` quando não há (ex.: service worker). */
   contentsId: number | null;
   category: BlockCategory;
+  /** Endereço barrado e o da página que o pediu, se conhecida (FEAT-056). */
+  requestUrl: string;
+  pageUrl: string | null;
 };
 
 /**
@@ -182,6 +186,19 @@ export type HistoryRepository = {
   removeMatching(filter: { since: number | null; site: string | null }): void;
   /** Origens (`https://host:porta`) visitadas no site, até `limit`, para limpar os dados dele. */
   originsOf(site: string, limit: number): string[];
+};
+
+/**
+ * Quem foi barrado em quais sites (FEAT-056, ADR-0012). Só domínios, nunca endereços. Como o
+ * histórico, só as janelas normais escrevem, e as gravações não devolvem erro.
+ */
+export type TrackerSightingsRepository = {
+  /** Registra (ou atualiza a data de) cada par domínio barrado × site. */
+  record(sightings: readonly { tracker: string; site: string; seenAt: number }[]): void;
+  /** Os domínios vistos em mais sites desde `since`. */
+  report(since: number): TrackerSighting[];
+  /** Mesma regra do histórico: desde `since` (ou tudo) e no site (ou em todos). */
+  removeMatching(filter: { since: number | null; site: string | null }): void;
 };
 
 /**

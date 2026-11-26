@@ -17,6 +17,7 @@ function setup() {
   const dependencies = {
     now: () => NOW,
     history: { removeMatching: vi.fn() },
+    trackers: { removeMatching: vi.fn() },
     forgetClosedTabs: vi.fn(),
     browsingData: {
       clearSiteData: vi.fn(() => Promise.resolve()),
@@ -32,6 +33,8 @@ describe('clearBrowsingData', () => {
     const dependencies = setup();
     await clearBrowsingData({ ...NOTHING, history: true, cache: true }, dependencies);
     expect(dependencies.history.removeMatching).toHaveBeenCalledWith({ since: null, site: null });
+    // FEAT-056: "Quem te segue" diz quais sites foram abertos e sai com o histórico.
+    expect(dependencies.trackers.removeMatching).toHaveBeenCalledWith({ since: null, site: null });
     expect(dependencies.forgetClosedTabs).toHaveBeenCalledWith(null);
     expect(dependencies.browsingData.clearCache).toHaveBeenCalledWith(null);
     expect(dependencies.browsingData.clearSiteData).not.toHaveBeenCalled();

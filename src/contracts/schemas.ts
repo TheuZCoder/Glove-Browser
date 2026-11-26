@@ -155,5 +155,6 @@ export const invokeInputSchemas = {
   'tabs:fossil': noInput,
   'tabs:release-cpu': noInput,
   'tabs:toggle-network-cut': noInput,
+  'insights:trackers': noInput,
   'settings:remove-cpu-exception': site,
 } satisfies InputSchemas;

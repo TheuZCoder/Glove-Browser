@@ -15,6 +15,8 @@ export type DataHandlerDependencies = {
   /** Abertos em `start`; `null` antes disso e depois de fechar o app. */
   history: () => SqliteHistoryRepository | null;
   bookmarks: () => SqliteBookmarkRepository | null;
+  /** "Quem te segue" (FEAT-056) sai junto com o histórico. */
+  trackers: ClearBrowsingDataDependencies['trackers'];
   /** As janelas abertas agora. */
   runtimes: () => Iterable<BrowserRuntime>;
   /** Cookies, dados e cache das janelas normais (FEAT-023). */
@@ -26,6 +28,7 @@ export type DataHandlerDependencies = {
 export function dataHandlers({
   history,
   bookmarks,
+  trackers,
   runtimes,
   browsingData,
   permissions,
@@ -45,6 +48,7 @@ export function dataHandlers({
       clearBrowsingData(input, {
         now: Date.now,
         history: history(),
+        trackers,
         forgetClosedTabs: (site) => {
           for (const { tabs, scope } of runtimes()) {
             if (scope === 'normal') tabs.forgetClosedTabs(site);

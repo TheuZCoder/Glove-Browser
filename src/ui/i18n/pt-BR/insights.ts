@@ -45,6 +45,23 @@ export const insights = {
     cpuLimitedHint:
       'Este site passou do limite de CPU por mais de 30 segundos e o Glove o deixou mais lento. Clique para liberar este site de vez.',
   },
+  trackers: {
+    title: 'Quem te segue',
+    close: 'Fechar quem te segue',
+    note: 'Domínios que o bloqueador barrou em mais de um site que você abriu nos últimos 7 dias. Fica só no seu computador, guarda só os domínios (nunca os endereços) e sai quando você limpa o histórico. Janelas privadas e Tor não entram.',
+    privateNote:
+      'Esta janela é privada: nada dela entra aqui. Você vê o que as janelas normais registraram.',
+    loading: 'Carregando…',
+    empty: 'Nenhum domínio barrado em mais de um site ainda.',
+    listLabel: 'Domínios barrados, do que apareceu em mais sites ao que apareceu em menos',
+    seenOn: (sites: number) => (sites === 1 ? 'em 1 site' : `em ${String(sites)} sites`),
+    examples: (sites: readonly string[], total: number) =>
+      total > sites.length
+        ? `${sites.join(', ')} e mais ${String(total - sites.length)}`
+        : sites.join(', '),
+    receiptTitle: 'Recibo desta página: tentou falar com',
+    open: 'Ver quem te segue entre sites',
+  },
   formShield: {
     blocked: (sites: readonly string[]) =>
       `Escudo de formulário: a página tentou mandar o que você digitou para ${sites.join(', ')} antes de você enviar. O Glove barrou.`,

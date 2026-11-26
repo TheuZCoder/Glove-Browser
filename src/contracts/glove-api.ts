@@ -1,6 +1,7 @@
 import type { AboutInfo } from './about';
 import type { CustomFilters } from './custom-filters';
 import type { ConnectionsState } from './connections';
+import type { TrackerReport } from './trackers';
 import type { TabFossil } from './fossil';
 import type { TaskList, TaskTarget } from './tasks';
 import type {
@@ -162,6 +163,10 @@ export type GloveAPI = {
   /** O que o próprio Glove pediu à rede nesta execução (FEAT-051). */
   connections: {
     list(): Promise<Result<ConnectionsState>>;
+  };
+  /** "Quem te segue": domínios barrados vistos em vários sites na última semana (FEAT-056). */
+  trackers: {
+    report(): Promise<Result<TrackerReport>>;
   };
   app: {
     /** Versão e avisos de licença de terceiros, lidos só quando pedidos (FEAT-028). */

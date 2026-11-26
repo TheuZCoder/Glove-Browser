@@ -156,6 +156,9 @@ const api: GloveAPI = {
   connections: {
     list: () => invoke(InvokeChannel.listConnections),
   },
+  trackers: {
+    report: () => invoke(InvokeChannel.trackerReport),
+  },
   app: {
     about: () => invoke(InvokeChannel.getAbout),
   },

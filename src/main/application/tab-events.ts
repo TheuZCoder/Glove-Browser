@@ -97,6 +97,7 @@ function navigationEvents(
           tab.find = null;
           tab.blockedPopups = [];
           tab.formLeaks = [];
+          tab.receipt = [];
         }
       })();
     },

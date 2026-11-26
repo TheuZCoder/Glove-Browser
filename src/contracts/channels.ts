@@ -11,6 +11,7 @@ import type {
 import type { AboutInfo } from './about';
 import type { CustomFilters } from './custom-filters';
 import type { ConnectionsState } from './connections';
+import type { TrackerReport } from './trackers';
 import type { TabFossil } from './fossil';
 import type { TaskList, TaskTarget } from './tasks';
 import type { BrowserState } from './browser-state';
@@ -108,6 +109,7 @@ export const InvokeChannel = {
   getFossil: 'tabs:fossil',
   releaseCpu: 'tabs:release-cpu',
   toggleNetworkCut: 'tabs:toggle-network-cut',
+  trackerReport: 'insights:trackers',
   removeCpuException: 'settings:remove-cpu-exception',
 } as const;
 
@@ -211,6 +213,7 @@ export type InvokeContract = {
   /** Libera do orçamento de CPU o site da aba ativa, de vez (FEAT-053). */
   'tabs:release-cpu': { input: undefined; output: void };
   'tabs:toggle-network-cut': { input: undefined; output: void };
+  'insights:trackers': { input: undefined; output: TrackerReport };
   /** O site volta a ter orçamento de CPU. */
   'settings:remove-cpu-exception': { input: string; output: void };
 };

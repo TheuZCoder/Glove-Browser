@@ -6,7 +6,11 @@ export function AboutSection({
   onOpenTaskManager,
   onOpenLicenses,
   onOpenConnections,
-}: Pick<SettingsActions, 'onOpenTaskManager' | 'onOpenLicenses' | 'onOpenConnections'>) {
+  onOpenTrackers,
+}: Pick<
+  SettingsActions,
+  'onOpenTaskManager' | 'onOpenLicenses' | 'onOpenConnections' | 'onOpenTrackers'
+>) {
   const text = t.settings.about;
   return (
     <section aria-labelledby="settings-about">
@@ -18,6 +22,15 @@ export function AboutSection({
             <small>{text.connectionsHint}</small>
           </span>
           <button type="button" aria-label={text.connections} onClick={onOpenConnections}>
+            {text.open}
+          </button>
+        </li>
+        <li>
+          <span>
+            {text.trackers}
+            <small>{text.trackersHint}</small>
+          </span>
+          <button type="button" aria-label={text.trackers} onClick={onOpenTrackers}>
             {text.open}
           </button>
         </li>

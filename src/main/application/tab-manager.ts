@@ -3,6 +3,7 @@ import type { TabState } from '../../contracts/browser-state';
 import type { ExternalProtocolPrompt } from '../../contracts/external-protocols';
 import type { TabFossil } from '../../contracts/fossil';
 import type { MediaCaptureKind } from '../../contracts/permissions';
+import { addToReceipt } from '../domain/trackers/tracker-map';
 import { recordBlock } from '../domain/blocker/block-counter';
 import { GloveFailure } from '../domain/glove-failure';
 import { oldestBackgroundTab } from '../domain/resources/memory-pressure';
@@ -34,6 +35,7 @@ import {
   newTabRecord,
   pageStatusOf,
   rememberFormLeak,
+  showPopup,
   showSavedPage,
   suspensionCandidatesOf,
   tabStateOf,
@@ -410,10 +412,12 @@ export class TabManager {
     this.options.onChange();
   }
 
-  recordBlocked(contentsId: number, category: BlockCategory): boolean {
+  recordBlocked(contentsId: number, category: BlockCategory, site: string | null = null): boolean {
     const tab = this.tabs.find((candidate) => candidate.view?.contentsId === contentsId);
     if (!tab) return false;
     tab.blocked = recordBlock(tab.blocked, category);
+    // O recibo da página (FEAT-056): com quem ela tentou falar.
+    if (site !== null) tab.receipt = addToReceipt(tab.receipt, site);
     return true;
   }
 
@@ -490,11 +494,7 @@ export class TabManager {
   private openPopup(url: string, popup: PopupContents): TabView {
     const tab = this.addTab();
     const view = this.options.surface.createView(this.eventsFor(tab.id), popup);
-    tab.view = view;
-    tab.url = url;
-    tab.title = new URL(url).hostname;
-    tab.isNewTab = false;
-    tab.isLoading = true;
+    showPopup(tab, view, url);
     this.syncVisibility();
     this.options.onChange();
     return view;

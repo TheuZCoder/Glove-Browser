@@ -1,4 +1,5 @@
 import type { BrowserState, TabState } from '../../contracts/browser-state';
+import type { ReceiptEntry } from '../../contracts/trackers';
 import { FindBar } from '../features/find-bar/FindBar';
 import { BlockedPopups } from '../features/blocked-popups/BlockedPopups';
 import { Downloads } from '../features/downloads/Downloads';
@@ -13,6 +14,7 @@ import type { useFindBar } from './use-find-bar';
 import type { FullPage } from './use-full-page';
 
 const NO_BLOCKS = { ads: 0, trackers: 0 } as const;
+const NO_RECEIPT: readonly ReceiptEntry[] = [];
 /** Lista vazia estável, para pop-ups bloqueados e vazamentos barrados. */
 const NO_POPUPS: readonly string[] = [];
 
@@ -109,11 +111,11 @@ export function BrowserChrome(props: BrowserChromeProps) {
 }
 
 /** Downloads, pop-ups bloqueados e proteção: cada painel pede a área da página ao abrir. */
-function ToolbarPanels({ state, activeTab, run, setOverlay }: BrowserChromeProps) {
-  const { tabs, blocker, downloads } = window.glove;
+function ToolbarPanels(props: BrowserChromeProps) {
+  const { state, activeTab, run, setOverlay } = props;
+  const { tabs, downloads } = window.glove;
   const onDownloadsOpenChange = useOverlayToggle(setOverlay, 'downloads');
   const onPopupsOpenChange = useOverlayToggle(setOverlay, 'popups');
-  const onPanelOpenChange = useOverlayToggle(setOverlay, 'panel');
   return (
     <>
       <Downloads
@@ -142,27 +144,46 @@ function ToolbarPanels({ state, activeTab, run, setOverlay }: BrowserChromeProps
         }}
         onOpenChange={onPopupsOpenChange}
       />
-      <ProtectionPanel
-        blocker={state.blocker}
-        pageBlocked={activeTab?.blocked ?? NO_BLOCKS}
-        site={activeTab?.site ?? null}
-        onToggle={() => {
-          run(blocker.toggle());
-        }}
-        onToggleSite={() => {
-          run(blocker.toggleSite());
-        }}
-        onSetFilterUpdates={(enabled) => {
-          run(blocker.setFilterUpdates(enabled));
-        }}
-        formLeaks={activeTab?.formLeaks ?? NO_POPUPS}
-        networkCut={activeTab?.pageStatus.networkCut ?? false}
-        onToggleNetworkCut={() => {
-          run(tabs.toggleNetworkCut());
-        }}
-        onOpenChange={onPanelOpenChange}
-      />
+      <ActiveProtectionPanel {...props} />
     </>
+  );
+}
+
+/** Proteção da aba ativa: bloqueador, escudo, recibo e corte de rede. */
+function ActiveProtectionPanel({
+  state,
+  activeTab,
+  run,
+  setOverlay,
+  onShowPage,
+}: BrowserChromeProps) {
+  const { tabs, blocker } = window.glove;
+  const onPanelOpenChange = useOverlayToggle(setOverlay, 'panel');
+  return (
+    <ProtectionPanel
+      blocker={state.blocker}
+      pageBlocked={activeTab?.blocked ?? NO_BLOCKS}
+      site={activeTab?.site ?? null}
+      onToggle={() => {
+        run(blocker.toggle());
+      }}
+      onToggleSite={() => {
+        run(blocker.toggleSite());
+      }}
+      onSetFilterUpdates={(enabled) => {
+        run(blocker.setFilterUpdates(enabled));
+      }}
+      formLeaks={activeTab?.formLeaks ?? NO_POPUPS}
+      receipt={activeTab?.receipt ?? NO_RECEIPT}
+      onOpenTrackers={() => {
+        onShowPage('trackers');
+      }}
+      networkCut={activeTab?.pageStatus.networkCut ?? false}
+      onToggleNetworkCut={() => {
+        run(tabs.toggleNetworkCut());
+      }}
+      onOpenChange={onPanelOpenChange}
+    />
   );
 }
 
