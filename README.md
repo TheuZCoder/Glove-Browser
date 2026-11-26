@@ -22,6 +22,8 @@ npm run build        # build de produção em out/
 npm start            # abre o build de produção
 npm run filters:build  # gera as listas de filtros embutidas em resources/filters (precisa de rede)
 npm run dist:win     # gera as listas + instalador Windows (.exe) em release/
+npm run dist:linux   # o mesmo para Linux (AppImage e .deb)
+npm run smoke        # abre o Glove empacotado em release/ e confere que carrega uma página
 ```
 
 Qualidade (os mesmos passos rodam na CI em todo PR):

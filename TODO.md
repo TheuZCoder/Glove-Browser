@@ -181,7 +181,7 @@ Objetivo: o navegador se recupera sozinho do que der errado, e os testes provam 
 - [~] **P2** Teste de vazamento de memória: abrir e fechar abas e janelas privadas em série · [FEAT-047](docs/spec/features/047-teste-vazamento-memoria.md)
 - [~] **P2** Fuzz da barra de endereço, dos esquemas IPC e dos dados guardados · [FEAT-048](docs/spec/features/048-fuzz-endereco-ipc.md), achou o [BUG-003](docs/spec/bugs/BUG-003-barra-endereco-entrada-quebrada.md)
 - [~] **P2** Testes de migração de preferências, sessão, histórico e favoritos de versões antigas · [FEAT-049](docs/spec/features/049-testes-migracao.md)
-- [ ] **P2** Teste rápido do instalador gerado (abre e carrega uma página)
+- [~] **P2** Teste rápido do instalador gerado (abre e carrega uma página): `npm run smoke` · [FEAT-050](docs/spec/features/050-teste-instalador.md)
 
 ---
 
