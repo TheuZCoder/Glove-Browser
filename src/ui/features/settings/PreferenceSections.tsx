@@ -70,7 +70,11 @@ export function ResourcesSection({
 }
 
 /** Cookies de terceiros: a mudança só vale depois de reiniciar (ADR-0011). */
-export function PrivacySection({ settings, onSetThirdPartyCookies }: SectionProps) {
+export function PrivacySection({
+  settings,
+  onSetThirdPartyCookies,
+  onForgetFingerprinter,
+}: SectionProps) {
   const text = t.settings.privacy;
   return (
     <section aria-labelledby="settings-privacy">
@@ -89,6 +93,16 @@ export function PrivacySection({ settings, onSetThirdPartyCookies }: SectionProp
         }
         checked={settings.blockThirdPartyCookies}
         onChange={onSetThirdPartyCookies}
+      />
+      <h3>{t.fingerprinting.title}</h3>
+      <p className="settings-hint">{t.fingerprinting.hint}</p>
+      <SiteList
+        label={t.fingerprinting.title}
+        sites={settings.learnedFingerprinters}
+        empty={t.fingerprinting.empty}
+        actionLabel={t.fingerprinting.forget}
+        actionText={t.fingerprinting.forgetShort}
+        onAction={onForgetFingerprinter}
       />
     </section>
   );

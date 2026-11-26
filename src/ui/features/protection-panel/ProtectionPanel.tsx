@@ -20,6 +20,8 @@ type ProtectionPanelProps = {
   onSetFilterUpdates: (enabled: boolean) => void;
   /** Sites a que o escudo não deixou a página mandar o que foi digitado (FEAT-055). */
   formLeaks: readonly string[];
+  /** Domínios pegos medindo o aparelho nesta página (FEAT-057). */
+  fingerprinters: readonly string[];
   /** Com quem a página tentou falar e foi barrada (FEAT-056). */
   receipt: readonly ReceiptEntry[];
   onOpenTrackers: () => void;
@@ -125,6 +127,27 @@ function ProtectionSwitches({
   );
 }
 
+/** O que o Glove pegou a página fazendo (FEAT-055, FEAT-057). */
+function PageFindings({
+  formLeaks,
+  fingerprinters,
+}: Pick<ProtectionPanelProps, 'formLeaks' | 'fingerprinters'>) {
+  return (
+    <>
+      {formLeaks.length > 0 && (
+        <p className="form-shield-notice" role="status">
+          {t.formShield.blocked(formLeaks)}
+        </p>
+      )}
+      {fingerprinters.length > 0 && (
+        <p className="form-shield-notice" role="status">
+          {t.fingerprinting.detected(fingerprinters)}
+        </p>
+      )}
+    </>
+  );
+}
+
 export function ProtectionPanel(props: ProtectionPanelProps) {
   const { blocker, pageBlocked, site, formLeaks, receipt, onOpenTrackers, onOpenChange } = props;
   const [open, setOpen] = useState(false);
@@ -174,11 +197,7 @@ export function ProtectionPanel(props: ProtectionPanelProps) {
           {status === 'active' && (
             <BlockedBreakdown page={pageBlocked} sessionTotal={sessionTotal} />
           )}
-          {formLeaks.length > 0 && (
-            <p className="form-shield-notice" role="status">
-              {t.formShield.blocked(formLeaks)}
-            </p>
-          )}
+          <PageFindings formLeaks={formLeaks} fingerprinters={props.fingerprinters} />
           <PageReceipt
             receipt={status === 'active' ? receipt : []}
             onOpenTrackers={() => {

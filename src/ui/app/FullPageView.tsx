@@ -119,6 +119,9 @@ function SettingsView({
       onRemoveCpuException={(site) => {
         run(settings.removeCpuException(site));
       }}
+      onForgetFingerprinter={(site) => {
+        run(settings.forgetFingerprinter(site));
+      }}
     />
   );
 }

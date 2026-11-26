@@ -30,7 +30,7 @@ describe('JsonPreferencesRepository', () => {
 
   it('grava e lê de volta, com os sites liberados, sem deixar arquivo temporário (CA-04)', async () => {
     const saved = {
-      version: 15,
+      version: 16,
       adblockEnabled: false,
       protectionExceptions: ['example.com'],
       filterUpdatesEnabled: true,
@@ -50,6 +50,7 @@ describe('JsonPreferencesRepository', () => {
       secureDns: { mode: 'custom', template: 'https://dns.exemplo.net/dns-query' },
       clearOnExit: { enabled: true, keepSites: ['exemplo.com'] },
       cpuUnlimitedSites: ['jogo.exemplo.com'],
+      learnedFingerprinters: [],
     } as const;
     const repository = new JsonPreferencesRepository(filePath, logger);
     await repository.save(saved);
@@ -61,7 +62,7 @@ describe('JsonPreferencesRepository', () => {
     await fs.writeFile(filePath, JSON.stringify({ adblockEnabled: false }));
     const repository = new JsonPreferencesRepository(filePath, logger);
     await expect(repository.load()).resolves.toEqual({
-      version: 15,
+      version: 16,
       adblockEnabled: false,
       protectionExceptions: [],
       filterUpdatesEnabled: true,
@@ -77,6 +78,7 @@ describe('JsonPreferencesRepository', () => {
       secureDns: { mode: 'system' },
       clearOnExit: { enabled: false, keepSites: [] },
       cpuUnlimitedSites: [],
+      learnedFingerprinters: [],
     });
   });
 

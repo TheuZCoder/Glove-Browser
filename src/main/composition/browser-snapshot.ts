@@ -49,6 +49,7 @@ export function browserSnapshot(
       secureDns: preferences.secureDns,
       clearOnExit: preferences.clearOnExit,
       cpuUnlimitedSites: preferences.cpuUnlimitedSites,
+      learnedFingerprinters: preferences.learnedFingerprinters,
     },
   };
 }

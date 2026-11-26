@@ -149,6 +149,28 @@ function ToolbarPanels(props: BrowserChromeProps) {
   );
 }
 
+/** O que a aba ativa encontrou; sem aba, nada. */
+function activePage(activeTab: BrowserChromeProps['activeTab']) {
+  if (!activeTab) {
+    return {
+      pageBlocked: NO_BLOCKS,
+      site: null,
+      formLeaks: NO_POPUPS,
+      fingerprinters: NO_POPUPS,
+      receipt: NO_RECEIPT,
+      networkCut: false,
+    };
+  }
+  return {
+    pageBlocked: activeTab.blocked,
+    site: activeTab.site,
+    formLeaks: activeTab.formLeaks,
+    fingerprinters: activeTab.fingerprinters,
+    receipt: activeTab.receipt,
+    networkCut: activeTab.pageStatus.networkCut,
+  };
+}
+
 /** Proteção da aba ativa: bloqueador, escudo, recibo e corte de rede. */
 function ActiveProtectionPanel({
   state,
@@ -162,8 +184,7 @@ function ActiveProtectionPanel({
   return (
     <ProtectionPanel
       blocker={state.blocker}
-      pageBlocked={activeTab?.blocked ?? NO_BLOCKS}
-      site={activeTab?.site ?? null}
+      {...activePage(activeTab)}
       onToggle={() => {
         run(blocker.toggle());
       }}
@@ -173,12 +194,9 @@ function ActiveProtectionPanel({
       onSetFilterUpdates={(enabled) => {
         run(blocker.setFilterUpdates(enabled));
       }}
-      formLeaks={activeTab?.formLeaks ?? NO_POPUPS}
-      receipt={activeTab?.receipt ?? NO_RECEIPT}
       onOpenTrackers={() => {
         onShowPage('trackers');
       }}
-      networkCut={activeTab?.pageStatus.networkCut ?? false}
       onToggleNetworkCut={() => {
         run(tabs.toggleNetworkCut());
       }}

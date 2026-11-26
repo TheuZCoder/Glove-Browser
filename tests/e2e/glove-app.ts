@@ -31,7 +31,11 @@ function startServer(pages: TestPages): Promise<Server> {
   const server = createServer((request, response) => {
     const body = pages[request.url ?? '/'];
     response.statusCode = body === undefined ? 404 : 200;
-    response.setHeader('content-type', 'text/html; charset=utf-8');
+    const isScript = (request.url ?? '').endsWith('.js');
+    response.setHeader(
+      'content-type',
+      `${isScript ? 'text/javascript' : 'text/html'}; charset=utf-8`,
+    );
     response.end(body ?? 'não encontrado');
   });
   return new Promise((done) =>

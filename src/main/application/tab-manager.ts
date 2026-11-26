@@ -34,7 +34,8 @@ import {
   liveView,
   newTabRecord,
   pageStatusOf,
-  rememberFormLeak,
+  rememberSite,
+  type PageFinding,
   showPopup,
   showSavedPage,
   suspensionCandidatesOf,
@@ -405,10 +406,13 @@ export class TabManager {
     return this.tabs.some(({ view }) => view?.contentsId === contentsId);
   }
 
-  /** O escudo barrou um pedido que levaria o que foi digitado a outro site (FEAT-055). */
-  recordFormLeak(contentsId: number, site: string): void {
+  /**
+   * O Glove pegou a página fazendo algo e barrou: mandar o que foi digitado a outro site
+   * (FEAT-055) ou medir o aparelho (FEAT-057). O site entra no aviso da aba.
+   */
+  recordFinding(contentsId: number, finding: PageFinding, site: string): void {
     const tab = this.tabs.find(({ view }) => view?.contentsId === contentsId);
-    if (tab) tab.formLeaks = rememberFormLeak(tab.formLeaks, site);
+    if (tab) tab[finding] = rememberSite(tab[finding], site);
     this.options.onChange();
   }
 

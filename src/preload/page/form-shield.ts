@@ -1,12 +1,10 @@
-/// <reference lib="dom" />
-/// <reference lib="dom.iterable" />
 import { ipcRenderer } from 'electron';
 import {
   FORM_SHIELD_CHANNELS,
   MAX_FORM_SHIELD_FIELDS,
   MAX_FORM_SHIELD_VALUE,
   type FormShieldField,
-} from '../contracts/form-shield';
+} from '../../contracts/form-shield';
 
 /**
  * Escudo de formulário (FEAT-055): roda em cada página, no mundo isolado, antes dos scripts
@@ -46,7 +44,8 @@ function reportSubmit(): void {
   ipcRenderer.send(FORM_SHIELD_CHANNELS.submitted);
 }
 
-function watchPage(): void {
+/** Começa a contar o que é digitado; uma vez por documento. */
+export function startFormShield(): void {
   window.addEventListener('input', reportFields, true);
   window.addEventListener('change', reportFields, true);
   window.addEventListener('submit', reportSubmit, true);
@@ -71,8 +70,4 @@ function watchPage(): void {
     },
     true,
   );
-}
-
-if (window.top === window && (location.protocol === 'https:' || location.protocol === 'http:')) {
-  watchPage();
 }

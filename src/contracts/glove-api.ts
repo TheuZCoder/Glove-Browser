@@ -111,6 +111,8 @@ export type GloveAPI = {
     setClearOnExit(settings: ClearOnExitSettings): Promise<Result<void>>;
     /** O site volta a ter orçamento de CPU (FEAT-053). */
     removeCpuException(site: string): Promise<Result<void>>;
+    /** Tira o domínio da lista do detector de fingerprinting (FEAT-057). */
+    forgetFingerprinter(site: string): Promise<Result<void>>;
   };
   /** Downloads da janela, pelo id da lista (FEAT-016). */
   downloads: {
