@@ -7,6 +7,7 @@ import { useEscape } from '../../shared/use-escape';
 import { AboutSection } from './AboutSection';
 import { BlockerSection } from './BlockerSection';
 import { ClearDataSection } from './ClearDataSection';
+import { ClearOnExitSection } from './ClearOnExitSection';
 import {
   DownloadsSection,
   PrivacySection,
@@ -64,6 +65,7 @@ export function SettingsPage(props: SettingsPageProps) {
         <ResourcesSection {...props} />
         <PrivacySection {...props} />
         <ClearDataSection />
+        <ClearOnExitSection clearOnExit={settings.clearOnExit} />
         <ProxySection proxy={settings.proxy} />
         <SecureDnsSection secureDns={settings.secureDns} />
         <StartupSection {...props} />

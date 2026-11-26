@@ -12,8 +12,10 @@ import { NO_PROXY, type ProxySettings } from '../../contracts/proxy';
 import { normalizeProxySettings } from './proxy';
 import { SYSTEM_SECURE_DNS, type SecureDnsSettings } from '../../contracts/secure-dns';
 import { normalizeSecureDnsSettings } from './secure-dns';
+import { CLEAR_ON_EXIT_OFF, type ClearOnExitSettings } from '../../contracts/clear-on-exit';
+import { normalizeClearOnExit } from './clear-on-exit';
 
-export const PREFERENCES_VERSION = 13;
+export const PREFERENCES_VERSION = 14;
 
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
@@ -42,6 +44,8 @@ export type Preferences = {
   proxy: ProxySettings;
   /** DNS sobre HTTPS (FEAT-040, RF-PRV-12). Desde a versão 13. */
   secureDns: SecureDnsSettings;
+  /** Apagar cookies e dados dos sites ao fechar (FEAT-046, D-20). Desde a versão 14. */
+  clearOnExit: ClearOnExitSettings;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -59,6 +63,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   siteZoom: {},
   proxy: NO_PROXY,
   secureDns: SYSTEM_SECURE_DNS,
+  clearOnExit: CLEAR_ON_EXIT_OFF,
 };
 
 export type ParsedPreferences =
@@ -111,6 +116,7 @@ const FIELDS: { [K in FieldKey]: Field<Preferences[K]> } = {
   siteZoom: { since: 9, read: normalizeSiteZooms },
   proxy: { since: 12, read: normalizeProxySettings },
   secureDns: { since: 13, read: normalizeSecureDnsSettings },
+  clearOnExit: { since: 14, read: normalizeClearOnExit },
 };
 
 const FIELD_KEYS = Object.keys(FIELDS) as FieldKey[];

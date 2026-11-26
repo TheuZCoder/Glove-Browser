@@ -1,6 +1,8 @@
 import type { PermissionKind } from '../../contracts/permissions';
 import type { ProxySettings } from '../../contracts/proxy';
 import type { SecureDnsSettings } from '../../contracts/secure-dns';
+import type { ClearOnExitSettings } from '../../contracts/clear-on-exit';
+import { keepSitesOf } from '../domain/clear-on-exit';
 import type { ResourceProfile, SearchEngineId } from '../../contracts/settings';
 import { GloveFailure } from '../domain/glove-failure';
 import { checkProxyServer, type ProxyProblem } from '../domain/proxy';
@@ -144,6 +146,23 @@ export async function setSecureDns(
   } finally {
     deps.publish();
   }
+  await saving;
+}
+
+/**
+ * Limpar ao sair (FEAT-046, D-20). Recusa a lista com algo que não é site, sem gravar nada. A
+ * limpeza em si acontece ao fechar o Glove.
+ */
+export async function setClearOnExit(
+  deps: SettingsDependencies,
+  input: ClearOnExitSettings,
+): Promise<void> {
+  const keepSites = keepSitesOf(input.keepSites);
+  if (keepSites === null) {
+    throw new GloveFailure('INVALID_INPUT', 'Algum site da lista não é um endereço válido.');
+  }
+  const saving = savePreferences(deps, { clearOnExit: { enabled: input.enabled, keepSites } });
+  deps.publish();
   await saving;
 }
 

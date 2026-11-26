@@ -16,6 +16,7 @@ import type { OverlayResult } from './channels';
 import type { PermissionAnswer, PermissionKind } from './permissions';
 import type { ProxySettings } from './proxy';
 import type { SecureDnsSettings } from './secure-dns';
+import type { ClearOnExitSettings } from './clear-on-exit';
 import type { ResourceProfile, SearchEngineId } from './settings';
 import type { Result } from './result';
 
@@ -97,6 +98,8 @@ export type GloveAPI = {
     setAutoUpdate(enabled: boolean): Promise<Result<void>>;
     setProxy(proxy: ProxySettings): Promise<Result<void>>;
     setSecureDns(secureDns: SecureDnsSettings): Promise<Result<void>>;
+    /** Limpar ao sair; o principal confere os sites (FEAT-046). */
+    setClearOnExit(settings: ClearOnExitSettings): Promise<Result<void>>;
   };
   /** Downloads da janela, pelo id da lista (FEAT-016). */
   downloads: {

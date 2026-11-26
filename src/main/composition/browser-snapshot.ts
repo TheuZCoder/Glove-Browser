@@ -47,6 +47,7 @@ export function browserSnapshot(
       updateStatus: updates.status,
       proxy: preferences.proxy,
       secureDns: preferences.secureDns,
+      clearOnExit: preferences.clearOnExit,
     },
   };
 }

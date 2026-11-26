@@ -13,6 +13,7 @@ import type { CustomFilters } from './custom-filters';
 import type { TaskList, TaskTarget } from './tasks';
 import type { BrowserState } from './browser-state';
 import type { ClearDataInput } from './clear-data';
+import type { ClearOnExitSettings } from './clear-on-exit';
 import type { AddressSuggestion } from './suggestions';
 import type { ExternalProtocolAnswerInput } from './external-protocols';
 import type { HistorySearchInput, HistorySearchResult } from './history';
@@ -72,6 +73,7 @@ export const InvokeChannel = {
   setAutoUpdate: 'settings:set-auto-update',
   setProxy: 'settings:set-proxy',
   setSecureDns: 'settings:set-secure-dns',
+  setClearOnExit: 'settings:set-clear-on-exit',
   pauseDownload: 'downloads:pause',
   resumeDownload: 'downloads:resume',
   cancelDownload: 'downloads:cancel',
@@ -151,6 +153,7 @@ export type InvokeContract = {
   'settings:set-proxy': { input: ProxySettings; output: void };
   /** DNS sobre HTTPS de todas as janelas (FEAT-040). */
   'settings:set-secure-dns': { input: SecureDnsSettings; output: void };
+  'settings:set-clear-on-exit': { input: ClearOnExitSettings; output: void };
   /** Comandos sobre um download da janela, pelo id da lista (FEAT-016). */
   'downloads:pause': { input: number; output: void };
   'downloads:resume': { input: number; output: void };

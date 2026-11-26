@@ -57,6 +57,21 @@ export const settings = {
       strictNote:
         'Com um servidor escolhido, o Glove não usa o DNS comum: se o servidor cair, as páginas não abrem. Janelas com proxy ou Tor continuam resolvendo os nomes pelo proxy.',
     },
+    clearOnExit: {
+      title: 'Limpar ao sair',
+      enabled: 'Apagar cookies e dados dos sites ao fechar o Glove',
+      enabledHint:
+        'Só as janelas normais. Você sai das contas dos sites, menos dos que ficarem na lista abaixo. Histórico e favoritos ficam.',
+      keepTitle: 'Sites mantidos',
+      keepEmpty: 'Nenhum site mantido: tudo é apagado.',
+      site: 'Site para manter',
+      add: 'Manter site',
+      remove: (site: string) => `Deixar de manter ${site}`,
+      removeShort: 'Remover',
+      savedOn: 'Os dados dos sites serão apagados ao fechar o Glove.',
+      savedOff: 'Os dados dos sites ficam guardados ao fechar.',
+      savedList: 'Lista de sites mantidos salva.',
+    },
     startup: {
       title: 'Ao abrir o Glove',
       restore: 'Reabrir as abas da última vez',

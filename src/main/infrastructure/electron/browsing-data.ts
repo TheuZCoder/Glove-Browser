@@ -15,6 +15,11 @@ const SITE_STORAGE = [
 /** Limite de origens por pedido: um site com milhares de subdomínios não trava a limpeza. */
 export const MAX_CLEAR_ORIGINS = 1000;
 
+/** Limpeza ao sair (FEAT-046): tudo da sessão normal, menos os sites mantidos. */
+export type ExitDataCleaner = {
+  clearAllExcept(keepSites: readonly string[]): Promise<void>;
+};
+
 export type BrowsingDataOptions = {
   session: () => Session;
   /** Origens conhecidas do site: abas abertas e histórico. */
@@ -36,7 +41,7 @@ function cookieUrl(cookie: Cookie): string {
 export function electronBrowsingData({
   session: sessionOf,
   knownOrigins,
-}: BrowsingDataOptions): BrowsingDataCleaner {
+}: BrowsingDataOptions): BrowsingDataCleaner & ExitDataCleaner {
   async function siteCookies(site: string): Promise<Cookie[]> {
     const cookies = await sessionOf().cookies.get({});
     return cookies.filter((cookie) => siteOf(`https://${cookieHost(cookie)}/`) === site);
@@ -56,7 +61,33 @@ export function electronBrowsingData({
     return [...origins].slice(0, MAX_CLEAR_ORIGINS);
   }
 
+  async function clearAllExcept(keepSites: readonly string[]): Promise<void> {
+    const session = sessionOf();
+    if (keepSites.length === 0) {
+      await session.clearData({ dataTypes: ['cookies', ...SITE_STORAGE, 'cache'] });
+      await session.cookies.flushStore();
+      return;
+    }
+    const keep = new Set(keepSites);
+    const cookies = await session.cookies.get({});
+    const kept = new Map<string, Cookie[]>();
+    const removals: Promise<void>[] = [];
+    for (const cookie of cookies) {
+      const site = siteOf(`https://${cookieHost(cookie)}/`);
+      if (site !== null && keep.has(site)) kept.set(site, [...(kept.get(site) ?? []), cookie]);
+      else removals.push(session.cookies.remove(cookieUrl(cookie), cookie.name));
+    }
+    await Promise.all(removals);
+    // O Electron só poupa origens exatas: as conhecidas de cada site mantido.
+    const excludeOrigins = [
+      ...new Set(keepSites.flatMap((site) => originsOf(site, kept.get(site) ?? []))),
+    ].slice(0, MAX_CLEAR_ORIGINS);
+    await session.clearData({ dataTypes: [...SITE_STORAGE, 'cache'], excludeOrigins });
+    await session.cookies.flushStore();
+  }
+
   return {
+    clearAllExcept,
     async clearSiteData(site) {
       const session = sessionOf();
       if (site === null) {
