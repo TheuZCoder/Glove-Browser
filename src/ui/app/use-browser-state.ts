@@ -21,6 +21,7 @@ const INITIAL_STATE: BrowserState = {
   downloads: [],
   proxied: false,
   tor: null,
+  presenting: false,
   settings: {
     searchEngine: null,
     resourceProfile: 'balanced',

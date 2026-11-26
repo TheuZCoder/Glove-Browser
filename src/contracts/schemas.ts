@@ -34,6 +34,7 @@ type InputSchemas = {
 /** Esquema de entrada de cada canal. O roteador IPC rejeita qualquer payload que não passe aqui. */
 export const invokeInputSchemas = {
   'browser:get-state': noInput,
+  'browser:toggle-presenting': noInput,
   'tabs:open': v.optional(addressInput),
   'tabs:activate': tabId,
   'tabs:close': tabId,

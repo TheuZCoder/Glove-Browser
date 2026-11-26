@@ -7,6 +7,7 @@ import { showInUi, type BrowserRuntime } from './runtime';
 export type KeyInputActions = {
   openPrivateWindow: () => void;
   toggleBookmark: (runtime: BrowserRuntime) => void;
+  togglePresenting: () => void;
 };
 
 /** Executa o atalho da tecla, se houver; devolve se a tecla foi usada. */
@@ -31,6 +32,7 @@ export function handleKeyInput(
     },
     openBookmarks: show(EventChannel.openBookmarks),
     openTaskManager: show(EventChannel.openTaskManager),
+    togglePresenting: actions.togglePresenting,
   });
   return true;
 }

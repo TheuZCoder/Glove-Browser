@@ -17,6 +17,8 @@ export type SnapshotSources = {
   preferences: () => Preferences;
   /** O que vale nesta execução para cookies de terceiros: só muda ao reiniciar (ADR-0011). */
   thirdPartyCookiesBlockedNow: () => boolean;
+  /** Modo tela compartilhada (FEAT-061). */
+  presenting: () => boolean;
 };
 
 /** O estado completo de uma janela, como a UI recebe. */
@@ -35,6 +37,7 @@ export function browserSnapshot(
     downloads: downloads.snapshot(),
     proxied: tor || proxyRulesFor(preferences.proxy, scope) !== null,
     tor: tor ? torService.state : null,
+    presenting: sources.presenting(),
     settings: {
       searchEngine: preferences.searchEngine,
       resourceProfile: preferences.resourceProfile,

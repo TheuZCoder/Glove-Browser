@@ -17,8 +17,6 @@ import { consoleLogger as logger } from './infrastructure/console-logger';
 import { hardenApp } from './infrastructure/electron/app-hardening';
 import { createMainWindow } from './infrastructure/electron/main-window';
 import { hardenSession } from './infrastructure/electron/session-hardening';
-import { defaultProxyConfig } from './infrastructure/electron/session-proxy';
-import { proxyRulesFor } from './domain/proxy';
 import { ElectronTabSurface } from './infrastructure/electron/tab-surface';
 import { JsonPreferencesRepository } from './infrastructure/storage/json-preferences-repository';
 import { SqliteHistoryRepository } from './infrastructure/storage/sqlite-history-repository';
@@ -29,7 +27,7 @@ import type { SavedWindow } from './domain/session/saved-session';
 import { electronBrowsingData } from './infrastructure/electron/browsing-data';
 import { isMainFrame, registerIpcRouter, type IpcSender } from './ipc/router';
 import { bookmarkHandlers, toggleActiveBookmark } from './composition/bookmark-handlers';
-import { BROWSING_PARTITION, BrowsingSessions } from './composition/browsing-sessions';
+import { BROWSING_PARTITION, createBrowsingSessions } from './composition/browsing-sessions';
 import type { BrowserRuntime } from './composition/runtime';
 import { browserSnapshot } from './composition/browser-snapshot';
 import { handleKeyInput } from './composition/key-input';
@@ -49,6 +47,7 @@ import { createTrackers } from './composition/trackers';
 import { createUpdates } from './composition/updates';
 import { createSessionSaving } from './composition/session-saving';
 import { createVault } from './composition/vault';
+import { createPresenting } from './composition/presenting';
 import { createExternalLinks } from './composition/external-links';
 import { createPageGuards } from './composition/page-guards';
 import { preferencesSiteZoom } from './composition/site-zoom-store';
@@ -117,6 +116,11 @@ function publishState(urgency?: Parameters<StatePublisher<BrowserState>['schedul
   for (const { publisher } of runtimes.values()) publisher.schedule(urgency);
 }
 
+/** Modo tela compartilhada (FEAT-061): só na memória, em todas as janelas. */
+const presenting = createPresenting(() => {
+  publishState();
+});
+
 /** "Quem te segue" (FEAT-056): o arquivo abre em `start`, com o histórico. */
 const trackers = createTrackers({ runtimes: () => runtimes.values(), logger });
 
@@ -150,6 +154,7 @@ function onKeyInput(runtime: BrowserRuntime, input: KeyInput): boolean {
     toggleBookmark: ({ tabs }) => {
       toggleActiveBookmark(tabs, { bookmarks, publish: publishState });
     },
+    togglePresenting: presenting.toggle,
   });
 }
 
@@ -161,6 +166,7 @@ function snapshot(runtime: BrowserRuntime): BrowserState {
     updates,
     preferences: () => preferences,
     thirdPartyCookiesBlockedNow: () => thirdPartyCookiesBlockedNow,
+    presenting: presenting.isOn,
   });
 }
 
@@ -297,23 +303,17 @@ const resources = createResourceGuards({
 });
 const { tabSuspension } = resources;
 
-const browsingSessions = new BrowsingSessions({
-  appName: app.getName(),
+const browsingSessions = createBrowsingSessions({
   contentBlocker,
   permissions,
   torService,
-  proxyRules: (scope) => proxyRulesFor(preferences.proxy, scope),
-  fallbackProxy: () => defaultProxyConfig(app.commandLine),
-  logger,
-  onPrepared: [resources.sessionPrepared, vault.sessionPrepared],
-  downloads: {
-    publish: publishState,
-    askWhereToSave: () => preferences.askDownloadLocation,
-    downloadsDirectory: () => app.getPath('downloads'),
-    onDownloadFromPage: (contentsId) => {
-      for (const { tabs } of runtimes.values()) tabs.downloadStarted(contentsId);
-    },
+  preferences: () => preferences,
+  downloadStarted: (contentsId) => {
+    for (const { tabs } of runtimes.values()) tabs.downloadStarted(contentsId);
   },
+  publish: publishState,
+  onPrepared: [resources.sessionPrepared, vault.sessionPrepared],
+  logger,
 });
 
 const tabManagerSources: TabManagerSources = {
@@ -374,12 +374,14 @@ function registerIpc(): void {
         runtimes: () => runtimes.values(),
         browsingData: normalBrowsingData,
         permissions,
+        presenting: presenting.isOn,
       }),
       ...protectionHandlers({ store: preferencesStore, blocker, customFilters, runtimeOf }),
       ...taskHandlers({ runtimes, runtimeOf }),
       ...connectionHandlers(connections),
       ...resources.handlers(),
       ...vault.handlers(),
+      ...presenting.handlers(),
       'window:open-private': () => {
         openBrowserWindow('private');
       },

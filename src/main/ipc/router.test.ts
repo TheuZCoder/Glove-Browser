@@ -34,6 +34,7 @@ const STATE: BrowserState = {
   downloads: [],
   proxied: false,
   tor: null,
+  presenting: false,
   settings: {
     searchEngine: null,
     resourceProfile: 'balanced',
@@ -62,6 +63,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
   const noop = () => undefined;
   const handlers: IpcHandlers = {
     'browser:get-state': () => STATE,
+    'browser:toggle-presenting': noop,
     'tabs:open': vi.fn(noop),
     'tabs:activate': vi.fn(noop),
     'tabs:close': vi.fn(noop),

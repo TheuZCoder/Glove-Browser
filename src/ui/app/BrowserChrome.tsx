@@ -1,4 +1,5 @@
 import type { BrowserState, TabState } from '../../contracts/browser-state';
+import { t } from '../i18n';
 import type { ReceiptEntry } from '../../contracts/trackers';
 import { FindBar } from '../features/find-bar/FindBar';
 import { BlockedPopups } from '../features/blocked-popups/BlockedPopups';
@@ -37,6 +38,15 @@ const pageActions: Record<PageAction, () => ReturnType<GloveAPI['tabs']['release
   'leave-vault': () => window.glove.blocker.toggleVault(),
 };
 
+const NO_DOWNLOADS: BrowserState['downloads'] = [];
+
+/** Com a tela compartilhada, só a aba ativa mostra título e endereço (FEAT-061). */
+function maskedTabs(tabs: BrowserState['tabs'], activeTabId: number | null) {
+  return tabs.map((tab) =>
+    tab.id === activeTabId ? tab : { ...tab, title: t.presenting.maskedTab, url: '' },
+  );
+}
+
 /** A parte de cima da janela: abas, barra de ferramentas e os painéis à direita dela. */
 export function BrowserChrome(props: BrowserChromeProps) {
   const { state, activeTab, run, onNavigate, onShowPage, setOverlay, find } = props;
@@ -45,7 +55,7 @@ export function BrowserChrome(props: BrowserChromeProps) {
   return (
     <header className="chrome">
       <TabStrip
-        tabs={state.tabs}
+        tabs={state.presenting ? maskedTabs(state.tabs, state.activeTabId) : state.tabs}
         activeTabId={state.activeTabId}
         isPrivate={state.isPrivate}
         tor={state.tor}
@@ -107,6 +117,10 @@ export function BrowserChrome(props: BrowserChromeProps) {
           run(pageActions[action]());
         }}
         findBar={find.isShown && <ActiveFindBar {...props} />}
+        presenting={state.presenting}
+        onTogglePresenting={() => {
+          run(window.glove.browser.togglePresenting());
+        }}
         trailing={<ToolbarPanels {...props} />}
       />
     </header>
@@ -122,7 +136,7 @@ function ToolbarPanels(props: BrowserChromeProps) {
   return (
     <>
       <Downloads
-        downloads={state.downloads}
+        downloads={state.presenting ? NO_DOWNLOADS : state.downloads}
         onPause={(id) => {
           run(downloads.pause(id));
         }}

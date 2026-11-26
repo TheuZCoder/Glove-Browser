@@ -43,6 +43,7 @@ export type PermissionRevokeInput = { site: string; kind: PermissionKind };
  */
 export const InvokeChannel = {
   getState: 'browser:get-state',
+  togglePresenting: 'browser:toggle-presenting',
   openTab: 'tabs:open',
   activateTab: 'tabs:activate',
   closeTab: 'tabs:close',
@@ -127,6 +128,7 @@ export type MoveTabInput = { tabId: number; toIndex: number };
 /** Entrada e saída de cada canal. Os esquemas em `schemas.ts` precisam concordar com estes tipos. */
 export type InvokeContract = {
   'browser:get-state': { input: undefined; output: BrowserState };
+  'browser:toggle-presenting': { input: undefined; output: void };
   'tabs:open': { input: string | undefined; output: void };
   'tabs:activate': { input: number; output: void };
   'tabs:close': { input: number; output: void };

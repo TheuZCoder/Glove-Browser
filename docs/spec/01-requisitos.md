@@ -66,6 +66,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-PRV-19 | Detector de fingerprinting que aprende | S | 8 | Um script de outro site que usa duas técnicas de fingerprinting (canvas com texto, nome da placa de vídeo, áudio fora do alto-falante, varredura de fontes) é avisado no painel e o domínio passa a ser bloqueado como terceiro; captchas e pagamentos nunca entram; a lista fica nas configurações com desfazer; janelas privadas não gravam (FEAT-057) |
 | RF-PRV-20 | Links de fora em quarentena | S | 8 | Links http(s) de outros aplicativos chegam ao Glove (uma instância por perfil) e, por padrão, abrem numa janela privada com o aviso "Link de outro app"; um clique leva a página para uma janela normal; a opção fica em Privacidade; o instalador registra o Glove como navegador sem virar o padrão (FEAT-058) |
 | RF-PRV-21 | Modo cofre por site | S | 8 | O usuário põe o site em cofre pelo painel; a página dele não fala com outro site, a janela fica fora das capturas de tela enquanto ela é a aba ativa (Windows e macOS) e nada dela vai para o histórico nem para a cópia da aba suspensa; o aviso "Cofre" tira o site do cofre (FEAT-060) |
+| RF-PRV-22 | Modo tela compartilhada | S | 8 | Um botão e Alt+Shift+P ligam, em todas as janelas, o modo que esconde as outras abas, as sugestões da barra, o histórico, os favoritos, as páginas internas e os downloads; só na memória (FEAT-061) |
 
 ### PRM — Permissões
 

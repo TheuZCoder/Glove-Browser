@@ -1,4 +1,4 @@
-import { session, type Session } from 'electron';
+import { app, session, type Session } from 'electron';
 import { DownloadList } from '../application/download-list';
 import type { PermissionService } from '../application/permission-service';
 import type { Logger, ProtectionScope } from '../application/ports';
@@ -8,7 +8,9 @@ import { trackDownloads } from '../infrastructure/electron/download-tracker';
 import { installFormShieldScript } from '../infrastructure/electron/form-shield';
 import { installPermissionGate } from '../infrastructure/electron/permission-gate';
 import { hardenSession } from '../infrastructure/electron/session-hardening';
-import { applySessionProxy } from '../infrastructure/electron/session-proxy';
+import { applySessionProxy, defaultProxyConfig } from '../infrastructure/electron/session-proxy';
+import { proxyRulesFor } from '../domain/proxy';
+import type { Preferences } from '../domain/preferences';
 
 /** A sessão de todas as janelas normais. */
 export const BROWSING_PARTITION = 'persist:glove-browsing';
@@ -169,4 +171,34 @@ export class BrowsingSessions {
     this.downloadLists.set(target, list);
     return list;
   }
+}
+
+/** As sessões de página com as preferências e as janelas do processo. */
+export function createBrowsingSessions(sources: {
+  contentBlocker: BrowsingSessionsOptions['contentBlocker'];
+  permissions: PermissionService;
+  torService: BrowsingSessionsOptions['torService'];
+  preferences: () => Preferences;
+  /** Uma página começou um download: a aba dela fica sabendo (FEAT-016). */
+  downloadStarted: (contentsId: number) => void;
+  publish: BrowsingSessionsOptions['downloads']['publish'];
+  onPrepared: NonNullable<BrowsingSessionsOptions['onPrepared']>;
+  logger: Logger;
+}): BrowsingSessions {
+  return new BrowsingSessions({
+    appName: app.getName(),
+    contentBlocker: sources.contentBlocker,
+    permissions: sources.permissions,
+    torService: sources.torService,
+    proxyRules: (scope) => proxyRulesFor(sources.preferences().proxy, scope),
+    fallbackProxy: () => defaultProxyConfig(app.commandLine),
+    logger: sources.logger,
+    onPrepared: sources.onPrepared,
+    downloads: {
+      publish: sources.publish,
+      askWhereToSave: () => sources.preferences().askDownloadLocation,
+      downloadsDirectory: () => app.getPath('downloads'),
+      onDownloadFromPage: sources.downloadStarted,
+    },
+  });
 }
