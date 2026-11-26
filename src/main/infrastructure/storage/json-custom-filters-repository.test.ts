@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -55,5 +55,12 @@ describe('JsonCustomFiltersRepository', () => {
     writeFileSync(path, content);
     expect(new JsonCustomFiltersRepository(path, logger).load()).toEqual({ rules: '', lists: [] });
     expect(logger.warn).toHaveBeenCalled();
+  });
+
+  it('sem conseguir ler o arquivo, registra o erro e segue sem regras', () => {
+    mkdirSync(path);
+    const errors = { warn: vi.fn(), error: vi.fn() };
+    expect(new JsonCustomFiltersRepository(path, errors).load()).toEqual({ rules: '', lists: [] });
+    expect(errors.error).toHaveBeenCalledOnce();
   });
 });

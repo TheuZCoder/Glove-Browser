@@ -1,7 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   AFTER_ERROR_MS,
   MIN_GAP_MS,
+  nodeOneShotTimer,
   SuspensionScheduler,
   type OneShotTimer,
   type SuspendableWindow,
@@ -155,5 +156,105 @@ describe('SuspensionScheduler (FEAT-041)', () => {
     await clock.advance(0);
     expect(onError).toHaveBeenCalledWith(failure);
     expect(clock.armedAt()).toBe(AFTER_ERROR_MS);
+  });
+
+  it('uma janela que falha não impede as outras de suspender', async () => {
+    const broken = fakeWindow(0);
+    broken.suspendInactive.mockRejectedValue(new Error('falhou'));
+    const healthy = fakeWindow(0);
+    const { clock, scheduler, onError } = setup([broken, healthy]);
+    scheduler.reschedule();
+    await flush();
+    await clock.advance(0);
+    expect(healthy.suspendInactive).toHaveBeenCalledOnce();
+    expect(healthy.next).toBeNull();
+    expect(onError).toHaveBeenCalledOnce();
+    // A janela com falha espera o prazo longo.
+    expect(clock.armedAt()).toBe(AFTER_ERROR_MS);
+  });
+
+  it('uma mudança no meio da suspensão é contada quando ela termina', async () => {
+    let finish: () => void = () => undefined;
+    const slow = fakeWindow(0);
+    slow.suspendInactive.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const late = fakeWindow(null);
+    const { clock, scheduler } = setup([slow, late]);
+    scheduler.reschedule();
+    await flush();
+    await clock.advance(0);
+
+    // Uma aba foi para o fundo enquanto a outra ainda saía.
+    late.nextSuspensionAt.mockReturnValue(5_000);
+    scheduler.reschedule();
+    await flush();
+    expect(clock.timer.start).toHaveBeenCalledOnce();
+
+    slow.nextSuspensionAt.mockReturnValue(null);
+    finish();
+    await flush();
+    expect(clock.armedAt()).toBe(5_000);
+  });
+
+  it('sem janelas abertas, para o temporizador', async () => {
+    let windows: SuspendableWindow[] = [fakeWindow(5_000)];
+    const clock = fakeClock();
+    const scheduler = new SuspensionScheduler({
+      windows: () => windows,
+      suspendAfterMs: () => 1_000,
+      now: clock.now,
+      timer: clock.timer,
+      onError: vi.fn(),
+    });
+    scheduler.reschedule();
+    await flush();
+    expect(clock.armedAt()).toBe(5_000);
+    windows = [];
+    scheduler.reschedule();
+    await flush();
+    expect(clock.timer.stop).toHaveBeenCalled();
+    expect(clock.armedAt()).toBeNull();
+  });
+});
+
+describe('nodeOneShotTimer', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('dispara uma vez; armar de novo troca o prazo anterior', () => {
+    vi.useFakeTimers();
+    const timer = nodeOneShotTimer();
+    const first = vi.fn();
+    const second = vi.fn();
+    timer.start(first, 1_000);
+    timer.start(second, 2_000);
+    vi.advanceTimersByTime(5_000);
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledOnce();
+  });
+
+  it('parar antes do prazo não dispara, e parar de novo é inofensivo', () => {
+    vi.useFakeTimers();
+    const timer = nodeOneShotTimer();
+    const callback = vi.fn();
+    timer.start(callback, 1_000);
+    timer.stop();
+    timer.stop();
+    vi.advanceTimersByTime(5_000);
+    expect(callback).not.toHaveBeenCalled();
+  });
+
+  it('não segura o processo aberto', () => {
+    const unref = vi.fn();
+    vi.spyOn(globalThis, 'setTimeout').mockReturnValue({ unref } as unknown as ReturnType<
+      typeof setTimeout
+    >);
+    nodeOneShotTimer().start(vi.fn(), 1_000);
+    expect(unref).toHaveBeenCalledOnce();
   });
 });

@@ -201,4 +201,49 @@ describe('SqliteHistoryRepository', () => {
     }).not.toThrow();
     expect(history.search({ query: '', before: null })).toEqual({ entries: [], hasMore: false });
   });
+
+  it('arquivo corrompido não derruba o navegador: registra e segue sem histórico', async () => {
+    await fs.mkdir(join(directory, 'perfil'));
+    await fs.writeFile(path, 'isto não é um banco SQLite '.repeat(200));
+    const history = open();
+    expect(logger.error).toHaveBeenCalledOnce();
+    history.recordVisit('https://a.example/', NOW);
+    expect(history.search({ query: '', before: null })).toEqual({ entries: [], hasMore: false });
+    expect(history.suggest('a', 5)).toEqual([]);
+    expect(history.originsOf('a.example', 5)).toEqual([]);
+  });
+
+  it('depois de fechar, gravar e ler não fazem nada e não lançam', () => {
+    const history = open();
+    history.recordVisit('https://a.example/', NOW);
+    history.close();
+    expect(() => {
+      history.recordVisit('https://b.example/', NOW);
+      history.updateTitle('https://a.example/', 'A');
+      history.removeMatching({ since: NOW - HOUR, site: null });
+      history.close();
+    }).not.toThrow();
+    expect(history.search({ query: '', before: null }).entries).toEqual([]);
+    expect(logger.error).not.toHaveBeenCalled();
+    // O que foi gravado antes de fechar continua no disco.
+    expect(open().search({ query: '', before: null }).entries).toHaveLength(1);
+  });
+
+  it('texto com aspas e comandos SQL é só texto na busca', () => {
+    const history = open();
+    history.recordVisit("https://a.example/?q=';DROP TABLE pages;--", NOW);
+    expect(history.search({ query: "';DROP TABLE pages;--", before: null }).entries).toHaveLength(
+      1,
+    );
+    expect(history.suggest('" OR 1=1 --', 5)).toEqual([]);
+    expect(history.search({ query: '', before: null }).entries).toHaveLength(1);
+  });
+
+  it('origens de um site param no limite pedido', () => {
+    const history = open();
+    for (const host of ['a', 'b', 'c']) {
+      history.recordVisit(`https://${host}.gatos.example/`, NOW);
+    }
+    expect(history.originsOf('gatos.example', 2)).toHaveLength(2);
+  });
 });

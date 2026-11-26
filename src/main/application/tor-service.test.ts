@@ -4,6 +4,7 @@ import { TorService, type TorProcessEvents } from './tor-service';
 function setup() {
   const launches: { port: number; events: TorProcessEvents; stop: ReturnType<typeof vi.fn> }[] = [];
   const onChange = vi.fn();
+  const freePort = vi.fn(() => Promise.resolve(9150));
   const service = new TorService({
     launcher: {
       launch: (port, events) => {
@@ -12,11 +13,11 @@ function setup() {
         return { stop };
       },
     },
-    freePort: vi.fn(() => Promise.resolve(9150)),
+    freePort,
     onChange,
     logger: { warn: vi.fn(), error: vi.fn() },
   });
-  return { service, launches, onChange };
+  return { service, launches, onChange, freePort };
 }
 
 describe('TorService (FEAT-035)', () => {
@@ -76,4 +77,65 @@ describe('TorService (FEAT-035)', () => {
     launches[0]?.events.onExit();
     expect(service.state.status).toBe('off');
   });
+
+  it('release sem janela Tor aberta não deixa a contagem negativa', async () => {
+    const { service, launches } = setup();
+    service.release();
+    await service.acquire();
+    expect(launches).toHaveLength(1);
+  });
+
+  it('tentar de novo só vale depois de uma falha e com janela aberta', async () => {
+    const { service, launches } = setup();
+    await service.retry();
+    expect(launches).toHaveLength(0);
+    await service.acquire();
+    await service.retry();
+    expect(launches).toHaveLength(1);
+    launches[0]?.events.onExit();
+    service.release();
+    await service.retry();
+    expect(launches).toHaveLength(1);
+  });
+
+  it('progresso de um processo antigo não muda o estado do novo', async () => {
+    const { service, launches } = setup();
+    await service.acquire();
+    launches[0]?.events.onExit();
+    await service.retry();
+    launches[0]?.events.onProgress(100);
+    expect(service.state).toEqual({ status: 'starting', progress: 0 });
+  });
+
+  it('sem porta livre, a janela falha e a próxima tenta de novo', async () => {
+    const { service, launches, freePort } = setup();
+    freePort.mockRejectedValueOnce(new Error('sem porta'));
+    await expect(service.acquire()).rejects.toThrow('sem porta');
+    expect(launches).toHaveLength(0);
+    service.release();
+    expect(await service.acquire()).toBe(9150);
+    expect(launches).toHaveLength(1);
+  });
+
+  it('a janela fechada enquanto esperava a porta não inicia o tor', async () => {
+    const { service, launches, freePort } = setup();
+    const port = deferredPort();
+    freePort.mockReturnValueOnce(port.promise);
+    const acquiring = service.acquire();
+    service.release();
+    port.resolve(9150);
+    await acquiring;
+    expect(launches).toHaveLength(0);
+    expect(service.state.status).toBe('off');
+  });
 });
+
+function deferredPort() {
+  let resolve: (port: number) => void = () => undefined;
+  let reject: (error: Error) => void = () => undefined;
+  const promise = new Promise<number>((onResolve, onReject) => {
+    resolve = onResolve;
+    reject = onReject;
+  });
+  return { promise, resolve, reject };
+}

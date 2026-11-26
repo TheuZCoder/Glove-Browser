@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { MAX_CUSTOM_LISTS, MAX_CUSTOM_RULES_LENGTH } from '../../contracts/custom-filters';
 import { CUSTOM_LIST_MAX_AGE_MS } from '../domain/blocker/custom-filters';
 import { CustomFiltersService } from './custom-filters-service';
 import type { StoredCustomFilters } from './ports';
@@ -123,5 +124,73 @@ describe('CustomFiltersService', () => {
       code: 'PREFERENCES_WRITE_FAILED',
     });
     expect(engine.setCustomRules).toHaveBeenLastCalledWith(['||a.example^']);
+  });
+
+  it('recusa texto acima do tamanho máximo sem consultar o motor', async () => {
+    const { service, engine, store } = setup();
+    await expect(service.setRules('a'.repeat(MAX_CUSTOM_RULES_LENGTH + 1))).rejects.toMatchObject({
+      code: 'INVALID_INPUT',
+    });
+    expect(engine.invalidRules).not.toHaveBeenCalled();
+    expect(store.save).not.toHaveBeenCalled();
+  });
+
+  it('com muitas regras inválidas, mostra as três primeiras e conta o resto', async () => {
+    const { service } = setup();
+    await expect(service.setRules('a?\nb?\nc?\nd?\ne?')).rejects.toThrow(
+      'Regra que o bloqueador não entende: a?, b?, c? e mais 2.',
+    );
+  });
+
+  it('adicionar a mesma lista de novo não baixa nem duplica', async () => {
+    const { service, download } = setup();
+    await service.addList(LIST_URL);
+    const result = await service.addList(` ${LIST_URL}`);
+    expect(download).toHaveBeenCalledOnce();
+    expect(result.lists).toHaveLength(1);
+  });
+
+  it(`aceita no máximo ${String(MAX_CUSTOM_LISTS)} listas, sem baixar a que passa do limite`, async () => {
+    const { service, download } = setup();
+    for (let index = 0; index < MAX_CUSTOM_LISTS; index += 1) {
+      await service.addList(`https://listas.example/${String(index)}.txt`);
+    }
+    await expect(service.addList('https://listas.example/extra.txt')).rejects.toThrow('No máximo');
+    expect(download).toHaveBeenCalledTimes(MAX_CUSTOM_LISTS);
+  });
+
+  it('página HTML no lugar da lista não vira regra', async () => {
+    const { service, download, engine } = setup();
+    download.mockResolvedValueOnce('  <!doctype html>\n<p>||tudo^</p>');
+    await expect(service.addList(LIST_URL)).rejects.toThrow('não tem regras');
+    expect(engine.setCustomRules).toHaveBeenCalledTimes(1);
+  });
+
+  it('a lista removida durante a atualização continua removida', async () => {
+    const { service, download, advance } = setup();
+    await service.addList(LIST_URL);
+    advance(CUSTOM_LIST_MAX_AGE_MS);
+    let finish: (text: string) => void = () => undefined;
+    download.mockReturnValueOnce(
+      new Promise<string>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const refreshing = service.refreshIfDue();
+    await service.removeList(LIST_URL);
+    finish('||nova.example^');
+    await refreshing;
+    expect(service.get().lists).toEqual([]);
+  });
+
+  it('atualiza só as listas vencidas', async () => {
+    const { service, download, advance } = setup();
+    await service.addList(LIST_URL);
+    advance(CUSTOM_LIST_MAX_AGE_MS - 1);
+    await service.addList('https://listas.example/nova.txt');
+    advance(1);
+    download.mockClear();
+    await service.refreshIfDue();
+    expect(download.mock.calls).toEqual([[LIST_URL]]);
   });
 });
