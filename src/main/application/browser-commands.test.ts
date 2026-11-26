@@ -13,6 +13,7 @@ function dependencies() {
     moveActive: vi.fn(),
     reopenClosed: vi.fn(),
     zoomActive: vi.fn(),
+    toggleNetworkCut: vi.fn(),
   };
   const window = {
     focusAddressBar: vi.fn(),
@@ -48,6 +49,7 @@ const CASES: [BrowserCommand, string, unknown[]][] = [
   ['zoom-in', 'zoomActive', [1]],
   ['zoom-out', 'zoomActive', [-1]],
   ['zoom-reset', 'zoomActive', [0]],
+  ['toggle-network-cut', 'toggleNetworkCut', []],
 ];
 
 describe('executeBrowserCommand', () => {

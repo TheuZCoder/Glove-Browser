@@ -6,7 +6,7 @@ import { resolveNavigation } from '../domain/navigation';
 import { withoutTrackingParams } from '../domain/tracking-params';
 import type { TabViewEvents } from './ports';
 import type { TabHost } from './tab-host';
-import { endFind } from './tab-page';
+import { endFind, restoreNetwork } from './tab-page';
 import { isDownloading, type TabRecord } from './tab-record';
 
 /**
@@ -39,6 +39,8 @@ export class TabLoader {
     const upgraded = this.httpsUpgradeOf(requested);
     tab.upgradedFrom = upgraded === null ? null : requested;
     const destination = upgraded ?? requested;
+    // Navegar pelo Glove devolve a rede cortada (FEAT-054); a página sozinha não navega.
+    restoreNetwork(tab);
     const view = (tab.view ??= this.host.options.surface.createView(this.eventsFor(tab.id)));
     startLoading(tab, destination);
     this.host.refresh();
@@ -94,6 +96,8 @@ export class TabLoader {
     tab.fossil = fossil;
     tab.isLoading = false;
     tab.blocked = EMPTY_BLOCK_COUNT;
+    // A página fechou e o corte foi com ela; acordar recarrega com rede (FEAT-054).
+    tab.networkCut = false;
     // O usuário pode ter voltado para a aba enquanto ela saía; com a cópia, ela já se lê.
     if (this.host.isActive(tab) && !fossil) void this.wake(tab);
     this.host.refresh();

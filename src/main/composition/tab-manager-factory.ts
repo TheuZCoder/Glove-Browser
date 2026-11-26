@@ -1,5 +1,5 @@
 import { shell, type Session } from 'electron';
-import type { PageStatus } from '../../contracts/page-status';
+import type { ExternalPageStatus } from '../../contracts/page-status';
 import { FALLBACK_SEARCH_ENGINE, SEARCH_ENGINES } from '../../contracts/settings';
 import type { BlockerService } from '../application/blocker-service';
 import type { PermissionService } from '../application/permission-service';
@@ -32,7 +32,7 @@ export type TabManagerSources = {
   history: () => Pick<HistoryRepository, 'recordVisit' | 'updateTitle'> | null;
   bookmarks: () => Pick<BookmarkRepository, 'isBookmarked'> | null;
   normalSiteZoom: SiteZoomStore;
-  pageStatusOf: (contentsId: number) => PageStatus;
+  pageStatusOf: (contentsId: number) => ExternalPageStatus;
 };
 
 type WindowKind = { scope: ProtectionScope; tor: boolean; target: Session };

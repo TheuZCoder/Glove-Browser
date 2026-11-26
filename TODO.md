@@ -192,6 +192,7 @@ Objetivo: as 12 ideias de [docs/IDEIAS-INEDITAS.md](docs/IDEIAS-INEDITAS.md), qu
 - [~] **P1** Painel "O que o Glove enviou": os pedidos do próprio navegador, conferidos com o ADR-0005 (RF-PRV-15) · [FEAT-051](docs/spec/features/051-conexoes-do-glove.md)
 - [~] **P1** Aba fóssil: a aba suspensa mostra o texto dela sem recarregar, até o usuário pedir (RF-RES-08) · [FEAT-052](docs/spec/features/052-aba-fossil.md)
 - [~] **P1** Orçamento de CPU por site: o site que abusa da CPU por 30 s fica mais lento e avisa; um clique libera (RF-RES-09) · [FEAT-053](docs/spec/features/053-orcamento-de-cpu.md)
+- [~] **P1** Cortar a rede da aba: a página fica aberta sem pedir nada à rede, até o usuário devolver (RF-PRV-16) · [FEAT-054](docs/spec/features/054-cortar-rede-da-aba.md)
 
 ---
 

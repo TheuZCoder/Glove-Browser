@@ -63,6 +63,8 @@ export type GloveAPI = {
     fossil(): Promise<Result<TabFossil | null>>;
     /** Tira do orçamento de CPU o site da aba ativa (FEAT-053). */
     releaseCpu: Command;
+    /** Corta ou devolve a rede da aba ativa (FEAT-054). */
+    toggleNetworkCut: Command;
   };
   blocker: {
     toggle: Command;

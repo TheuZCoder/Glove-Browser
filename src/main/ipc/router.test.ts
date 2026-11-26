@@ -118,6 +118,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'tasks:close': vi.fn(),
     'tabs:fossil': () => null,
     'tabs:release-cpu': noop,
+    'tabs:toggle-network-cut': noop,
     'settings:remove-cpu-exception': noop,
     'connections:list': () => ({
       entries: [],

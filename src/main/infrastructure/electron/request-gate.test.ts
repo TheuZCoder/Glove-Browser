@@ -1,0 +1,67 @@
+import type { OnBeforeRequestListenerDetails, Session } from 'electron';
+import { describe, expect, it, vi } from 'vitest';
+import { RequestGate } from './request-gate';
+
+type Listener = (
+  details: Partial<OnBeforeRequestListenerDetails>,
+  callback: (response: object) => void,
+) => void;
+
+function fakeSession() {
+  let listener: Listener | null = null;
+  const onBeforeRequest = vi.fn((...args: unknown[]) => {
+    listener = (args.length === 2 ? args[1] : args[0]) as Listener | null;
+  });
+  const session = { webRequest: { onBeforeRequest } } as unknown as Session;
+  const request = (details: Partial<OnBeforeRequestListenerDetails>) => {
+    const callback = vi.fn();
+    listener?.(details, callback);
+    return callback;
+  };
+  return { session, onBeforeRequest, request, installed: () => listener !== null };
+}
+
+describe('RequestGate (FEAT-054)', () => {
+  it('sem bloqueador e sem aba cortada, não ouve pedido nenhum', () => {
+    const { session, onBeforeRequest, installed } = fakeSession();
+    const gate = new RequestGate(session);
+    gate.setCut(7, true);
+    gate.setCut(7, false);
+    expect(installed()).toBe(false);
+    expect(onBeforeRequest).toHaveBeenLastCalledWith(null);
+  });
+
+  it('cancela todo pedido do conteúdo cortado e deixa os outros com o bloqueador', () => {
+    const { session, request } = fakeSession();
+    const gate = new RequestGate(session);
+    const blocker = vi.fn((_details: unknown, callback: (response: object) => void) => {
+      callback({});
+    });
+    gate.setHandler(blocker);
+    gate.setCut(7, true);
+
+    expect(request({ webContentsId: 7, url: 'https://rastreador.test/' })).toHaveBeenCalledWith({
+      cancel: true,
+    });
+    expect(blocker).not.toHaveBeenCalled();
+    expect(request({ webContentsId: 8, url: 'https://outra.test/' })).toHaveBeenCalledWith({});
+    expect(blocker).toHaveBeenCalledOnce();
+  });
+
+  it('com só a aba cortada, os outros pedidos passam direto', () => {
+    const { session, request } = fakeSession();
+    const gate = new RequestGate(session);
+    gate.setCut(7, true);
+    expect(request({ url: 'https://glove.test/' })).toHaveBeenCalledWith({});
+  });
+
+  it('o bloqueador sai e o ouvinte continua enquanto há aba cortada', () => {
+    const { session, request, installed } = fakeSession();
+    const gate = new RequestGate(session);
+    gate.setHandler(vi.fn());
+    gate.setCut(7, true);
+    gate.setHandler(null);
+    expect(installed()).toBe(true);
+    expect(request({ webContentsId: 7 })).toHaveBeenCalledWith({ cancel: true });
+  });
+});

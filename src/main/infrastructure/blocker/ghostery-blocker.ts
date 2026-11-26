@@ -26,6 +26,7 @@ import type {
   Logger,
   ProtectionScope,
 } from '../../application/ports';
+import { requestGateOf } from '../electron/request-gate';
 import { BUNDLED_FILES, bundledEngine, cachedEngine, writeAtomically } from './engine-files';
 import { loadEngine, type LoadedEngine } from './engine-source';
 import { diffRules } from '../../domain/blocker/custom-filters';
@@ -204,7 +205,7 @@ export class GhosteryBlocker implements ContentBlocker, CustomRuleEngine {
       session,
       session.registerPreloadScript({ type: 'frame', filePath: COSMETIC_PRELOAD_PATH }),
     );
-    session.webRequest.onBeforeRequest(ALL_URLS, (details, callback) => {
+    requestGateOf(session).setHandler((details, callback) => {
       this.handleBeforeRequest(scope, details, callback);
     });
     session.webRequest.onHeadersReceived(ALL_URLS, (details, callback) => {
@@ -217,7 +218,7 @@ export class GhosteryBlocker implements ContentBlocker, CustomRuleEngine {
     if (preload === undefined) return;
     this.preloads.delete(session);
     session.unregisterPreloadScript(preload);
-    session.webRequest.onBeforeRequest(null);
+    requestGateOf(session).setHandler(null);
     session.webRequest.onHeadersReceived(null);
   }
 

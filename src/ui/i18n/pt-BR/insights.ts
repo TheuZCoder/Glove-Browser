@@ -45,6 +45,14 @@ export const insights = {
     cpuLimitedHint:
       'Este site passou do limite de CPU por mais de 30 segundos e o Glove o deixou mais lento. Clique para liberar este site de vez.',
   },
+  networkCut: {
+    chip: 'Rede cortada',
+    chipLabel: 'A rede desta aba está cortada. Devolver a rede',
+    chipHint:
+      'Nenhum pedido novo sai desta página: ela não manda nada enquanto você lê. Clique, recarregue ou navegue para devolver a rede.',
+    toggleLabel: 'Cortar a rede desta aba',
+    toggleDetail: 'A página fica aberta, sem pedir nada à rede. Ctrl+Shift+X',
+  },
   cpuBudget: {
     title: 'Sites liberados do limite de CPU',
     empty:

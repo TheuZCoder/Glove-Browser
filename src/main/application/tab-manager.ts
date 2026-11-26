@@ -5,7 +5,6 @@ import type { TabFossil } from '../../contracts/fossil';
 import type { MediaCaptureKind } from '../../contracts/permissions';
 import { recordBlock } from '../domain/blocker/block-counter';
 import { GloveFailure } from '../domain/glove-failure';
-import { isPageFailure } from '../domain/page-failure';
 import { oldestBackgroundTab } from '../domain/resources/memory-pressure';
 import { savedWindowOf, type SavedWindow } from '../domain/session/saved-session';
 import {
@@ -20,7 +19,16 @@ import { tabViewEvents } from './tab-events';
 import type { TabHost } from './tab-host';
 import { TabLoader } from './tab-loader';
 import type { TabManagerOptions } from './tab-manager-options';
-import { backFromDownload, endFind, findInTab, tabSite, zoomSite } from './tab-page';
+import {
+  backFromDownload,
+  endFind,
+  findInTab,
+  goInHistory,
+  reloadTab,
+  setNetworkCut,
+  tabSite,
+  zoomSite,
+} from './tab-page';
 import {
   liveView,
   newTabRecord,
@@ -353,13 +361,20 @@ export class TabManager {
   }
 
   goBack(): void {
-    const view = this.active()?.view;
-    if (view?.canGoBack()) view.goBack();
+    if (goInHistory(this.active(), -1)) this.options.onChange();
   }
 
   goForward(): void {
-    const view = this.active()?.view;
-    if (view?.canGoForward()) view.goForward();
+    if (goInHistory(this.active(), 1)) this.options.onChange();
+  }
+
+  /**
+   * Corta ou devolve a rede da aba ativa (FEAT-054): a página continua aberta, mas nenhum pedido
+   * novo sai dela. Navegar pelo Glove devolve a rede.
+   */
+  toggleNetworkCut(): void {
+    const tab = this.active();
+    if (tab && setNetworkCut(tab, !tab.networkCut)) this.options.onChange();
   }
 
   /** Foto e texto da aba ativa suspensa, para a UI desenhar (FEAT-052). */
@@ -370,15 +385,7 @@ export class TabManager {
 
   reload(): void {
     const tab = this.active();
-    if (!tab || tab.isNewTab) return;
-    // Na cópia de uma aba suspensa, recarregar é acordar a página de verdade (FEAT-052).
-    if (tab.suspended) {
-      void this.loader.wake(tab);
-      return;
-    }
-    // A página caiu ou travou: só um processo novo a traz de volta (FEAT-044).
-    if (tab.error && isPageFailure(tab.error.kind)) tab.view?.recover();
-    else tab.view?.reload();
+    if (tab) reloadTab(tab, (suspended) => void this.loader.wake(suspended));
   }
 
   stop(): void {
