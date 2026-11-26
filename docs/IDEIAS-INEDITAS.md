@@ -161,6 +161,8 @@ Sugestão: começar por 1, 2 e 3. A 1 é barata e prova o maior argumento do Glo
 
 **Esforço.** M.
 
+**Decisão (FEAT-060).** Zero terceiros (por domínio registrável), proteção contra captura enquanto a aba ativa é do cofre, sem histórico e sem cópia da aba suspensa. O JIT e o apagar ao fechar ficaram de fora.
+
 ## 11. Modo tela compartilhada
 
 **O que é.** Quando o Glove percebe que você está compartilhando a tela (ou com um atalho), ele esconde o que pode te expor: sugestões da barra de endereço, histórico, favoritos, notificações e as outras abas. Ao terminar, tudo volta.

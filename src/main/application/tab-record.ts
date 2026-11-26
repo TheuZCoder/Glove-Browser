@@ -3,11 +3,7 @@ import type { FindResult, TabLoadError, TabState } from '../../contracts/browser
 import type { ExternalProtocolPrompt } from '../../contracts/external-protocols';
 import type { TabFossil } from '../../contracts/fossil';
 import type { MediaCaptureKind } from '../../contracts/permissions';
-import {
-  NO_PAGE_STATUS,
-  type ExternalPageStatus,
-  type PageStatus,
-} from '../../contracts/page-status';
+import { NO_PAGE_STATUS, type PageStatus } from '../../contracts/page-status';
 import type { TaskState } from '../../contracts/tasks';
 import type { ReceiptEntry } from '../../contracts/trackers';
 import { EMPTY_BLOCK_COUNT } from '../domain/blocker/block-counter';
@@ -15,6 +11,7 @@ import type { SuspensionCandidate } from '../domain/resources/tab-suspension';
 import type { TaskTab } from '../domain/resources/task-list';
 import { DEFAULT_ZOOM } from '../domain/zoom/site-zoom';
 import type { TabHistory, TabView } from './ports';
+import type { TabManagerOptions } from './tab-manager-options';
 
 /**
  * O que o `TabManager` guarda de cada aba, e as fotos dela para a UI, o gerenciador de tarefas e
@@ -227,13 +224,14 @@ export function suspensionCandidatesOf(
 /** O que o Glove faz com a página da aba agora; nada sem página aberta (Fase 8). */
 export function pageStatusOf(
   tab: TabRecord,
-  provider: ((contentsId: number) => ExternalPageStatus) | undefined,
+  options: Pick<TabManagerOptions, 'pageStatusOf' | 'isVault'>,
 ): PageStatus {
   const view = liveView(tab);
   if (!view || tab.isNewTab) return NO_PAGE_STATUS;
   return {
-    ...(provider?.(view.contentsId) ?? { cpuLimited: false, dietTrimmed: null }),
+    ...(options.pageStatusOf?.(view.contentsId) ?? { cpuLimited: false, dietTrimmed: null }),
     networkCut: tab.networkCut,
     quarantined: tab.quarantined,
+    vault: options.isVault?.(tab.url) ?? false,
   };
 }

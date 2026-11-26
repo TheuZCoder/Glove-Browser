@@ -75,6 +75,7 @@ export function PrivacySection({
   onSetThirdPartyCookies,
   onForgetFingerprinter,
   onSetQuarantineExternalLinks,
+  onRemoveVaultSite,
 }: SectionProps) {
   const text = t.settings.privacy;
   return (
@@ -100,6 +101,16 @@ export function PrivacySection({
         hint={<small>{t.quarantine.settingHint}</small>}
         checked={settings.quarantineExternalLinks}
         onChange={onSetQuarantineExternalLinks}
+      />
+      <h3>{t.vault.listTitle}</h3>
+      <p className="settings-hint">{t.vault.listHint}</p>
+      <SiteList
+        label={t.vault.listTitle}
+        sites={settings.vaultSites}
+        empty={t.vault.empty}
+        actionLabel={t.vault.remove}
+        actionText={t.vault.removeShort}
+        onAction={onRemoveVaultSite}
       />
       <h3>{t.fingerprinting.title}</h3>
       <p className="settings-hint">{t.fingerprinting.hint}</p>

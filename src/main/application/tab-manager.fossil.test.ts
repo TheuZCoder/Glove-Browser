@@ -5,9 +5,9 @@ const FOSSIL = { title: 'Página A', text: 'Texto da página' };
 const LIMIT = 1_000;
 
 /** Duas abas com página; a primeira guarda cópia ao ser suspensa (FEAT-052). */
-async function suspendedWithFossil() {
+async function suspendedWithFossil(isVault?: (url: string) => boolean) {
   let time = 0;
-  const context = setup({ now: () => time });
+  const context = setup({ now: () => time, ...(isVault && { isVault }) });
   context.manager.open('https://a.test/');
   await Promise.resolve();
   context.surface.view(0).fossilResult = FOSSIL;
@@ -24,6 +24,12 @@ describe('TabManager: aba fóssil (FEAT-052)', () => {
   it('CA-01: a aba suspensa guarda a cópia e avisa a UI', async () => {
     const { manager } = await suspendedWithFossil();
     expect(manager.snapshot()[0]).toMatchObject({ isSuspended: true, hasFossil: true });
+  });
+
+  it('FEAT-060: a aba de um site em modo cofre não guarda cópia, e a barra mostra o cofre', async () => {
+    const { manager } = await suspendedWithFossil((url) => url.startsWith('https://a.test'));
+    expect(manager.snapshot()[0]).toMatchObject({ isSuspended: true, hasFossil: false });
+    expect(manager.snapshot()[1]?.pageStatus.vault).toBe(false);
   });
 
   it('CA-02: abrir a aba mostra a cópia sem recriar a página', async () => {

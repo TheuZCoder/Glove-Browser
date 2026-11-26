@@ -33,7 +33,23 @@ export type TabManagerSources = {
   bookmarks: () => Pick<BookmarkRepository, 'isBookmarked'> | null;
   normalSiteZoom: SiteZoomStore;
   pageStatusOf: (contentsId: number) => ExternalPageStatus;
+  /** O site do endereço está em modo cofre (FEAT-060). */
+  isVault: (url: string) => boolean;
 };
+
+type History = Pick<HistoryRepository, 'recordVisit' | 'updateTitle'>;
+
+/** O histórico sem os sites em modo cofre (FEAT-060). */
+function withoutVault(history: History, isVault: (url: string) => boolean): History {
+  return {
+    recordVisit: (url, visitedAt) => {
+      if (!isVault(url)) history.recordVisit(url, visitedAt);
+    },
+    updateTitle: (url, title) => {
+      if (!isVault(url)) history.updateTitle(url, title);
+    },
+  };
+}
 
 type WindowKind = { scope: ProtectionScope; tor: boolean; target: Session };
 
@@ -77,10 +93,11 @@ export function createTabManager(
       permissions.usesCameraOrMicrophone(contentsId, url, scope),
     mediaCaptureOf: (contentsId) => permissions.mediaCaptureOf(contentsId),
     // Janela privada não grava histórico (RF-PRV-02).
-    ...(scope === 'normal' && history && { history }),
+    ...(scope === 'normal' && history && { history: withoutVault(history, sources.isVault) }),
     isBookmarked: (url) => sources.bookmarks()?.isBookmarked(url) ?? false,
     siteZoom: scope === 'private' ? memorySiteZoom() : sources.normalSiteZoom,
     pageStatusOf: sources.pageStatusOf,
+    isVault: sources.isVault,
     onChange,
   });
 }

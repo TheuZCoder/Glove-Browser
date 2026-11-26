@@ -41,4 +41,6 @@ export type TabManagerOptions = {
   siteZoom?: SiteZoomStore;
   /** O que o Glove faz com a página agora, além do bloqueador: freio de CPU etc. (Fase 8). */
   pageStatusOf?: (contentsId: number) => ExternalPageStatus;
+  /** O site do endereço está em modo cofre: a aba suspensa não guarda cópia (FEAT-060). */
+  isVault?: (url: string) => boolean;
 };

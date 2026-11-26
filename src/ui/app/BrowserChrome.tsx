@@ -34,6 +34,7 @@ const pageActions: Record<PageAction, () => ReturnType<GloveAPI['tabs']['release
   'restore-network': () => window.glove.tabs.toggleNetworkCut(),
   'open-normally': () => window.glove.tabs.openNormally(),
   'release-diet': () => window.glove.tabs.releaseDiet(),
+  'leave-vault': () => window.glove.blocker.toggleVault(),
 };
 
 /** A parte de cima da janela: abas, barra de ferramentas e os painéis à direita dela. */
@@ -161,6 +162,7 @@ function activePage(activeTab: BrowserChromeProps['activeTab']) {
       fingerprinters: NO_POPUPS,
       receipt: NO_RECEIPT,
       networkCut: false,
+      vault: false,
     };
   }
   return {
@@ -170,6 +172,7 @@ function activePage(activeTab: BrowserChromeProps['activeTab']) {
     fingerprinters: activeTab.fingerprinters,
     receipt: activeTab.receipt,
     networkCut: activeTab.pageStatus.networkCut,
+    vault: activeTab.pageStatus.vault,
   };
 }
 
@@ -201,6 +204,9 @@ function ActiveProtectionPanel({
       }}
       onToggleNetworkCut={() => {
         run(tabs.toggleNetworkCut());
+      }}
+      onToggleVault={() => {
+        run(blocker.toggleVault());
       }}
       onOpenChange={onPanelOpenChange}
     />

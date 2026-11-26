@@ -37,6 +37,7 @@ const INITIAL_STATE: BrowserState = {
     cpuUnlimitedSites: [],
     learnedFingerprinters: [],
     quarantineExternalLinks: true,
+    vaultSites: [],
   },
 };
 

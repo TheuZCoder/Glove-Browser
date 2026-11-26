@@ -82,8 +82,8 @@ export class TabLoader {
   async suspend(tab: TabRecord): Promise<void> {
     const view = tab.view;
     if (!view) return;
-    // Antes de fechar: depois, não há página para ler (FEAT-052).
-    const fossil = await view.fossil();
+    // Antes de fechar: depois, não há página para ler (FEAT-052). No cofre, nada fica (FEAT-060).
+    const fossil = this.host.options.isVault?.(tab.url) ? null : await view.fossil();
     if (this.host.find(tab.id) !== tab || tab.view !== view) return;
     const history = await view.discard();
     if (this.host.find(tab.id) !== tab || tab.view !== view) return;

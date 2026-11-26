@@ -48,6 +48,7 @@ import { createResourceGuards } from './composition/resource-guards';
 import { createTrackers } from './composition/trackers';
 import { createUpdates } from './composition/updates';
 import { createSessionSaving } from './composition/session-saving';
+import { createVault } from './composition/vault';
 import { createExternalLinks } from './composition/external-links';
 import { createPageGuards } from './composition/page-guards';
 import { preferencesSiteZoom } from './composition/site-zoom-store';
@@ -208,6 +209,7 @@ function openBrowserWindow(
     publisher.schedule();
     if (scope === 'normal') sessionSaver.schedule();
     resources.reschedule();
+    vault.syncWindow(runtime);
   };
   const tabs = createTabManager(surface, { scope, tor, target }, onChange, tabManagerSources);
   const publisher = new StatePublisher(
@@ -274,6 +276,15 @@ const permissions = new PermissionService({
   onChange: publishState,
 });
 
+/** Modo cofre por site (FEAT-060). */
+const vault = createVault({
+  sessions: () => browsingSessions.sessions(),
+  runtimes: () => runtimes.values(),
+  store: preferencesStore,
+  publish: publishState,
+  runtimeOf,
+});
+
 /** Suspensão de abas, orçamento de CPU e dieta de página, pelo perfil de recursos. */
 const resources = createResourceGuards({
   runtimes: () => runtimes.values(),
@@ -294,7 +305,7 @@ const browsingSessions = new BrowsingSessions({
   proxyRules: (scope) => proxyRulesFor(preferences.proxy, scope),
   fallbackProxy: () => defaultProxyConfig(app.commandLine),
   logger,
-  onPrepared: resources.sessionPrepared,
+  onPrepared: [resources.sessionPrepared, vault.sessionPrepared],
   downloads: {
     publish: publishState,
     askWhereToSave: () => preferences.askDownloadLocation,
@@ -318,6 +329,7 @@ const tabManagerSources: TabManagerSources = {
   bookmarks: () => bookmarks,
   normalSiteZoom,
   pageStatusOf: resources.pageStatusOf,
+  isVault: vault.isVault,
 };
 
 const settingsDeps = (): SettingsDependencies => ({
@@ -367,6 +379,7 @@ function registerIpc(): void {
       ...taskHandlers({ runtimes, runtimeOf }),
       ...connectionHandlers(connections),
       ...resources.handlers(),
+      ...vault.handlers(),
       'window:open-private': () => {
         openBrowserWindow('private');
       },

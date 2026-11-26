@@ -98,4 +98,17 @@ describe('RequestGate: conteúdo vigiado (FEAT-055)', () => {
     gate.setTrimmed(7, null);
     expect(installed()).toBe(false);
   });
+
+  it('FEAT-060: o modo cofre examina os pedidos de todo conteúdo da sessão', () => {
+    const { session, request, installed } = fakeSession();
+    const gate = new RequestGate(session);
+    gate.setVault((details) => details.url.includes('terceiro'));
+    expect(installed()).toBe(true);
+    expect(request({ webContentsId: 3, url: 'https://terceiro.test/' })).toHaveBeenCalledWith({
+      cancel: true,
+    });
+    expect(request({ webContentsId: 3, url: 'https://banco.test/' })).toHaveBeenCalledWith({});
+    gate.setVault(null);
+    expect(installed()).toBe(false);
+  });
 });

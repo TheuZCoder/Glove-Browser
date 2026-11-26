@@ -75,6 +75,20 @@ export const insights = {
     blocked: (sites: readonly string[]) =>
       `Escudo de formulário: a página tentou mandar o que você digitou para ${sites.join(', ')} antes de você enviar. O Glove barrou.`,
   },
+  vault: {
+    chip: 'Cofre',
+    chipLabel: 'Este site está em modo cofre. Sair do modo cofre',
+    chipHint:
+      'Modo cofre: esta página não fala com nenhum outro site, não entra no histórico e a janela não aparece em capturas de tela de outros programas. Clique para sair do modo cofre neste site.',
+    toggleLabel: 'Modo cofre neste site',
+    toggleDetail: 'Sem terceiros, sem histórico e sem captura de tela. A página recarrega.',
+    listTitle: 'Sites em modo cofre',
+    listHint:
+      'Bancos, saúde e governo: a página só fala com o próprio site, fica fora do histórico e a janela não aparece em capturas de tela de outros programas.',
+    empty: 'Nenhum site em modo cofre.',
+    remove: (site: string) => `Tirar ${site} do modo cofre`,
+    removeShort: 'Tirar',
+  },
   pageDiet: {
     chip: (trimmed: number) =>
       trimmed === 0

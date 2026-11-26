@@ -112,6 +112,8 @@ export const InvokeChannel = {
   toggleNetworkCut: 'tabs:toggle-network-cut',
   openNormally: 'tabs:open-normally',
   releaseDiet: 'tabs:release-diet',
+  toggleVault: 'blocker:toggle-vault',
+  removeVaultSite: 'settings:remove-vault-site',
   trackerReport: 'insights:trackers',
   forgetFingerprinter: 'settings:forget-fingerprinter',
   removeCpuException: 'settings:remove-cpu-exception',
@@ -220,6 +222,8 @@ export type InvokeContract = {
   'tabs:toggle-network-cut': { input: undefined; output: void };
   'tabs:open-normally': { input: undefined; output: void };
   'tabs:release-diet': { input: undefined; output: void };
+  'blocker:toggle-vault': { input: undefined; output: void };
+  'settings:remove-vault-site': { input: string; output: void };
   'insights:trackers': { input: undefined; output: TrackerReport };
   'settings:forget-fingerprinter': { input: string; output: void };
   /** O site volta a ter orçamento de CPU. */

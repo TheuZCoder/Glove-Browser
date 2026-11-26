@@ -50,6 +50,7 @@ const STATE: BrowserState = {
     cpuUnlimitedSites: [],
     learnedFingerprinters: [],
     quarantineExternalLinks: true,
+    vaultSites: [],
   },
 };
 
@@ -124,6 +125,8 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'tabs:toggle-network-cut': noop,
     'tabs:open-normally': noop,
     'tabs:release-diet': noop,
+    'blocker:toggle-vault': noop,
+    'settings:remove-vault-site': noop,
     'insights:trackers': () => ({ since: 0, trackers: [] }),
     'settings:remove-cpu-exception': noop,
     'settings:forget-fingerprinter': noop,
