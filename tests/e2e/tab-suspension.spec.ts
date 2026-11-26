@@ -14,6 +14,8 @@ test.use({
     '/um': '<title>Pagina um</title><body>um</body>',
     '/dois': '<title>Pagina dois</title><body>dois</body>',
     '/form': FORM_PAGE,
+    '/artigo':
+      '<title>Artigo</title><body style="background:#fff"><h1>Artigo</h1><p>Um texto longo para ler depois.</p></body>',
   },
 });
 
@@ -50,8 +52,10 @@ test('CA-01/CA-02: a aba em segundo plano é suspensa e volta com o histórico',
   await expect(tab(ui, 'Pagina dois')).toHaveAttribute('data-suspended', 'true');
   await expect.poll(() => pageProcesses(app)).toBe(1);
 
-  // Ao voltar, a página recarrega e o "Voltar" ainda leva à página anterior.
+  // Ao voltar, a cópia leve aparece (FEAT-052); recarregar traz a página, e o "Voltar" ainda
+  // leva à página anterior.
   await tab(ui, 'Pagina dois').click();
+  await ui.getByRole('button', { name: 'Recarregar a página' }).first().click();
   await expect(tab(ui, 'Pagina dois')).toHaveAttribute('data-suspended', 'false');
   await expect(ui.getByLabel('Barra de endereço')).toHaveValue(server.url('/dois'));
   await ui.getByRole('button', { name: 'Voltar' }).click();
@@ -116,4 +120,28 @@ test('CA-04: a aba com formulário editado não é suspensa', async ({
   expect(await refusals()).toBe(1);
   await expect(tab(ui, 'Formulario')).toHaveAttribute('data-suspended', 'false');
   expect(await pageProcesses(app)).toBe(2);
+});
+
+test('FEAT-052: a aba suspensa se lê pela cópia, sem processo, até o usuário recarregar', async ({
+  glove: { app, ui },
+  server,
+}) => {
+  await navigate(ui, server.url('/artigo'));
+  await expect(tab(ui, 'Artigo')).toBeVisible();
+  await openInNewTab(ui, server.url('/um'));
+  await expect(tab(ui, 'Artigo')).toHaveAttribute('data-suspended', 'true');
+
+  await tab(ui, 'Artigo').click();
+  const fossil = ui.getByRole('main', { name: 'Cópia da aba suspensa' });
+  await expect(fossil.getByRole('status')).toContainText('sem recarregar');
+  // Só a outra aba tem processo: a cópia não recarrega nada.
+  expect(await pageProcesses(app)).toBe(1);
+  await expect(tab(ui, 'Artigo')).toHaveAttribute('data-suspended', 'true');
+
+  await expect(fossil.getByRole('article')).toContainText('Um texto longo para ler depois.');
+
+  await fossil.getByRole('button', { name: 'Recarregar a página' }).first().click();
+  await expect(tab(ui, 'Artigo')).toHaveAttribute('data-suspended', 'false');
+  await expect(fossil).toBeHidden();
+  await expect.poll(() => pageProcesses(app)).toBe(2);
 });

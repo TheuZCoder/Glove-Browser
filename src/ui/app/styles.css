@@ -23,3 +23,4 @@
 @import './styles/proxy.css'; /* Proteção de IP */
 @import './styles/tor.css'; /* Janela Tor */
 @import './styles/connections.css'; /* O que o Glove enviou */
+@import './styles/fossil.css'; /* Cópia leve da aba suspensa */

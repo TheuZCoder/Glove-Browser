@@ -12,7 +12,7 @@ export const chrome = {
     newTabShortcut: 'Nova guia (Ctrl+T)',
     untitled: 'Página sem título',
     close: (title: string) => `Fechar ${title}`,
-    suspended: (url: string) => `${url}\nSuspensa para economizar memória. Recarrega ao abrir.`,
+    suspended: (url: string) => `${url}\nSuspensa para economizar memória.`,
     privateBadge: 'Privada',
     privateBadgeTitle: 'Janela privada: nada desta janela é guardado ao fechar',
     torBadge: {

@@ -37,8 +37,9 @@ test('CA-02: sob pressão, as abas de fundo saem da mais antiga para a mais nova
   // A aba ativa nunca sai.
   await expect(tab(ui, 'Pagina tres')).toHaveAttribute('data-suspended', 'false');
 
-  // Voltar à aba suspensa recarrega a página.
+  // Voltar à aba suspensa mostra a cópia leve (FEAT-052); recarregar traz a página.
   await tab(ui, 'Pagina um').click();
+  await ui.getByRole('button', { name: 'Recarregar a página' }).first().click();
   await expect(tab(ui, 'Pagina um')).toHaveAttribute('data-suspended', 'false');
   await expect(ui.getByLabel('Barra de endereço')).toHaveValue(server.url('/um'));
 });

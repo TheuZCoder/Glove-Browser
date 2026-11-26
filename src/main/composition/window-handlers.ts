@@ -24,8 +24,10 @@ function tabHandlers(
   | 'tabs:open-blocked-popup'
   | 'ui:set-overlay'
   | 'protocols:answer'
+  | 'tabs:fossil'
 > {
   return {
+    'tabs:fossil': (_input, sender) => runtimeOf(sender).tabs.activeFossil(),
     'tabs:open': (address, sender) => {
       runtimeOf(sender).tabs.open(address);
     },

@@ -1,5 +1,6 @@
 import type { BlockCategory } from '../../contracts/block-count';
 import type { BookmarkNode } from '../../contracts/bookmarks';
+import type { TabFossil } from '../../contracts/fossil';
 import type { ImportedBookmark } from '../domain/bookmarks/netscape-html';
 import type { HistorySearchInput, HistorySearchResult } from '../../contracts/history';
 import type { Preferences } from '../domain/preferences';
@@ -97,6 +98,11 @@ export type TabView = {
    * a página continua aberta, se ela recusar sair (ex.: formulário editado, via `beforeunload`).
    */
   discard(): Promise<TabHistory | null>;
+  /**
+   * Foto e texto da página, para a aba suspensa continuar legível (FEAT-052). `null` se a
+   * página não deixou ler nada.
+   */
+  fossil(): Promise<TabFossil | null>;
   /** Histórico de navegação agora, sem fechar a página; `null` se ela já fechou (FEAT-017). */
   historySnapshot(): TabHistory | null;
   /** Recarrega numa view nova o histórico guardado por `discard`. */

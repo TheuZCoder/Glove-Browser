@@ -2,8 +2,8 @@ import { siteOf } from '../domain/blocker/site';
 import { planFind } from '../domain/find/find-in-page';
 import { historyTitle, historyUrl } from '../domain/history';
 import { isSafeWebUrl } from '../domain/navigation';
-import { DEFAULT_ZOOM, type SiteZoomStore } from '../domain/zoom/site-zoom';
-import type { HistoryRepository, TabView } from './ports';
+import { DEFAULT_ZOOM, stepZoom, type SiteZoomStore } from '../domain/zoom/site-zoom';
+import type { HistoryRepository } from './ports';
 import { liveView, type TabRecord } from './tab-record';
 
 /** Onde as visitas da janela são registradas; as janelas privadas não têm. */
@@ -23,15 +23,22 @@ export function endFind(tab: TabRecord): void {
 
 /**
  * Busca o texto na página (FEAT-010): o mesmo texto vai ao próximo (ou anterior) resultado e
- * texto novo recomeça. Devolve `false` quando o texto vazio pede para encerrar a busca.
+ * texto novo recomeça. Devolve `stop` quando o texto vazio pede para encerrar a busca, e
+ * `no-page` quando a aba não tem página onde buscar.
  */
-export function findInTab(tab: TabRecord, view: TabView, text: string, forward: boolean): boolean {
+export function findInTab(
+  tab: TabRecord,
+  text: string,
+  forward: boolean,
+): 'searching' | 'stop' | 'no-page' {
+  const view = tab.view;
+  if (!view || tab.isNewTab || tab.error) return 'no-page';
   const step = planFind(tab.findText, text, forward);
-  if (step.kind === 'stop') return false;
+  if (step.kind === 'stop') return 'stop';
   if (step.newSession) tab.find = null;
   tab.findText = step.text;
   view.find(step.text, { forward: step.forward, newSession: step.newSession });
-  return true;
+  return 'searching';
 }
 
 /**
@@ -85,6 +92,26 @@ export function recordTitle(tab: TabRecord, history: History): void {
 export function applyZoom(tab: TabRecord, factor: number): void {
   tab.zoom = factor;
   liveView(tab)?.setZoomFactor(factor);
+}
+
+/**
+ * Ctrl+= / Ctrl+- / Ctrl+0 (FEAT-022): o novo valor vale para todas as abas da janela no mesmo
+ * site e fica lembrado para ele. Devolve `false` se a aba não tem site.
+ */
+export function zoomSite(
+  tabs: readonly TabRecord[],
+  tab: TabRecord,
+  direction: 1 | -1 | 0,
+  siteZoom: SiteZoomStore | undefined,
+): boolean {
+  const site = tabSite(tab);
+  if (site === null) return false;
+  const factor = direction === 0 ? DEFAULT_ZOOM : stepZoom(tab.zoom, direction);
+  siteZoom?.set(site, factor);
+  for (const other of tabs) {
+    if (tabSite(other) === site) applyZoom(other, factor);
+  }
+  return true;
 }
 
 /** Ao chegar numa página, usa o zoom lembrado para o site dela (ou 100%). */

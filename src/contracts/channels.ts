@@ -11,6 +11,7 @@ import type {
 import type { AboutInfo } from './about';
 import type { CustomFilters } from './custom-filters';
 import type { ConnectionsState } from './connections';
+import type { TabFossil } from './fossil';
 import type { TaskList, TaskTarget } from './tasks';
 import type { BrowserState } from './browser-state';
 import type { ClearDataInput } from './clear-data';
@@ -104,6 +105,7 @@ export const InvokeChannel = {
   suspendTask: 'tasks:suspend',
   closeTask: 'tasks:close',
   listConnections: 'connections:list',
+  getFossil: 'tabs:fossil',
 } as const;
 
 export type InvokeChannelName = (typeof InvokeChannel)[keyof typeof InvokeChannel];
@@ -201,6 +203,8 @@ export type InvokeContract = {
   'tasks:close': { input: TaskTarget; output: void };
   /** Pedidos do próprio navegador (FEAT-051): só é lido enquanto a página está aberta. */
   'connections:list': { input: undefined; output: ConnectionsState };
+  /** Foto e texto da aba ativa suspensa; `null` sem cópia (FEAT-052). */
+  'tabs:fossil': { input: undefined; output: TabFossil | null };
 };
 /* eslint-enable @typescript-eslint/no-invalid-void-type */
 

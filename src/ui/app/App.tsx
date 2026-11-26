@@ -43,6 +43,7 @@ export default function App() {
         snapshot={snapshot}
         run={run}
         onNavigate={navigate}
+        onError={toast.showError}
       />
       {fullPage !== null && (
         <FullPageView

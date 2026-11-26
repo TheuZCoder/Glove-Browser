@@ -1,5 +1,6 @@
 import { WebContentsView, type BrowserWindow, type WebContents } from 'electron';
 import type { BrowserWindowConstructorOptions, NavigationEntry } from 'electron';
+import type { TabFossil } from '../../../contracts/fossil';
 import { CHROME_HEIGHT } from '../../../contracts/layout';
 import type {
   PopupContents,
@@ -13,6 +14,7 @@ import { isSafeWebUrl } from '../../domain/navigation';
 import { isActivatingInput, UserActivation } from '../../domain/popups/popup-policy';
 import type { KeyInput } from '../../domain/shortcuts';
 import { tabWebPreferences } from './web-preferences';
+import { capturePageFossil } from './page-fossil';
 
 /** Opções que o Electron passa a `createWindow`; levam o WebContents do pop-up, fora dos tipos. */
 type PopupWindowOptions = BrowserWindowConstructorOptions & { webContents?: WebContents };
@@ -139,6 +141,10 @@ class ElectronTabView implements TabView {
       contents.once('destroyed', closed);
       contents.close({ waitForBeforeUnload: true });
     });
+  }
+
+  fossil(): Promise<TabFossil | null> {
+    return capturePageFossil(this.contents);
   }
 
   historySnapshot(): TabHistory | null {

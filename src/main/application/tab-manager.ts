@@ -1,12 +1,12 @@
 import type { BlockCategory } from '../../contracts/block-count';
 import type { TabState } from '../../contracts/browser-state';
 import type { ExternalProtocolPrompt } from '../../contracts/external-protocols';
+import type { TabFossil } from '../../contracts/fossil';
 import type { MediaCaptureKind } from '../../contracts/permissions';
 import { recordBlock } from '../domain/blocker/block-counter';
 import { GloveFailure } from '../domain/glove-failure';
 import { isPageFailure } from '../domain/page-failure';
 import { oldestBackgroundTab } from '../domain/resources/memory-pressure';
-import { DEFAULT_ZOOM, stepZoom } from '../domain/zoom/site-zoom';
 import { savedWindowOf, type SavedWindow } from '../domain/session/saved-session';
 import {
   nextSuspensionAt,
@@ -20,11 +20,11 @@ import { tabViewEvents } from './tab-events';
 import type { TabHost } from './tab-host';
 import { TabLoader } from './tab-loader';
 import type { TabManagerOptions } from './tab-manager-options';
-import { applyZoom, backFromDownload, endFind, findInTab, tabSite } from './tab-page';
+import { backFromDownload, endFind, findInTab, tabSite, zoomSite } from './tab-page';
 import {
   liveView,
   newTabRecord,
-  suspensionCandidateOf,
+  suspensionCandidatesOf,
   tabStateOf,
   taskTabOf,
   type TabRecord,
@@ -154,7 +154,8 @@ export class TabManager {
       endFind(previous);
     }
     this.activeTabId = id;
-    if (target.suspended) void this.loader.wake(target);
+    // Com a cópia guardada, a aba se lê sem recarregar; acorda quando o usuário pedir (FEAT-052).
+    if (target.suspended && !target.fossil) void this.loader.wake(target);
     this.syncVisibility();
     this.options.onChange();
   }
@@ -310,10 +311,10 @@ export class TabManager {
    */
   findInPage(text: string, forward: boolean): void {
     const tab = this.active();
-    const view = tab?.view;
-    if (!tab || !view || tab.isNewTab || tab.error) return;
-    if (findInTab(tab, view, text, forward)) this.options.onChange();
-    else this.stopFindInPage();
+    if (!tab) return;
+    const step = findInTab(tab, text, forward);
+    if (step === 'searching') this.options.onChange();
+    else if (step === 'stop') this.stopFindInPage();
   }
 
   /** Encerra a busca na aba ativa. */
@@ -359,9 +360,20 @@ export class TabManager {
     if (view?.canGoForward()) view.goForward();
   }
 
+  /** Foto e texto da aba ativa suspensa, para a UI desenhar (FEAT-052). */
+  activeFossil(): TabFossil | null {
+    const tab = this.active();
+    return tab?.suspended ? tab.fossil : null;
+  }
+
   reload(): void {
     const tab = this.active();
     if (!tab || tab.isNewTab) return;
+    // Na cópia de uma aba suspensa, recarregar é acordar a página de verdade (FEAT-052).
+    if (tab.suspended) {
+      void this.loader.wake(tab);
+      return;
+    }
     // A página caiu ou travou: só um processo novo a traz de volta (FEAT-044).
     if (tab.error && isPageFailure(tab.error.kind)) tab.view?.recover();
     else tab.view?.reload();
@@ -377,14 +389,7 @@ export class TabManager {
    */
   zoomActive(direction: 1 | -1 | 0): void {
     const tab = this.active();
-    const site = tab ? tabSite(tab) : null;
-    if (!tab || site === null) return;
-    const factor = direction === 0 ? DEFAULT_ZOOM : stepZoom(tab.zoom, direction);
-    this.options.siteZoom?.set(site, factor);
-    for (const other of this.tabs) {
-      if (tabSite(other) === site) applyZoom(other, factor);
-    }
-    this.options.onChange();
+    if (tab && zoomSite(this.tabs, tab, direction, this.options.siteZoom)) this.options.onChange();
   }
 
   /**
@@ -420,24 +425,18 @@ export class TabManager {
     await Promise.all(tabs.map((tab) => this.loader.suspend(tab)));
   }
 
-  /** Quando alguma aba desta janela pode vencer o prazo; `null` se nenhuma pode (FEAT-041). */
   /** A aba de fundo que sairia primeiro sob pressão de memória (FEAT-045). */
   pressureCandidate(): { id: number; inactiveSince: number } | null {
     return oldestBackgroundTab(this.suspensionCandidates());
   }
 
+  /** Quando alguma aba desta janela pode vencer o prazo; `null` se nenhuma pode (FEAT-041). */
   nextSuspensionAt(suspendAfterMs: number | null): number | null {
     return nextSuspensionAt(this.suspensionCandidates(), this.now(), suspendAfterMs);
   }
 
   private suspensionCandidates(): SuspensionCandidate[] {
-    return this.tabs.map((tab) =>
-      suspensionCandidateOf(
-        tab,
-        tab.id === this.activeTabId,
-        (view) => this.options.usesCameraOrMicrophone?.(view.contentsId, tab.url) ?? false,
-      ),
-    );
+    return suspensionCandidatesOf(this.tabs, this.activeTabId, this.options.usesCameraOrMicrophone);
   }
 
   /** Encerra todas as abas; usado quando a janela é fechada. */
