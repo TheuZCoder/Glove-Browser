@@ -1,6 +1,7 @@
 import { countAfterNavigation } from '../domain/blocker/block-counter';
 import { siteOf } from '../domain/blocker/site';
 import { externalSchemeOf } from '../domain/external-protocols';
+import { pageGoneKind } from '../domain/page-failure';
 import { rememberBlockedPopup } from '../domain/popups/popup-policy';
 import type { PopupAcceptor, TabViewEvents } from './ports';
 import type { TabHost } from './tab-host';
@@ -33,6 +34,7 @@ export function tabViewEvents(id: number, deps: TabEventsDeps): TabViewEvents {
     ...loadEvents(deps, withTab),
     ...navigationEvents(id, deps, withTab),
     ...pageRequestEvents(id, deps, withTab),
+    ...processEvents(deps, withTab),
   };
 }
 
@@ -134,5 +136,39 @@ function pageRequestEvents(
     onClosedByPage: () => {
       close(id);
     },
+  };
+}
+
+/**
+ * O processo da página caiu ou travou (FEAT-044): a aba mostra a página de erro no lugar da
+ * página em branco, e "Tentar novamente" recarrega num processo novo. Nada recarrega sozinho:
+ * uma página que cai de novo em laço gastaria CPU sem ninguém olhando.
+ */
+function processEvents(
+  { host }: TabEventsDeps,
+  withTab: WithTab,
+): Pick<TabViewEvents, 'onPageGone' | 'onUnresponsive' | 'onResponsive'> {
+  return {
+    onPageGone: (reason) => {
+      const kind = pageGoneKind(reason);
+      if (kind === null) return;
+      withTab((tab) => {
+        // Suspensa, a aba já não tem página para cair.
+        if (!tab.view || tab.suspended) return;
+        // Sem o endereço: o log não pode dizer que site o usuário abria.
+        host.options.logger.warn(`Glove: o processo de uma aba terminou (${reason}).`);
+        tab.error = { url: tab.url, description: reason, kind };
+        tab.isLoading = false;
+        tab.find = null;
+        tab.findText = null;
+      })();
+    },
+    onUnresponsive: withTab((tab) => {
+      if (tab.error || !tab.view) return;
+      tab.error = { url: tab.url, description: 'unresponsive', kind: 'unresponsive' };
+    }),
+    onResponsive: withTab((tab) => {
+      if (tab.error?.kind === 'unresponsive') tab.error = null;
+    }),
   };
 }

@@ -166,6 +166,18 @@ export const pages = {
         title: 'Esta página foi bloqueada',
         text: 'O endereço está nas listas de anúncios e rastreadores que o Glove bloqueia, por isso a página não foi aberta.',
       },
+      crashed: {
+        title: 'Esta página parou de funcionar',
+        text: 'O processo da página terminou de repente. As outras abas continuam abertas. Recarregue para abrir a página de novo.',
+      },
+      'out-of-memory': {
+        title: 'A página usou memória demais',
+        text: 'O sistema fechou a página para liberar memória. Recarregue para abrir de novo; fechar outras abas ajuda.',
+      },
+      unresponsive: {
+        title: 'Esta página não está respondendo',
+        text: 'A página travou. Você pode esperar, e ela volta sozinha se se recuperar, ou recarregar agora. Recarregar perde o que não foi salvo nela.',
+      },
       unknown: {
         title: 'Não foi possível abrir esta página',
         text: 'Algo deu errado ao carregar a página. Tente de novo.',

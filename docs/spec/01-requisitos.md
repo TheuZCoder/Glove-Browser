@@ -26,6 +26,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-NAV-08 | Zoom por site | S | 3 | Ctrl+/Ctrl-/Ctrl0; nível lembrado por domínio (exceto no modo privado) |
 | RF-NAV-09 | Páginas de erro próprias | M | 2 | Falha de DNS, TLS ou conexão mostra página do Glove com explicação e ação "tentar novamente" |
 | RF-NAV-10 | Escolha de buscador padrão | M | 2 | Lista curta de buscadores com foco em privacidade; trocar não exige reiniciar (ver D-07) |
+| RF-NAV-11 | Recuperar aba que caiu ou travou | M | 7 | Página que cai, fica sem memória ou para de responder mostra página do Glove com explicação; "tentar novamente" recarrega num processo novo (FEAT-044) |
 
 ### ADB — Bloqueador de anúncios e rastreadores
 

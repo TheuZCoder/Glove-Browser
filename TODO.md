@@ -171,6 +171,20 @@ Objetivo: arquivos que se leem de cima a baixo, com um assunto só, e regras que
 
 ---
 
+## Fase 7 — Confiabilidade
+
+Objetivo: o navegador se recupera sozinho do que der errado, e os testes provam isso. Lista aprovada pelo Matheus em 2026-11-26; um PR por item, em ordem.
+
+- [~] **P1** Aba que caiu ou travou mostra página de erro e se recupera (RF-NAV-11) · [FEAT-044](docs/spec/features/044-aba-travada.md)
+- [ ] **P1** Suspender abas de fundo sob pressão de memória (perfil Desempenho)
+- [ ] **P1** "Limpar ao sair" para cookies e dados, global ou por site (D-20)
+- [ ] **P2** Teste de vazamento de memória: abrir e fechar abas e janelas privadas em série
+- [ ] **P2** Fuzz da barra de endereço e dos esquemas IPC
+- [ ] **P2** Testes de migração de preferências, sessão e histórico de versões antigas
+- [ ] **P2** Teste rápido do instalador gerado (abre e carrega uma página)
+
+---
+
 ## Fora de escopo (até nova decisão)
 
 Sincronização e contas, loja de extensões (D-12), mobile, IA, cripto, conteúdo patrocinado.

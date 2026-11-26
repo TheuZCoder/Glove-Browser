@@ -16,6 +16,10 @@ export const LOAD_ERROR_KINDS = [
   'timeout',
   'tls',
   'blocked',
+  // A página caiu, ficou sem memória ou parou de responder (FEAT-044).
+  'crashed',
+  'out-of-memory',
+  'unresponsive',
   'unknown',
 ] as const;
 

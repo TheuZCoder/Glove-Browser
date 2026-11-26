@@ -37,6 +37,8 @@ class ElectronTabView implements TabView {
   readonly contentsId: number;
   /** O Glove pediu para fechar a página; sem isso, um `destroyed` foi a página se fechando. */
   closing = false;
+  /** O Glove encerrou o processo travado para recarregar: essa queda não é erro (FEAT-044). */
+  recovering = false;
 
   /**
    * Guardado na criação: depois que a página se fecha, ler `native.webContents` trava o
@@ -63,6 +65,14 @@ class ElectronTabView implements TabView {
     }
   }
   reload(): void {
+    this.contents.reload();
+  }
+  recover(): void {
+    if (!this.contents.isCrashed()) {
+      // Como na documentação do Electron para `unresponsive`: encerra e recarrega.
+      this.recovering = true;
+      this.contents.forcefullyCrashRenderer();
+    }
     this.contents.reload();
   }
   stop(): void {
@@ -178,6 +188,7 @@ export class ElectronTabSurface implements TabSurface {
     const view = new ElectronTabView(native);
     this.views.add(view);
     this.registerEvents(view.webContents, events);
+    watchPageProcess(view, events);
     view.webContents.once('destroyed', () => {
       // Avisa antes de esquecer a view, para o gerenciador ainda conseguir tirá-la da janela.
       if (!view.closing) events.onClosedByPage();
@@ -329,6 +340,26 @@ function forwardPageEvents(contents: WebContents, events: TabViewEvents): void {
   contents.on('did-fail-load', (...[, code, description, validatedUrl, isMainFrame]) => {
     if (code === ERR_ABORTED || !isMainFrame) return;
     events.onLoadFailed(validatedUrl, description);
+  });
+}
+
+/** Queda e travamento do processo da página (FEAT-044). */
+function watchPageProcess(view: ElectronTabView, events: TabViewEvents): void {
+  const contents = view.webContents;
+  contents.on('render-process-gone', (_event, details) => {
+    // Fechar a aba ou suspendê-la também encerra o processo; isso não é queda.
+    if (view.closing || contents.isDestroyed()) return;
+    if (view.recovering) {
+      view.recovering = false;
+      return;
+    }
+    events.onPageGone(details.reason);
+  });
+  contents.on('unresponsive', () => {
+    events.onUnresponsive();
+  });
+  contents.on('responsive', () => {
+    events.onResponsive();
   });
 }
 

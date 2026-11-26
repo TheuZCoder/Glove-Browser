@@ -27,6 +27,7 @@ export class FakeTabView implements TabView {
     return Promise.resolve();
   });
   readonly reload = vi.fn();
+  readonly recover = vi.fn();
   readonly stop = vi.fn();
   readonly goBack = vi.fn();
   readonly goForward = vi.fn();
