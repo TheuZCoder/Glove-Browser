@@ -14,6 +14,7 @@ Este diretório guia o desenvolvimento por **Spec-Driven Development (SDD)**: ne
 | [WORKFLOW.md](WORKFLOW.md) | **Como trabalhar:** branches `feature/*` e `bugfix/*`, passo a passo de feature e bug, commits |
 | [spec/features/_TEMPLATE.md](spec/features/_TEMPLATE.md) | Template único para especificar toda feature nova (exemplo: [FEAT-001](spec/features/001-contador-de-bloqueios.md)) |
 | [spec/bugs/_TEMPLATE.md](spec/bugs/_TEMPLATE.md) | Template para correções de bug |
+| [IDEIAS-INEDITAS.md](IDEIAS-INEDITAS.md) | Proposta de 12 melhorias que nenhum outro navegador tem, a escolher antes de virar spec |
 | [DECISOES-EM-ABERTO.md](DECISOES-EM-ABERTO.md) | **Comece por aqui.** Lista das decisões que precisam ser tomadas, com opções e recomendação |
 | [adr/](adr/) | Architecture Decision Records (ADRs), um arquivo por decisão |
 | [../TODO.md](../TODO.md) | Plano de execução em fases, com tarefas ligadas aos requisitos |
