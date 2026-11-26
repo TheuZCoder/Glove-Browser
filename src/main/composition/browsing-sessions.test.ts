@@ -19,6 +19,7 @@ function fakeSession(partition: string) {
     setDevicePermissionHandler: vi.fn(),
     setSpellCheckerEnabled: vi.fn(),
     setSpellCheckerLanguages: vi.fn(),
+    registerPreloadScript: vi.fn(() => 'escudo'),
     webRequest: { onBeforeSendHeaders: vi.fn() },
     setProxy: vi.fn<(config: ProxyConfig) => Promise<void>>(() => Promise.resolve()),
     closeAllConnections: vi.fn(() => Promise.resolve()),
@@ -45,6 +46,8 @@ vi.mock('electron', () => ({
     },
   },
   shell: {},
+  ipcMain: { on: vi.fn() },
+  webContents: { fromId: vi.fn() },
 }));
 
 const asFake = (target: Session) => target as unknown as FakeSession;
@@ -115,6 +118,12 @@ describe('BrowsingSessions', () => {
     expect(contentBlocker.addSession).toHaveBeenCalledWith(target, 'private');
     // Endurecimento (nega tudo) e depois o portão de permissões.
     expect(fake.setPermissionRequestHandler).toHaveBeenCalledTimes(2);
+    // Escudo de formulário (FEAT-055) em toda página da sessão.
+    const [preload] = fake.registerPreloadScript.mock.calls[0] as unknown as [
+      { type: string; filePath: string },
+    ];
+    expect(preload.type).toBe('frame');
+    expect(preload.filePath).toMatch(/form-shield\.js$/);
   });
 
   it('a navegação espera o proxy do escopo', async () => {

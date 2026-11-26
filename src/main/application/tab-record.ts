@@ -57,6 +57,8 @@ export type TabRecord = {
   zoom: number;
   /** A rede da página está cortada (FEAT-054); volta em qualquer navegação pedida pelo Glove. */
   networkCut: boolean;
+  /** Sites a que o escudo não deixou a página mandar o que foi digitado (FEAT-055). */
+  formLeaks: readonly string[];
 };
 
 /** Uma nova guia, ainda sem view nem página. */
@@ -83,7 +85,28 @@ export function newTabRecord(id: number, now: number): TabRecord {
     downloading: false,
     zoom: DEFAULT_ZOOM,
     networkCut: false,
+    formLeaks: [],
   };
+}
+
+/** A aba passa a mostrar uma página salva, ainda sem view (sessão restaurada, aba reaberta). */
+export function showSavedPage(
+  tab: TabRecord,
+  page: { url: string; title: string },
+  history: TabHistory | null,
+): void {
+  tab.isNewTab = false;
+  tab.url = page.url;
+  tab.title = page.title;
+  tab.suspended = history;
+}
+
+/** Sites barrados pelo escudo de formulário guardados por página; o mais novo fica no fim. */
+const MAX_FORM_LEAK_SITES = 5;
+
+export function rememberFormLeak(sites: readonly string[], site: string): readonly string[] {
+  if (sites.includes(site)) return sites;
+  return [...sites, site].slice(-MAX_FORM_LEAK_SITES);
 }
 
 /** A view da aba, se ela existe e ainda não foi destruída. */
@@ -120,6 +143,7 @@ export function tabStateOf(tab: TabRecord, extras: TabStateExtras): TabState {
     hasFossil: tab.suspended !== null && tab.fossil !== null,
     find: tab.find,
     blockedPopups: tab.blockedPopups,
+    formLeaks: tab.formLeaks,
     mediaCapture: extras.mediaCapture,
     isBookmarked: extras.isBookmarked,
     zoom: tab.zoom,

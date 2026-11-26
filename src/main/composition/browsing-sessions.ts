@@ -5,6 +5,7 @@ import type { Logger, ProtectionScope } from '../application/ports';
 import type { TorService } from '../application/tor-service';
 import type { GhosteryBlocker } from '../infrastructure/blocker/ghostery-blocker';
 import { trackDownloads } from '../infrastructure/electron/download-tracker';
+import { installFormShieldScript } from '../infrastructure/electron/form-shield';
 import { installPermissionGate } from '../infrastructure/electron/permission-gate';
 import { hardenSession } from '../infrastructure/electron/session-hardening';
 import { applySessionProxy } from '../infrastructure/electron/session-proxy';
@@ -69,6 +70,8 @@ export class BrowsingSessions {
     // A sessão normal é a mesma para todas as janelas normais; prepará-la de novo é inofensivo.
     hardenSession(target, { appNames: [this.options.appName] });
     this.options.contentBlocker.addSession(target, scope);
+    // Escudo de formulário (FEAT-055): o script vale nas sessões privadas e Tor também.
+    installFormShieldScript(target);
     // Depois do endurecimento, que nega tudo: o portão passa a perguntar pelas sensíveis (FEAT-006).
     installPermissionGate(target, scope, this.options.permissions);
     // A navegação espera o proxy por `proxyReady`; a falha já é registrada ao aplicar.

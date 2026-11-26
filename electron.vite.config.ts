@@ -43,7 +43,13 @@ export default defineConfig({
     // Preload em sandbox não pode usar require de pacotes: tudo precisa ir no bundle.
     build: {
       externalizeDeps: false,
-      rolldownOptions: { input: { index: resolve(__dirname, 'src/preload/index.ts') } },
+      rolldownOptions: {
+        input: {
+          index: resolve(__dirname, 'src/preload/index.ts'),
+          // Script das abas, não da UI (FEAT-055).
+          'form-shield': resolve(__dirname, 'src/preload/form-shield.ts'),
+        },
+      },
     },
   },
   renderer: {

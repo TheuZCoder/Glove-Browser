@@ -70,6 +70,8 @@ export type TabState = {
   find: FindResult | null;
   /** Pop-ups bloqueados na página atual, do mais antigo ao mais novo; zera a cada página (FEAT-009). */
   blockedPopups: readonly string[];
+  /** Sites a que o escudo de formulário não deixou a página mandar o que foi digitado (FEAT-055). */
+  formLeaks: readonly string[];
   /**
    * Câmera e microfone que a página começou a usar (RF-PRM-04). O Electron não avisa quando a
    * captura termina: a marca fica até a aba trocar de página ou fechar (FEAT-013).
