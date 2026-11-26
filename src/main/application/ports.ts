@@ -42,6 +42,15 @@ export type TabViewEvents = {
   onPopupBlocked(url: string): void;
   /** A própria página se fechou (`window.close()` num pop-up); a view já não existe. */
   onClosedByPage(): void;
+  /**
+   * O processo da página terminou sem a página fechar (FEAT-044). `reason` é o motivo do
+   * Chromium (`crashed`, `oom`, `killed`...).
+   */
+  onPageGone(reason: string): void;
+  /** A página parou de responder (laço infinito, script travado). */
+  onUnresponsive(): void;
+  /** A página que tinha parado voltou a responder sozinha. */
+  onResponsive(): void;
 };
 
 /**
@@ -65,6 +74,8 @@ export type TabView = {
   readonly contentsId: number;
   load(url: string): Promise<void>;
   reload(): void;
+  /** Recarrega a página num processo novo, encerrando o travado se preciso (FEAT-044). */
+  recover(): void;
   stop(): void;
   goBack(): void;
   goForward(): void;

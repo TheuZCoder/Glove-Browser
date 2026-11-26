@@ -4,6 +4,7 @@ import type { ExternalProtocolPrompt } from '../../contracts/external-protocols'
 import type { MediaCaptureKind } from '../../contracts/permissions';
 import { recordBlock } from '../domain/blocker/block-counter';
 import { GloveFailure } from '../domain/glove-failure';
+import { isPageFailure } from '../domain/page-failure';
 import { DEFAULT_ZOOM, stepZoom } from '../domain/zoom/site-zoom';
 import { savedWindowOf, type SavedWindow } from '../domain/session/saved-session';
 import {
@@ -359,7 +360,10 @@ export class TabManager {
 
   reload(): void {
     const tab = this.active();
-    if (tab && !tab.isNewTab) tab.view?.reload();
+    if (!tab || tab.isNewTab) return;
+    // A página caiu ou travou: só um processo novo a traz de volta (FEAT-044).
+    if (tab.error && isPageFailure(tab.error.kind)) tab.view?.recover();
+    else tab.view?.reload();
   }
 
   stop(): void {
