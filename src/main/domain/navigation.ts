@@ -9,6 +9,8 @@ const DOMAIN_NAME = /^(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:[/?#].*)?$/i;
 const IPV4_ADDRESS = /^(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?(?:\/.*)?$/;
 const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 const LOCALHOST_WITH_PORT = /^localhost:\d+(?:\/|$)/i;
+/** Metade de um par UTF-16 sem a outra metade: `encodeURIComponent` lança com ela. */
+const LONE_SURROGATE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g;
 
 /** Somente HTTP e HTTPS são protocolos navegáveis. */
 export function isSafeWebUrl(value: string): boolean {
@@ -46,9 +48,11 @@ export function resolveNavigation(input: string, searchUrl: string = DEFAULT_SEA
 
   if (looksLikeHostname(text)) {
     const scheme = LOCAL_HOST_PREFIX.test(text) ? 'http' : 'https';
-    const url = new URL(`${scheme}://${text}`).toString();
-    if (isSafeWebUrl(url)) return url;
+    // "999.999.999.999" parece IP, mas o parser recusa: vira busca (BUG-003).
+    const url = `${scheme}://${text}`;
+    if (isSafeWebUrl(url)) return new URL(url).toString();
   }
 
-  return `${searchUrl}${encodeURIComponent(text)}`;
+  // Texto colado pode trazer um caractere partido ao meio; ele vira "�" na busca (BUG-003).
+  return `${searchUrl}${encodeURIComponent(text.replace(LONE_SURROGATE, '\ufffd'))}`;
 }

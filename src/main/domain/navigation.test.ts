@@ -3,6 +3,20 @@ import { GloveFailure } from './glove-failure';
 import { isSafeWebUrl, resolveNavigation } from './navigation';
 
 describe('resolveNavigation', () => {
+  it('pesquisa texto com caractere partido ao meio em vez de quebrar (BUG-003)', () => {
+    expect(resolveNavigation('gato \ud83d')).toBe('https://duckduckgo.com/?q=gato%20%EF%BF%BD');
+    expect(resolveNavigation('\ude00x')).toBe('https://duckduckgo.com/?q=%EF%BF%BDx');
+    // Um par completo continua intacto.
+    expect(resolveNavigation('gato \ud83d\ude00')).toBe(
+      'https://duckduckgo.com/?q=gato%20%F0%9F%98%80',
+    );
+  });
+
+  it('pesquisa o que parece IP mas não é um endereço válido (BUG-003)', () => {
+    expect(resolveNavigation('999.999.999.999')).toBe('https://duckduckgo.com/?q=999.999.999.999');
+    expect(resolveNavigation('1.2.3.4')).toBe('https://1.2.3.4/');
+  });
+
   it('navega em domínio sem protocolo usando HTTPS', () => {
     expect(resolveNavigation('example.com')).toBe('https://example.com/');
   });
