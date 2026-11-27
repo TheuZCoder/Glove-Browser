@@ -221,7 +221,7 @@ Pedido do Matheus: um modo escuro para o navegador.
 Pedido do Matheus: melhorar os testes e a segurança. Auditoria com o checklist do Electron, o `npm audit` e a cobertura dos testes; aprovado "todos, em ordem", um PR por item.
 
 - [~] **P0** Electron 45.4.1 → 45.5.0, dentro dos 7 dias da RNF-SEG-07 · PR #107
-- [~] **P0** A UI do app empacotado ignora `ELECTRON_RENDERER_URL` (RNF-SEG-06) · PR #108 · [BUG-004](docs/spec/bugs/BUG-004-ui-carrega-url-do-ambiente.md)
+- [~] **P0** A UI do app empacotado ignora `ELECTRON_RENDERER_URL` (RNF-SEG-06) · PR #108 · [BUG-005](docs/spec/bugs/BUG-005-ui-carrega-url-do-ambiente.md)
 - [~] **P1** E2E de página hostil: `webPreferences` de todo `WebContents` em execução, sem Node, `glove://`, `file://` nem `<webview>` (RNF-SEG-01) · [FEAT-066](docs/spec/features/066-pagina-hostil.md)
 - [ ] **P1** Testes unitários das guardas de navegação, pop-ups e downloads (`tab-surface.ts`, `download-tracker.ts`)
 - [ ] **P1** Windows: o link chega como `-- "%1"`, sem virar opção da linha de comando

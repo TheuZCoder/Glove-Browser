@@ -40,7 +40,7 @@ O RNF-SEG-09 pede que todo item do [checklist oficial de segurança do Electron]
 - **Electron 45.3.3 → 45.4.1:** traz as correções de segurança do Chromium da versão.
 
 ## Achados de 2026-11-27 (Fase 11)
-- **UI trocada por variável de ambiente (itens 19 e 20):** o app empacotado carregava `ELECTRON_RENDERER_URL` na janela da UI, com o preload de `window.glove`. Corrigido no [BUG-004](../spec/bugs/BUG-004-ui-carrega-url-do-ambiente.md).
+- **UI trocada por variável de ambiente (itens 19 e 20):** o app empacotado carregava `ELECTRON_RENDERER_URL` na janela da UI, com o preload de `window.glove`. Corrigido no [BUG-005](../spec/bugs/BUG-005-ui-carrega-url-do-ambiente.md).
 - **Electron 45.4.1 → 45.5.0** (item 16).
 - **Teste em execução (itens 2 a 4, 6, 8, 9, 11 e 18):** o [FEAT-066](../spec/features/066-pagina-hostil.md) abre uma página hostil e confere as `webPreferences` de todo `WebContents` vivo.
 

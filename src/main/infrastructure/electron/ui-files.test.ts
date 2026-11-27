@@ -34,7 +34,7 @@ describe('uiFilePath', () => {
   });
 });
 
-describe('uiStartUrl (BUG-004)', () => {
+describe('uiStartUrl (BUG-005)', () => {
   const DEV = 'http://127.0.0.1:5173';
 
   it('no app empacotado, sempre a interface embutida, mesmo com a variável definida', () => {
