@@ -207,6 +207,7 @@ Objetivo: as 12 ideias de [docs/IDEIAS-INEDITAS.md](docs/IDEIAS-INEDITAS.md), qu
 Análise de 2026-11-27: o custo fixo quase não tem mais o que cortar sem perder isolamento; o ganho está nas abas. O Matheus aprovou as propostas 1, 3 e 4 (a suspensão do perfil Equilibrado fica em 30 min).
 
 - [~] **P1** Benchmark sem a ferramenta de teste conectada: com DevTools ligado, toda aba conta como visível (RNF-PERF-01) · [FEAT-063](docs/spec/features/063-benchmark-sem-ferramenta.md)
+- [~] **P1** Um processo por site: abas do mesmo site dividem o processo, −100 MB com 10 abas do mesmo site (RF-RES-11) · [FEAT-064](docs/spec/features/064-um-processo-por-site.md)
 
 ---
 

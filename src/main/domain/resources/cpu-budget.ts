@@ -66,3 +66,22 @@ export function judgeCpuUse(
   }
   return { strikes, throttle };
 }
+
+/** A medição de uma aba com o processo da página dela. */
+export type TabCpuReading = CpuSample & { pid: number };
+
+/**
+ * Abas do mesmo site dividem um processo (FEAT-064), e a CPU que o sistema mede é a do processo:
+ * todas as abas dele recebem o mesmo número, e o freio do Chromium vale para o processo inteiro.
+ * Por isso, se uma delas toca áudio, nenhuma conta como freável: frear a vizinha travaria a
+ * música ou a chamada junto.
+ */
+export function shareAudioByProcess(readings: readonly TabCpuReading[]): CpuSample[] {
+  const audiblePids = new Set(readings.filter(({ isAudible }) => isAudible).map(({ pid }) => pid));
+  return readings.map(({ contentsId, site, cpuPercent, pid }) => ({
+    contentsId,
+    site,
+    cpuPercent,
+    isAudible: audiblePids.has(pid),
+  }));
+}

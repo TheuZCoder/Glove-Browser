@@ -4,7 +4,11 @@ import { CpuBudgetMonitor } from '../application/cpu-budget-monitor';
 import type { Logger } from '../application/ports';
 import type { TabManager } from '../application/tab-manager';
 import { siteOf } from '../domain/blocker/site';
-import { CPU_BUDGET_PERCENT, type CpuSample } from '../domain/resources/cpu-budget';
+import {
+  CPU_BUDGET_PERCENT,
+  shareAudioByProcess,
+  type CpuSample,
+} from '../domain/resources/cpu-budget';
 import type { Preferences } from '../domain/preferences';
 import { setCpuThrottled } from '../infrastructure/electron/cpu-throttle';
 import { savePreferences, type PreferencesStore } from '../application/save-preferences';
@@ -22,27 +26,31 @@ export type CpuBudgetSources = {
 
 /**
  * Uso de CPU de cada aba aberta, pelo processo da página (FEAT-053). O Electron dá a fração da
- * máquina toda; o orçamento conta em % de um núcleo.
+ * máquina toda; o orçamento conta em % de um núcleo. Abas do mesmo site podem dividir o
+ * processo (FEAT-064).
  */
 function sampleTabs(tabs: readonly TabManager[]): CpuSample[] {
   const cores = availableParallelism();
   const cpuByPid = new Map(
     app.getAppMetrics().map(({ pid, cpu }) => [pid, cpu.percentCPUUsage * cores]),
   );
-  return tabs.flatMap((manager) =>
+  const readings = tabs.flatMap((manager) =>
     manager.taskTabs().flatMap(({ contentsId, url }) => {
       const contents = contentsId === null ? undefined : webContents.fromId(contentsId);
       if (contentsId === null || !contents || contents.isDestroyed()) return [];
+      const pid = contents.getOSProcessId();
       return [
         {
           contentsId,
+          pid,
           site: siteOf(url),
-          cpuPercent: cpuByPid.get(contents.getOSProcessId()) ?? 0,
+          cpuPercent: cpuByPid.get(pid) ?? 0,
           isAudible: contents.isCurrentlyAudible(),
         },
       ];
     }),
   );
+  return shareAudioByProcess(readings);
 }
 
 function withTestInterval(intervalMs: number | null): { intervalMs?: number } {
