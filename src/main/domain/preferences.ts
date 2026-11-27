@@ -6,7 +6,13 @@ import {
   isResourceProfile,
   type ResourceProfile,
 } from './resources/tab-suspension';
-import { SEARCH_ENGINES, type SearchEngineId } from '../../contracts/settings';
+import {
+  APPEARANCES,
+  DEFAULT_APPEARANCE,
+  SEARCH_ENGINES,
+  type Appearance,
+  type SearchEngineId,
+} from '../../contracts/settings';
 import { normalizeSiteZooms, type SiteZooms } from './zoom/site-zoom';
 import { NO_PROXY, type ProxySettings } from '../../contracts/proxy';
 import { normalizeProxySettings } from './proxy';
@@ -15,7 +21,7 @@ import { normalizeSecureDnsSettings } from './secure-dns';
 import { CLEAR_ON_EXIT_OFF, type ClearOnExitSettings } from '../../contracts/clear-on-exit';
 import { normalizeClearOnExit } from './clear-on-exit';
 
-export const PREFERENCES_VERSION = 18;
+export const PREFERENCES_VERSION = 19;
 
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
@@ -54,6 +60,10 @@ export type Preferences = {
   quarantineExternalLinks: boolean;
   /** Sites em modo cofre: sem terceiros, histórico nem captura de tela (FEAT-060). Desde a versão 18. */
   vaultSites: SiteExceptions;
+  /** Tema da interface e dos sites (FEAT-065). Desde a versão 19. */
+  appearance: Appearance;
+  /** Escurecer sites sem modo escuro; vale ao reiniciar (FEAT-065). Desde a versão 19. */
+  forceDarkPages: boolean;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -76,6 +86,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   learnedFingerprinters: [],
   quarantineExternalLinks: true,
   vaultSites: [],
+  appearance: DEFAULT_APPEARANCE,
+  forceDarkPages: false,
 };
 
 export type ParsedPreferences =
@@ -85,6 +97,10 @@ export type ParsedPreferences =
 
 function isSearchEngine(value: unknown): value is SearchEngineId {
   return typeof value === 'string' && Object.hasOwn(SEARCH_ENGINES, value);
+}
+
+function isAppearance(value: unknown): value is Appearance {
+  return APPEARANCES.some((appearance) => appearance === value);
 }
 
 /** Um campo salvo que não serve: as preferências inteiras voltam ao padrão. */
@@ -142,6 +158,8 @@ const FIELDS: { [K in FieldKey]: Field<Preferences[K]> } = {
     since: 18,
     read: (value) => (Array.isArray(value) ? normalizeExceptions(value) : REJECT),
   },
+  appearance: { since: 19, read: (value) => (isAppearance(value) ? value : REJECT) },
+  forceDarkPages: flagSince(19),
 };
 
 const FIELD_KEYS = Object.keys(FIELDS) as FieldKey[];

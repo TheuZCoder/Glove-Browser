@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
 
 const CURRENT = {
-  version: 18,
+  version: 19,
   adblockEnabled: false,
   protectionExceptions: ['a.com'],
   filterUpdatesEnabled: false,
@@ -21,6 +21,8 @@ const CURRENT = {
   learnedFingerprinters: [],
   quarantineExternalLinks: true,
   vaultSites: [],
+  appearance: 'dark',
+  forceDarkPages: false,
 };
 
 /** Arquivo antigo migrado: o que veio dele, mais o padrão dos campos novos. */
@@ -38,6 +40,20 @@ describe('parsePreferences', () => {
     normalWindows: false,
     privateWindows: true,
   };
+
+  it('guarda a aparência e migra a versão 18 escura e sem forçar sites (FEAT-065, CA-07)', () => {
+    const chosen = { appearance: 'light', forceDarkPages: true };
+    expect(parsePreferences({ ...CURRENT, ...chosen })).toEqual({
+      status: 'valid',
+      preferences: { ...CURRENT, ...chosen },
+    });
+    expect(parsePreferences({ ...CURRENT, version: 18, ...chosen })).toEqual({
+      status: 'migrated',
+      preferences: { ...CURRENT, appearance: 'dark', forceDarkPages: false },
+    });
+    expect(parsePreferences({ ...CURRENT, appearance: 'sepia' }).status).toBe('invalid');
+    expect(parsePreferences({ ...CURRENT, forceDarkPages: 'sim' }).status).toBe('invalid');
+  });
 
   it('guarda os sites liberados do limite de CPU e migra a versão 14 sem nenhum (FEAT-053)', () => {
     const cpuUnlimitedSites = ['jogo.com', 'a.com'];

@@ -7,6 +7,8 @@ import type { ContentBlocker, Logger, PreferencesRepository } from './ports';
 import {
   removeSiteException,
   revokePermission,
+  setAppearance,
+  setForceDarkPages,
   setResourceProfile,
   setRestoreSession,
   setAutoUpdate,
@@ -107,6 +109,32 @@ describe('configurações (FEAT-008)', () => {
     permissionSave.mockClear();
     await revokePermission(deps, 'meet.test', 'camera');
     expect(permissionSave).not.toHaveBeenCalled();
+  });
+});
+
+describe('aparência (FEAT-065)', () => {
+  it('CA-01: grava a aparência, aplica na hora e avisa as janelas', async () => {
+    const { deps, current, publish } = setup();
+    const theme = { apply: vi.fn() };
+    await setAppearance(deps, 'light', theme);
+    expect(current().appearance).toBe('light');
+    expect(theme.apply).toHaveBeenCalledWith('light');
+    expect(publish).toHaveBeenCalledOnce();
+  });
+
+  it('aplica mesmo se a gravação falhar: a tela mostra o que vale', async () => {
+    const { deps, current } = setup(() => Promise.reject(new Error('disco cheio')));
+    const theme = { apply: vi.fn() };
+    await expect(setAppearance(deps, 'system', theme)).rejects.toThrow();
+    expect(current().appearance).toBe('system');
+    expect(theme.apply).toHaveBeenCalledWith('system');
+  });
+
+  it('CA-05: escurecer sites só grava; a opção do Chromium vale ao reiniciar', async () => {
+    const { deps, current, publish } = setup();
+    await setForceDarkPages(deps, true);
+    expect(current().forceDarkPages).toBe(true);
+    expect(publish).toHaveBeenCalledOnce();
   });
 });
 

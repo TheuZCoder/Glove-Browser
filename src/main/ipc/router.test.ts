@@ -52,6 +52,9 @@ const STATE: BrowserState = {
     learnedFingerprinters: [],
     quarantineExternalLinks: true,
     vaultSites: [],
+    appearance: 'dark',
+    forceDarkPages: false,
+    forceDarkPagesNow: false,
   },
 };
 
@@ -75,6 +78,8 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'settings:set-proxy': noop,
     'settings:set-secure-dns': noop,
     'settings:set-clear-on-exit': noop,
+    'settings:set-appearance': noop,
+    'settings:set-force-dark-pages': noop,
     'downloads:pause': noop,
     'downloads:resume': noop,
     'downloads:cancel': noop,

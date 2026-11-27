@@ -21,7 +21,7 @@ import type { PermissionAnswer, PermissionKind } from './permissions';
 import type { ProxySettings } from './proxy';
 import type { SecureDnsSettings } from './secure-dns';
 import type { ClearOnExitSettings } from './clear-on-exit';
-import type { ResourceProfile, SearchEngineId } from './settings';
+import type { Appearance, ResourceProfile, SearchEngineId } from './settings';
 import type { Result } from './result';
 
 export type Unsubscribe = () => void;
@@ -121,6 +121,10 @@ export type GloveAPI = {
     setSecureDns(secureDns: SecureDnsSettings): Promise<Result<void>>;
     /** Limpar ao sair; o principal confere os sites (FEAT-046). */
     setClearOnExit(settings: ClearOnExitSettings): Promise<Result<void>>;
+    /** Tema da interface e dos sites; vale na hora (FEAT-065). */
+    setAppearance(appearance: Appearance): Promise<Result<void>>;
+    /** Escurecer sites sem modo escuro; vale depois de reiniciar (FEAT-065). */
+    setForceDarkPages(force: boolean): Promise<Result<void>>;
     /** O site volta a ter orçamento de CPU (FEAT-053). */
     removeCpuException(site: string): Promise<Result<void>>;
     /** Tira o domínio da lista do detector de fingerprinting (FEAT-057). */

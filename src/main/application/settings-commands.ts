@@ -3,7 +3,7 @@ import type { ProxySettings } from '../../contracts/proxy';
 import type { SecureDnsSettings } from '../../contracts/secure-dns';
 import type { ClearOnExitSettings } from '../../contracts/clear-on-exit';
 import { keepSitesOf } from '../domain/clear-on-exit';
-import type { ResourceProfile, SearchEngineId } from '../../contracts/settings';
+import type { Appearance, ResourceProfile, SearchEngineId } from '../../contracts/settings';
 import { GloveFailure } from '../domain/glove-failure';
 import { checkProxyServer, type ProxyProblem } from '../domain/proxy';
 import { normalizeDohTemplate } from '../domain/secure-dns';
@@ -59,6 +59,31 @@ export async function setAskDownloadLocation(
   askDownloadLocation: boolean,
 ): Promise<void> {
   const saving = savePreferences(deps, { askDownloadLocation });
+  deps.publish();
+  await saving;
+}
+
+/**
+ * Aparência (FEAT-065): aplica na hora, na interface e nos sites abertos, mesmo que a gravação
+ * falhe. O que a tela mostra é o que vale.
+ */
+export async function setAppearance(
+  deps: SettingsDependencies,
+  appearance: Appearance,
+  theme: { apply: (appearance: Appearance) => void },
+): Promise<void> {
+  const saving = savePreferences(deps, { appearance });
+  theme.apply(appearance);
+  deps.publish();
+  await saving;
+}
+
+/** Só grava: a opção do Chromium é lida ao abrir o Glove (FEAT-065). */
+export async function setForceDarkPages(
+  deps: SettingsDependencies,
+  forceDarkPages: boolean,
+): Promise<void> {
+  const saving = savePreferences(deps, { forceDarkPages });
   deps.publish();
   await saving;
 }

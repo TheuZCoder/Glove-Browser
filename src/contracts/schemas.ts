@@ -10,7 +10,7 @@ import type { InvokeChannelName, InvokeInput } from './channels';
 import { PERMISSION_ANSWERS, PERMISSION_KINDS } from './permissions';
 import { MAX_PROXY_HOST_LENGTH, PROXY_KINDS } from './proxy';
 import { MAX_DOH_TEMPLATE_LENGTH, SECURE_DNS_PROVIDER_IDS } from './secure-dns';
-import { RESOURCE_PROFILES, SEARCH_ENGINE_IDS } from './settings';
+import { APPEARANCES, RESOURCE_PROFILES, SEARCH_ENGINE_IDS } from './settings';
 
 const noInput = v.undefined();
 const tabId = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(Number.MAX_SAFE_INTEGER));
@@ -101,6 +101,8 @@ export const invokeInputSchemas = {
     }),
   ]),
   // O domínio confere cada site (FEAT-046); aqui só tipo, tamanho e quantidade.
+  'settings:set-appearance': v.picklist(APPEARANCES),
+  'settings:set-force-dark-pages': v.boolean(),
   'settings:set-clear-on-exit': v.strictObject({
     enabled: v.boolean(),
     keepSites: v.pipe(

@@ -1,9 +1,12 @@
 import type { SecureDnsSettings } from '../../contracts/secure-dns';
+import type { Appearance } from '../../contracts/settings';
 import type { SessionSaver } from '../application/session-saver';
 import {
   removeSiteException,
   revokePermission,
+  setAppearance,
   setAskDownloadLocation,
+  setForceDarkPages,
   setQuarantineExternalLinks,
   setAutoUpdate,
   setClearOnExit,
@@ -27,6 +30,8 @@ export type SettingsHandlerDependencies = {
   reapplyProxy: () => Promise<void>;
   /** Aplica o DNS sobre HTTPS no processo inteiro (FEAT-040). */
   applySecureDns: (settings: SecureDnsSettings) => void;
+  /** Troca o tema da interface e o que os sites veem (FEAT-065). */
+  applyAppearance: (appearance: Appearance) => void;
 };
 
 /** Pedidos da página de configurações (FEAT-008) que gravam uma preferência. */
@@ -36,6 +41,7 @@ export function settingsHandlers({
   updates,
   reapplyProxy,
   applySecureDns,
+  applyAppearance,
 }: SettingsHandlerDependencies): Pick<
   IpcHandlers,
   | 'permissions:revoke'
@@ -50,6 +56,8 @@ export function settingsHandlers({
   | 'settings:set-proxy'
   | 'settings:set-secure-dns'
   | 'settings:set-clear-on-exit'
+  | 'settings:set-appearance'
+  | 'settings:set-force-dark-pages'
 > {
   return {
     'permissions:revoke': ({ site, kind }) => revokePermission(settings(), site, kind),
@@ -66,5 +74,8 @@ export function settingsHandlers({
     'settings:set-secure-dns': (secureDns) =>
       setSecureDns(settings(), secureDns, { apply: applySecureDns }),
     'settings:set-clear-on-exit': (clearOnExit) => setClearOnExit(settings(), clearOnExit),
+    'settings:set-appearance': (appearance) =>
+      setAppearance(settings(), appearance, { apply: applyAppearance }),
+    'settings:set-force-dark-pages': (force) => setForceDarkPages(settings(), force),
   };
 }

@@ -90,6 +90,12 @@ function SettingsView({
       onSetSearchEngine={(id) => {
         run(settings.setSearchEngine(id));
       }}
+      onSetAppearance={(appearance) => {
+        run(settings.setAppearance(appearance));
+      }}
+      onSetForceDarkPages={(force) => {
+        run(settings.setForceDarkPages(force));
+      }}
       onSetResourceProfile={(profile) => {
         run(settings.setResourceProfile(profile));
       }}

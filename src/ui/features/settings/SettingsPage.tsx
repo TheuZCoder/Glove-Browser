@@ -1,6 +1,11 @@
 import type { BlockerState } from '../../../contracts/browser-state';
 import type { PermissionKind } from '../../../contracts/permissions';
-import type { ResourceProfile, SearchEngineId, SettingsState } from '../../../contracts/settings';
+import type {
+  Appearance,
+  ResourceProfile,
+  SearchEngineId,
+  SettingsState,
+} from '../../../contracts/settings';
 import { t } from '../../i18n';
 import { PageHead } from '../../shared/PageHead';
 import { useEscape } from '../../shared/use-escape';
@@ -9,6 +14,7 @@ import { BlockerSection } from './BlockerSection';
 import { ClearDataSection } from './ClearDataSection';
 import { ClearOnExitSection } from './ClearOnExitSection';
 import {
+  AppearanceSection,
   DownloadsSection,
   PrivacySection,
   ResourcesSection,
@@ -24,6 +30,8 @@ import { SitePermissionsSection } from './SitePermissionsSection';
 export type SettingsActions = {
   onClose: () => void;
   onSetSearchEngine: (id: SearchEngineId) => void;
+  onSetAppearance: (appearance: Appearance) => void;
+  onSetForceDarkPages: (force: boolean) => void;
   onSetResourceProfile: (profile: ResourceProfile) => void;
   onSetThirdPartyCookies: (block: boolean) => void;
   onSetAskDownloadLocation: (ask: boolean) => void;
@@ -69,6 +77,7 @@ export function SettingsPage(props: SettingsPageProps) {
         />
 
         <SearchSection {...props} />
+        <AppearanceSection {...props} />
         <ResourcesSection {...props} />
         <PrivacySection {...props} />
         <ClearDataSection />

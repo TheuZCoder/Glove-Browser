@@ -1,9 +1,12 @@
 import type { App, Menu } from 'electron';
+import { blinkSettings } from './appearance';
 import { shareProcessPerSite } from './process-model';
 
 export type AppHardeningOptions = {
   /** Preferência do usuário (FEAT-005); só vale se aplicada antes de `app.whenReady()`. */
   blockThirdPartyCookies: boolean;
+  /** Escurecer sites sem modo escuro (FEAT-065); também só vale antes de `whenReady()`. */
+  forceDarkPages: boolean;
   /** `Menu` do Electron; o menu padrão sai (checklist de segurança do Electron). */
   menu: Pick<typeof Menu, 'setApplicationMenu'>;
 };
@@ -40,7 +43,11 @@ export function hardenApp(app: App, options: AppHardeningOptions): void {
   // RF-PRV-08 / ADR-0005 (FEAT-039): sem isto, um `<link rel="dns-prefetch">` da página faz o
   // Glove resolver o nome mesmo que nada daquele site seja carregado (e o bloqueador nunca vê,
   // porque não é requisição). `tests/e2e/privacy.spec.ts` falha se a opção parar de valer.
-  app.commandLine.appendSwitch('blink-settings', 'dnsPrefetchingEnabled=false');
+  // A mesma opção leva o modo escuro forçado dos sites (FEAT-065).
+  app.commandLine.appendSwitch(
+    'blink-settings',
+    blinkSettings({ forceDarkPages: options.forceDarkPages }),
+  );
 
   app.on('web-contents-created', (_event, contents) => {
     contents.on('will-attach-webview', (event) => {
