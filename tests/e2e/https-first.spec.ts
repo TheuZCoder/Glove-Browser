@@ -1,4 +1,5 @@
 import { expect, navigate, test } from './glove-app';
+import { clickInPage } from './page-input';
 
 // FEAT-011. `antigo.e2e-glove.net` parece um site público, então o Glove tenta HTTPS primeiro.
 // Ele aponta para o servidor de teste, que só fala HTTP: o HTTPS falha como num site antigo.
@@ -48,12 +49,7 @@ test('CA-05: link da página para HTTP também passa pelo HTTPS primeiro', async
   await navigate(ui, server.url('/links', 'news.alpha.test'));
   await expect(ui.getByRole('tab', { name: 'Links' })).toBeVisible();
 
-  await app.evaluate(({ webContents }) => {
-    const page = webContents.getAllWebContents().find((c) => c.getURL().endsWith('/links'));
-    if (!page) throw new Error('Página de links não encontrada.');
-    page.sendInputEvent({ type: 'mouseDown', x: 200, y: 200, button: 'left', clickCount: 1 });
-    page.sendInputEvent({ type: 'mouseUp', x: 200, y: 200, button: 'left', clickCount: 1 });
-  });
+  await clickInPage(app, '/links');
   await expect(
     ui.getByRole('heading', { name: 'Este site não oferece conexão segura' }),
   ).toBeVisible();

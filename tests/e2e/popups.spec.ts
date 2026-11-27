@@ -1,5 +1,6 @@
-import type { ElectronApplication, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, navigate, test } from './glove-app';
+import { clickInPage } from './page-input';
 
 // FEAT-009. `/sem-gesto` tenta abrir um pop-up sozinha, ao carregar. `/login` simula o login
 // OAuth: um clique abre `/oauth` com `window.open`, que devolve o "token" pelo `window.opener`
@@ -36,17 +37,7 @@ test.use({
 });
 
 const tabs = (ui: Page) => ui.getByRole('tab');
-
-/** Clica de verdade no meio da página cujo endereço termina em `path`. */
-async function clickInPage(app: ElectronApplication, path: string): Promise<void> {
-  await app.evaluate(({ webContents }, suffix) => {
-    const page = webContents.getAllWebContents().find((c) => c.getURL().endsWith(suffix));
-    if (!page) throw new Error(`Página ${suffix} não encontrada.`);
-    // As páginas de teste cobrem a tela toda com o alvo do clique.
-    page.sendInputEvent({ type: 'mouseDown', x: 200, y: 200, button: 'left', clickCount: 1 });
-    page.sendInputEvent({ type: 'mouseUp', x: 200, y: 200, button: 'left', clickCount: 1 });
-  }, path);
-}
+// As páginas de teste cobrem a tela toda com o alvo do clique.
 
 test('CA-01/CA-03: pop-up sem gesto é bloqueado, sinalizado e pode ser aberto depois', async ({
   glove: { ui },

@@ -1,17 +1,24 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { Page } from '@playwright/test';
+import { sourceLocations } from '../../src/main/domain/bookmarks/browser-import';
 import { expect, test } from './glove-app';
 
 // FEAT-036. Uma pasta de usuário de mentira, com o Chrome e o Firefox, no lugar da real.
+// Os caminhos vêm da mesma regra que o Glove usa, então valem no Windows e no Linux.
 const home = mkdtempSync(join(tmpdir(), 'glove-e2e-home-'));
+const locationOf = (id: 'chrome' | 'firefox') => {
+  const location = sourceLocations(process.platform, home).find((each) => each.id === id);
+  if (!location) throw new Error(`Sem pasta do ${id} em ${process.platform}.`);
+  return location.path;
+};
 
-const chrome = join(home, '.config/google-chrome/Default');
-mkdirSync(chrome, { recursive: true });
+const chromeBookmarks = locationOf('chrome');
+mkdirSync(dirname(chromeBookmarks), { recursive: true });
 writeFileSync(
-  join(chrome, 'Bookmarks'),
+  chromeBookmarks,
   JSON.stringify({
     roots: {
       bookmark_bar: {
@@ -24,7 +31,7 @@ writeFileSync(
   }),
 );
 
-const firefox = join(home, '.mozilla/firefox');
+const firefox = locationOf('firefox');
 mkdirSync(join(firefox, 'Profiles/p.default-release'), { recursive: true });
 writeFileSync(
   join(firefox, 'profiles.ini'),
