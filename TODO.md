@@ -202,7 +202,7 @@ Objetivo: as 12 ideias de [docs/IDEIAS-INEDITAS.md](docs/IDEIAS-INEDITAS.md), qu
 - [~] **P1** Modo tela compartilhada: Alt+Shift+P esconde abas, sugestões, histórico e downloads durante a reunião (RF-PRV-22) · [FEAT-061](docs/spec/features/061-tela-compartilhada.md)
 - [~] **P2** Diário de permissões: quando cada site usou câmera, microfone e as outras permissões, com duração, nas configurações (RF-PRM-05) · [FEAT-062](docs/spec/features/062-diario-de-permissoes.md)
 
-## Fase 8 — Menos RAM (2026-11-27)
+## Fase 9 — Menos RAM (2026-11-27)
 
 Análise de 2026-11-27: o custo fixo quase não tem mais o que cortar sem perder isolamento; o ganho está nas abas. O Matheus aprovou as propostas 1, 3 e 4 (a suspensão do perfil Equilibrado fica em 30 min).
 

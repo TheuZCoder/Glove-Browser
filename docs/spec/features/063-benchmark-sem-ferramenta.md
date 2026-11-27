@@ -6,7 +6,7 @@
 | **Branch** | `feature/063-benchmark-sem-ferramenta` |
 | **Requisitos** | RNF-PERF-01 |
 | **Pilar principal** | Recursos |
-| **Fase do TODO** | Fase 8 (Menos RAM) |
+| **Fase do TODO** | Fase 9 (Menos RAM) |
 | **ADRs relacionados** | nenhum |
 | **Autor / data** | Glove · 2026-11-27 |
 
