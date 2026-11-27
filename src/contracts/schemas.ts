@@ -58,7 +58,7 @@ export const invokeInputSchemas = {
   'blocker:toggle': noInput,
   'blocker:toggle-site': noInput,
   'blocker:set-filter-updates': v.boolean(),
-  'ui:set-overlay': v.boolean(),
+  'ui:set-overlay': v.strictObject({ cover: v.boolean(), beside: v.boolean() }),
   'window:open-private': noInput,
   'window:open-tor': noInput,
   'tor:retry': noInput,

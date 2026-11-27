@@ -30,6 +30,13 @@ import type { Appearance, ResourceProfile, SearchEngineId } from './settings';
 export type FindInPageInput = { text: string; forward: boolean };
 
 /** Foto da página (data URL JPEG) para desenhar sob um painel; `null` se não há página. */
+/**
+ * O que a UI precisa da área da página. `cover`: algo a cobre, e a página sai da janela com uma
+ * foto no lugar (BUG-001). `beside`: um painel da barra está aberto, e a página encolhe para o
+ * painel ficar ao lado dela, sem pará-la (FEAT-075).
+ */
+export type PageOverlay = { cover: boolean; beside: boolean };
+
 export type OverlayResult = { snapshot: string | null };
 
 /** Resposta do usuário ao diálogo de permissão `promptId` (FEAT-006). */
@@ -154,7 +161,7 @@ export type InvokeContract = {
   'blocker:toggle': { input: undefined; output: void };
   'blocker:toggle-site': { input: undefined; output: void };
   'blocker:set-filter-updates': { input: boolean; output: void };
-  'ui:set-overlay': { input: boolean; output: OverlayResult };
+  'ui:set-overlay': { input: PageOverlay; output: OverlayResult };
   'window:open-private': { input: undefined; output: void };
   /** Janela privada que sai pela rede Tor (FEAT-035). */
   'window:open-tor': { input: undefined; output: void };

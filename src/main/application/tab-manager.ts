@@ -1,11 +1,11 @@
 import type { BlockCategory } from '../../contracts/block-count';
 import type { TabState } from '../../contracts/browser-state';
+import type { PageOverlay } from '../../contracts/channels';
 import type { ExternalProtocolPrompt } from '../../contracts/external-protocols';
 import type { TabFossil } from '../../contracts/fossil';
 import type { MediaCaptureKind } from '../../contracts/permissions';
 import { addToReceipt } from '../domain/trackers/tracker-map';
 import { recordBlock } from '../domain/blocker/block-counter';
-import { GloveFailure } from '../domain/glove-failure';
 import { oldestBackgroundTab } from '../domain/resources/memory-pressure';
 import { savedWindowOf, type SavedWindow } from '../domain/session/saved-session';
 import {
@@ -31,6 +31,7 @@ import {
   zoomSite,
 } from './tab-page';
 import {
+  ensureRoomForTab,
   liveView,
   newTabRecord,
   pageStatusOf,
@@ -54,7 +55,7 @@ export type { TabManagerOptions } from './tab-manager-options';
  *
  * Também decide quando a view da aba ativa fica na janela. O Electron desenha views nativas
  * sempre por cima da UI React, então a view sai da janela sempre que a UI precisa da área da
- * página: nova guia, página de erro ou um painel aberto (BUG-001).
+ * página: nova guia, página de erro ou algo que a cobre (BUG-001). Painéis da barra não (FEAT-075).
  */
 export class TabManager {
   private readonly tabs: TabRecord[] = [];
@@ -143,7 +144,7 @@ export class TabManager {
    */
   open(address?: string, quarantined = false): void {
     const destination = address === undefined ? undefined : this.loader.resolve(address);
-    this.ensureRoomForTab();
+    ensureRoomForTab(this.tabs.length, this.options.maxTabs);
     const tab = this.addTab(quarantined);
     if (destination !== undefined) void this.loader.load(tab, destination);
     this.options.onChange();
@@ -158,7 +159,7 @@ export class TabManager {
     const url = tab?.blockedPopups[index];
     if (!tab || url === undefined) return;
     // Antes de tirar da lista: sem espaço, o pop-up continua lá.
-    this.ensureRoomForTab();
+    ensureRoomForTab(this.tabs.length, this.options.maxTabs);
     tab.blockedPopups = tab.blockedPopups.filter((_, position) => position !== index);
     this.open(url);
   }
@@ -430,13 +431,14 @@ export class TabManager {
   }
 
   /**
-   * Abre ou fecha uma sobreposição da UI (painel, diálogo) sobre a área da página.
-   * Ao abrir, devolve uma foto da página para a UI desenhar por baixo do painel.
+   * Um painel da barra (`beside`) só encolhe a página, que segue rodando (FEAT-075). O que cobre
+   * (`cover`) tira a página da janela e devolve uma foto dela para a UI desenhar por baixo.
    */
-  async setOverlay(open: boolean): Promise<string | null> {
+  async setOverlay({ cover, beside }: PageOverlay): Promise<string | null> {
+    this.options.surface.setSidePanel(beside);
     const view = this.shownView;
-    const snapshot = open && view ? await this.options.surface.capture(view) : null;
-    this.overlayOpen = open;
+    const snapshot = cover && view ? await this.options.surface.capture(view) : null;
+    this.overlayOpen = cover;
     this.syncVisibility();
     return snapshot;
   }
@@ -506,15 +508,6 @@ export class TabManager {
     this.syncVisibility();
     this.options.onChange();
     return view;
-  }
-
-  private ensureRoomForTab(): void {
-    if (this.tabs.length >= this.options.maxTabs) {
-      throw new GloveFailure(
-        'TAB_LIMIT_REACHED',
-        `Limite de ${this.options.maxTabs} abas atingido.`,
-      );
-    }
   }
 
   /** Cria uma aba de nova guia e a ativa; quem chama avisa a UI. */

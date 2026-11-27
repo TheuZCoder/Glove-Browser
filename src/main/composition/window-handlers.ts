@@ -72,8 +72,8 @@ function tabHandlers(
     'tabs:open-blocked-popup': (index, sender) => {
       runtimeOf(sender).tabs.openBlockedPopup(index);
     },
-    'ui:set-overlay': async (open, sender) => ({
-      snapshot: await runtimeOf(sender).tabs.setOverlay(open),
+    'ui:set-overlay': async (overlay, sender) => ({
+      snapshot: await runtimeOf(sender).tabs.setOverlay(overlay),
     }),
     'protocols:answer': ({ promptId, open }, sender) => {
       runtimeOf(sender).tabs.answerExternalProtocol(promptId, open);

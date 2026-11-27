@@ -7,6 +7,7 @@ import { NO_PAGE_STATUS, type PageStatus } from '../../contracts/page-status';
 import type { TaskState } from '../../contracts/tasks';
 import type { ReceiptEntry } from '../../contracts/trackers';
 import { EMPTY_BLOCK_COUNT } from '../domain/blocker/block-counter';
+import { GloveFailure } from '../domain/glove-failure';
 import type { SuspensionCandidate } from '../domain/resources/tab-suspension';
 import type { TaskTab } from '../domain/resources/task-list';
 import { DEFAULT_ZOOM } from '../domain/zoom/site-zoom';
@@ -69,6 +70,13 @@ export type TabRecord = {
 export type PageFinding = 'formLeaks' | 'fingerprinters';
 
 /** Uma nova guia, ainda sem view nem página. */
+/** Recusa abrir mais uma aba quando a janela já está no limite. */
+export function ensureRoomForTab(tabCount: number, maxTabs: number): void {
+  if (tabCount >= maxTabs) {
+    throw new GloveFailure('TAB_LIMIT_REACHED', `Limite de ${maxTabs} abas atingido.`);
+  }
+}
+
 export function newTabRecord(id: number, now: number): TabRecord {
   return {
     id,

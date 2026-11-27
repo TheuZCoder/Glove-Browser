@@ -17,7 +17,8 @@
   color-scheme: light dark;
   color: light-dark(#121721, #e8ecf5);
   background: light-dark(#eff1f6, #10141e);
-  /* --tabs-height, --toolbar-height e --chrome-height vêm de contracts/layout.ts (ui/main.tsx). */
+  /* --tabs-height, --toolbar-height, --chrome-height e --side-panel-width vêm de
+     contracts/layout.ts (ui/main.tsx). */
 }
 * {
   box-sizing: border-box;
