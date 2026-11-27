@@ -61,6 +61,7 @@ Os limites abaixo valem no ESLint como erro, para todos os arquivos. A lista de 
 - **Cada critério de aceite (`CA-NN`) vira pelo menos um teste**, e o nome do teste cita o critério.
 - **Sem relógio nem temporizador de verdade** em teste unitário: injete `now` e um temporizador falso.
 - **Arquivo de teste com mais de 600 linhas** se divide por assunto, com o `setup` comum num ajudante.
+- **Cobertura mínima por camada** (`vitest.config.ts`, FEAT-069): `npm run check` roda `npm run test:coverage` e falha se `domain`, `application`, `ipc`, `contracts` ou `infrastructure` ficarem abaixo do mínimo. O relatório HTML sai em `coverage/`. Suba o mínimo quando a cobertura subir; baixar só com motivo no PR.
 
 ## 7. Recursos
 
