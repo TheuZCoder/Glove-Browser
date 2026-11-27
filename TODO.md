@@ -215,6 +215,13 @@ Pedido do Matheus: um modo escuro para o navegador.
 
 - [~] **P1** Aparência Sistema, Claro ou Escuro para a interface e os sites, e escurecer sites sem tema escuro (RF-NAV-12) · [FEAT-065](docs/spec/features/065-modo-escuro.md)
 
+## Fase 11 — Painéis sem congelar a página (2026-11-27)
+
+Pedido do Matheus: abrir um painel não deve congelar o vídeo da aba.
+
+- [~] **P1** Painéis da barra ao lado da página, que encolhe e continua rodando, em vez de uma foto (RF-NAV-13) · [FEAT-066](docs/spec/features/066-painel-ao-lado-da-pagina.md) · [ADR-0014](docs/adr/0014-paineis-da-barra-ao-lado-da-pagina.md)
+- [ ] **P2** Diálogos de permissão e protocolo e a lista de sugestões sem foto (empurrar a página para baixo?) · FEAT-066 §10
+
 ---
 
 ## Fora de escopo (até nova decisão)

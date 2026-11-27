@@ -15,5 +15,6 @@
 | [0011](0011-cookies-de-terceiros.md) | Bloquear cookies de terceiros com a opção do Chromium | Aceito |
 | [0012](0012-historico-com-node-sqlite.md) | Histórico e favoritos com o `node:sqlite` embutido | Aceito |
 | [0013](0013-checklist-de-seguranca-do-electron.md) | Checklist de segurança do Electron, item a item | Proposto |
+| [0014](0014-paineis-da-barra-ao-lado-da-pagina.md) | Painéis da barra ao lado da página, não sobre uma foto dela | Proposto |
 
 Novo ADR: copie [0000-modelo.md](0000-modelo.md) com o próximo número.

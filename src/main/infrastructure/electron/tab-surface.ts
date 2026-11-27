@@ -1,7 +1,7 @@
 import { WebContentsView, type BrowserWindow, type WebContents } from 'electron';
 import type { BrowserWindowConstructorOptions, NavigationEntry } from 'electron';
 import type { TabFossil } from '../../../contracts/fossil';
-import { CHROME_HEIGHT } from '../../../contracts/layout';
+import { CHROME_HEIGHT, SIDE_PANEL_WIDTH } from '../../../contracts/layout';
 import type {
   PopupContents,
   TabHistory,
@@ -193,6 +193,9 @@ export type ElectronTabSurfaceOptions = {
 /** Adaptador de abas sobre `WebContentsView`: cria, posiciona e mostra as abas na janela. */
 export class ElectronTabSurface implements TabSurface {
   private readonly views = new Set<ElectronTabView>();
+  /** Views na janela agora; só elas encolhem com o painel, as de fundo ajustam ao aparecer. */
+  private readonly shown = new Set<ElectronTabView>();
+  private sidePanelOpen = false;
 
   constructor(private readonly options: ElectronTabSurfaceOptions) {
     options.window.on('resize', () => {
@@ -221,15 +224,18 @@ export class ElectronTabSurface implements TabSurface {
   }
 
   show(view: TabView): void {
-    const native = this.nativeOf(view);
+    const tabView = this.electronViewOf(view);
     if (!this.options.window.isDestroyed()) {
-      this.options.window.contentView.addChildView(native);
+      this.applyBounds(tabView);
+      this.options.window.contentView.addChildView(tabView.native);
+      this.shown.add(tabView);
     }
   }
 
   hide(view: TabView): void {
     // Uma view cuja página já fechou pode ter saído de `views`; tirá-la da janela ainda vale.
     if (!(view instanceof ElectronTabView)) return;
+    this.shown.delete(view);
     if (!this.options.window.isDestroyed()) {
       this.options.window.contentView.removeChildView(view.native);
     }
@@ -247,6 +253,13 @@ export class ElectronTabSurface implements TabSurface {
     return `data:image/jpeg;base64,${image.toJPEG(SNAPSHOT_JPEG_QUALITY).toString('base64')}`;
   }
 
+  setSidePanel(open: boolean): void {
+    if (open === this.sidePanelOpen) return;
+    this.sidePanelOpen = open;
+    // Abas de fundo não refazem o layout à toa: `show` acerta o tamanho delas ao aparecer.
+    for (const view of this.shown) this.applyBounds(view);
+  }
+
   private layout(): void {
     for (const view of this.views) this.applyBounds(view);
   }
@@ -254,16 +267,14 @@ export class ElectronTabSurface implements TabSurface {
   private applyBounds(view: ElectronTabView): void {
     if (this.options.window.isDestroyed()) return;
     const [width = 0, height = 0] = this.options.window.getContentSize();
+    // Só muda a largura: a página refaz o layout uma vez e o vídeo segue tocando (FEAT-066).
+    const sidePanel = this.sidePanelOpen ? SIDE_PANEL_WIDTH : 0;
     view.native.setBounds({
       x: 0,
       y: CHROME_HEIGHT,
-      width,
+      width: Math.max(0, width - sidePanel),
       height: Math.max(0, height - CHROME_HEIGHT),
     });
-  }
-
-  private nativeOf(view: TabView): WebContentsView {
-    return this.electronViewOf(view).native;
   }
 
   private electronViewOf(view: TabView): ElectronTabView {

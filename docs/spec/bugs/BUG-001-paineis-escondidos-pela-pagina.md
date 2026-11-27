@@ -34,12 +34,15 @@ A view da aba só fica na janela quando nada da UI precisa ocupar a área da pá
 |---|---|---|
 | Nova guia | Não | Página de nova guia (UI) |
 | Erro de carregamento | Não | Página de erro do Glove (UI), com "Tentar novamente" (início de RF-NAV-09) |
-| Painel aberto (sobreposição) | Não | Foto da página, capturada no momento da abertura, com o painel por cima |
+| Algo que cobre a página (diálogo, sugestões, página interna) | Não | Foto da página, capturada no momento da abertura, com o painel por cima |
+| Painel da barra aberto (FEAT-066) | Sim, encolhida | A página viva, mais estreita, com o painel na faixa à direita |
 | Demais casos | Sim | A página |
 
 - Novo canal IPC `ui:set-overlay` (`boolean` → `{ snapshot: string \| null }`): ao abrir uma sobreposição, o principal captura a página em JPEG, tira a view e devolve a foto; ao fechar, recoloca a view.
 - O toast passa a ficar na faixa das abas, que nunca é coberta.
 - "Tentar novamente" navega de novo para o endereço que falhou, em vez de recarregar a página de erro interna do Chromium.
+
+> **Atualização 2026-11-27 (FEAT-066, ADR-0014):** os painéis da barra (Proteção, Downloads, Pop-ups) não tiram mais a página da janela: ela encolhe e o painel fica ao lado, para um vídeo não congelar. O canal passou a receber `{ cover, beside }`. O resto desta correção continua valendo para o que cobre a página.
 
 Alternativas descartadas: uma segunda `WebContentsView` transparente para sobreposições (mais um processo de renderização, cerca de 30 MB, e estado duplicado da UI) e encolher a área da página enquanto o painel está aberto (a página "pula").
 

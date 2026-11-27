@@ -165,12 +165,18 @@
   display: flex;
   justify-content: flex-end;
 }
+/*
+ * Os painéis da barra ficam na faixa à direita da página, que encolhe enquanto um deles está
+ * aberto (FEAT-066): a página nativa não é coberta e continua rodando ao lado.
+ */
 .protection-popover {
   z-index: 100;
-  position: absolute;
-  top: 49px;
-  right: 0;
-  width: 310px;
+  position: fixed;
+  top: calc(var(--chrome-height) + 12px);
+  right: 12px;
+  width: calc(var(--side-panel-width) - 24px);
+  max-height: calc(100vh - var(--chrome-height) - 24px);
+  overflow-y: auto;
   background: light-dark(#fff, #272d3c);
   border: 1px solid light-dark(#c9cddb, #424b63);
   border-radius: 14px;

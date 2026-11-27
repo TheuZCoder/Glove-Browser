@@ -124,6 +124,8 @@ export type TabSurface = {
   hide(view: TabView): void;
   /** Foto da página como data URL (JPEG), para a UI desenhar sob um painel. */
   capture(view: TabView): Promise<string>;
+  /** Com `open`, a página encolhe para um painel da barra caber ao lado dela (FEAT-066). */
+  setSidePanel(open: boolean): void;
   /** Histórico de uma página só, para uma aba restaurada que carrega ao ser aberta (FEAT-024). */
   historyOf(page: { url: string; title: string }): TabHistory;
 };

@@ -16,7 +16,7 @@ import type { BrowserState } from './browser-state';
 import type { ClearDataInput } from './clear-data';
 import type { AddressSuggestion } from './suggestions';
 import type { HistorySearchResult } from './history';
-import type { OverlayResult } from './channels';
+import type { OverlayResult, PageOverlay } from './channels';
 import type { PermissionAnswer, PermissionKind } from './permissions';
 import type { ProxySettings } from './proxy';
 import type { SecureDnsSettings } from './secure-dns';
@@ -192,7 +192,7 @@ export type GloveAPI = {
     about(): Promise<Result<AboutInfo>>;
   };
   ui: {
-    /** Avisa que um painel cobre (ou deixou de cobrir) a área da página. */
-    setOverlay(open: boolean): Promise<Result<OverlayResult>>;
+    /** Avisa o que a UI precisa da área da página: cobri-la ou um painel ao lado dela. */
+    setOverlay(overlay: PageOverlay): Promise<Result<OverlayResult>>;
   };
 };

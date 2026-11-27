@@ -174,7 +174,7 @@ const api: GloveAPI = {
     about: () => invoke(InvokeChannel.getAbout),
   },
   ui: {
-    setOverlay: (open) => invoke(InvokeChannel.setOverlay, open),
+    setOverlay: (overlay) => invoke(InvokeChannel.setOverlay, overlay),
   },
 };
 

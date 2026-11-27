@@ -76,6 +76,10 @@
   object-fit: cover;
   object-position: top left;
 }
+/* Com um painel da barra aberto, a página encolhe para a esquerda; a foto acompanha. */
+.app.beside-panel .page-snapshot {
+  width: calc(100% - var(--side-panel-width));
+}
 /* O toast fica na faixa das abas: a página nativa cobre tudo abaixo da moldura (BUG-001). */
 .toast {
   position: absolute;

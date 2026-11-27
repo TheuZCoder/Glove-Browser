@@ -3,6 +3,10 @@ import type { MediaCaptureKind } from '../../contracts/permissions';
 import { GloveFailure } from '../domain/glove-failure';
 import { setup } from './tab-manager.fixtures';
 
+const NONE = { cover: false, beside: false };
+const COVER = { cover: true, beside: false };
+const BESIDE = { cover: false, beside: true };
+
 describe('TabManager', () => {
   it('abre uma nova guia ativa sem criar view até haver navegação', () => {
     const { manager, surface } = setup();
@@ -274,17 +278,45 @@ describe('TabManager', () => {
       await manager.navigate('example.com');
       const view = surface.view(0);
 
-      await expect(manager.setOverlay(true)).resolves.toBe('foto:https://example.com/');
+      await expect(manager.setOverlay(COVER)).resolves.toBe('foto:https://example.com/');
       expect(surface.visible.size).toBe(0);
 
-      await expect(manager.setOverlay(false)).resolves.toBeNull();
+      await expect(manager.setOverlay(NONE)).resolves.toBeNull();
       expect(surface.visible.has(view)).toBe(true);
+    });
+
+    it('painel da barra encolhe a página sem tirá-la da janela nem tirar foto (FEAT-066)', async () => {
+      const { manager, surface } = setup();
+      manager.open();
+      await manager.navigate('example.com');
+      const view = surface.view(0);
+
+      await expect(manager.setOverlay(BESIDE)).resolves.toBeNull();
+      expect(surface.visible.has(view)).toBe(true);
+      expect(surface.sidePanelOpen).toBe(true);
+
+      await manager.setOverlay(NONE);
+      expect(surface.sidePanelOpen).toBe(false);
+      expect(surface.visible.has(view)).toBe(true);
+    });
+
+    it('cobrir com um painel da barra aberto tira a página e mantém a faixa do painel', async () => {
+      const { manager, surface } = setup();
+      manager.open();
+      await manager.navigate('example.com');
+      await manager.setOverlay(BESIDE);
+
+      await expect(manager.setOverlay({ cover: true, beside: true })).resolves.toBe(
+        'foto:https://example.com/',
+      );
+      expect(surface.visible.size).toBe(0);
+      expect(surface.sidePanelOpen).toBe(true);
     });
 
     it('sobreposição na nova guia não tira foto', async () => {
       const { manager } = setup();
       manager.open();
-      await expect(manager.setOverlay(true)).resolves.toBeNull();
+      await expect(manager.setOverlay(COVER)).resolves.toBeNull();
     });
 
     it('trocar de aba com sobreposição aberta mantém a página fora da janela', async () => {
@@ -292,10 +324,10 @@ describe('TabManager', () => {
       manager.open('a.com');
       manager.open('b.com');
       await Promise.resolve();
-      await manager.setOverlay(true);
+      await manager.setOverlay(COVER);
       manager.activate(1);
       expect(surface.visible.size).toBe(0);
-      await manager.setOverlay(false);
+      await manager.setOverlay(NONE);
       expect([...surface.visible]).toEqual([surface.view(0)]);
     });
 

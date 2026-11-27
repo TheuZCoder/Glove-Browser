@@ -28,6 +28,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-NAV-10 | Escolha de buscador padrão | M | 2 | Lista curta de buscadores com foco em privacidade; trocar não exige reiniciar (ver D-07) |
 | RF-NAV-11 | Recuperar aba que caiu ou travou | M | 7 | Página que cai, fica sem memória ou para de responder mostra página do Glove com explicação; "tentar novamente" recarrega num processo novo (FEAT-044) |
 | RF-NAV-12 | Aparência clara, escura ou do sistema | S | 10 | Trocar vale na hora para a interface e para o `prefers-color-scheme` dos sites; janela privada sempre escura; escurecer sites sem tema escuro é opcional e vale ao reiniciar (FEAT-065) |
+| RF-NAV-13 | Painéis da barra não congelam a página | S | 11 | Com Proteção, Downloads ou Pop-ups abertos, a página continua viva ao lado do painel, sem foto no lugar (FEAT-066, ADR-0014) |
 
 ### ADB — Bloqueador de anúncios e rastreadores
 

@@ -16,7 +16,7 @@ export default function App() {
   const toast = useToast();
   const state = useBrowserState(toast.showError);
   const run = useCommand(toast.showError);
-  const { snapshot, setOverlay } = usePageOverlay(toast.showError);
+  const { snapshot, beside, setOverlay } = usePageOverlay(toast.showError);
   const { fullPage, setFullPage, closeFullPage } = useFullPage(setOverlay);
   const isTor = state.tor !== null;
   useWindowTitle(state.isPrivate, isTor);
@@ -27,7 +27,7 @@ export default function App() {
   };
 
   return (
-    <div className={state.isPrivate ? `app private${isTor ? ' tor' : ''}` : 'app'}>
+    <div className={appClassOf(state.isPrivate, isTor, beside)}>
       <BrowserChrome
         state={state}
         activeTab={activeTab}
@@ -65,4 +65,13 @@ export default function App() {
       {toast.message && <Toast message={toast.message} onDismiss={toast.dismiss} />}
     </div>
   );
+}
+
+/** Classes da raiz: janela privada, Tor e painel da barra ao lado da página (FEAT-066). */
+function appClassOf(isPrivate: boolean, isTor: boolean, beside: boolean): string {
+  const classes = ['app'];
+  if (isPrivate) classes.push('private');
+  if (isPrivate && isTor) classes.push('tor');
+  if (beside) classes.push('beside-panel');
+  return classes.join(' ');
 }

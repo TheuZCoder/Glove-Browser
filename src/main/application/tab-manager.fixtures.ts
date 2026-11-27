@@ -87,6 +87,7 @@ export class FakeTabView implements TabView {
 export class FakeSurface implements TabSurface {
   readonly views: FakeTabView[] = [];
   readonly visible = new Set<TabView>();
+  sidePanelOpen = false;
 
   createView(events: TabViewEvents, popup?: PopupContents): TabView {
     const view = new FakeTabView(events, popup);
@@ -101,6 +102,9 @@ export class FakeSurface implements TabSurface {
   }
   capture(view: TabView): Promise<string> {
     return Promise.resolve(`foto:${view.currentUrl()}`);
+  }
+  setSidePanel(open: boolean): void {
+    this.sidePanelOpen = open;
   }
   historyOf({ url }: { url: string; title: string }): TabHistory {
     return { kind: 'tab-history', state: url };
