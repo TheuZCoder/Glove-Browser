@@ -50,9 +50,10 @@ export class SqliteHistoryRepository implements HistoryRepository {
   private statements: Statements | null = null;
 
   constructor(private readonly options: SqliteHistoryOptions) {
+    let database: DatabaseSync | undefined;
     try {
       mkdirSync(dirname(options.path), { recursive: true });
-      const database = new DatabaseSync(options.path);
+      database = new DatabaseSync(options.path);
       database.exec('PRAGMA journal_mode = WAL');
       database.exec('PRAGMA synchronous = NORMAL');
       // Cache de no máximo 512 KiB (o padrão é 2 MiB): as consultas são poucas e pequenas.
@@ -80,6 +81,8 @@ export class SqliteHistoryRepository implements HistoryRepository {
       };
       this.database = database;
     } catch (error) {
+      // Um arquivo que abriu mas não é um banco válido ficaria preso (no Windows, nem apaga).
+      database?.close();
       options.logger.error('Glove: não foi possível abrir o histórico; seguindo sem ele.', error);
     }
   }
