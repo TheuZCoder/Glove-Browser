@@ -28,6 +28,7 @@ Números de máquinas diferentes não se comparam. A linha de base daqui serve p
 ## Método
 
 - Build de produção (`out/`) no Electron real, perfil novo a cada cenário, listas de filtros embutidas.
+- **Sem ferramenta conectada** ([FEAT-063](../spec/features/063-benchmark-sem-ferramenta.md)): o Glove abre como o usuário abre, sem DevTools nem inspetor. O benchmark roda funções no processo principal por um gancho `-r` (`tests/fixtures/benchmark-probe.cjs`), que escuta só em `127.0.0.1` e pede um segredo gerado a cada abertura. Com o Playwright conectado, toda aba contava como visível e o processo principal carregava o inspetor.
 - Páginas servidas localmente: um artigo simples (60 parágrafos, 100 links, um script pequeno). Cada aba abre num site diferente (`site0.test`, `site1.test`...), então cada uma ganha seu processo, como na navegação real. Nada sai para a internet.
 - **Memória:** soma de todos os processos do Glove (`app.getAppMetrics()`). No Linux é a **PSS** lida de `/proc/<pid>/smaps_rollup`, que divide as páginas compartilhadas entre os processos. No Windows é a memória privada. Somar o conjunto de trabalho (RSS) contaria as bibliotecas compartilhadas uma vez por processo, e quase dobraria o total.
 - Espera 5 s depois de carregar e usa a mediana de 3 leituras, com 1 s entre elas.
@@ -36,9 +37,37 @@ Números de máquinas diferentes não se comparam. A linha de base daqui serve p
 - **CPU ociosa:** segundos de CPU gastos por todos os processos em 10 s sem interação, com 10 abas carregadas, em % de um núcleo. **Despertares:** quantas vezes por segundo os processos acordam a CPU; é o que pesa na bateria.
 - **Suspensas:** usa a opção de teste que suspende abas em segundo plano depois de 1 s. Ficam 9 suspensas e a da frente carregada.
 
-## Linha de base: 2026-11-24
+## Linha de base: 2026-11-27 (sem ferramenta conectada)
 
-[`linha-de-base-linux-x64.json`](linha-de-base-linux-x64.json). Contêiner Linux x64 de nuvem, 4 núcleos, Electron 45.4.1, tela virtual (`xvfb`, GPU por software), commit da `develop` depois do PR #42. Três execuções seguidas variaram menos de 1% na memória. O JSON é de uma execução posterior, que já inclui a carga de JavaScript; os números de memória dela diferem menos de 1% da tabela.
+[`linha-de-base-linux-x64.json`](linha-de-base-linux-x64.json). Mesmo tipo de contêiner da linha de base anterior (Linux x64, 4 núcleos, Electron 45.4.1, `xvfb`), commit da `develop` depois do PR #101. Duas execuções seguidas variaram menos de 1% na memória.
+
+| Cenário | Resultado | Processos | Com Playwright (mesmo dia) |
+|---|---:|---:|---:|
+| Partida até a barra de endereço utilizável | 417 ms | — | 441 ms |
+| Memória com 1 aba (nova guia) | 311,4 MB | 4 | 342,6 MB |
+| Memória com 10 abas carregadas | 429,3 MB | 14 | 484 MB |
+| CPU ociosa com 10 abas (média de 10 s) | 0,4% | 14 | 0,1% |
+| Despertares de CPU com 10 abas ociosas | 12 /s | 14 | 3 /s |
+| Memória com 10 abas, 9 suspensas | 324,5 MB | 5 | 359 MB |
+| Memória com 30 abas carregadas | 677,1 MB | 34 | 759,9 MB |
+| Carga de JavaScript na página (mediana de 7) | 111 ms | — | 113 ms |
+
+Memória por tipo de processo (MB):
+
+| Cenário | Browser (principal) | GPU | Tab (UI e páginas) | Utility (rede) |
+|---|---:|---:|---:|---:|
+| 1 aba (nova guia) | 110 | 93 | 82 | 27 |
+| 10 abas carregadas | 109 | 88 | 206 | 25 |
+| 10 abas, 9 suspensas | 114 | 92 | 91 | 28 |
+| 30 abas carregadas | 124 | 90 | 433 | 25 |
+
+- Tirar a ferramenta tirou de 31 a 83 MB da medida. Os números de antes de 2026-11-27 não se comparam com os de agora.
+- Os despertares subiram de 3 para 12 por segundo: sem o DevTools, cada aba de fundo acorda uma vez por segundo, o ritmo que o Chromium dá às abas ocultas. Antes isso ficava escondido.
+- Com 1 aba, cerca de 145 MB da soma são o código do próprio binário do Electron, dividido entre os processos (lido do `smaps`). Não dá para cortar sem compilar outro Electron. A GPU daqui é desenhada por software (llvmpipe, ~68 MB); numa máquina com placa de vídeo o número muda.
+
+## Linha de base anterior: 2026-11-24 (com Playwright conectado)
+
+Contêiner Linux x64 de nuvem, 4 núcleos, Electron 45.4.1, tela virtual (`xvfb`, GPU por software), commit da `develop` depois do PR #42. Três execuções seguidas variaram menos de 1% na memória.
 
 | Cenário | Resultado | Processos | Meta 1.0 (`00-visao.md`) |
 |---|---:|---:|---|
@@ -85,7 +114,7 @@ Também foi conferido:
 - O Glove só roda os processos mínimos: principal, GPU, serviço de rede, interface e um por página. Não há processo reserva (_spare renderer_) nem cache de voltar páginas (_back/forward cache_): ao voltar, `pageshow.persisted` é `false`.
 - O heap de JavaScript da interface tem ~3 MB e 167 elementos. Os ~94 MB do processo dela são o custo base de um renderer do Chromium, não do React.
 - O heap de JavaScript do processo principal tem ~9 MB usados, mais ~13 MB de motores de filtro fora do heap.
-- O Playwright abre o Electron com `--inspect` e `--remote-debugging-port`. Isso pesa um pouco no processo principal: o número real, fora do benchmark, é um pouco menor.
+- Até 2026-11-24, o Playwright abria o Electron com `--inspect` e `--remote-debugging-port`. A FEAT-063 tirou isso, e a diferença foi maior que a esperada (seção de 2026-11-27).
 
 ## Limites conhecidos
 
