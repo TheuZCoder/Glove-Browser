@@ -1,6 +1,6 @@
 /* Favoritos (FEAT-020): estrela na barra e página no mesmo molde do histórico. */
 .address-star {
-  color: #768096;
+  color: light-dark(#596277, #768096);
   border: 0;
   background: none;
   padding: 0;
@@ -8,11 +8,11 @@
 }
 .address-star:hover,
 .address-star.bookmarked {
-  color: #f2c46d;
+  color: light-dark(#835500, #f2c46d);
 }
 .address-zoom {
-  color: #c9d1e4;
-  border: 1px solid #3a4257;
+  color: light-dark(#1c2435, #c9d1e4);
+  border: 1px solid light-dark(#cfd4df, #3a4257);
   border-radius: 10px;
   background: none;
   padding: 1px 7px;
@@ -20,7 +20,7 @@
   font-variant-numeric: tabular-nums;
 }
 .address-zoom:hover {
-  border-color: #6f7a94;
+  border-color: light-dark(#6b7690, #6f7a94);
 }
 .bookmarks-path {
   flex: 1 1 260px;
@@ -29,16 +29,16 @@
   align-items: center;
   gap: 4px;
   font-size: 13px;
-  color: #8f99b3;
+  color: light-dark(#4c5670, #8f99b3);
 }
 .history-tools .bookmarks-crumb {
-  color: #d5dbea;
+  color: light-dark(#161b29, #d5dbea);
   background: transparent;
   border: 0;
   padding: 4px 6px;
 }
 .history-tools .bookmarks-crumb[aria-current='location'] {
-  color: #fff;
+  color: light-dark(#1a1a1a, #fff);
   font-weight: 700;
 }
 .history-tools .bookmarks-path .icon-button {
@@ -58,24 +58,24 @@
 .bookmarks-form input {
   flex: 1;
   min-width: 0;
-  color: #e9edfb;
-  background: #10141e;
-  border: 1px solid #394052;
+  color: light-dark(#121521, #e9edfb);
+  background: light-dark(#eff1f6, #10141e);
+  border: 1px solid light-dark(#d2d6e0, #394052);
   border-radius: 8px;
   padding: 6px 10px;
   font-size: 13px;
 }
 .bookmarks-form button,
 .bookmarks-list .history-confirm button {
-  color: #d5dbea;
-  background: #323a4d;
-  border: 1px solid #47516a;
+  color: light-dark(#161b29, #d5dbea);
+  background: light-dark(#d5d9e3, #323a4d);
+  border: 1px solid light-dark(#c5cad8, #47516a);
   border-radius: 9px;
   padding: 5px 10px;
   font-size: 12px;
 }
 .bookmarks-list .history-confirm button.danger {
-  color: #fff;
+  color: light-dark(#1a1a1a, #fff);
   background: #8c3443;
   border-color: #b5485a;
 }
@@ -86,9 +86,9 @@
 }
 .bookmarks-actions select {
   max-width: 130px;
-  color: #d5dbea;
-  background: #232937;
-  border: 1px solid #394052;
+  color: light-dark(#161b29, #d5dbea);
+  background: light-dark(#e1e4ec, #232937);
+  border: 1px solid light-dark(#d2d6e0, #394052);
   border-radius: 8px;
   padding: 4px 6px;
   font-size: 12px;

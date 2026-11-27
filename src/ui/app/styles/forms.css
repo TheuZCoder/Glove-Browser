@@ -3,8 +3,8 @@
   margin: 26px 0 0;
   max-width: 670px;
   padding: 14px 16px;
-  background: #1c2130;
-  border: 1px solid #3a3560;
+  background: light-dark(#e5e7f0, #1c2130);
+  border: 1px solid light-dark(#cdcae2, #3a3560);
   border-radius: 14px;
   display: flex;
   flex-direction: column;
@@ -13,7 +13,7 @@
 }
 .engine-choice small {
   font-size: 12px;
-  color: #a1aaca;
+  color: light-dark(#353e5e, #a1aaca);
 }
 .engine-choice-options {
   display: flex;
@@ -30,13 +30,13 @@
 .clear-data-field {
   display: grid;
   gap: 5px;
-  color: #bcc5d7;
+  color: light-dark(#283143, #bcc5d7);
 }
 .clear-data-field select,
 .clear-data-field input {
-  color: #e6eaf4;
-  background: #232937;
-  border: 1px solid #394052;
+  color: light-dark(#121621, #e6eaf4);
+  background: light-dark(#e1e4ec, #232937);
+  border: 1px solid light-dark(#d2d6e0, #394052);
   border-radius: 8px;
   padding: 7px 10px;
   font: inherit;
@@ -50,7 +50,7 @@
   padding: 0;
 }
 .clear-data-kinds legend {
-  color: #bcc5d7;
+  color: light-dark(#283143, #bcc5d7);
   margin-bottom: 6px;
 }
 .clear-data-kinds label {
@@ -60,7 +60,7 @@
 }
 .clear-data-hint {
   font-size: 11px;
-  color: #a1aaca;
+  color: light-dark(#353e5e, #a1aaca);
 }
 .clear-data-actions {
   display: flex;

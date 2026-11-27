@@ -2,7 +2,7 @@
 .settings-note {
   margin: 0 0 8px;
   font-size: 12px;
-  color: #a1aaca;
+  color: light-dark(#353e5e, #a1aaca);
 }
 .proxy-kinds {
   display: flex;
@@ -14,5 +14,5 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  color: #8fd6a8;
+  color: light-dark(#1f6e3d, #8fd6a8);
 }

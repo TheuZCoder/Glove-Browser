@@ -1,7 +1,7 @@
 /* O que o Glove enviou (FEAT-051). Reaproveita a tabela do gerenciador de tarefas. */
 .connections-table tr[data-unexpected='true'] th,
 .connections-table tr[data-unexpected='true'] td {
-  color: #ffb4b4;
+  color: light-dark(#a11717, #ffb4b4);
 }
 .connections-destination {
   white-space: normal;
@@ -12,15 +12,15 @@
   margin-top: 12px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: #3a1f24;
-  border: 1px solid #7a3340;
-  color: #ffd7d7;
+  background: light-dark(#eedfe2, #3a1f24);
+  border: 1px solid light-dark(#e3bcc3, #7a3340);
+  color: light-dark(#211212, #ffd7d7);
   font-size: 13px;
 }
 .connections-standing {
   margin: 8px 0 0;
   padding-left: 18px;
   font-size: 13px;
-  color: #c6cde0;
+  color: light-dark(#1f2639, #c6cde0);
   line-height: 1.6;
 }

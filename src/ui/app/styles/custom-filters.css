@@ -9,13 +9,13 @@
     'Cascadia Mono',
     'DejaVu Sans Mono',
     monospace;
-  color: #d5dbea;
-  background: #191d29;
-  border: 1px solid #323746;
+  color: light-dark(#161b29, #d5dbea);
+  background: light-dark(#e8ebf1, #191d29);
+  border: 1px solid light-dark(#d9dbe4, #323746);
   border-radius: 10px;
 }
 .custom-rules-field textarea:focus-visible {
-  outline: 2px solid #758ffb;
+  outline: 2px solid light-dark(#1732a1, #758ffb);
   outline-offset: 2px;
 }
 .custom-list-form {

@@ -7,35 +7,35 @@
   gap: 10px;
   padding: 24px;
   text-align: center;
-  color: #c9d1e4;
+  color: light-dark(#1c2435, #c9d1e4);
 }
 .page-error h1 {
   margin: 6px 0 0;
   font-size: 20px;
   font-weight: 700;
-  color: #eef1fa;
+  color: light-dark(#121621, #eef1fa);
 }
 .page-error-icon {
-  color: #e58a9c;
+  color: light-dark(#962138, #e58a9c);
 }
 .page-error-url {
   margin: 0;
   font-size: 13px;
-  color: #9daac4;
+  color: light-dark(#3b4862, #9daac4);
   max-width: 70vw;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .page-error-icon.insecure {
-  color: #f2c879;
+  color: light-dark(#835500, #f2c879);
 }
 .page-error-text {
   margin: 0;
   max-width: 520px;
   font-size: 13px;
   line-height: 1.6;
-  color: #bcc5d7;
+  color: light-dark(#283143, #bcc5d7);
 }
 .page-error-actions {
   display: flex;
@@ -45,16 +45,16 @@
 }
 .page-error button.secondary {
   background: none;
-  border: 1px solid #485068;
-  color: #c9d1e4;
+  border: 1px solid light-dark(#c6cad7, #485068);
+  color: light-dark(#1c2435, #c9d1e4);
 }
 .page-error button.secondary:hover {
-  background: #2a3142;
+  background: light-dark(#dbdfe8, #2a3142);
 }
 .page-error-detail {
   margin: 0;
   font-size: 12px;
-  color: #7c89a8;
+  color: light-dark(#576483, #7c89a8);
   font-family: ui-monospace, monospace;
 }
 .page-error button {
@@ -84,8 +84,8 @@
   transform: translateX(-50%);
   z-index: 100;
   max-width: min(640px, 70vw);
-  background: #5b2c3c;
-  color: #fff;
+  background: light-dark(#e5cfd6, #5b2c3c);
+  color: light-dark(#1a1a1a, #fff);
   border: 1px solid #b65c70;
   padding: 8px 12px;
   border-radius: 10px;
@@ -93,12 +93,12 @@
   align-items: center;
   gap: 12px;
   font-size: 12px;
-  box-shadow: 0 12px 25px #0007;
+  box-shadow: 0 12px 25px light-dark(#0000002a, #0007);
 }
 .toast button {
   border: 0;
   background: transparent;
-  color: #fff;
+  color: light-dark(#1a1a1a, #fff);
   display: grid;
 }
 .spin {
