@@ -92,6 +92,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-RES-08 | Ler a aba suspensa sem recarregar | S | 8 | Ao suspender, o Glove guarda na memória o título e o texto da página; abrir a aba mostra esse texto sem criar processo; a página só recarrega quando o usuário pede (FEAT-052) |
 | RF-RES-09 | Orçamento de CPU por site | S | 8 | Uma aba acima do limite do perfil (Economia 30%, Equilíbrio 60% de um núcleo) por 30 s fica 4× mais lenta e a barra avisa; um clique libera o site para sempre; nada é medido sem página aberta ou no perfil Desempenho (FEAT-053) |
 | RF-RES-10 | Dieta de página | S | 8 | No perfil Economia, a página que passa de 3 MB deixa de baixar vídeo, áudio e fontes da web até trocar de documento; a barra conta os itens parados e um clique libera o site até fechar o Glove; nos outros perfis nada é ouvido (FEAT-059) |
+| RF-RES-11 | Um processo por site | M | 9 | Abas do mesmo site, na mesma sessão, dividem um processo de página; sites diferentes e as janelas privada e Tor nunca dividem (FEAT-064) |
 
 ### DAT — Dados do usuário
 

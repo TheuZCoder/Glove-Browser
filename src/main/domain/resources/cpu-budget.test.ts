@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { CPU_STRIKES_TO_THROTTLE, judgeCpuUse, type CpuSample } from './cpu-budget';
+import {
+  CPU_STRIKES_TO_THROTTLE,
+  judgeCpuUse,
+  shareAudioByProcess,
+  type CpuSample,
+} from './cpu-budget';
 
 const sample = (overrides: Partial<CpuSample> = {}): CpuSample => ({
   contentsId: 1,
@@ -39,5 +44,21 @@ describe('judgeCpuUse (FEAT-053)', () => {
 
   it('CA-04: sem orçamento no perfil Desempenho', () => {
     expect(judgeCpuUse([sample()], new Map([[1, 9]]), null, never).throttle).toEqual([]);
+  });
+});
+
+describe('shareAudioByProcess (FEAT-064)', () => {
+  it('CA-04: uma aba tocando áudio protege as vizinhas do mesmo processo', () => {
+    const samples = shareAudioByProcess([
+      { ...sample({ contentsId: 1 }), pid: 10 },
+      { ...sample({ contentsId: 2, isAudible: true }), pid: 10 },
+      { ...sample({ contentsId: 3 }), pid: 20 },
+    ]);
+    expect(samples.map(({ contentsId, isAudible }) => [contentsId, isAudible])).toEqual([
+      [1, true],
+      [2, true],
+      [3, false],
+    ]);
+    expect(run(samples, CPU_STRIKES_TO_THROTTLE).throttle).toEqual([3]);
   });
 });

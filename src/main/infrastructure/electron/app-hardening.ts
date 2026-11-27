@@ -1,4 +1,5 @@
 import type { App, Menu } from 'electron';
+import { shareProcessPerSite } from './process-model';
 
 export type AppHardeningOptions = {
   /** Preferência do usuário (FEAT-005); só vale se aplicada antes de `app.whenReady()`. */
@@ -19,6 +20,9 @@ export function hardenApp(app: App, options: AppHardeningOptions): void {
   // O menu padrão do Electron abre o DevTools e recarrega a UI (Ctrl+Shift+I, Ctrl+R); os
   // atalhos do Glove são tratados à parte, em `before-input-event`. Sem ele, menos memória.
   options.menu.setApplicationMenu(null);
+
+  // FEAT-064: abas do mesmo site dividem um processo; sites e sessões diferentes, nunca.
+  shareProcessPerSite(app.commandLine);
 
   // RF-PRV-03 / ADR-0011: o Electron não expõe a configuração de cookies de terceiros do
   // Chrome. Esta opção do Chromium liga o bloqueio no serviço de rede, para todas as sessões:
