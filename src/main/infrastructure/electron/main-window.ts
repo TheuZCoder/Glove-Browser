@@ -26,7 +26,7 @@ export function createMainWindow(options: MainWindowOptions): BrowserWindow {
     event.preventDefault();
   });
 
-  // BUG-004: o servidor do Vite só vale fora do app empacotado e na própria máquina.
+  // BUG-005: o servidor do Vite só vale fora do app empacotado e na própria máquina.
   const devServerUrl = process.env.ELECTRON_RENDERER_URL;
   void window.loadURL(uiStartUrl({ devServerUrl, packaged: app.isPackaged }));
   return window;

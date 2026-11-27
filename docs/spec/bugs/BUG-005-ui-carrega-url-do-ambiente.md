@@ -1,9 +1,9 @@
-# BUG-004 — A UI do app instalado carrega o endereço de uma variável de ambiente
+# BUG-005 — A UI do app instalado carrega o endereço de uma variável de ambiente
 
 | Campo | Valor |
 |---|---|
 | **Status** | Em homologação |
-| **Branch** | `bugfix/004-ui-carrega-url-do-ambiente` |
+| **Branch** | `bugfix/004-ui-carrega-url-do-ambiente` (PR #108; renumerado para BUG-005 porque o BUG-004 do YouTube entrou ao mesmo tempo) |
 | **Gravidade** | Média (segurança) |
 | **Requisito/feature afetado** | RNF-SEG-06 · RNF-SEG-09 (ADR-0013) · FEAT-025 |
 | **Versão onde ocorre** | develop até `6fc5254` |
@@ -34,7 +34,7 @@ Achado na auditoria de segurança da Fase 11.
 
 | Teste | Arquivo | Falhava antes da correção? |
 |---|---|---|
-| `uiStartUrl (BUG-004)`: empacotado ignora a variável; no desenvolvimento só o servidor local | `src/main/infrastructure/electron/ui-files.test.ts` | Sim (a função não existia; a regra estava inline) |
+| `uiStartUrl (BUG-005)`: empacotado ignora a variável; no desenvolvimento só o servidor local | `src/main/infrastructure/electron/ui-files.test.ts` | Sim (a função não existia; a regra estava inline) |
 
 ## 6. Impacto em privacidade, segurança e recursos
 

@@ -40,7 +40,7 @@ function isLocalDevServer(address: string): boolean {
 }
 
 /**
- * Endereço que a janela da UI carrega (BUG-004). A UI tem o preload com `window.glove`, então
+ * Endereço que a janela da UI carrega (BUG-005). A UI tem o preload com `window.glove`, então
  * no app empacotado ela é sempre a embutida: uma variável de ambiente (`ELECTRON_RENDERER_URL`)
  * não pode trocá-la por uma página qualquer, como os fuses já impedem com o `NODE_OPTIONS`.
  */
