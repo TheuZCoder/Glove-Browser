@@ -1,12 +1,9 @@
-import { BrowserWindow } from 'electron';
+import { app, BrowserWindow } from 'electron';
+import { uiStartUrl } from './ui-files';
 import { uiWebPreferences } from './web-preferences';
 
 export type MainWindowOptions = {
   preloadPath: string;
-  /** URL do servidor de desenvolvimento; ausente no build de produção. */
-  devServerUrl: string | undefined;
-  /** Endereço da interface no build (`glove://ui/index.html`). */
-  uiUrl: string;
   /** Cor de fundo antes de a UI desenhar (`windowBackground`, FEAT-065). */
   backgroundColor: string;
 };
@@ -29,7 +26,8 @@ export function createMainWindow(options: MainWindowOptions): BrowserWindow {
     event.preventDefault();
   });
 
-  if (options.devServerUrl) void window.loadURL(options.devServerUrl);
-  else void window.loadURL(options.uiUrl);
+  // BUG-004: o servidor do Vite só vale fora do app empacotado e na própria máquina.
+  const devServerUrl = process.env.ELECTRON_RENDERER_URL;
+  void window.loadURL(uiStartUrl({ devServerUrl, packaged: app.isPackaged }));
   return window;
 }

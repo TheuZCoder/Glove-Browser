@@ -22,7 +22,6 @@ import { ElectronTabSurface } from './infrastructure/electron/tab-surface';
 import { JsonPreferencesRepository } from './infrastructure/storage/json-preferences-repository';
 import { SqliteHistoryRepository } from './infrastructure/storage/sqlite-history-repository';
 import { SqliteBookmarkRepository } from './infrastructure/storage/sqlite-bookmark-repository';
-import { UI_URL } from './infrastructure/electron/ui-files';
 import { registerUiScheme, serveUi } from './infrastructure/electron/ui-protocol';
 import type { SavedWindow } from './domain/session/saved-session';
 import { electronBrowsingData } from './infrastructure/electron/browsing-data';
@@ -207,8 +206,6 @@ function openBrowserWindow(
 ): void {
   const window = createMainWindow({
     preloadPath: join(__dirname, '../preload/index.js'),
-    devServerUrl: process.env.ELECTRON_RENDERER_URL,
-    uiUrl: UI_URL,
     backgroundColor: appearance.backgroundFor(scope),
   });
   const { partition, target, downloads } = browsingSessions.prepare(scope, tor);
