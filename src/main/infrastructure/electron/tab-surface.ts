@@ -1,5 +1,5 @@
 import { WebContentsView, type BrowserWindow, type WebContents } from 'electron';
-import type { BrowserWindowConstructorOptions, NavigationEntry } from 'electron';
+import type { NavigationEntry } from 'electron';
 import type { TabFossil } from '../../../contracts/fossil';
 import { CHROME_HEIGHT } from '../../../contracts/layout';
 import type {
@@ -9,16 +9,11 @@ import type {
   TabView,
   TabViewEvents,
 } from '../../application/ports';
-import { externalSchemeOf } from '../../domain/external-protocols';
-import { isSafeWebUrl } from '../../domain/navigation';
-import { isActivatingInput, UserActivation } from '../../domain/popups/popup-policy';
 import type { KeyInput } from '../../domain/shortcuts';
+import { guardPage, type PopupWindowOptions } from './tab-guards';
 import { tabWebPreferences } from './web-preferences';
 import { capturePageFossil } from './page-fossil';
 import { requestGateOf } from './request-gate';
-
-/** Opções que o Electron passa a `createWindow`; levam o WebContents do pop-up, fora dos tipos. */
-type PopupWindowOptions = BrowserWindowConstructorOptions & { webContents?: WebContents };
 
 /** Código do Chromium para navegação cancelada (comum em redirects); não é erro para o usuário. */
 const ERR_ABORTED = -3;
@@ -278,58 +273,13 @@ export class ElectronTabSurface implements TabSurface {
     contents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp');
     forwardPageEvents(contents, events);
 
-    // Pop-up só com gesto do usuário, e sempre como aba do Glove, nunca janela (FEAT-009).
-    const activation = new UserActivation();
-    contents.on('input-event', (_event, input) => {
-      const key =
-        'keyCode' in input && typeof input.keyCode === 'string' ? input.keyCode : undefined;
-      if (isActivatingInput(input.type, key)) activation.record(Date.now());
+    guardPage(contents, events, {
+      partition: this.options.partition,
+      adoptPopup: (accept, options) =>
+        this.electronViewOf(accept({ kind: 'popup-contents', state: options })).webContents,
     });
-    // Fora da web, só esquemas da lista e com gesto, e o usuário confirma (FEAT-012). O resto
-    // (`file:`, `javascript:`...) é ignorado.
-    const requestExternal = (url: string) => {
-      if (externalSchemeOf(url) !== null && activation.consume(Date.now())) {
-        events.onExternalProtocol(url);
-      }
-    };
-    this.handleWindowOpen(contents, events, activation, requestExternal);
-    guardNavigation(contents, events, requestExternal);
     contents.on('before-input-event', (event, input) => {
       if (this.options.onKeyInput(input)) event.preventDefault();
-    });
-  }
-
-  /** Pedidos de `window.open` e `target=_blank`: viram aba do Glove ou são negados. */
-  private handleWindowOpen(
-    contents: WebContents,
-    events: TabViewEvents,
-    activation: UserActivation,
-    requestExternal: (url: string) => void,
-  ): void {
-    contents.setWindowOpenHandler(({ url }) => {
-      if (!isSafeWebUrl(url)) {
-        requestExternal(url);
-        return { action: 'deny' };
-      }
-      if (!activation.consume(Date.now())) {
-        events.onPopupBlocked(url);
-        return { action: 'deny' };
-      }
-      const accept = events.onPopupRequested(url);
-      if (!accept) return { action: 'deny' };
-      return {
-        action: 'allow',
-        // A aba do pop-up vive por conta própria, mesmo se a aba de origem fechar.
-        outlivesOpener: true,
-        // Mesmas proteções de toda aba, por cima do que a página pedir em `features`.
-        overrideBrowserWindowOptions: {
-          webPreferences: tabWebPreferences(this.options.partition),
-        },
-        createWindow: (options) => {
-          const view = accept({ kind: 'popup-contents', state: options });
-          return this.electronViewOf(view).webContents;
-        },
-      };
     });
   }
 }
@@ -382,31 +332,5 @@ function watchPageProcess(view: ElectronTabView, events: TabViewEvents): void {
   });
   contents.on('responsive', () => {
     events.onResponsive();
-  });
-}
-
-/**
- * Links, scripts e redirecionamentos passam pelo HTTPS por padrão (FEAT-011) e perdem os
- * parâmetros de rastreio (FEAT-018). Esquemas fora da web nunca carregam na aba.
- */
-function guardNavigation(
-  contents: WebContents,
-  events: TabViewEvents,
-  requestExternal: (url: string) => void,
-): void {
-  contents.on('will-navigate', (event) => {
-    if (!isSafeWebUrl(event.url)) {
-      event.preventDefault();
-      requestExternal(event.url);
-    } else if (events.onNavigationRequested(event.url)) {
-      event.preventDefault();
-    }
-  });
-  contents.on('will-redirect', (event) => {
-    if (!isSafeWebUrl(event.url)) {
-      event.preventDefault();
-    } else if (event.isMainFrame && events.onNavigationRequested(event.url)) {
-      event.preventDefault();
-    }
   });
 }
