@@ -1,5 +1,6 @@
 import type { ElectronApplication, Page } from '@playwright/test';
 import { expect, navigate, test } from './glove-app';
+import { waitForPageInput } from './page-input';
 
 // FEAT-007. Com a opção de teste, uma aba em segundo plano é suspensa depois de meio segundo.
 const FORM_PAGE = `<title>Formulario</title><body><input id="campo" autofocus><script>
@@ -72,6 +73,7 @@ test('CA-04: a aba com formulário editado não é suspensa', async ({
   // Clicar e digitar de verdade na página: o Chromium só respeita o `beforeunload` depois de um
   // gesto do usuário. O clique também dá o foco ao campo, o que `focus()` sozinho não garante no
   // Windows.
+  await waitForPageInput(app, '/form');
   await app.evaluate(async ({ webContents }) => {
     const page = webContents.getAllWebContents().find((c) => c.getURL().endsWith('/form'));
     if (!page) throw new Error('Página do formulário não encontrada.');
