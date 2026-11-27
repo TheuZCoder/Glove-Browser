@@ -49,9 +49,10 @@ export class SqliteBookmarkRepository implements BookmarkRepository {
   private readonly urls = new Map<string, number>();
 
   constructor(private readonly options: SqliteBookmarkOptions) {
+    let database: DatabaseSync | undefined;
     try {
       mkdirSync(dirname(options.path), { recursive: true });
-      const database = new DatabaseSync(options.path);
+      database = new DatabaseSync(options.path);
       database.exec('PRAGMA journal_mode = WAL');
       database.exec('PRAGMA synchronous = NORMAL');
       database.exec('PRAGMA cache_size = -256');
@@ -65,6 +66,8 @@ export class SqliteBookmarkRepository implements BookmarkRepository {
       for (const { url } of rows) this.count(url, 1);
       this.database = database;
     } catch (error) {
+      // Um arquivo que abriu mas não é um banco válido ficaria preso (no Windows, nem apaga).
+      database?.close();
       options.logger.error('Glove: não foi possível abrir os favoritos; seguindo sem eles.', error);
     }
   }

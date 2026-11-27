@@ -35,9 +35,10 @@ export class SqlitePermissionDiaryRepository implements PermissionDiaryRepositor
   private statements: Statements | null = null;
 
   constructor(private readonly options: SqlitePermissionDiaryOptions) {
+    let database: DatabaseSync | undefined;
     try {
       mkdirSync(dirname(options.path), { recursive: true });
-      const database = new DatabaseSync(options.path);
+      database = new DatabaseSync(options.path);
       database.exec('PRAGMA journal_mode = WAL');
       database.exec('PRAGMA synchronous = NORMAL');
       database.exec('PRAGMA cache_size = -128');
@@ -58,6 +59,8 @@ export class SqlitePermissionDiaryRepository implements PermissionDiaryRepositor
       };
       this.database = database;
     } catch (error) {
+      // Um arquivo que abriu mas não é um banco válido ficaria preso (no Windows, nem apaga).
+      database?.close();
       options.logger.error(
         'Glove: não foi possível abrir o diário de permissões; seguindo sem ele.',
         error,
