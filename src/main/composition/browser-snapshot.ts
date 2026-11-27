@@ -16,7 +16,11 @@ export type SnapshotSources = {
   updates: UpdateService;
   preferences: () => Preferences;
   /** O que vale nesta execução para cookies de terceiros: só muda ao reiniciar (ADR-0011). */
-  thirdPartyCookiesBlockedNow: () => boolean;
+  /**
+   * As preferências lidas ao abrir: o que virou opção do Chromium (cookies de terceiros,
+   * ADR-0011; modo escuro forçado, FEAT-065) só muda ao reiniciar.
+   */
+  startupPreferences: () => Preferences;
   /** Modo tela compartilhada (FEAT-061). */
   presenting: () => boolean;
 };
@@ -42,7 +46,7 @@ export function browserSnapshot(
       searchEngine: preferences.searchEngine,
       resourceProfile: preferences.resourceProfile,
       blockThirdPartyCookies: preferences.blockThirdPartyCookies,
-      thirdPartyCookiesBlockedNow: sources.thirdPartyCookiesBlockedNow(),
+      thirdPartyCookiesBlockedNow: sources.startupPreferences().blockThirdPartyCookies,
       sitePermissions: listDecisions(permissions.savedDecisions),
       askDownloadLocation: preferences.askDownloadLocation,
       restoreSession: preferences.restoreSession,
@@ -55,6 +59,9 @@ export function browserSnapshot(
       learnedFingerprinters: preferences.learnedFingerprinters,
       quarantineExternalLinks: preferences.quarantineExternalLinks,
       vaultSites: preferences.vaultSites,
+      appearance: preferences.appearance,
+      forceDarkPages: preferences.forceDarkPages,
+      forceDarkPagesNow: sources.startupPreferences().forceDarkPages,
     },
   };
 }

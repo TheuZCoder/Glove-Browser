@@ -15,23 +15,23 @@
   gap: 6px 12px;
   margin: 0 0 14px;
   font-size: 12px;
-  color: #bcc5d7;
+  color: light-dark(#283143, #bcc5d7);
 }
 .blocked-breakdown dt:first-child {
   font-weight: 700;
-  color: #e8ecf5;
+  color: light-dark(#121721, #e8ecf5);
 }
 .blocked-breakdown dd {
   margin: 0;
   font-weight: 700;
-  color: #e8ecf5;
+  color: light-dark(#121721, #e8ecf5);
   font-variant-numeric: tabular-nums;
 }
 .blocked-session {
   grid-column: 1 / -1;
   margin-top: 4px;
   font-size: 11px;
-  color: #929cb5;
+  color: light-dark(#4a546d, #929cb5);
 }
 
 /* FEAT-055: o escudo de formulário barrou um envio do que foi digitado. */
@@ -42,5 +42,5 @@
   border-radius: 6px;
   background: rgba(61, 169, 127, 0.12);
   font-size: 12px;
-  color: #e8ecf5;
+  color: light-dark(#121721, #e8ecf5);
 }

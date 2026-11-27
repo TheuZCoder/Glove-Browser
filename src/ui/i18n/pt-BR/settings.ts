@@ -1,6 +1,6 @@
 import type { ClearDataPeriod } from '../../../contracts/clear-data';
 import type { PermissionKind } from '../../../contracts/permissions';
-import type { ResourceProfile, UpdateStatus } from '../../../contracts/settings';
+import type { Appearance, ResourceProfile, UpdateStatus } from '../../../contracts/settings';
 
 const momentFormat = new Intl.DateTimeFormat('pt-BR', {
   day: '2-digit',
@@ -25,6 +25,18 @@ export const settings = {
     title: 'Configurações',
     close: 'Fechar configurações',
     search: { title: 'Buscador' },
+    appearance: {
+      title: 'Aparência',
+      options: {
+        system: { name: 'Sistema', hint: 'Igual ao tema do computador' },
+        light: { name: 'Claro', hint: 'Interface clara e sites no tema claro' },
+        dark: { name: 'Escuro', hint: 'Interface escura e sites no tema escuro, se tiverem' },
+      } satisfies Record<Appearance, { name: string; hint: string }>,
+      note: 'Vale para a interface e para os sites que têm tema claro e escuro. Janelas privadas ficam sempre escuras.',
+      forceDark: 'Escurecer também sites sem tema escuro',
+      forceDarkHint:
+        'O Chromium escurece as cores ao desenhar a página. Pode errar em imagens e gráficos e gasta um pouco mais de CPU.',
+    },
     resources: {
       title: 'Uso de memória',
       profiles: {

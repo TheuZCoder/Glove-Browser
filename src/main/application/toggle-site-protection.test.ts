@@ -59,7 +59,7 @@ describe('toggleSiteProtection', () => {
     await toggleSiteProtection(deps);
     expect(blocker.snapshot().exceptions).toEqual(['example.com']);
     expect(repository.save).toHaveBeenCalledWith({
-      version: 18,
+      version: 19,
       adblockEnabled: true,
       protectionExceptions: ['example.com'],
       filterUpdatesEnabled: true,
@@ -78,6 +78,8 @@ describe('toggleSiteProtection', () => {
       learnedFingerprinters: [],
       quarantineExternalLinks: true,
       vaultSites: [],
+      appearance: 'dark',
+      forceDarkPages: false,
     });
     expect(reloadActiveTab).toHaveBeenCalledOnce();
     expect(isExempt('https://shop.example.com/')).toBe(true);

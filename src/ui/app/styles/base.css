@@ -8,8 +8,15 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  color: #e8ecf5;
-  background: #10141e;
+  /*
+   * Tema (FEAT-065): toda cor é `light-dark(<claro>, <escuro>)`. O Chromium escolhe pelo
+   * `prefers-color-scheme`, que segue a Aparência escolhida (o principal muda
+   * `nativeTheme.themeSource`). Sem JavaScript nem troca de folha de estilo. Cor nova na UI
+   * precisa dos dois valores.
+   */
+  color-scheme: light dark;
+  color: light-dark(#121721, #e8ecf5);
+  background: light-dark(#eff1f6, #10141e);
   /* --tabs-height, --toolbar-height e --chrome-height vêm de contracts/layout.ts (ui/main.tsx). */
 }
 * {
@@ -33,7 +40,7 @@ button {
 }
 button:focus-visible,
 input:focus-visible {
-  outline: 2px solid #758ffb;
+  outline: 2px solid light-dark(#1732a1, #758ffb);
   outline-offset: 2px;
 }
 button:disabled {

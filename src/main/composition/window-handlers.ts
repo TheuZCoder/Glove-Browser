@@ -111,10 +111,30 @@ function downloadHandlers(
   };
 }
 
+/** Abre uma janela privada; com `tor`, saindo pela rede Tor (FEAT-004, FEAT-035). */
+type OpenPrivateWindow = (options: { tor: boolean }) => void;
+
+function newWindowHandlers(
+  openPrivate: OpenPrivateWindow,
+): Pick<IpcHandlers, 'window:open-private' | 'window:open-tor'> {
+  return {
+    'window:open-private': () => {
+      openPrivate({ tor: false });
+    },
+    'window:open-tor': () => {
+      openPrivate({ tor: true });
+    },
+  };
+}
+
 /**
- * Pedidos da UI que agem só na janela que pediu: abas, sobreposições, pedidos de outro
- * aplicativo e downloads. Nenhum precisa de outro serviço além da própria janela.
+ * Pedidos da UI sobre janelas: abas, sobreposições, pedidos de outro aplicativo e downloads agem
+ * só na janela que pediu; os de abrir janela privada ou Tor criam outra.
  */
-export function windowHandlers(runtimeOf: RuntimeOf) {
-  return { ...tabHandlers(runtimeOf), ...downloadHandlers(runtimeOf) };
+export function windowHandlers(runtimeOf: RuntimeOf, openPrivate: OpenPrivateWindow) {
+  return {
+    ...tabHandlers(runtimeOf),
+    ...downloadHandlers(runtimeOf),
+    ...newWindowHandlers(openPrivate),
+  };
 }

@@ -19,6 +19,17 @@ export const SEARCH_ENGINE_IDS = Object.keys(SEARCH_ENGINES) as SearchEngineId[]
 /** Enquanto o usuário não escolhe, a busca usa este (o mesmo do MVP). */
 export const FALLBACK_SEARCH_ENGINE: SearchEngineId = 'duckduckgo';
 
+/**
+ * Aparência (FEAT-065): o tema da interface e o esquema de cores que os sites veem em
+ * `prefers-color-scheme`. Os valores são os de `nativeTheme.themeSource` do Electron.
+ */
+export const APPEARANCES = ['system', 'light', 'dark'] as const;
+
+export type Appearance = (typeof APPEARANCES)[number];
+
+/** O Glove nasceu escuro: quem já usa não vê a interface mudar sozinha. */
+export const DEFAULT_APPEARANCE: Appearance = 'dark';
+
 /** Perfis de recursos (RF-RES-03, D-21). */
 export const RESOURCE_PROFILES = ['economy', 'balanced', 'performance'] as const;
 
@@ -75,4 +86,10 @@ export type SettingsState = {
   quarantineExternalLinks: boolean;
   /** Sites em modo cofre, em ordem alfabética (FEAT-060). */
   vaultSites: readonly string[];
+  /** Tema da interface e dos sites (FEAT-065). */
+  appearance: Appearance;
+  /** Preferência salva: escurecer sites que não têm modo escuro (FEAT-065). */
+  forceDarkPages: boolean;
+  /** O que vale nesta execução: a opção do Chromium só muda ao reiniciar. */
+  forceDarkPagesNow: boolean;
 };

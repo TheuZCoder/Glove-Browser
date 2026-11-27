@@ -1,4 +1,5 @@
 import {
+  APPEARANCES,
   RESOURCE_PROFILES,
   SEARCH_ENGINE_IDS,
   SEARCH_ENGINES,
@@ -29,6 +30,52 @@ export function SearchSection({ settings, onSetSearchEngine }: SectionProps) {
           />
         ))}
       </div>
+    </section>
+  );
+}
+
+/**
+ * Aparência (FEAT-065): Sistema, Claro ou Escuro vale na hora; escurecer sites sem tema escuro
+ * só vale depois de reiniciar, como os cookies de terceiros.
+ */
+export function AppearanceSection({
+  settings,
+  onSetAppearance,
+  onSetForceDarkPages,
+}: SectionProps) {
+  const text = t.settings.appearance;
+  return (
+    <section aria-labelledby="settings-appearance">
+      <h2 id="settings-appearance">{text.title}</h2>
+      <div role="radiogroup" aria-labelledby="settings-appearance" className="settings-options">
+        {APPEARANCES.map((appearance) => (
+          <Choice
+            key={appearance}
+            label={text.options[appearance].name}
+            hint={text.options[appearance].hint}
+            checked={settings.appearance === appearance}
+            onSelect={() => {
+              onSetAppearance(appearance);
+            }}
+          />
+        ))}
+      </div>
+      <p className="settings-hint">{text.note}</p>
+      <SwitchRow
+        label={text.forceDark}
+        hint={
+          <>
+            <small>{text.forceDarkHint}</small>
+            {settings.forceDarkPages !== settings.forceDarkPagesNow && (
+              <small className="settings-warning" data-testid="force-dark-restart-notice">
+                {t.settings.privacy.restartNotice}
+              </small>
+            )}
+          </>
+        }
+        checked={settings.forceDarkPages}
+        onChange={onSetForceDarkPages}
+      />
     </section>
   );
 }

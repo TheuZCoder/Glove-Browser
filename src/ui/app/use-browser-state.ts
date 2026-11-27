@@ -39,6 +39,9 @@ const INITIAL_STATE: BrowserState = {
     learnedFingerprinters: [],
     quarantineExternalLinks: true,
     vaultSites: [],
+    appearance: 'dark',
+    forceDarkPages: false,
+    forceDarkPagesNow: false,
   },
 };
 

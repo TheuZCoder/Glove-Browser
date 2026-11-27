@@ -7,7 +7,7 @@
   bottom: 0;
   z-index: 80;
   overflow-y: auto;
-  background: #10141e;
+  background: light-dark(#eff1f6, #10141e);
 }
 .settings-content {
   width: min(680px, calc(100% - 32px));
@@ -25,8 +25,8 @@
 .settings-page section {
   margin-top: 26px;
   padding: 18px;
-  background: #191d29;
-  border: 1px solid #323746;
+  background: light-dark(#fff, #191d29);
+  border: 1px solid light-dark(#d9dbe4, #323746);
   border-radius: 14px;
 }
 .settings-page h2 {
@@ -36,7 +36,7 @@
 .settings-page h3 {
   font-size: 13px;
   margin: 18px 0 8px;
-  color: #bcc5d7;
+  color: light-dark(#283143, #bcc5d7);
 }
 .settings-options {
   display: flex;
@@ -48,9 +48,9 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 3px;
-  color: #d5dbea;
-  background: #232937;
-  border: 1px solid #394052;
+  color: light-dark(#161b29, #d5dbea);
+  background: light-dark(#f1f3f7, #232937);
+  border: 1px solid light-dark(#d2d6e0, #394052);
   border-radius: 10px;
   padding: 9px 13px;
   font-size: 13px;
@@ -61,13 +61,13 @@
 .settings-list small {
   display: block;
   font-size: 11px;
-  color: #a1aaca;
+  color: light-dark(#353e5e, #a1aaca);
   margin-top: 3px;
 }
 .settings-choice.checked {
-  border-color: #7776f1;
-  background: #2e2c52;
-  color: #fff;
+  border-color: light-dark(#6b69e0, #7776f1);
+  background: light-dark(#e7e6fb, #2e2c52);
+  color: light-dark(#1a1a1a, #fff);
 }
 .settings-row {
   display: flex;
@@ -78,14 +78,14 @@
   font-size: 13px;
 }
 .settings-row + .settings-row {
-  border-top: 1px solid #2c3242;
+  border-top: 1px solid light-dark(#dbdee7, #2c3242);
 }
 .settings-warning.settings-warning {
-  color: #f2c46d;
+  color: light-dark(#835500, #f2c46d);
 }
 .settings-empty {
   font-size: 12px;
-  color: #a1aaca;
+  color: light-dark(#353e5e, #a1aaca);
   margin: 0;
 }
 .settings-list {
@@ -103,15 +103,22 @@
   overflow-wrap: anywhere;
 }
 .settings-list li + li {
-  border-top: 1px solid #2c3242;
+  border-top: 1px solid light-dark(#dbdee7, #2c3242);
 }
 .settings-list button,
 .engine-choice-options button {
-  color: #d5dbea;
-  background: #323a4d;
-  border: 1px solid #47516a;
+  color: light-dark(#161b29, #d5dbea);
+  background: light-dark(#eceef4, #323a4d);
+  border: 1px solid light-dark(#c5cad8, #47516a);
   border-radius: 9px;
   padding: 6px 11px;
   font-size: 12px;
   font-weight: 650;
+}
+/* Explicação curta abaixo de um grupo de opções (cofre, fingerprinting, aparência). */
+.settings-hint {
+  margin: 10px 0 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: light-dark(#596277, #a1aaca);
 }

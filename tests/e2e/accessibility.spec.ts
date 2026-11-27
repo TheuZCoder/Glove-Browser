@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import axe from 'axe-core';
+import type { GloveAPI } from '../../src/contracts/glove-api';
 import { expect, navigate, test } from './glove-app';
 
 // Auditoria de acessibilidade (FEAT-030, RNF-A11Y). O axe confere cada tela da UI nas regras
@@ -20,11 +21,26 @@ async function violations(ui: Page) {
   }));
 }
 
-test('telas principais sem violações WCAG 2.1 AA', async ({ glove: { ui }, server }) => {
+// Cada tema tem a sua paleta (FEAT-065, CA-08): as duas passam pela mesma auditoria.
+for (const appearance of ['dark', 'light'] as const) {
+  test(`telas principais sem violações WCAG 2.1 AA (tema ${appearance})`, async ({
+    glove: { ui },
+    server,
+  }) => {
+    await ui.evaluate(
+      (chosen) =>
+        (globalThis as unknown as { glove: GloveAPI }).glove.settings.setAppearance(chosen),
+      appearance,
+    );
+    await auditMainScreens(ui, server.url('/'));
+  });
+}
+
+async function auditMainScreens(ui: Page, pageUrl: string): Promise<void> {
   const report: Record<string, unknown> = {};
   report['nova guia'] = await violations(ui);
 
-  await navigate(ui, server.url('/'));
+  await navigate(ui, pageUrl);
   await expect(ui.getByRole('tab', { name: /Inicio/ })).toBeVisible();
   report['página aberta'] = await violations(ui);
 
@@ -58,7 +74,7 @@ test('telas principais sem violações WCAG 2.1 AA', async ({ glove: { ui }, ser
   }
 
   expect(report).toEqual(Object.fromEntries(Object.keys(report).map((key) => [key, []])));
-});
+}
 
 test('as abas seguem o padrão do teclado: setas trocam, Delete fecha', async ({
   glove: { ui },

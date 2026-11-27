@@ -1,7 +1,7 @@
 /* Página de histórico (FEAT-019): mesma moldura da página de configurações. */
 .history-note {
   font-size: 12px;
-  color: #a1aaca;
+  color: light-dark(#353e5e, #a1aaca);
   margin: 8px 0 0;
 }
 .history-tools {
@@ -16,27 +16,27 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #778198;
-  background: #191d29;
-  border: 1px solid #323746;
+  color: light-dark(#596277, #778198);
+  background: light-dark(#e8ebf1, #191d29);
+  border: 1px solid light-dark(#d9dbe4, #323746);
   border-radius: 10px;
   padding: 0 12px;
   height: 38px;
 }
 .history-search:focus-within {
-  border-color: #7384f0;
+  border-color: light-dark(#172aa1, #7384f0);
 }
 .history-search input {
   flex: 1;
   min-width: 0;
-  color: #e9edfb;
+  color: light-dark(#121521, #e9edfb);
   background: transparent;
   border: 0;
   outline: 0;
   font-size: 13px;
 }
 .history-search input::placeholder {
-  color: #7a8499;
+  color: light-dark(#596277, #7a8499);
 }
 .history-confirm {
   display: flex;
@@ -44,20 +44,20 @@
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: #f2c46d;
+  color: light-dark(#835500, #f2c46d);
 }
 .history-tools button,
 .history-more {
-  color: #d5dbea;
-  background: #323a4d;
-  border: 1px solid #47516a;
+  color: light-dark(#161b29, #d5dbea);
+  background: light-dark(#d5d9e3, #323a4d);
+  border: 1px solid light-dark(#c5cad8, #47516a);
   border-radius: 9px;
   padding: 6px 11px;
   font-size: 12px;
   font-weight: 650;
 }
 .history-tools button.danger {
-  color: #fff;
+  color: light-dark(#1a1a1a, #fff);
   background: #8c3443;
   border-color: #b5485a;
 }
@@ -75,7 +75,7 @@
 .history-time {
   flex: 0 0 44px;
   font-size: 12px;
-  color: #8f99b3;
+  color: light-dark(#4c5670, #8f99b3);
   font-variant-numeric: tabular-nums;
 }
 .history-list .history-open {
@@ -84,7 +84,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  color: #e3e8f6;
+  color: light-dark(#121621, #e3e8f6);
   background: transparent;
   border: 0;
   border-radius: 8px;
@@ -93,7 +93,7 @@
   text-align: left;
 }
 .history-list .history-open:hover {
-  background: #232937;
+  background: light-dark(#e1e4ec, #232937);
 }
 .history-title {
   max-width: 100%;

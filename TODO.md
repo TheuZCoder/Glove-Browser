@@ -209,6 +209,12 @@ Análise de 2026-11-27: o custo fixo quase não tem mais o que cortar sem perder
 - [~] **P1** Benchmark sem a ferramenta de teste conectada: com DevTools ligado, toda aba conta como visível (RNF-PERF-01) · [FEAT-063](docs/spec/features/063-benchmark-sem-ferramenta.md)
 - [~] **P1** Um processo por site: abas do mesmo site dividem o processo, −100 MB com 10 abas do mesmo site (RF-RES-11) · [FEAT-064](docs/spec/features/064-um-processo-por-site.md)
 
+## Fase 10 — Aparência (2026-11-27)
+
+Pedido do Matheus: um modo escuro para o navegador.
+
+- [~] **P1** Aparência Sistema, Claro ou Escuro para a interface e os sites, e escurecer sites sem tema escuro (RF-NAV-12) · [FEAT-065](docs/spec/features/065-modo-escuro.md)
+
 ---
 
 ## Fora de escopo (até nova decisão)

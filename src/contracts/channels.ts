@@ -24,7 +24,7 @@ import type { HistorySearchInput, HistorySearchResult } from './history';
 import type { PermissionAnswer, PermissionKind } from './permissions';
 import type { ProxySettings } from './proxy';
 import type { SecureDnsSettings } from './secure-dns';
-import type { ResourceProfile, SearchEngineId } from './settings';
+import type { Appearance, ResourceProfile, SearchEngineId } from './settings';
 
 /** Busca na página da aba ativa: o mesmo texto vai ao próximo (`forward`) ou anterior (FEAT-010). */
 export type FindInPageInput = { text: string; forward: boolean };
@@ -80,6 +80,8 @@ export const InvokeChannel = {
   setProxy: 'settings:set-proxy',
   setSecureDns: 'settings:set-secure-dns',
   setClearOnExit: 'settings:set-clear-on-exit',
+  setAppearance: 'settings:set-appearance',
+  setForceDarkPages: 'settings:set-force-dark-pages',
   pauseDownload: 'downloads:pause',
   resumeDownload: 'downloads:resume',
   cancelDownload: 'downloads:cancel',
@@ -174,6 +176,8 @@ export type InvokeContract = {
   /** DNS sobre HTTPS de todas as janelas (FEAT-040). */
   'settings:set-secure-dns': { input: SecureDnsSettings; output: void };
   'settings:set-clear-on-exit': { input: ClearOnExitSettings; output: void };
+  'settings:set-appearance': { input: Appearance; output: void };
+  'settings:set-force-dark-pages': { input: boolean; output: void };
   /** Comandos sobre um download da janela, pelo id da lista (FEAT-016). */
   'downloads:pause': { input: number; output: void };
   'downloads:resume': { input: number; output: void };

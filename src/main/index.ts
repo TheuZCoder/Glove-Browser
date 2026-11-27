@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { app, ipcMain, Menu, session, type Session } from 'electron';
+import { app, ipcMain, Menu, nativeTheme, session, type Session } from 'electron';
 import type { BrowserState } from '../contracts/browser-state';
 import type { SecureDnsSettings } from '../contracts/secure-dns';
 import { EventChannel } from '../contracts/channels';
@@ -16,6 +16,7 @@ import type { KeyInput } from './domain/shortcuts';
 import { consoleLogger as logger } from './infrastructure/console-logger';
 import { hardenApp } from './infrastructure/electron/app-hardening';
 import { createMainWindow } from './infrastructure/electron/main-window';
+import { createAppearance } from './composition/appearance';
 import { hardenSession } from './infrastructure/electron/session-hardening';
 import { ElectronTabSurface } from './infrastructure/electron/tab-surface';
 import { JsonPreferencesRepository } from './infrastructure/storage/json-preferences-repository';
@@ -68,8 +69,13 @@ registerUiScheme();
 /** Janelas abertas, pela id do WebContents da UI de cada uma (o remetente dos pedidos IPC). */
 const runtimes = new Map<number, BrowserRuntime>();
 let preferences: Preferences = DEFAULT_PREFERENCES;
-/** O que vale nesta execução para cookies de terceiros: só muda ao reiniciar (ADR-0011). */
-let thirdPartyCookiesBlockedNow = DEFAULT_PREFERENCES.blockThirdPartyCookies;
+/**
+ * As preferências lidas ao abrir. As que viram opção do Chromium (cookies de terceiros,
+ * ADR-0011; modo escuro forçado, FEAT-065) só mudam ao reiniciar, então valem estas.
+ */
+let startupPreferences: Preferences = DEFAULT_PREFERENCES;
+
+const appearance = createAppearance({ theme: nativeTheme, runtimes: () => runtimes.values() });
 
 /** Pedidos do próprio navegador (FEAT-051): o observador entra antes de qualquer `fetch`. */
 const connections = createConnectionMonitor(() => preferences);
@@ -165,7 +171,7 @@ function snapshot(runtime: BrowserRuntime): BrowserState {
     torService,
     updates,
     preferences: () => preferences,
-    thirdPartyCookiesBlockedNow: () => thirdPartyCookiesBlockedNow,
+    startupPreferences: () => startupPreferences,
     presenting: presenting.isOn,
   });
 }
@@ -203,7 +209,7 @@ function openBrowserWindow(
     preloadPath: join(__dirname, '../preload/index.js'),
     devServerUrl: process.env.ELECTRON_RENDERER_URL,
     uiUrl: UI_URL,
-    isPrivate: scope === 'private',
+    backgroundColor: appearance.backgroundFor(scope),
   });
   const { partition, target, downloads } = browsingSessions.prepare(scope, tor);
   const surface = new ElectronTabSurface({
@@ -357,7 +363,9 @@ function registerIpc(): void {
     },
     handlers: {
       'browser:get-state': (_input, sender) => snapshot(runtimeOf(sender)),
-      ...windowHandlers(runtimeOf),
+      ...windowHandlers(runtimeOf, ({ tor }) => {
+        openBrowserWindow('private', undefined, { tor });
+      }),
       ...bookmarkHandlers({ bookmarks: () => bookmarks, runtimeOf, publishState, importHome }),
       ...settingsHandlers({
         settings: settingsDeps,
@@ -365,6 +373,7 @@ function registerIpc(): void {
         updates,
         reapplyProxy: () => browsingSessions.reapplyProxy(),
         applySecureDns,
+        applyAppearance: appearance.apply,
       }),
       ...insights.handlers(),
       ...fingerprinting.handlers(),
@@ -384,12 +393,6 @@ function registerIpc(): void {
       ...resources.handlers(),
       ...vault.handlers(),
       ...presenting.handlers(),
-      'window:open-private': () => {
-        openBrowserWindow('private');
-      },
-      'window:open-tor': () => {
-        openBrowserWindow('private', undefined, { tor: true });
-      },
       'tor:retry': () => torService.retry(),
       'permissions:answer': ({ promptId, answer }, sender) => {
         // Uma janela só responde ao pedido que ela mesma está mostrando.
@@ -410,9 +413,10 @@ async function start(): Promise<void> {
   preferences = await preferencesRepository.load();
   fingerprinting.applyLearned();
   resources.reschedule();
-  thirdPartyCookiesBlockedNow = preferences.blockThirdPartyCookies;
-  hardenApp(app, { blockThirdPartyCookies: thirdPartyCookiesBlockedNow, menu: Menu });
+  startupPreferences = preferences;
+  hardenApp(app, { ...preferences, menu: Menu });
   await app.whenReady();
+  appearance.apply(preferences.appearance);
   // Antes da primeira janela: nenhum nome pode ser resolvido fora da escolha do usuário.
   // No DNS do sistema não há nada a configurar: é o que o Electron já faz.
   if (preferences.secureDns.mode !== 'system') applySecureDns(preferences.secureDns);
