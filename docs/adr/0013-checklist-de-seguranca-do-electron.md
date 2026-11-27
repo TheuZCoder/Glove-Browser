@@ -26,7 +26,7 @@ O RNF-SEG-09 pede que todo item do [checklist oficial de segurança do Electron]
 | 13 | Limitar navegação | ✅ | A UI nunca navega (`will-navigate` é cancelado). Nas abas, `will-navigate` e `will-redirect` só deixam passar `http(s)`, e outros esquemas pedem confirmação (FEAT-012). |
 | 14 | Limitar novas janelas | ✅ | A UI nega tudo. As abas só abrem pop-up com gesto do usuário (FEAT-009), sempre com as `webPreferences` do Glove. |
 | 15 | `shell.openExternal` sem conteúdo não confiável | ✅ | Só para esquemas da lista do FEAT-012, com gesto do usuário e confirmação no diálogo. |
-| 16 | Electron atualizado | ✅ | Electron 45.4.1, a versão estável mais recente nesta revisão. O Dependabot abre um PR semanal só para o Electron (RNF-SEG-07). |
+| 16 | Electron atualizado | ✅ | Electron 45.5.0 desde 2026-11-27 (lançado em 2026-11-24), a versão estável mais recente. O Dependabot abre um PR semanal só para o Electron (RNF-SEG-07). |
 | 17 | Validar o remetente de toda mensagem IPC | ✅ | O roteador recusa o pedido que não vem de uma janela da UI ou que não vem do quadro principal dela, como um iframe (`isMainFrame`, nesta revisão). A entrada é validada com Valibot (ADR-0008). |
 | 18 | Evitar `file://`, preferir protocolo próprio | ✅ com o FEAT-025 | A UI passa a ser servida por `glove://ui/` no FEAT-025 (PR #30), que também tira os privilégios extras do `file://`. |
 | 19 | Conferir os Fuses | ✅ com o FEAT-025 | Os Fuses estão endurecidos no empacotamento (FEAT-025, RNF-SEG-06). |
