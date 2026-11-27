@@ -122,7 +122,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 
 | ID | Requisito | Critério de verificação |
 |---|---|---|
-| RNF-SEG-01 | Todo conteúdo web roda com `sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`, `webSecurity: true` | Teste automatizado inspeciona `webPreferences` de toda `WebContentsView` criada |
+| RNF-SEG-01 | Todo conteúdo web roda com `sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`, `webSecurity: true` | Teste automatizado inspeciona `webPreferences` de toda `WebContentsView` criada (`tests/e2e/hostile-page.spec.ts`, FEAT-066) |
 | RNF-SEG-02 | Conteúdo web nunca tem preload com acesso privilegiado | Abas web só recebem o preload do bloqueador cosmético (se exigido) e nenhum `contextBridge` |
 | RNF-SEG-03 | IPC autentica o remetente e valida a entrada | Toda rota IPC rejeita remetente que não seja a UI do navegador e payload fora do esquema; testes cobrem payload inválido |
 | RNF-SEG-04 | CSP estrita na UI do navegador | Sem `unsafe-inline` em `script-src` no build de produção |
