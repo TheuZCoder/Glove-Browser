@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { shell, type DownloadItem, type Session } from 'electron';
 import type { DownloadList } from '../../application/download-list';
+import { safeFileName } from '../../domain/downloads/safe-file-name';
 import { uniqueFileName } from '../../domain/downloads/unique-file-name';
 
 export type DownloadTrackerOptions = {
@@ -25,7 +26,8 @@ export function trackDownloads(target: Session, options: DownloadTrackerOptions)
   target.on('will-download', (_event, item, contents) => {
     options.onDownloadFromPage(contents.id);
     const directory = options.downloadsDirectory();
-    const suggested = item.getFilename();
+    // O nome nunca leva pasta: o arquivo fica na pasta de downloads (FEAT-067).
+    const suggested = safeFileName(item.getFilename());
     let savePath: string | null = null;
     if (options.askWhereToSave()) {
       item.setSaveDialogOptions({ defaultPath: join(directory, suggested) });
