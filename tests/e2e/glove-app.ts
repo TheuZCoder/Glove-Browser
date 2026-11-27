@@ -94,6 +94,9 @@ export function gloveLaunchOptions(
       REPOSITORY_ROOT,
     ],
     cwd: REPOSITORY_ROOT,
+    // O Playwright emula `prefers-color-scheme: light` por padrão; quem decide é a Aparência
+    // do Glove (FEAT-065).
+    colorScheme: null,
   };
 }
 
