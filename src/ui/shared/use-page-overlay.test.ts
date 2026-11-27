@@ -8,7 +8,7 @@ describe('overlayOf', () => {
     expect(overlayOf(reasons())).toEqual({ cover: false, beside: false });
   });
 
-  it('painéis da barra ficam ao lado da página, sem cobri-la (FEAT-066)', () => {
+  it('painéis da barra ficam ao lado da página, sem cobri-la (FEAT-075)', () => {
     expect(overlayOf(reasons('panel'))).toEqual({ cover: false, beside: true });
     expect(overlayOf(reasons('downloads', 'popups'))).toEqual({ cover: false, beside: true });
   });

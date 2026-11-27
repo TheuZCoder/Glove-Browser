@@ -67,7 +67,7 @@ export default function App() {
   );
 }
 
-/** Classes da raiz: janela privada, Tor e painel da barra ao lado da página (FEAT-066). */
+/** Classes da raiz: janela privada, Tor e painel da barra ao lado da página (FEAT-075). */
 function appClassOf(isPrivate: boolean, isTor: boolean, beside: boolean): string {
   const classes = ['app'];
   if (isPrivate) classes.push('private');

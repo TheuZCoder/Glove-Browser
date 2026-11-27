@@ -18,7 +18,7 @@ export type OverlayReason =
   | 'protocol'
   | 'downloads';
 
-/** Painéis da barra: ficam ao lado da página, que encolhe e continua rodando (FEAT-066). */
+/** Painéis da barra: ficam ao lado da página, que encolhe e continua rodando (FEAT-075). */
 const BESIDE_REASONS: ReadonlySet<OverlayReason> = new Set(['panel', 'popups', 'downloads']);
 
 const NO_OVERLAY: PageOverlay = { cover: false, beside: false };
@@ -35,7 +35,7 @@ export function overlayOf(reasons: ReadonlySet<OverlayReason>): PageOverlay {
 
 /**
  * Painéis da UI não conseguem ficar por cima da página nativa (BUG-001). Os painéis da barra
- * ficam ao lado dela: o principal encolhe a página, que segue viva (FEAT-066). O resto cobre a
+ * ficam ao lado dela: o principal encolhe a página, que segue viva (FEAT-075). O resto cobre a
  * página: enquanto houver um desses aberto, o principal tira a página da janela e devolve uma
  * foto dela, que a UI desenha por baixo. A página volta quando o último desses fecha.
  */

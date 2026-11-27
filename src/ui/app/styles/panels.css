@@ -167,7 +167,7 @@
 }
 /*
  * Os painéis da barra ficam na faixa à direita da página, que encolhe enquanto um deles está
- * aberto (FEAT-066): a página nativa não é coberta e continua rodando ao lado.
+ * aberto (FEAT-075): a página nativa não é coberta e continua rodando ao lado.
  */
 .protection-popover {
   z-index: 100;

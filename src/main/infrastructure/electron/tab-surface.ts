@@ -267,7 +267,7 @@ export class ElectronTabSurface implements TabSurface {
   private applyBounds(view: ElectronTabView): void {
     if (this.options.window.isDestroyed()) return;
     const [width = 0, height = 0] = this.options.window.getContentSize();
-    // Só muda a largura: a página refaz o layout uma vez e o vídeo segue tocando (FEAT-066).
+    // Só muda a largura: a página refaz o layout uma vez e o vídeo segue tocando (FEAT-075).
     const sidePanel = this.sidePanelOpen ? SIDE_PANEL_WIDTH : 0;
     view.native.setBounds({
       x: 0,

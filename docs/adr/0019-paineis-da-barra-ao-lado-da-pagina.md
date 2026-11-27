@@ -1,8 +1,8 @@
-# ADR-0014 — Painéis da barra ao lado da página, não sobre uma foto dela
+# ADR-0019 — Painéis da barra ao lado da página, não sobre uma foto dela
 
 **Status:** Proposto
 **Data:** 2026-11-27
-**Decisão relacionada:** BUG-001, FEAT-066
+**Decisão relacionada:** BUG-001, FEAT-075
 **Requisitos afetados:** RF-NAV-13, RNF-PERF-02
 
 ## Contexto

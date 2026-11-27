@@ -4,7 +4,7 @@ import { expect, navigate, test, visiblePageViews } from './glove-app';
 
 // BUG-001: painéis, avisos e erros precisam aparecer mesmo com uma página aberta.
 
-test('o painel de proteção fica ao lado da página, que continua na janela (FEAT-066)', async ({
+test('o painel de proteção fica ao lado da página, que continua na janela (FEAT-075)', async ({
   glove: { app, ui },
   server,
 }) => {

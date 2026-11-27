@@ -55,7 +55,7 @@ export type { TabManagerOptions } from './tab-manager-options';
  *
  * Também decide quando a view da aba ativa fica na janela. O Electron desenha views nativas
  * sempre por cima da UI React, então a view sai da janela sempre que a UI precisa da área da
- * página: nova guia, página de erro ou algo que a cobre (BUG-001). Painéis da barra não (FEAT-066).
+ * página: nova guia, página de erro ou algo que a cobre (BUG-001). Painéis da barra não (FEAT-075).
  */
 export class TabManager {
   private readonly tabs: TabRecord[] = [];
@@ -431,7 +431,7 @@ export class TabManager {
   }
 
   /**
-   * Um painel da barra (`beside`) só encolhe a página, que segue rodando (FEAT-066). O que cobre
+   * Um painel da barra (`beside`) só encolhe a página, que segue rodando (FEAT-075). O que cobre
    * (`cover`) tira a página da janela e devolve uma foto dela para a UI desenhar por baixo.
    */
   async setOverlay({ cover, beside }: PageOverlay): Promise<string | null> {

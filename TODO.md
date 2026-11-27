@@ -68,6 +68,7 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 - [x] **P0** Contador de bloqueios por aba e por sessão, separado em anúncios/rastreadores (RF-ADB-03) · spec: [FEAT-001](docs/spec/features/001-contador-de-bloqueios.md)
 - [x] **P0** Exceções por site com persistência (RF-ADB-04) · spec: [FEAT-002](docs/spec/features/002-excecoes-por-site.md). A lista nas configurações entra com o FEAT-008.
 - [x] **P0** Lista de filtros embutida no build + atualização periódica desativável (D-05, RF-ADB-05) · spec: [FEAT-003](docs/spec/features/003-listas-de-filtros.md)
+- [~] **P0** Anúncios em vídeo do YouTube passavam: scriptlets do uBlock aplicados tarde demais (RF-ADB-02) · [BUG-004](docs/spec/bugs/BUG-004-anuncios-youtube.md)
 
 ### Privacidade
 - [x] **P0** Janela privada com partição em memória descartada ao fechar (RF-PRV-02) · spec: [FEAT-004](docs/spec/features/004-janela-privada.md)
@@ -215,12 +216,27 @@ Pedido do Matheus: um modo escuro para o navegador.
 
 - [~] **P1** Aparência Sistema, Claro ou Escuro para a interface e os sites, e escurecer sites sem tema escuro (RF-NAV-12) · [FEAT-065](docs/spec/features/065-modo-escuro.md)
 
-## Fase 11 — Painéis sem congelar a página (2026-11-27)
+## Fase 11 — Testes e segurança (2026-11-27)
+
+Pedido do Matheus: melhorar os testes e a segurança. Auditoria com o checklist do Electron, o `npm audit` e a cobertura dos testes; aprovado "todos, em ordem", um PR por item.
+
+- [~] **P0** Electron 45.4.1 → 45.5.0, dentro dos 7 dias da RNF-SEG-07 · PR #107
+- [~] **P0** A UI do app empacotado ignora `ELECTRON_RENDERER_URL` (RNF-SEG-06) · PR #108 · [BUG-005](docs/spec/bugs/BUG-005-ui-carrega-url-do-ambiente.md)
+- [~] **P1** E2E de página hostil: `webPreferences` de todo `WebContents` em execução, sem Node, `glove://`, `file://` nem `<webview>` (RNF-SEG-01) · [FEAT-066](docs/spec/features/066-pagina-hostil.md)
+- [ ] **P1** Testes unitários das guardas de navegação, pop-ups e downloads (`tab-surface.ts`, `download-tracker.ts`)
+- [ ] **P1** Windows: o link chega como `-- "%1"`, sem virar opção da linha de comando
+- [ ] **P2** Arquivos do perfil só para o usuário no Linux (RNF-SEG-08), se o Chromium já não proteger a pasta
+- [ ] **P2** `npm run test:coverage` com cobertura mínima em `domain` e `application`
+- [ ] **P2** RNF-SEG-02 e ADR-0013 citam o script das abas; o canal cosmético confere o `url` da página
+
+Fora: os 6 avisos "moderate" do `npm audit` vêm do `minimatch` do electron-builder, só no build e com padrões nossos; `npm audit --omit=dev` dá 0.
+
+## Fase 12 — Painéis sem congelar a página (2026-11-27)
 
 Pedido do Matheus: abrir um painel não deve congelar o vídeo da aba.
 
-- [~] **P1** Painéis da barra ao lado da página, que encolhe e continua rodando, em vez de uma foto (RF-NAV-13) · [FEAT-066](docs/spec/features/066-painel-ao-lado-da-pagina.md) · [ADR-0014](docs/adr/0014-paineis-da-barra-ao-lado-da-pagina.md)
-- [ ] **P2** Diálogos de permissão e protocolo e a lista de sugestões sem foto (empurrar a página para baixo?) · FEAT-066 §10
+- [~] **P1** Painéis da barra ao lado da página, que encolhe e continua rodando, em vez de uma foto (RF-NAV-13) · [FEAT-075](docs/spec/features/075-painel-ao-lado-da-pagina.md) · [ADR-0019](docs/adr/0019-paineis-da-barra-ao-lado-da-pagina.md)
+- [ ] **P2** Diálogos de permissão e protocolo e a lista de sugestões sem foto (empurrar a página para baixo?) · FEAT-075 §10
 
 ---
 

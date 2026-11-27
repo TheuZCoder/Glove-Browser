@@ -33,7 +33,7 @@ export type FindInPageInput = { text: string; forward: boolean };
 /**
  * O que a UI precisa da área da página. `cover`: algo a cobre, e a página sai da janela com uma
  * foto no lugar (BUG-001). `beside`: um painel da barra está aberto, e a página encolhe para o
- * painel ficar ao lado dela, sem pará-la (FEAT-066).
+ * painel ficar ao lado dela, sem pará-la (FEAT-075).
  */
 export type PageOverlay = { cover: boolean; beside: boolean };
 

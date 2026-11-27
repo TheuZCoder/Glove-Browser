@@ -49,7 +49,7 @@ O Glove deixa o Electron cuidar dos downloads: aparece o "salvar como" do sistem
 1. `will-download` na sessão da janela. Sem perguntar, o Glove escolhe um nome livre na pasta Downloads e chama `setSavePath`. Perguntando, o Electron mostra o "salvar como" com a pasta Downloads sugerida.
 2. O download entra na lista da sessão. `updated` e `done` atualizam bytes e estado.
 3. A aba cuja navegação virou download volta para onde estava: a página anterior ou a nova guia. A falha que vem dessa navegação não vira página de erro.
-4. O botão de downloads aparece na barra no primeiro download, com o número dos que estão em andamento. A lista abre sozinha quando um download novo começa; a lista fica ao lado da página, que encolhe e continua rodando (FEAT-066; antes a página saía da frente, BUG-001).
+4. O botão de downloads aparece na barra no primeiro download, com o número dos que estão em andamento. A lista abre sozinha quando um download novo começa; a lista fica ao lado da página, que encolhe e continua rodando (FEAT-075; antes a página saía da frente, BUG-001).
 
 **Estados:** em andamento (barra de progresso), pausado, concluído, cancelado e falhou (riscado). Um download interrompido que o Chromium consegue continuar mostra "Continuar".
 

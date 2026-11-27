@@ -285,7 +285,7 @@ describe('TabManager', () => {
       expect(surface.visible.has(view)).toBe(true);
     });
 
-    it('painel da barra encolhe a página sem tirá-la da janela nem tirar foto (FEAT-066)', async () => {
+    it('painel da barra encolhe a página sem tirá-la da janela nem tirar foto (FEAT-075)', async () => {
       const { manager, surface } = setup();
       manager.open();
       await manager.navigate('example.com');

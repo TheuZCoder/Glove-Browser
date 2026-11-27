@@ -1,13 +1,13 @@
-# FEAT-066 — Painéis da barra ao lado da página, sem congelar o vídeo
+# FEAT-075 — Painéis da barra ao lado da página, sem congelar o vídeo
 
 | Campo | Valor |
 |---|---|
 | **Status** | Em homologação |
-| **Branch** | `feature/066-painel-ao-lado-da-pagina` |
+| **Branch** | `feature/066-painel-ao-lado-da-pagina` (aberta antes da renumeração) |
 | **Requisitos** | RF-NAV-13 (novo), RNF-PERF-02 |
 | **Pilar principal** | Recursos |
-| **Fase do TODO** | Fase 11 |
-| **ADRs relacionados** | ADR-0014 (substitui a regra do BUG-001 para os painéis da barra) |
+| **Fase do TODO** | Fase 12 |
+| **ADRs relacionados** | ADR-0019 (substitui a regra do BUG-001 para os painéis da barra) |
 | **Autor / data** | Claude, a pedido do Matheus · 2026-11-27 |
 
 ## 1. Problema
@@ -105,13 +105,13 @@ Antes a entrada era um `boolean`. A foto só é tirada quando `cover` passa a va
 - [x] `infrastructure`
 - [x] `ui`
 - [x] Testes dos critérios de aceite
-- [x] BUG-001, ADR-0014, requisitos e TODO atualizados
+- [x] BUG-001, ADR-0019, requisitos e TODO atualizados
 
 ## 10. Decisões e perguntas em aberto
 
 | # | Pergunta | Opções | Decisão |
 |---|---|---|---|
-| 1 | Como manter a página viva com o painel aberto | A: painel numa `WebContentsView` própria por cima da página; B: foto atualizada várias vezes por segundo; C: página encolhe e o painel fica ao lado | C (ADR-0014): nenhum processo novo e nenhuma captura contínua |
+| 1 | Como manter a página viva com o painel aberto | A: painel numa `WebContentsView` própria por cima da página; B: foto atualizada várias vezes por segundo; C: página encolhe e o painel fica ao lado | C (ADR-0019): nenhum processo novo e nenhuma captura contínua |
 | 2 | Diálogos de permissão/protocolo e sugestões também sem foto? | Empurrar a página para baixo pela altura do diálogo ou da lista | Fica para depois: a altura varia e a lista de sugestões muda a cada tecla, o que faria a página pular enquanto se digita |
 
 ## 11. Homologação

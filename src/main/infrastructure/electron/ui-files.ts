@@ -29,3 +29,26 @@ export function uiFilePath(rendererDirectory: string, address: string): string |
   if (inside === '' || inside.startsWith('..') || isAbsolute(inside)) return null;
   return file;
 }
+
+/** Só o servidor do Vite na própria máquina serve a UI no desenvolvimento. */
+const DEV_SERVER_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
+
+function isLocalDevServer(address: string): boolean {
+  if (!URL.canParse(address)) return false;
+  const url = new URL(address);
+  return url.protocol === 'http:' && DEV_SERVER_HOSTS.has(url.hostname);
+}
+
+/**
+ * Endereço que a janela da UI carrega (BUG-005). A UI tem o preload com `window.glove`, então
+ * no app empacotado ela é sempre a embutida: uma variável de ambiente (`ELECTRON_RENDERER_URL`)
+ * não pode trocá-la por uma página qualquer, como os fuses já impedem com o `NODE_OPTIONS`.
+ */
+export function uiStartUrl(options: {
+  devServerUrl: string | undefined;
+  packaged: boolean;
+}): string {
+  const { devServerUrl, packaged } = options;
+  if (packaged || devServerUrl === undefined || !isLocalDevServer(devServerUrl)) return UI_URL;
+  return devServerUrl;
+}
