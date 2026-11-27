@@ -8,7 +8,9 @@
   WriteRegStr SHCTX "${GLOVE_URL_CLASS}" "" "Glove Browser URL"
   WriteRegStr SHCTX "${GLOVE_URL_CLASS}" "URL Protocol" ""
   WriteRegStr SHCTX "${GLOVE_URL_CLASS}\DefaultIcon" "" "$INSTDIR\${APP_EXECUTABLE_FILENAME},0"
-  WriteRegStr SHCTX "${GLOVE_URL_CLASS}\shell\open\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "%1"'
+  ; O `--` encerra as opções do Chromium: o que vier no link nunca vira opção da linha de
+  ; comando, mesmo que outro programa passe aspas e espaços nele (Fase 11, FEAT-068).
+  WriteRegStr SHCTX "${GLOVE_URL_CLASS}\shell\open\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" -- "%1"'
 
   WriteRegStr SHCTX "${GLOVE_CLIENT}" "" "Glove Browser"
   WriteRegStr SHCTX "${GLOVE_CLIENT}\DefaultIcon" "" "$INSTDIR\${APP_EXECUTABLE_FILENAME},0"

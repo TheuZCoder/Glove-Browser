@@ -223,8 +223,8 @@ Pedido do Matheus: melhorar os testes e a segurança. Auditoria com o checklist 
 - [~] **P0** Electron 45.4.1 → 45.5.0, dentro dos 7 dias da RNF-SEG-07 · PR #107
 - [~] **P0** A UI do app empacotado ignora `ELECTRON_RENDERER_URL` (RNF-SEG-06) · PR #108 · [BUG-005](docs/spec/bugs/BUG-005-ui-carrega-url-do-ambiente.md)
 - [~] **P1** E2E de página hostil: `webPreferences` de todo `WebContents` em execução, sem Node, `glove://`, `file://` nem `<webview>` (RNF-SEG-01) · PR #111 · [FEAT-066](docs/spec/features/066-pagina-hostil.md)
-- [~] **P1** Testes unitários das guardas de navegação, pop-ups e downloads (`tab-surface.ts`, `download-tracker.ts`); o nome do download nunca leva pasta · [FEAT-067](docs/spec/features/067-testes-guardas-da-aba.md)
-- [ ] **P1** Windows: o link chega como `-- "%1"`, sem virar opção da linha de comando
+- [~] **P1** Testes unitários das guardas de navegação, pop-ups e downloads (`tab-surface.ts`, `download-tracker.ts`); o nome do download nunca leva pasta · PR #114 · [FEAT-067](docs/spec/features/067-testes-guardas-da-aba.md)
+- [~] **P1** Windows: o link chega como `-- "%1"`, sem virar opção da linha de comando · [FEAT-068](docs/spec/features/068-link-do-windows-sem-opcoes.md)
 - [ ] **P2** Arquivos do perfil só para o usuário no Linux (RNF-SEG-08), se o Chromium já não proteger a pasta
 - [ ] **P2** `npm run test:coverage` com cobertura mínima em `domain` e `application`
 - [ ] **P2** RNF-SEG-02 e ADR-0013 citam o script das abas; o canal cosmético confere o `url` da página
