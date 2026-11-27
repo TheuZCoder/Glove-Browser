@@ -115,3 +115,10 @@
   font-size: 12px;
   font-weight: 650;
 }
+/* Explicação curta abaixo de um grupo de opções (cofre, fingerprinting, aparência). */
+.settings-hint {
+  margin: 10px 0 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: light-dark(#596277, #a1aaca);
+}
