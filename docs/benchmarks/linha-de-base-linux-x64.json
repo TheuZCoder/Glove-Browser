@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "date": "2026-11-24",
+  "date": "2026-11-27",
   "platform": "linux",
   "arch": "x64",
   "cpus": 4,
@@ -9,73 +9,73 @@
   "scenarios": [
     {
       "id": "startup",
-      "value": 372,
+      "value": 417,
       "unit": "ms",
       "processes": null
     },
     {
       "id": "one-tab",
-      "value": 339.1,
+      "value": 311.4,
       "unit": "MB",
       "processes": 4,
       "byType": {
-        "Browser": 117.5,
-        "GPU": 95.9,
-        "Utility": 30.8,
-        "Tab": 94.8
+        "Browser": 110.6,
+        "GPU": 93,
+        "Utility": 26.4,
+        "Tab": 81.4
       }
     },
     {
       "id": "ten-tabs",
-      "value": 468.1,
+      "value": 429.3,
       "unit": "MB",
       "processes": 14,
       "byType": {
-        "Browser": 113.2,
-        "GPU": 91.7,
-        "Utility": 26,
-        "Tab": 237.3
+        "Browser": 108.8,
+        "GPU": 88.9,
+        "Utility": 25.3,
+        "Tab": 206.3
       }
     },
     {
       "id": "idle-cpu",
-      "value": 0.1,
+      "value": 0.4,
       "unit": "%",
       "processes": 14
     },
     {
       "id": "idle-wakeups",
-      "value": 3,
+      "value": 12,
       "unit": "/s",
       "processes": 14
     },
     {
       "id": "ten-tabs-suspended",
-      "value": 351.5,
+      "value": 324.5,
       "unit": "MB",
       "processes": 5,
       "byType": {
-        "Browser": 121,
-        "GPU": 96,
-        "Utility": 31,
-        "Tab": 103.5
+        "Browser": 114.3,
+        "GPU": 91.6,
+        "Utility": 28,
+        "Tab": 90.6
       }
     },
     {
       "id": "thirty-tabs",
-      "value": 723.9,
+      "value": 677.1,
       "unit": "MB",
       "processes": 34,
       "byType": {
-        "Browser": 127.8,
-        "GPU": 94.5,
-        "Utility": 26.3,
-        "Tab": 475.3
+        "Browser": 124.5,
+        "GPU": 89.1,
+        "Utility": 25.3,
+        "Tab": 438.2
       }
     },
     {
       "id": "js-workload",
-      "value": 107,
+      "value": 111,
       "unit": "ms",
       "processes": null
     }

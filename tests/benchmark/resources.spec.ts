@@ -1,9 +1,8 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { cpus, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { _electron as electron, type ElectronApplication, type Page } from '@playwright/test';
 import type { GloveAPI } from '../../src/contracts/glove-api';
-import { expect, gloveLaunchOptions, test } from '../e2e/glove-app';
+import { expect, test as base } from '../e2e/glove-app';
 import {
   findRegressions,
   measure,
@@ -16,9 +15,11 @@ import {
   type ScenarioId,
   type ScenarioResult,
 } from './benchmark-report';
+import { UnattachedGlove, waitFor } from './unattached-glove';
 
 // FEAT-037 (RNF-PERF-01): mede o build de produção (`out/`) com as listas de filtros reais e
-// páginas servidas localmente. Nada sai para a internet.
+// páginas servidas localmente. Nada sai para a internet. Desde a FEAT-063, o Glove abre sem o
+// Playwright conectado (`unattached-glove.ts`): com DevTools ligado, toda aba conta como visível.
 
 const REPOSITORY_ROOT = resolve(__dirname, '../..');
 const BUNDLED_ENGINE = join(REPOSITORY_ROOT, 'resources/filters/adblock-engine.bin');
@@ -70,6 +71,21 @@ const WORKLOAD_RUNS = 7;
  */
 const EXTRA_ARGS = (process.env.GLOVE_BENCHMARK_ARGS ?? '').split(' ').filter(Boolean);
 
+/** O Glove do cenário, num perfil novo, aberto sem ferramenta de teste conectada. */
+const test = base.extend<{ bench: UnattachedGlove }>({
+  bench: async ({ launchArgs }, use) => {
+    const userDataDir = mkdtempSync(join(tmpdir(), 'glove-bench-'));
+    const glove = await UnattachedGlove.launch(userDataDir, launchArgs);
+    try {
+      await glove.waitForUi();
+      await use(glove);
+    } finally {
+      await glove.close();
+      rmSync(userDataDir, { recursive: true, force: true });
+    }
+  },
+});
+
 test.use({
   pages: { '/': '<title>Inicio</title>', '/artigo': ARTICLE_PAGE, '/carga': WORKLOAD_PAGE },
   launchArgs: EXTRA_ARGS,
@@ -114,45 +130,60 @@ test('partida até a barra de endereço utilizável', async () => {
   record('startup', { value: median(durations), unit: 'ms', processes: null });
 });
 
-test('memória com 1 aba (nova guia)', async ({ glove: { app } }) => {
+test('memória com 1 aba (nova guia)', async ({ bench }) => {
   await settle();
-  recordMemory('one-tab', await sampleMemory(app));
+  recordMemory('one-tab', await sampleMemory(bench));
 });
 
-test('memória e CPU ociosa com 10 abas carregadas', async ({ glove: { app, ui }, server }) => {
-  await openSites(app, ui, 10, server.url);
+test('memória e CPU ociosa com 10 abas carregadas', async ({ bench, server }) => {
+  await openSites(bench, 10, server.url);
   await settle();
-  recordMemory('ten-tabs', await sampleMemory(app));
+  recordMemory('ten-tabs', await sampleMemory(bench));
 
-  const idle = await sampleIdle(app);
+  const idle = await sampleIdle(bench);
   record('idle-cpu', { value: idle.cpuPercent, unit: '%', processes: idle.processes });
   record('idle-wakeups', { value: idle.wakeupsPerSecond, unit: '/s', processes: idle.processes });
 });
 
 test.describe('com suspensão rápida', () => {
+  /** O Glove do cenário, num perfil novo, aberto sem ferramenta de teste conectada. */
+  const test = base.extend<{ bench: UnattachedGlove }>({
+    bench: async ({ launchArgs }, use) => {
+      const userDataDir = mkdtempSync(join(tmpdir(), 'glove-bench-'));
+      const glove = await UnattachedGlove.launch(userDataDir, launchArgs);
+      try {
+        await glove.waitForUi();
+        await use(glove);
+      } finally {
+        await glove.close();
+        rmSync(userDataDir, { recursive: true, force: true });
+      }
+    },
+  });
+
   test.use({
     launchArgs: [...EXTRA_ARGS, `--glove-test-suspend-after-ms=${TEST_SUSPEND_AFTER_MS}`],
   });
 
-  test('memória com 10 abas, 9 suspensas', async ({ glove: { app, ui }, server }) => {
-    await openSites(app, ui, 10, server.url);
+  test('memória com 10 abas, 9 suspensas', async ({ bench, server }) => {
+    await openSites(bench, 10, server.url);
     // Só a aba da frente continua com página; as outras viraram suspensas.
-    await expect.poll(() => pageContents(app), { timeout: 30_000 }).toBe(1);
+    await expect.poll(() => pageContents(bench), { timeout: 30_000 }).toBe(1);
     await settle();
-    recordMemory('ten-tabs-suspended', await sampleMemory(app));
+    recordMemory('ten-tabs-suspended', await sampleMemory(bench));
   });
 });
 
-test('memória com 30 abas carregadas', async ({ glove: { app, ui }, server }) => {
-  await openSites(app, ui, 30, server.url);
+test('memória com 30 abas carregadas', async ({ bench, server }) => {
+  await openSites(bench, 30, server.url);
   await settle();
-  recordMemory('thirty-tabs', await sampleMemory(app));
+  recordMemory('thirty-tabs', await sampleMemory(bench));
 });
 
-test('tempo de uma carga de JavaScript na página', async ({ glove: { app, ui }, server }) => {
-  await openSites(app, ui, 1, (_path, host) => server.url('/carga', host));
+test('tempo de uma carga de JavaScript na página', async ({ bench, server }) => {
+  await openSites(bench, 1, (_path, host) => server.url('/carga', host));
   // A primeira rodada aquece o JIT; as outras medem.
-  const durations = await app.evaluate(async ({ webContents }, runs) => {
+  const durations = await bench.evaluate(async ({ webContents }, runs) => {
     const page = webContents.getAllWebContents().find((c) => c.getURL().includes('/carga'));
     if (!page) throw new Error('Página de carga não encontrada.');
     const all: number[] = [];
@@ -176,14 +207,19 @@ function recordMemory(id: ScenarioId, { memoryMb, processes, byType }: Measureme
 async function timeStartup(): Promise<number> {
   const userDataDir = mkdtempSync(join(tmpdir(), 'glove-bench-'));
   const started = performance.now();
-  const app = await electron.launch(gloveLaunchOptions(userDataDir, EXTRA_ARGS));
+  const glove = await UnattachedGlove.launch(userDataDir, EXTRA_ARGS);
   try {
-    const ui = await app.firstWindow();
-    await ui.getByLabel('Barra de endereço').waitFor({ state: 'visible' });
-    await expect(ui.getByLabel('Barra de endereço')).toBeEditable();
+    await waitFor(() =>
+      glove
+        .evaluateInUi(() => {
+          const field = document.querySelector('input[aria-label="Barra de endereço"]');
+          return field instanceof HTMLInputElement && !field.disabled && !field.readOnly;
+        })
+        .catch(() => false),
+    );
     return Math.round(performance.now() - started);
   } finally {
-    await app.close();
+    await glove.close();
     rmSync(userDataDir, { recursive: true, force: true });
   }
 }
@@ -193,26 +229,27 @@ async function timeStartup(): Promise<number> {
  * mesma API que a UI usa. Espera todas terminarem de carregar.
  */
 async function openSites(
-  app: ElectronApplication,
-  ui: Page,
+  glove: UnattachedGlove,
   count: number,
   url: (path: string, host?: string) => string,
 ): Promise<void> {
   const addresses = Array.from({ length: count }, (_, index) =>
     url('/artigo', `site${index}.test`),
   );
-  await ui.evaluate(async (all) => {
-    const { glove } = globalThis as unknown as { glove: GloveAPI };
+  await glove.evaluateInUi(async (all) => {
+    const { glove: api } = globalThis as unknown as { glove: GloveAPI };
     const [first, ...rest] = all;
-    if (first !== undefined) await glove.tabs.navigate(first);
-    for (const address of rest) await glove.tabs.open(address);
+    if (first !== undefined) await api.tabs.navigate(first);
+    for (const address of rest) await api.tabs.open(address);
   }, addresses);
-  await expect(ui.locator('.tab')).toHaveCount(count);
-  await expect.poll(() => loadingPages(app), { timeout: 60_000 }).toBe(0);
+  await expect
+    .poll(() => glove.evaluateInUi(() => document.querySelectorAll('.tab').length))
+    .toBe(count);
+  await expect.poll(() => loadingPages(glove), { timeout: 60_000 }).toBe(0);
 }
 
-function loadingPages(app: ElectronApplication): Promise<number> {
-  return app.evaluate(
+function loadingPages(glove: UnattachedGlove): Promise<number> {
+  return glove.evaluate(
     ({ webContents }) =>
       webContents
         .getAllWebContents()
@@ -221,8 +258,8 @@ function loadingPages(app: ElectronApplication): Promise<number> {
 }
 
 /** Conteúdos web com página carregada (a UI de cada janela não conta). */
-function pageContents(app: ElectronApplication): Promise<number> {
-  return app.evaluate(
+function pageContents(glove: UnattachedGlove): Promise<number> {
+  return glove.evaluate(
     ({ webContents }) =>
       webContents.getAllWebContents().filter((contents) => contents.getURL().startsWith('http'))
         .length,
@@ -238,8 +275,8 @@ type RawMetric = {
   idleWakeupsPerSecond: number;
 };
 
-async function readMetrics(app: ElectronApplication): Promise<ProcessSample[]> {
-  const raw: RawMetric[] = await app.evaluate(({ app: electronApp }) =>
+async function readMetrics(glove: UnattachedGlove): Promise<ProcessSample[]> {
+  const raw: RawMetric[] = await glove.evaluate(({ app: electronApp }) =>
     electronApp.getAppMetrics().map(({ pid, type, memory, cpu }) => ({
       pid,
       type,
@@ -277,11 +314,11 @@ function memorySource(): string {
 }
 
 /** Mediana de algumas leituras, um segundo entre elas. */
-async function sampleMemory(app: ElectronApplication): Promise<Measurement> {
+async function sampleMemory(glove: UnattachedGlove): Promise<Measurement> {
   const samples: Measurement[] = [];
   for (let index = 0; index < MEMORY_SAMPLES; index += 1) {
     if (index > 0) await wait(1_000);
-    samples.push(measure(await readMetrics(app)));
+    samples.push(measure(await readMetrics(glove)));
   }
   // A leitura mediana inteira (número ímpar de leituras): a divisão por tipo soma o total.
   const middle = samples.sort((a, b) => a.memoryMb - b.memoryMb)[Math.floor(samples.length / 2)];
@@ -293,10 +330,10 @@ async function sampleMemory(app: ElectronApplication): Promise<Measurement> {
  * Uma leitura abre a janela e outra, `IDLE_CPU_WINDOW_MS` depois e sem ninguém mexer, fecha:
  * a CPU vem dos segundos acumulados e os despertares são a média desde a leitura anterior.
  */
-async function sampleIdle(app: ElectronApplication) {
-  const before = await readMetrics(app);
+async function sampleIdle(glove: UnattachedGlove) {
+  const before = await readMetrics(glove);
   await wait(IDLE_CPU_WINDOW_MS);
-  return measureIdle(before, await readMetrics(app), IDLE_CPU_WINDOW_MS);
+  return measureIdle(before, await readMetrics(glove), IDLE_CPU_WINDOW_MS);
 }
 
 function settle(): Promise<void> {
