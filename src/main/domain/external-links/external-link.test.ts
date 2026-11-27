@@ -21,3 +21,18 @@ describe('externalLinkOf', () => {
     expect(externalLinkOf(['glove.exe', `https://exemplo.com/${'a'.repeat(9000)}`])).toBeNull();
   });
 });
+
+describe('externalLinkOf com o `--` do registro do Windows (FEAT-068)', () => {
+  it('o link depois de `--` é aberto', () => {
+    expect(externalLinkOf(['glove.exe', '--', 'https://exemplo.com/'])).toBe(
+      'https://exemplo.com/',
+    );
+  });
+
+  it('o que um link malformado tentar passar como opção nunca vira link', () => {
+    expect(
+      externalLinkOf(['glove.exe', '--', 'https://exemplo.com/', '--gpu-launcher=calc.exe']),
+    ).toBe('https://exemplo.com/');
+    expect(externalLinkOf(['glove.exe', '--', '--renderer-cmd-prefix=calc.exe'])).toBeNull();
+  });
+});

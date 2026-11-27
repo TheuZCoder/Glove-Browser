@@ -71,3 +71,24 @@ test('CA-03, CA-04: com o Glove aberto, o link chega nele; sem quarentena, na ja
   expect(await openFromAnotherApp(userDataDir, url)).toBe(0);
   await uiWithTab(app, 'Promoção', false);
 });
+
+test('FEAT-068: depois do `--` do registro do Windows, nada do link vira opção do Chromium', async ({
+  server,
+}) => {
+  const userDataDir = mkdtempSync(join(tmpdir(), 'glove-e2e-'));
+  const options = gloveLaunchOptions(userDataDir);
+  const url = server.url('/promo', 'loja.test');
+  // Como `"glove.exe" -- "%1"` com um link que traz aspas e uma opção perigosa no fim.
+  const args = [...(options.args ?? []), '--', url, '--disable-web-security'];
+  const app = await electron.launch({ ...options, args });
+  try {
+    await uiWithTab(app, 'Promoção', true);
+    const injected = await app.evaluate(({ app: electronApp }) =>
+      electronApp.commandLine.hasSwitch('disable-web-security'),
+    );
+    expect(injected).toBe(false);
+  } finally {
+    await app.close();
+    rmSync(userDataDir, { recursive: true, force: true });
+  }
+});
