@@ -24,6 +24,16 @@ function pageOf(url: string): Pick<CosmeticQuery, 'url' | 'hostname' | 'domain'>
 }
 
 /**
+ * Um scriptlet pronto para rodar no escopo global da página junto com os outros. Alguns declaram
+ * `class` ou `const` no nível de cima (o `json-edit-xhr-request` declara `class JSONPath`): soltos,
+ * o segundo falha com "already been declared" e quebra o YouTube. Dentro de um bloco, cada um tem
+ * o seu escopo, e o erro de um não interrompe a página. É o mesmo envelope que o Ghostery usa.
+ */
+export function isolateScriptlet(script: string): string {
+  return `try{${script}\n}catch(error){}`;
+}
+
+/**
  * CSS do site e scriptlets para o início do documento; `null` se uma regra desliga a parte
  * cosmética nesta página (ex.: `@@||site^$elemhide`).
  */
@@ -36,7 +46,7 @@ export function pageStart(engine: CosmeticEngine, url: string): PageStart | null
     getRulesFromHostname: true,
     getRulesFromDOM: false,
   });
-  return active ? { styles, scripts } : null;
+  return active ? { styles, scripts: scripts.map(isolateScriptlet) } : null;
 }
 
 /** CSS a mais para os ids, classes e links que apareceram no DOM; nunca scriptlets. */
