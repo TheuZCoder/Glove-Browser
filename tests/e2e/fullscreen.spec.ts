@@ -22,6 +22,8 @@ test('a página em tela cheia cobre a janela e volta para baixo da barra ao sair
   await runInPage(app, 'document.getElementById("video").requestFullscreen()');
   await expect.poll(() => pageTop(app)).toBe(0);
   await expect.poll(() => pageFillsWindow(app)).toBe(true);
+  // Sair só depois de a página terminar de entrar, como o usuário faria.
+  await expect.poll(() => pageInFullscreen(app)).toBe(true);
 
   await runInPage(app, 'document.exitFullscreen()');
   await expect.poll(() => pageTop(app)).toBe(CHROME_HEIGHT);
@@ -49,6 +51,16 @@ async function runInPage(app: ElectronApplication, code: string): Promise<void> 
     // Sem esperar a promessa: ela só resolve quando a janela termina de entrar em tela cheia.
     await page?.webContents.executeJavaScript(`void ${source}`, true);
   }, code);
+}
+
+function pageInFullscreen(app: ElectronApplication): Promise<boolean> {
+  return app.evaluate(async ({ BrowserWindow }) => {
+    const [window] = BrowserWindow.getAllWindows();
+    const page = window?.contentView.children[0] as Electron.WebContentsView | undefined;
+    return (
+      (await page?.webContents.executeJavaScript('document.fullscreenElement !== null')) === true
+    );
+  });
 }
 
 function pageTop(app: ElectronApplication): Promise<number> {
