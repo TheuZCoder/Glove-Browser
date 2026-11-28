@@ -7,7 +7,8 @@ export const MAX_SAVED_WINDOWS = 10;
 export const MAX_SAVED_TABS = 30;
 const MAX_TITLE_LENGTH = 300;
 
-export type SavedTab = { url: string; title: string };
+/** `pinned` só aparece na aba fixada (FEAT-090); arquivos antigos continuam valendo. */
+export type SavedTab = { url: string; title: string; pinned?: true };
 /** Abas de uma janela normal e qual estava na frente. */
 export type SavedWindow = { tabs: SavedTab[]; active: number };
 export type SavedSession = { version: typeof SAVED_SESSION_VERSION; windows: SavedWindow[] };
@@ -23,9 +24,14 @@ function isWebAddress(value: unknown): value is string {
 
 function parseTab(raw: unknown): SavedTab | null {
   if (!isRecord(raw)) return null;
-  const { url, title } = raw;
+  const { url, title, pinned } = raw;
   if (!isWebAddress(url)) return null;
-  return { url, title: typeof title === 'string' ? title.slice(0, MAX_TITLE_LENGTH) : '' };
+  const tab: SavedTab = {
+    url,
+    title: typeof title === 'string' ? title.slice(0, MAX_TITLE_LENGTH) : '',
+  };
+  if (pinned === true) tab.pinned = true;
+  return tab;
 }
 
 function parseWindow(raw: unknown): SavedWindow | null {
@@ -57,14 +63,22 @@ export function parseSavedSession(raw: unknown): SavedWindow[] {
 
 /** Só as abas com página web; a aba da frente segue a mesma página, ou a mais próxima. */
 export function savedWindowOf(
-  tabs: readonly { url: string; title: string; isNewTab: boolean; active: boolean }[],
+  tabs: readonly {
+    url: string;
+    title: string;
+    isNewTab: boolean;
+    active: boolean;
+    pinned: boolean;
+  }[],
 ): SavedWindow | null {
   let active = 0;
   const saved: SavedTab[] = [];
   for (const tab of tabs) {
     if (tab.active) active = saved.length;
     if (tab.isNewTab || !isWebAddress(tab.url)) continue;
-    saved.push({ url: tab.url, title: tab.title.slice(0, MAX_TITLE_LENGTH) });
+    const page: SavedTab = { url: tab.url, title: tab.title.slice(0, MAX_TITLE_LENGTH) };
+    if (tab.pinned) page.pinned = true;
+    saved.push(page);
   }
   if (saved.length === 0) return null;
   return { tabs: saved.slice(0, MAX_SAVED_TABS), active: Math.min(active, saved.length - 1) };

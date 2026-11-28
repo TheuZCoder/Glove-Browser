@@ -1,5 +1,6 @@
 import type { IpcHandlers, IpcSender } from '../ipc/router';
 import type { BrowserRuntime } from './runtime';
+import { showTabMenu } from './tab-menu';
 
 type RuntimeOf = (sender: IpcSender) => BrowserRuntime;
 
@@ -83,11 +84,14 @@ function tabHandlers(
   };
 }
 
-/** A cópia da aba suspensa (FEAT-052) e o modo leitura (FEAT-086). */
+/** A cópia da aba suspensa (FEAT-052), o modo leitura (FEAT-086) e o menu da aba (FEAT-090). */
 function readingHandlers(
   runtimeOf: RuntimeOf,
-): Pick<IpcHandlers, 'tabs:fossil' | 'tabs:open-reader'> {
+): Pick<IpcHandlers, 'tabs:fossil' | 'tabs:open-reader' | 'tabs:show-menu'> {
   return {
+    'tabs:show-menu': (tabId, sender) => {
+      showTabMenu(runtimeOf(sender), tabId);
+    },
     'tabs:fossil': (_input, sender) => runtimeOf(sender).tabs.activeFossil(),
     'tabs:open-reader': (_input, sender) => runtimeOf(sender).tabs.openReader(),
   };

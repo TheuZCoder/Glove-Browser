@@ -1,6 +1,11 @@
 /** Contas de posição na lista de abas (RF-NAV-02), sem efeito: o `TabManager` aplica. */
 
-type Positioned = { readonly id: number };
+type Positioned = { readonly id: number; readonly pinned?: boolean };
+
+/** Quantas abas fixadas há; elas ficam sempre juntas, à esquerda (FEAT-090). */
+export function pinnedCount(tabs: readonly Positioned[]): number {
+  return tabs.filter((tab) => tab.pinned === true).length;
+}
 
 /** Ctrl+Tab e Ctrl+Shift+Tab: a aba ao lado, dando a volta nas pontas. */
 export function neighborId(
@@ -24,12 +29,17 @@ export function stepPosition(
   return index === -1 || to < 0 || to >= tabs.length ? null : to;
 }
 
-/** Põe a aba em `toIndex` (presa nas pontas). Devolve se mudou algo. */
+/**
+ * Põe a aba em `toIndex`, presa nas pontas do grupo dela: a fixada não sai das fixadas, e a
+ * comum não passa para o meio delas (FEAT-090). Devolve se mudou algo.
+ */
 export function moveInList(tabs: Positioned[], id: number, toIndex: number): boolean {
   const from = tabs.findIndex((tab) => tab.id === id);
   const tab = tabs[from];
   if (!tab) return false;
-  const to = Math.max(0, Math.min(toIndex, tabs.length - 1));
+  const pinned = pinnedCount(tabs);
+  const [first, last] = tab.pinned === true ? [0, pinned - 1] : [pinned, tabs.length - 1];
+  const to = Math.max(first, Math.min(toIndex, last));
   if (to === from) return false;
   tabs.splice(from, 1);
   tabs.splice(to, 0, tab);

@@ -13,6 +13,15 @@ export type ClosedTab = {
   history: TabHistory | null;
 };
 
+/** Página, título e histórico da aba, para abrir uma cópia dela (fechada ou duplicada). */
+export function pageCopyOf(tab: TabRecord): Omit<ClosedTab, 'index'> {
+  return {
+    title: tab.title,
+    url: tab.url,
+    history: tab.suspended ?? liveView(tab)?.historySnapshot() ?? null,
+  };
+}
+
 /** As abas fechadas de uma janela, da mais antiga para a mais recente (RF-NAV-06). */
 export class ClosedTabs {
   private readonly stack: ClosedTab[] = [];
@@ -24,12 +33,7 @@ export class ClosedTabs {
   /** Guarda a aba que vai fechar; nova guia e aba sem endereço não contam. */
   remember(tab: TabRecord, index: number): void {
     if (tab.isNewTab || tab.url === '') return;
-    this.stack.push({
-      index,
-      title: tab.title,
-      url: tab.url,
-      history: tab.suspended ?? liveView(tab)?.historySnapshot() ?? null,
-    });
+    this.stack.push({ index, ...pageCopyOf(tab) });
     if (this.stack.length > MAX_CLOSED_TABS) this.stack.shift();
   }
 

@@ -184,3 +184,14 @@ export function restoreZoom(tab: TabRecord, siteZoom: SiteZoomStore | undefined)
   const factor = siteZoom?.get(site) ?? DEFAULT_ZOOM;
   if (factor !== tab.zoom || factor !== DEFAULT_ZOOM) applyZoom(tab, factor);
 }
+
+/**
+ * Tira da aba o pedido de abrir outro aplicativo e devolve o endereço dele (FEAT-012). Outro
+ * `promptId` (pedido antigo ou de outra aba) é ignorado e devolve `null`.
+ */
+export function takeExternalPrompt(tab: TabRecord | undefined, promptId: number): string | null {
+  const prompt = tab?.externalPrompt;
+  if (!tab || prompt?.id !== promptId) return null;
+  tab.externalPrompt = null;
+  return prompt.url;
+}

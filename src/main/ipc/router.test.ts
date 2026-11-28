@@ -134,6 +134,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'tabs:release-cpu': noop,
     'tabs:toggle-network-cut': noop,
     'tabs:toggle-mute': noop,
+    'tabs:show-menu': noop,
     'settings:set-battery-saver': noop,
     'tabs:open-normally': noop,
     'tabs:release-diet': noop,

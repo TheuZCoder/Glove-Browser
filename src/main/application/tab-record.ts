@@ -72,6 +72,8 @@ export type TabRecord = {
   favicon: string | null;
   /** O ícone pedido por último; a resposta de um pedido antigo é descartada. */
   faviconRequest: string | null;
+  /** Fixada à esquerda (FEAT-090): não suspende sozinha e Ctrl+W não a fecha. */
+  pinned: boolean;
 };
 
 /** Avisos por site que a aba guarda até trocar de documento. */
@@ -116,6 +118,7 @@ export function newTabRecord(id: number, now: number): TabRecord {
     muted: false,
     favicon: null,
     faviconRequest: null,
+    pinned: false,
   };
 }
 
@@ -193,6 +196,7 @@ export function tabStateOf(tab: TabRecord, extras: TabStateExtras): TabState {
     audible: tab.audible && liveView(tab) !== null,
     muted: tab.muted,
     favicon: tab.favicon,
+    pinned: tab.pinned,
   };
 }
 
@@ -227,6 +231,7 @@ export function suspensionCandidateOf(
     inactiveSince: tab.inactiveSince,
     isAudible: view?.isAudible() ?? false,
     usesCameraOrMicrophone: view !== null && usesCameraOrMicrophone(view),
+    isPinned: tab.pinned,
   };
 }
 

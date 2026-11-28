@@ -6,15 +6,31 @@ import {
   savedWindowOf,
 } from './saved-session';
 
-const tab = (url: string, extra: Partial<{ isNewTab: boolean; active: boolean }> = {}) => ({
+const tab = (
+  url: string,
+  extra: Partial<{ isNewTab: boolean; active: boolean; pinned: boolean }> = {},
+) => ({
   url,
   title: url,
   isNewTab: false,
   active: false,
+  pinned: false,
   ...extra,
 });
 
 describe('savedWindowOf', () => {
+  it('a aba fixada volta fixada, e as outras não ganham o campo (FEAT-090)', () => {
+    expect(
+      savedWindowOf([tab('https://a.example/', { pinned: true }), tab('https://b.example/')]),
+    ).toEqual({
+      tabs: [
+        { url: 'https://a.example/', title: 'https://a.example/', pinned: true },
+        { url: 'https://b.example/', title: 'https://b.example/' },
+      ],
+      active: 0,
+    });
+  });
+
   it('guarda só páginas web e mantém a aba da frente', () => {
     expect(
       savedWindowOf([
@@ -44,6 +60,27 @@ describe('savedWindowOf', () => {
 
   it('sem página web, não há o que guardar', () => {
     expect(savedWindowOf([tab('', { isNewTab: true, active: true })])).toBeNull();
+  });
+});
+
+describe('parseSavedSession: abas fixadas (FEAT-090)', () => {
+  it('só `pinned: true` fixa a aba', () => {
+    const windows = parseSavedSession({
+      version: 1,
+      windows: [
+        {
+          active: 0,
+          tabs: [
+            { url: 'https://a.example/', title: 'A', pinned: true },
+            { url: 'https://b.example/', title: 'B', pinned: 'sim' },
+          ],
+        },
+      ],
+    });
+    expect(windows[0]?.tabs).toEqual([
+      { url: 'https://a.example/', title: 'A', pinned: true },
+      { url: 'https://b.example/', title: 'B' },
+    ]);
   });
 });
 

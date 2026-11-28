@@ -1,5 +1,6 @@
 import type { TabState } from '../../contracts/browser-state';
 import type { MediaCaptureKind } from '../../contracts/permissions';
+import { savedWindowOf, type SavedWindow } from '../domain/session/saved-session';
 import type { TabManagerOptions } from './tab-manager-options';
 import { tabSite } from './tab-page';
 import { liveView, pageStatusOf, tabStateOf, type TabRecord } from './tab-record';
@@ -21,5 +22,21 @@ export function tabStates(tabs: readonly TabRecord[], options: TabManagerOptions
       isBookmarked: !tab.isNewTab && !tab.error && (options.isBookmarked?.(tab.url) ?? false),
       pageStatus: pageStatusOf(tab, options),
     }),
+  );
+}
+
+/** As abas com página web da janela, para restaurar ao iniciar (FEAT-024), fixadas também. */
+export function sessionWindowOf(
+  tabs: readonly TabRecord[],
+  activeId: number | null,
+): SavedWindow | null {
+  return savedWindowOf(
+    tabs.map((tab) => ({
+      url: tab.url,
+      title: tab.title,
+      isNewTab: tab.isNewTab,
+      active: tab.id === activeId,
+      pinned: tab.pinned,
+    })),
   );
 }

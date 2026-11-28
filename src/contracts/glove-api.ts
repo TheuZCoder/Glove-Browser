@@ -73,6 +73,8 @@ export type GloveAPI = {
     toggleNetworkCut: Command;
     /** Silencia ou devolve o som da aba (FEAT-077). */
     toggleMute(tabId: number): Promise<Result<void>>;
+    /** Menu do botão direito da aba (FEAT-090). */
+    showMenu(tabId: number): Promise<Result<void>>;
     /** Leva a aba em quarentena para uma janela normal (FEAT-058). */
     openNormally: Command;
     /** Libera o site da aba ativa da dieta de página e recarrega (FEAT-059). */

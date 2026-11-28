@@ -124,6 +124,7 @@ export const InvokeChannel = {
   releaseCpu: 'tabs:release-cpu',
   toggleNetworkCut: 'tabs:toggle-network-cut',
   toggleMute: 'tabs:toggle-mute',
+  showTabMenu: 'tabs:show-menu',
   openNormally: 'tabs:open-normally',
   releaseDiet: 'tabs:release-diet',
   toggleVault: 'blocker:toggle-vault',
@@ -242,6 +243,8 @@ export type InvokeContract = {
   'tabs:release-cpu': { input: undefined; output: void };
   'tabs:toggle-network-cut': { input: undefined; output: void };
   'tabs:toggle-mute': { input: number; output: void };
+  /** Menu do botão direito da aba, pelo id (FEAT-090). */
+  'tabs:show-menu': { input: number; output: void };
   'tabs:open-normally': { input: undefined; output: void };
   'tabs:release-diet': { input: undefined; output: void };
   'blocker:toggle-vault': { input: undefined; output: void };

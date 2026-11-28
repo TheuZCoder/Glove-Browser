@@ -155,6 +155,14 @@ export class TabLoader {
     return withoutTrackingParams(url) ?? url;
   }
 
+  /** O usuário confirmou abrir em HTTP o site sem HTTPS (FEAT-011); vale até fechar o Glove. */
+  continueInsecure(tab: TabRecord): void {
+    const insecureUrl = tab.error?.insecureUrl;
+    if (insecureUrl === undefined) return;
+    this.httpExceptions.allow(new URL(insecureUrl).hostname);
+    void this.load(tab, insecureUrl);
+  }
+
   private httpsUpgradeOf(url: string): string | null {
     return httpsUpgradeOf(url, (host) => this.httpExceptions.isAllowed(host));
   }

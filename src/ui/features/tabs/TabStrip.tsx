@@ -17,6 +17,8 @@ type TabStripProps = {
   onClose: (tabId: number) => void;
   /** Silencia ou devolve o som da aba (FEAT-077). */
   onToggleMute: (tabId: number) => void;
+  /** Menu do botão direito da aba (FEAT-090). */
+  onShowMenu: (tabId: number) => void;
   /** Arrastar e soltar: a aba vai para a posição `toIndex` (FEAT-015). */
   onMove: (tabId: number, toIndex: number) => void;
   onOpen: () => void;
@@ -47,6 +49,29 @@ function WindowBadge({ isPrivate, tor }: { isPrivate: boolean; tor: TorState | n
   );
 }
 
+function NewTabButton({ onOpen }: { onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      className="icon-button new-tab"
+      title={t.tabs.newTabShortcut}
+      aria-label={t.tabs.newTab}
+      onClick={onOpen}
+    >
+      <Plus size={18} />
+    </button>
+  );
+}
+
+function Logo() {
+  return (
+    <div className="logo" title={t.app.name}>
+      <Hand size={18} strokeWidth={2.4} />
+      <span>GLOVE</span>
+    </div>
+  );
+}
+
 export function TabStrip({
   tabs,
   activeTabId,
@@ -55,6 +80,7 @@ export function TabStrip({
   onActivate,
   onClose,
   onToggleMute,
+  onShowMenu,
   onMove,
   onOpen,
 }: TabStripProps) {
@@ -70,7 +96,8 @@ export function TabStrip({
       onActivate(current.id);
       return;
     }
-    if (event.key === 'Delete') {
+    // A fixada só fecha pelo menu dela (FEAT-090).
+    if (event.key === 'Delete' && !current.pinned) {
       event.preventDefault();
       onClose(current.id);
       return;
@@ -85,10 +112,7 @@ export function TabStrip({
 
   return (
     <div className="tab-strip">
-      <div className="logo" title={t.app.name}>
-        <Hand size={18} strokeWidth={2.4} />
-        <span>GLOVE</span>
-      </div>
+      <Logo />
       <div className="tabs" role="tablist" aria-label={t.tabs.listLabel}>
         {tabs.map((tab, index) => (
           <TabItem
@@ -112,18 +136,13 @@ export function TabStrip({
               onClose(tab.id);
             }}
             onToggleMute={onToggleMute}
+            onShowMenu={() => {
+              onShowMenu(tab.id);
+            }}
           />
         ))}
       </div>
-      <button
-        type="button"
-        className="icon-button new-tab"
-        title={t.tabs.newTabShortcut}
-        aria-label={t.tabs.newTab}
-        onClick={onOpen}
-      >
-        <Plus size={18} />
-      </button>
+      <NewTabButton onOpen={onOpen} />
       <div className="tab-spacer" />
       <WindowBadge isPrivate={isPrivate} tor={tor} />
       <div className="version">{t.app.versionBadge}</div>

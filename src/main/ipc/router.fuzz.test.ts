@@ -32,11 +32,20 @@ type SchemaNode = {
 const limit = (node: SchemaNode, kind: string) =>
   node.pipe?.find((action) => action.type === kind)?.requirement as number | undefined;
 
+/** Valores comuns para campos com formato fixo. */
+const FITTING = ['example.com', 'a', '1', '#ffffff'];
+
 /** Um valor que costuma passar no esquema, perto das bordas dele (tamanho máximo, 0, 1…). */
 function sampleOf(node: SchemaNode, random: Random): unknown {
   switch (node.type) {
     case 'string': {
       const max = limit(node, 'max_length') ?? 100;
+      // Com formato fixo (site, cor…), metade das vezes um valor comum que cabe nele: o canal
+      // não pode depender da sorte das rodadas para ser aceito alguma vez.
+      const pattern = node.pipe?.find((action) => action.type === 'regex')?.requirement;
+      const fitting =
+        pattern instanceof RegExp ? FITTING.find((text) => pattern.test(text)) : undefined;
+      if (fitting !== undefined && random.chance(0.5)) return fitting;
       const text = addressLike(random);
       return random.chance(0.1) ? 'a'.repeat(max + random.int(2)) : text.slice(0, max);
     }

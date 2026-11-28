@@ -3,21 +3,20 @@ import type { TabState } from '../../contracts/browser-state';
 import type { PageOverlay } from '../../contracts/channels';
 import type { ExternalProtocolPrompt } from '../../contracts/external-protocols';
 import type { TabFossil } from '../../contracts/fossil';
-import { addToReceipt } from '../domain/trackers/tracker-map';
-import { recordBlock } from '../domain/blocker/block-counter';
 import { oldestBackgroundTab } from '../domain/resources/memory-pressure';
-import { savedWindowOf, type SavedWindow } from '../domain/session/saved-session';
+import type { SavedWindow } from '../domain/session/saved-session';
 import {
   nextSuspensionAt,
   selectTabsToSuspend,
   type SuspensionCandidate,
 } from '../domain/resources/tab-suspension';
 import type { TaskTab } from '../domain/resources/task-list';
-import { ClosedTabs } from './closed-tabs';
+import { ClosedTabs, pageCopyOf, type ClosedTab } from './closed-tabs';
+import { recordBlocked, recordFinding, tabOfContents } from './tab-findings';
 import type { PopupAcceptor, PopupContents, TabView, TabViewEvents } from './ports';
 import { tabViewEvents } from './tab-events';
-import { tabStates } from './tab-states';
-import { idAtShortcut, moveInList, neighborId, stepPosition } from './tab-positions';
+import { sessionWindowOf, tabStates } from './tab-states';
+import { idAtShortcut, moveInList, neighborId, pinnedCount, stepPosition } from './tab-positions';
 import type { TabHost } from './tab-host';
 import { TabLoader } from './tab-loader';
 import type { TabManagerOptions } from './tab-manager-options';
@@ -28,6 +27,7 @@ import {
   goInHistory,
   reloadTab,
   setNetworkCut,
+  takeExternalPrompt,
   tabSite,
   toggleMuted,
   zoomSite,
@@ -35,7 +35,6 @@ import {
 import {
   ensureRoomForTab,
   newTabRecord,
-  rememberSite,
   type PageFinding,
   showPopup,
   showSavedPage,
@@ -183,14 +182,7 @@ export class TabManager {
 
   /** As abas com página web desta janela, para restaurar ao iniciar (FEAT-024). */
   sessionWindow(): SavedWindow | null {
-    return savedWindowOf(
-      this.tabs.map((tab) => ({
-        url: tab.url,
-        title: tab.title,
-        isNewTab: tab.isNewTab,
-        active: tab.id === this.activeTabId,
-      })),
-    );
+    return sessionWindowOf(this.tabs, this.activeTabId);
   }
 
   /**
@@ -202,6 +194,7 @@ export class TabManager {
     const created = saved.tabs.slice(0, room).map((page) => {
       const tab = this.addTab();
       showSavedPage(tab, page, this.options.surface.historyOf(page));
+      tab.pinned = page.pinned === true;
       return tab;
     });
     const target = created[saved.active] ?? created.at(-1);
@@ -232,12 +225,27 @@ export class TabManager {
     const closed = this.closedTabs.last();
     if (!closed || this.tabs.length >= this.options.maxTabs) return;
     this.closedTabs.pop();
-    const tab = this.addTab();
-    this.move(tab.id, closed.index);
-    // Com histórico, o mesmo caminho da aba suspensa (FEAT-007): a view nova o recebe.
-    showSavedPage(tab, closed, closed.history ?? null);
-    if (closed.history) void this.loader.wake(tab);
-    else void this.loader.load(tab, closed.url);
+    this.openCopy(closed, closed.index);
+  }
+
+  /** Abre uma cópia da aba logo ao lado dela, com o histórico de voltar e avançar (FEAT-090). */
+  duplicate(id: number): void {
+    const index = this.tabs.findIndex((tab) => tab.id === id);
+    const source = this.tabs[index];
+    if (!source || source.isNewTab) return;
+    ensureRoomForTab(this.tabs.length, this.options.maxTabs);
+    this.openCopy(pageCopyOf(source), index + 1);
+  }
+
+  /**
+   * Fixa ou solta a aba (FEAT-090). A fixada vai para o fim das fixadas, à esquerda; a solta,
+   * para logo depois delas.
+   */
+  togglePin(id: number): void {
+    const tab = this.find(id);
+    if (!tab || tab.isNewTab) return;
+    tab.pinned = !tab.pinned;
+    moveInList(this.tabs, id, pinnedCount(this.tabs) - (tab.pinned ? 1 : 0));
     this.options.onChange();
   }
 
@@ -272,7 +280,7 @@ export class TabManager {
    * aba volta para onde estava: a página anterior ou a nova guia, sem página de erro.
    */
   downloadStarted(contentsId: number): void {
-    const tab = this.tabs.find(({ view }) => view?.contentsId === contentsId);
+    const tab = tabOfContents(this.tabs, contentsId);
     const view = tab?.view;
     if (!tab || !view || view.isDestroyed()) return;
     backFromDownload(tab, view.currentUrl());
@@ -305,10 +313,7 @@ export class TabManager {
    */
   continueInsecure(): void {
     const tab = this.active();
-    const insecureUrl = tab?.error?.insecureUrl;
-    if (!tab || insecureUrl === undefined) return;
-    this.loader.httpExceptions.allow(new URL(insecureUrl).hostname);
-    void this.loader.load(tab, insecureUrl);
+    if (tab) this.loader.continueInsecure(tab);
   }
 
   /**
@@ -338,16 +343,15 @@ export class TabManager {
 
   /** Resposta ao pedido da aba ativa; outro `promptId` (pedido antigo ou de outra aba) é ignorado. */
   answerExternalProtocol(promptId: number, open: boolean): void {
-    const tab = this.active();
-    const prompt = tab?.externalPrompt;
-    if (!tab || prompt?.id !== promptId) return;
-    tab.externalPrompt = null;
-    if (open) this.options.openExternal?.(prompt.url);
+    const url = takeExternalPrompt(this.active(), promptId);
+    if (url === null) return;
+    if (open) this.options.openExternal?.(url);
     this.options.onChange();
   }
 
+  /** Ctrl+W; a aba fixada não fecha por engano, só pelo menu dela (FEAT-090). */
   closeActive(): void {
-    if (this.activeTabId !== null) this.close(this.activeTabId);
+    if (this.activeTabId !== null && !this.active()?.pinned) this.close(this.activeTabId);
   }
 
   async navigate(address: string): Promise<void> {
@@ -384,9 +388,9 @@ export class TabManager {
     return tab?.suspended ? tab.fossil : null;
   }
 
-  /** Recarrega a aba ativa; `ignoringCache` é o Ctrl+Shift+R (FEAT-087). */
-  reload(ignoringCache = false): void {
-    const tab = this.active();
+  /** Recarrega a aba ativa, ou a `id` (menu da aba, FEAT-090); `ignoringCache` é o Ctrl+Shift+R. */
+  reload(ignoringCache = false, id = this.activeTabId): void {
+    const tab = id === null ? undefined : this.find(id);
     if (tab) reloadTab(tab, (suspended) => void this.loader.wake(suspended), ignoringCache);
   }
 
@@ -408,13 +412,9 @@ export class TabManager {
     if (tab && zoomSite(this.tabs, tab, direction, this.options.siteZoom)) this.options.onChange();
   }
 
-  /**
-   * Conta um bloqueio na aba dona do conteúdo. Devolve `false` se nenhuma aba é dona
-   * (ex.: service worker); o bloqueio ainda conta no total da sessão.
-   */
   /** Alguma aba desta janela mostra o conteúdo web. */
   ownsContents(contentsId: number): boolean {
-    return this.tabs.some(({ view }) => view?.contentsId === contentsId);
+    return tabOfContents(this.tabs, contentsId) !== undefined;
   }
 
   /**
@@ -422,18 +422,16 @@ export class TabManager {
    * (FEAT-055) ou medir o aparelho (FEAT-057). O site entra no aviso da aba.
    */
   recordFinding(contentsId: number, finding: PageFinding, site: string): void {
-    const tab = this.tabs.find(({ view }) => view?.contentsId === contentsId);
-    if (tab) tab[finding] = rememberSite(tab[finding], site);
+    recordFinding(tabOfContents(this.tabs, contentsId), finding, site);
     this.options.onChange();
   }
 
+  /**
+   * Conta um bloqueio na aba dona do conteúdo. Devolve `false` se nenhuma aba é dona
+   * (ex.: service worker); o bloqueio ainda conta no total da sessão.
+   */
   recordBlocked(contentsId: number, category: BlockCategory, site: string | null = null): boolean {
-    const tab = this.tabs.find((candidate) => candidate.view?.contentsId === contentsId);
-    if (!tab) return false;
-    tab.blocked = recordBlock(tab.blocked, category);
-    // O recibo da página (FEAT-056): com quem ela tentou falar.
-    if (site !== null) tab.receipt = addToReceipt(tab.receipt, site);
-    return true;
+    return recordBlocked(tabOfContents(this.tabs, contentsId), category, site);
   }
 
   /**
@@ -523,7 +521,7 @@ export class TabManager {
   private addBackgroundTab(): TabRecord {
     const tab = newTabRecord(this.nextTabId++, this.now());
     const activeIndex = this.tabs.findIndex(({ id }) => id === this.activeTabId);
-    this.tabs.splice(activeIndex + 1, 0, tab);
+    this.tabs.splice(Math.max(activeIndex + 1, pinnedCount(this.tabs)), 0, tab);
     return tab;
   }
 
@@ -533,6 +531,17 @@ export class TabManager {
     this.tabs.push(tab);
     this.activate(tab.id);
     return tab;
+  }
+
+  /** A página guardada numa aba nova, ativa, na posição `index`; com histórico, acorda nele. */
+  private openCopy(page: Omit<ClosedTab, 'index'>, index: number): void {
+    const tab = this.addTab();
+    this.move(tab.id, index);
+    // Com histórico, o mesmo caminho da aba suspensa (FEAT-007): a view nova o recebe.
+    showSavedPage(tab, page, page.history);
+    if (page.history) void this.loader.wake(tab);
+    else void this.loader.load(tab, page.url);
+    this.options.onChange();
   }
 
   /** Coloca na janela apenas a view que deve aparecer agora (no máximo uma). */

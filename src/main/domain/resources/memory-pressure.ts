@@ -42,7 +42,7 @@ export function oldestBackgroundTab(
 ): { id: number; inactiveSince: number } | null {
   let oldest: SuspensionCandidate | null = null;
   for (const tab of tabs) {
-    if (tab.isActive || !tab.hasPage || isHeldBack(tab)) continue;
+    if (tab.isActive || !tab.hasPage || tab.isPinned || isHeldBack(tab)) continue;
     if (oldest === null || tab.inactiveSince < oldest.inactiveSince) oldest = tab;
   }
   return oldest && { id: oldest.id, inactiveSince: oldest.inactiveSince };
