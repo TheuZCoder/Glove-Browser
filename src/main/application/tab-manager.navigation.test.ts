@@ -26,6 +26,18 @@ describe('TabManager: navegação: rastreio, downloads, HTTPS e outros aplicativ
       expect(view.events.onNavigationRequested(CLEAN)).toBe(false);
     });
 
+    it('o link que passa pelo redirecionamento do Google vai direto ao destino (FEAT-092)', async () => {
+      const { manager, surface } = setup();
+      manager.open('busca.example');
+      await Promise.resolve();
+      const view = surface.view(0);
+      const hop = `https://www.google.com/url?q=${encodeURIComponent(TRACKED)}&usg=x`;
+      expect(view.events.onNavigationRequested(hop)).toBe(true);
+      await Promise.resolve();
+      expect(view.load).toHaveBeenLastCalledWith(CLEAN);
+      expect(manager.snapshot()[0]?.url).toBe(CLEAN);
+    });
+
     it('com a proteção desligada no site, o endereço fica como está', async () => {
       const { manager, surface } = setup({ removesTrackingParams: () => false });
       manager.open();

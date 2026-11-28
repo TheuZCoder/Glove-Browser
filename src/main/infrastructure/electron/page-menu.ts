@@ -11,7 +11,7 @@ import {
   type PageMenuContext,
   type PageMenuTarget,
 } from '../../domain/page-menu/page-menu';
-import { withoutTrackingParams } from '../../domain/tracking-params';
+import { withoutTracking } from '../../domain/tracking-redirects';
 import { printPage, savePage } from './page-output';
 
 /** O que o menu pede ao navegador; o resto ele faz direto na página. */
@@ -53,9 +53,9 @@ const HANDLERS: Record<PageMenuCommand, Handler> = {
   'open-link-in-private-window': (click, _page, deps) => {
     deps.openInPrivateWindow(click.linkURL);
   },
-  // O link copiado já vai sem `utm_*`, `fbclid` e afins (RF-PRV-09).
+  // O link copiado já vai direto ao destino e sem `utm_*`, `fbclid` e afins (RF-PRV-09, FEAT-092).
   'copy-link': (click, _page, deps) => {
-    deps.writeText(withoutTrackingParams(click.linkURL) ?? click.linkURL);
+    deps.writeText(withoutTracking(click.linkURL) ?? click.linkURL);
   },
   'open-image-in-background': (click, _page, deps) => {
     deps.openInBackground(click.srcURL);
