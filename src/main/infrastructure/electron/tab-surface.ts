@@ -72,8 +72,9 @@ class ElectronTabView implements TabView {
       if (!isAbortError(error)) throw error;
     }
   }
-  reload(): void {
-    this.contents.reload();
+  reload(ignoringCache = false): void {
+    if (ignoringCache) this.contents.reloadIgnoringCache();
+    else this.contents.reload();
   }
   recover(): void {
     if (!this.contents.isCrashed()) {

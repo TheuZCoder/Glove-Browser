@@ -16,7 +16,11 @@ export type BrowserCommandDependencies = {
     | 'toggleNetworkCut'
     | 'toggleMute'
     | 'openReader'
+    | 'activateAt'
+    | 'stop'
   >;
+  /** F11: a janela em tela cheia, com a barra do navegador (FEAT-087). */
+  toggleFullScreen: () => void;
   focusAddressBar: () => void;
   openPrivateWindow: () => void;
   /** Abre (ou foca) a barra de busca na página (FEAT-010). */
@@ -34,6 +38,19 @@ export type BrowserCommandDependencies = {
 };
 
 type Action = (dependencies: BrowserCommandDependencies) => void;
+
+type SelectTab = Extract<BrowserCommand, `select-tab-${string}`>;
+
+/** Ctrl+1 a Ctrl+8 (FEAT-087). */
+function selectTabActions(): Record<SelectTab, Action> {
+  const actions: Partial<Record<SelectTab, Action>> = {};
+  for (let digit = 1; digit <= 8; digit++) {
+    actions[`select-tab-${String(digit)}` as SelectTab] = ({ tabs }) => {
+      tabs.activateAt(digit);
+    };
+  }
+  return actions as Record<SelectTab, Action>;
+}
 
 /**
  * O que cada comando faz. Ser um `Record` de todos os comandos faz o TypeScript reclamar
@@ -108,6 +125,19 @@ const ACTIONS: Record<BrowserCommand, Action> = {
   },
   'toggle-presenting': (d) => {
     d.togglePresenting();
+  },
+  'reload-ignoring-cache': ({ tabs }) => {
+    tabs.reload(true);
+  },
+  'stop-loading': ({ tabs }) => {
+    tabs.stop();
+  },
+  'toggle-fullscreen': (d) => {
+    d.toggleFullScreen();
+  },
+  ...selectTabActions(),
+  'select-last-tab': ({ tabs }) => {
+    tabs.activateAt(9);
   },
   // Pelo atalho, sem artigo nada acontece; o botão da barra avisa (FEAT-086).
   'open-reader': ({ tabs }) => {

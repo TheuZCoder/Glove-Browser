@@ -23,7 +23,19 @@ export type BrowserCommand =
   | 'toggle-network-cut'
   | 'toggle-mute'
   | 'toggle-presenting'
-  | 'open-reader';
+  | 'open-reader'
+  | 'reload-ignoring-cache'
+  | 'stop-loading'
+  | 'toggle-fullscreen'
+  | 'select-tab-1'
+  | 'select-tab-2'
+  | 'select-tab-3'
+  | 'select-tab-4'
+  | 'select-tab-5'
+  | 'select-tab-6'
+  | 'select-tab-7'
+  | 'select-tab-8'
+  | 'select-last-tab';
 
 /** Subconjunto de `Electron.Input` de que a regra precisa; mantém o domínio sem Electron. */
 export type KeyInput = {
@@ -84,6 +96,20 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { modifier: 'alt', key: 'p', shift: true, command: 'toggle-presenting' },
   // Modo leitura (FEAT-086): a mesma tecla do Firefox no Windows e no Linux.
   { modifier: 'primary', key: 'r', alt: true, command: 'open-reader' },
+  // FEAT-087: as teclas que todo navegador tem.
+  { modifier: 'primary', key: 'r', shift: true, command: 'reload-ignoring-cache' },
+  { modifier: 'none', key: 'f5', command: 'reload' },
+  { modifier: 'primary', key: 'f5', command: 'reload-ignoring-cache' },
+  { modifier: 'none', key: 'f5', shift: true, command: 'reload-ignoring-cache' },
+  // Só para o carregamento: com a página parada, o Esc segue para ela (fecha diálogos etc.).
+  { modifier: 'none', key: 'escape', command: 'stop-loading' },
+  { modifier: 'none', key: 'f11', command: 'toggle-fullscreen' },
+  ...(['1', '2', '3', '4', '5', '6', '7', '8'] as const).map((digit): Shortcut => ({
+    modifier: 'primary',
+    key: digit,
+    command: `select-tab-${digit}`,
+  })),
+  { modifier: 'primary', key: '9', command: 'select-last-tab' },
 ];
 
 function hasModifier(input: KeyInput, modifier: Shortcut['modifier']): boolean {

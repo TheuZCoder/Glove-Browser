@@ -26,6 +26,8 @@ export function watchWindow(
   const { runtimes } = watchers;
   const senderId = window.webContents.id;
   window.webContents.on('before-input-event', (event, input) => {
+    // Na interface, o Esc fecha painéis e sugestões: ele não para a página (FEAT-087).
+    if (input.key === 'Escape' && !input.shift) return;
     if (watchers.handleKeyInput(runtime, input)) event.preventDefault();
   });
   window.webContents.on('did-finish-load', () => {

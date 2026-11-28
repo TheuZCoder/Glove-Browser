@@ -35,7 +35,7 @@ export const chrome = {
     forward: 'Avançar',
     forwardShortcut: 'Avançar (Alt+→)',
     reload: 'Recarregar',
-    reloadShortcut: 'Atualizar (Ctrl+R)',
+    reloadShortcut: 'Atualizar (Ctrl+R ou F5; Ctrl+Shift+R sem o cache)',
     stop: 'Parar carregamento',
     home: 'Página inicial',
     privateWindow: 'Nova janela privada',

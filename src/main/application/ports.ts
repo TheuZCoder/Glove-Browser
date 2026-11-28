@@ -79,7 +79,8 @@ export type TabView = {
   /** Identificador do conteúdo web; liga eventos do bloqueador à aba. */
   readonly contentsId: number;
   load(url: string): Promise<void>;
-  reload(): void;
+  /** `ignoringCache`: baixa tudo de novo, sem o cache (Ctrl+Shift+R). */
+  reload(ignoringCache?: boolean): void;
   /** Recarrega a página num processo novo, encerrando o travado se preciso (FEAT-044). */
   recover(): void;
   stop(): void;

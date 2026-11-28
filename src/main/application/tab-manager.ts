@@ -17,6 +17,7 @@ import { ClosedTabs } from './closed-tabs';
 import type { PopupAcceptor, PopupContents, TabView, TabViewEvents } from './ports';
 import { tabViewEvents } from './tab-events';
 import { tabStates } from './tab-states';
+import { idAtShortcut, moveInList, neighborId, stepPosition } from './tab-positions';
 import type { TabHost } from './tab-host';
 import { TabLoader } from './tab-loader';
 import type { TabManagerOptions } from './tab-manager-options';
@@ -242,10 +243,14 @@ export class TabManager {
 
   /** Ctrl+Tab e Ctrl+Shift+Tab: a aba ao lado, dando a volta nas pontas (RF-NAV-02). */
   activateNext(step: 1 | -1): void {
-    const index = this.tabs.findIndex((tab) => tab.id === this.activeTabId);
-    if (index === -1 || this.tabs.length < 2) return;
-    const next = this.tabs[(index + step + this.tabs.length) % this.tabs.length];
-    if (next) this.activate(next.id);
+    const next = neighborId(this.tabs, this.activeTabId, step);
+    if (next !== null) this.activate(next);
+  }
+
+  /** Ctrl+1 a Ctrl+9: a aba da posição, e Ctrl+9 a última (FEAT-087). */
+  activateAt(digit: number): void {
+    const id = idAtShortcut(this.tabs, digit);
+    if (id !== null) this.activate(id);
   }
 
   /**
@@ -253,23 +258,13 @@ export class TabManager {
    * lista vão para a ponta mais próxima.
    */
   move(id: number, toIndex: number): void {
-    const from = this.tabs.findIndex((tab) => tab.id === id);
-    const tab = this.tabs[from];
-    if (!tab) return;
-    const to = Math.max(0, Math.min(toIndex, this.tabs.length - 1));
-    if (to === from) return;
-    this.tabs.splice(from, 1);
-    this.tabs.splice(to, 0, tab);
-    this.options.onChange();
+    if (moveInList(this.tabs, id, toIndex)) this.options.onChange();
   }
 
   /** Ctrl+Shift+PageUp/PageDown: move a aba ativa uma posição, sem dar a volta. */
   moveActive(step: 1 | -1): void {
-    const index = this.tabs.findIndex((tab) => tab.id === this.activeTabId);
-    if (index === -1) return;
-    const to = index + step;
-    if (to < 0 || to >= this.tabs.length || this.activeTabId === null) return;
-    this.move(this.activeTabId, to);
+    const to = stepPosition(this.tabs, this.activeTabId, step);
+    if (to !== null && this.activeTabId !== null) this.move(this.activeTabId, to);
   }
 
   /**
@@ -389,9 +384,15 @@ export class TabManager {
     return tab?.suspended ? tab.fossil : null;
   }
 
-  reload(): void {
+  /** Recarrega a aba ativa; `ignoringCache` é o Ctrl+Shift+R (FEAT-087). */
+  reload(ignoringCache = false): void {
     const tab = this.active();
-    if (tab) reloadTab(tab, (suspended) => void this.loader.wake(suspended));
+    if (tab) reloadTab(tab, (suspended) => void this.loader.wake(suspended), ignoringCache);
+  }
+
+  /** A página da aba ativa ainda carrega: só então o Esc é do navegador (FEAT-087). */
+  get activeIsLoading(): boolean {
+    return this.active()?.isLoading ?? false;
   }
 
   stop(): void {

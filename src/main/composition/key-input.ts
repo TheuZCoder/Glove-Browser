@@ -18,6 +18,8 @@ export function handleKeyInput(
 ): boolean {
   const command = commandForKey(input);
   if (!command) return false;
+  // Com a página parada, o Esc é da página (FEAT-087).
+  if (command === 'stop-loading' && !runtime.tabs.activeIsLoading) return false;
   const show = (channel: (typeof EventChannel)[keyof typeof EventChannel]) => () => {
     showInUi(runtime, channel);
   };
@@ -33,6 +35,10 @@ export function handleKeyInput(
     openBookmarks: show(EventChannel.openBookmarks),
     openTaskManager: show(EventChannel.openTaskManager),
     togglePresenting: actions.togglePresenting,
+    toggleFullScreen: () => {
+      const { window } = runtime;
+      if (!window.isDestroyed()) window.setFullScreen(!window.isFullScreen());
+    },
   });
   return true;
 }
