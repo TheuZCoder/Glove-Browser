@@ -8,6 +8,7 @@ import type { TaskState } from '../../contracts/tasks';
 import type { ReceiptEntry } from '../../contracts/trackers';
 import { EMPTY_BLOCK_COUNT } from '../domain/blocker/block-counter';
 import { GloveFailure } from '../domain/glove-failure';
+import { lookalikeHostOf } from '../domain/lookalike-host/lookalike-host';
 import type { SuspensionCandidate } from '../domain/resources/tab-suspension';
 import type { TaskTab } from '../domain/resources/task-list';
 import { DEFAULT_ZOOM } from '../domain/zoom/site-zoom';
@@ -197,6 +198,7 @@ export function tabStateOf(tab: TabRecord, extras: TabStateExtras): TabState {
     muted: tab.muted,
     favicon: tab.favicon,
     pinned: tab.pinned,
+    lookalike: tab.isNewTab ? null : lookalikeHostOf(tab.url),
   };
 }
 

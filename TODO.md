@@ -287,6 +287,14 @@ As 16 propostas de [docs/PROPOSTAS-MELHORIAS.md](docs/PROPOSTAS-MELHORIAS.md). M
 - [~] **P2** Fundo da nova guia com gradiente em vez de `filter: blur`: CPU ao redimensionar 57% → 24%, −16 MB · [FEAT-097](docs/spec/features/097-fundo-sem-blur.md)
 - [x] ~~Páginas internas sob demanda (`React.lazy`)~~: medido, ganho no ruído (−0,4 MB, partida igual); descartado, ver `docs/benchmarks/README.md`
 
+## Fase 18 — Rotina diária de novas funções (2026-11-28)
+
+Uma função nova e pequena por noite, pela rotina das 18:43. Numeração: FEAT-097 a 099 ficaram para os itens 14 a 16 da Fase 17.
+
+- [~] **P1** Aviso de endereço disfarçado: domínio com letras cirílicas ou gregas que imitam as latinas troca o cadeado pelo aviso "Disfarçado" (RF-PRV-26) · [FEAT-100](docs/spec/features/100-endereco-disfarcado.md)
+- [ ] **P2** Mostrar em Unicode, na barra, os domínios internacionais legítimos (hoje em Punycode) · FEAT-100 §2
+- [ ] **P2** Aviso de endereço disfarçado também nas sugestões, no histórico e nos favoritos · FEAT-100 §2
+
 ---
 
 ## Fora de escopo (até nova decisão)

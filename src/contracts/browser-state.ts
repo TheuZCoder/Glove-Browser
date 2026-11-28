@@ -46,6 +46,14 @@ export type FindResult = {
   matches: number;
 };
 
+/** Endereço com letras de outro alfabeto que imitam as latinas (FEAT-100, RF-PRV-26). */
+export type LookalikeHost = {
+  /** O domínio como ele se mostra para quem lê (`аррӏе.com`). */
+  shown: string;
+  /** O domínio latino que ele imita (`apple.com`), quando dá para dizer; `null` se não. */
+  looksLike: string | null;
+};
+
 export type TabState = {
   id: number;
   /** Vazio enquanto a página não informou título; a UI decide o texto de fallback. */
@@ -96,6 +104,11 @@ export type TabState = {
   favicon: string | null;
   /** Fixada à esquerda, só com o ícone (FEAT-090). */
   pinned: boolean;
+  /**
+   * O domínio da página usa letras de outro alfabeto que imitam as latinas: a barra avisa
+   * (FEAT-100). `null` no endereço comum, na nova guia e nas páginas internas.
+   */
+  lookalike: LookalikeHost | null;
 };
 
 /** Listas de filtros em uso (FEAT-003). */
