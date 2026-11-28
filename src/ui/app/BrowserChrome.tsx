@@ -69,6 +69,9 @@ function tabStripActions(run: ReturnType<typeof useCommand>, tabs: GloveAPI['tab
     onToggleMute: (tabId: number) => {
       run(tabs.toggleMute(tabId));
     },
+    onShowMenu: (tabId: number) => {
+      run(tabs.showMenu(tabId));
+    },
     onMove: (tabId: number, toIndex: number) => {
       run(tabs.move(tabId, toIndex));
     },

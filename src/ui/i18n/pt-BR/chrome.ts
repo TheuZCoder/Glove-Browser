@@ -16,6 +16,7 @@ export const chrome = {
     unmute: (title: string) => `Devolver o som de ${title} (Ctrl+M)`,
     audibleDescription: 'Tocando som',
     mutedDescription: 'Silenciada',
+    pinnedDescription: 'Fixada',
     suspended: (url: string) => `${url}\nSuspensa para economizar memória.`,
     privateBadge: 'Privada',
     privateBadgeTitle: 'Janela privada: nada desta janela é guardado ao fechar',

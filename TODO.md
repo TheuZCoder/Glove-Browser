@@ -277,6 +277,7 @@ As 16 propostas de [docs/PROPOSTAS-MELHORIAS.md](docs/PROPOSTAS-MELHORIAS.md). M
 - [~] **P2** Atalhos que faltam: F5, Ctrl+Shift+R, Ctrl+1..9, Esc e F11 (RF-NAV-18) · [FEAT-087](docs/spec/features/087-atalhos-que-faltam.md)
 - [~] **P2** "Ir para a aba" nas sugestões da barra, para não abrir o mesmo site duas vezes (RF-DAT-07) · [FEAT-088](docs/spec/features/088-ir-para-a-aba.md)
 - [~] **P2** Ícone do site nas abas, só do mesmo site e só na memória (RF-NAV-19) · [FEAT-089](docs/spec/features/089-icone-do-site.md)
+- [~] **P2** Fixar aba e menu do botão direito na aba (RF-NAV-20, RF-RES-02) · [FEAT-090](docs/spec/features/090-fixar-aba.md)
 
 ---
 

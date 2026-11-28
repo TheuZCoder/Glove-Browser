@@ -20,6 +20,8 @@ type TabItemProps = {
   onClose: () => void;
   /** Recebe o id da aba (FEAT-077). */
   onToggleMute: (tabId: number) => void;
+  /** Botão direito ou tecla de menu na aba (FEAT-090). */
+  onShowMenu: () => void;
 };
 
 function TabIcon({ tab }: { tab: TabState }) {
@@ -65,9 +67,42 @@ function MuteButton({
   );
 }
 
-function audioDescription(tab: TabState): string | undefined {
-  if (tab.muted) return t.tabs.mutedDescription;
-  return tab.audible ? t.tabs.audibleDescription : undefined;
+function tabDescription(tab: TabState): string | undefined {
+  const parts = [
+    tab.pinned && t.tabs.pinnedDescription,
+    tab.muted ? t.tabs.mutedDescription : tab.audible && t.tabs.audibleDescription,
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(', ') : undefined;
+}
+
+/** O botão de fechar; a aba fixada não tem, para não fechar por engano (FEAT-090). */
+function CloseButton({
+  tab,
+  title,
+  onClose,
+}: {
+  tab: TabState;
+  title: string;
+  onClose: () => void;
+}) {
+  if (tab.pinned) return null;
+  return (
+    <button
+      type="button"
+      className="close-tab"
+      // Só para o mouse: a lista de abas só pode ter abas. Teclado e leitor de tela
+      // fecham com Delete (anunciado em `aria-keyshortcuts`) ou Ctrl+W.
+      tabIndex={-1}
+      aria-hidden="true"
+      title={t.tabs.close(title)}
+      onClick={(event) => {
+        event.stopPropagation();
+        onClose();
+      }}
+    >
+      <X size={14} />
+    </button>
+  );
 }
 
 /** Uma aba da faixa: o `role="tab"` e o botão de fechar ao lado dele. */
@@ -82,12 +117,14 @@ export function TabItem({
   onActivate,
   onClose,
   onToggleMute,
+  onShowMenu,
 }: TabItemProps) {
   const title = tabTitle(tab);
   const classes = [
     'tab',
     selected && 'selected',
     tab.isSuspended && 'suspended',
+    tab.pinned && 'pinned',
     dragging && 'dragging',
     marker && `drop-${marker}`,
   ];
@@ -105,9 +142,13 @@ export function TabItem({
         if (event.button === 1) event.preventDefault();
       }}
       onAuxClick={(event) => {
-        if (event.button !== 1) return;
+        if (event.button !== 1 || tab.pinned) return;
         event.preventDefault();
         onClose();
+      }}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        onShowMenu();
       }}
       title={tab.isSuspended ? t.tabs.suspended(tab.url) : tab.url || title}
     >
@@ -116,14 +157,14 @@ export function TabItem({
         role="tab"
         data-suspended={tab.isSuspended}
         aria-selected={selected}
-        aria-keyshortcuts="Delete"
-        aria-description={audioDescription(tab)}
+        aria-keyshortcuts={tab.pinned ? undefined : 'Delete'}
+        aria-description={tabDescription(tab)}
         tabIndex={selected ? 0 : -1}
         className="tab-main"
         onKeyDown={onKeyDown}
       >
         <TabIcon tab={tab} />
-        <span className="tab-label">{title}</span>
+        <span className={tab.pinned ? 'tab-label visually-hidden' : 'tab-label'}>{title}</span>
         <MediaCaptureIndicator kinds={tab.mediaCapture} variant="tab" />
       </div>
       <MuteButton
@@ -133,21 +174,7 @@ export function TabItem({
           onToggleMute(tab.id);
         }}
       />
-      <button
-        type="button"
-        className="close-tab"
-        // Só para o mouse: a lista de abas só pode ter abas. Teclado e leitor de tela
-        // fecham com Delete (anunciado em `aria-keyshortcuts`) ou Ctrl+W.
-        tabIndex={-1}
-        aria-hidden="true"
-        title={t.tabs.close(title)}
-        onClick={(event) => {
-          event.stopPropagation();
-          onClose();
-        }}
-      >
-        <X size={14} />
-      </button>
+      <CloseButton tab={tab} title={title} onClose={onClose} />
     </div>
   );
 }

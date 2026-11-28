@@ -227,3 +227,13 @@
   height: 14px;
   object-fit: contain;
 }
+/* Aba fixada (FEAT-090): à esquerda, só o ícone; o título fica para o leitor de tela. */
+.tab.pinned {
+  flex: none;
+  width: auto;
+  min-width: 0;
+  padding: 0 12px;
+}
+.tab.pinned .tab-main {
+  flex: none;
+}

@@ -94,6 +94,8 @@ export type TabState = {
   muted: boolean;
   /** Ícone do site em `data:image/...`, reduzido a 32 px; `null` mostra o globo (FEAT-089). */
   favicon: string | null;
+  /** Fixada à esquerda, só com o ícone (FEAT-090). */
+  pinned: boolean;
 };
 
 /** Listas de filtros em uso (FEAT-003). */
