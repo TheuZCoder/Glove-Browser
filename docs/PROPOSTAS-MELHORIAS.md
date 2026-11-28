@@ -214,6 +214,8 @@ Já foi medido que o congelamento **não reduz RAM** (análise de 2026-11-27). O
 
 **Custo.** Estimado −1 a −3 MB no renderer da UI e alguns milissegundos a menos na partida. Já está na lista de "ideias não tentadas" da rotina de RAM e CPU.
 
+**Resultado (2026-11-28).** Medido e descartado: as páginas internas são só 50 KB do pacote, e a diferença ficou no ruído (−0,4 MB, partida igual). Detalhes em `docs/benchmarks/README.md`.
+
 **Esforço.** P.
 
 ## 16. Corretor ortográfico do sistema no Windows
