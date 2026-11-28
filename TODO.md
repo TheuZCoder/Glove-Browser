@@ -254,6 +254,12 @@ Pedido do Matheus: melhorar a usabilidade e o visual das configurações.
 
 - [~] **P1** Configurações em 6 grupos, navegação lateral, busca e opções com setas (RF-NAV-15) · [FEAT-081](docs/spec/features/081-configuracoes-organizadas.md)
 
+## Fase 15 — Rotina diária de RAM e CPU (2026-11-28)
+
+Uma melhoria pequena por manhã, medida com o benchmark antes e depois. O que não paga o custo fica registrado em [docs/benchmarks/README.md](docs/benchmarks/README.md).
+
+- [~] **P1** Sonda de fingerprinting só olha o WebGL quando a página cria um contexto: −22 MB com 30 abas, ~0,75 MB por aba (RNF-PERF-01) · [FEAT-082](docs/spec/features/082-sonda-webgl-sob-demanda.md)
+
 ---
 
 ## Fora de escopo (até nova decisão)
