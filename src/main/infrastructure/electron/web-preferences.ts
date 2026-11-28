@@ -18,6 +18,9 @@ export function tabWebPreferences(partition: string): WebPreferences {
     spellcheck: false,
     // Timers e animações de abas em segundo plano andam mais devagar (RF-RES-04, ADR-0007).
     backgroundThrottling: true,
+    // RF-RES-12 (FEAT-078): vídeo e áudio com som só tocam depois de um clique ou tecla na página.
+    // Sem som, o Chromium continua deixando tocar. O padrão do Electron toca tudo sozinho.
+    autoplayPolicy: 'document-user-activation-required',
   };
 }
 
