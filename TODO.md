@@ -267,6 +267,12 @@ Uma melhoria pequena por tarde, com teste que trava a acessibilidade.
 
 - [~] **P1** Contraste do tema claro: texto digitado na busca da nova guia (era branco no branco) e cadeado HTTPS (1,7:1 → 5,4:1) (RNF-A11Y-03) · [FEAT-084](docs/spec/features/084-contraste-tema-claro.md)
 
+## Fase 17 — Propostas de melhorias (2026-11-28)
+
+As 16 propostas de [docs/PROPOSTAS-MELHORIAS.md](docs/PROPOSTAS-MELHORIAS.md). Matheus pediu todas em 2026-11-28; um PR por item, mesclado na `develop` depois das checagens locais. O que medir regressão de RAM ou CPU fica registrado como descartado.
+
+- [~] **P1** Vídeo em tela cheia cobre a tela, sem a barra do navegador (RF-NAV-16) · [BUG-006](docs/spec/bugs/BUG-006-tela-cheia-do-video.md)
+
 ---
 
 ## Fora de escopo (até nova decisão)

@@ -11,8 +11,10 @@ export type PermissionPolicy = PermissionKind[] | 'allow' | 'deny';
  * - Câmera e microfone chegam juntos como `media`, com os tipos pedidos à parte.
  * - Copiar texto com um gesto do usuário (`clipboard-sanitized-write`) é liberado sem pergunta,
  *   como nos outros navegadores: é o botão "copiar" dos sites.
+ * - Tela cheia é liberada sem pergunta, como nos outros navegadores (BUG-006): o Chromium já
+ *   exige um gesto do usuário e, num iframe, o atributo `allowfullscreen`; Esc sempre sai.
  * - Todo o resto é negado, inclusive o que ainda não tem diálogo (USB, HID, serial, captura de
- *   tela, tela cheia). Uma permissão nova do Chromium nasce negada.
+ *   tela). Uma permissão nova do Chromium nasce negada.
  */
 export function permissionPolicy(
   permission: string,
@@ -35,6 +37,7 @@ export function permissionPolicy(
     case 'midiSysex':
       return ['midi'];
     case 'clipboard-sanitized-write':
+    case 'fullscreen':
       return 'allow';
     default:
       return 'deny';
