@@ -116,6 +116,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-DAT-04 | Sugestões na barra de endereço | S | 3 | Sugestões vêm só do histórico e favoritos locais; sugestões do buscador são opcionais e desligadas por padrão |
 | RF-DAT-05 | Configurações | M | 2 | Página interna `glove://settings` (ou equivalente) para buscador, perfil de recursos, privacidade, bloqueador e permissões |
 | RF-DAT-06 | Importar dados de outro navegador | C | 5 | Favoritos via HTML; demais itens fora do escopo inicial |
+| RF-DAT-07 | "Ir para a aba" nas sugestões | S | 17 | Até 2 abas desta janela com o texto no endereço ou título aparecem primeiro; escolher vai para a aba em vez de abrir outra (FEAT-088) |
 
 ### UPD — Atualização e distribuição
 

@@ -275,6 +275,7 @@ As 16 propostas de [docs/PROPOSTAS-MELHORIAS.md](docs/PROPOSTAS-MELHORIAS.md). M
 - [~] **P1** Menu do botão direito em link, imagem, campo, seleção e página; links em segundo plano (RF-NAV-17) · [FEAT-085](docs/spec/features/085-menu-do-botao-direito.md)
 - [~] **P1** Modo leitura que mostra o artigo e tira a página da memória (RF-RES-14) · [FEAT-086](docs/spec/features/086-modo-leitura.md)
 - [~] **P2** Atalhos que faltam: F5, Ctrl+Shift+R, Ctrl+1..9, Esc e F11 (RF-NAV-18) · [FEAT-087](docs/spec/features/087-atalhos-que-faltam.md)
+- [~] **P2** "Ir para a aba" nas sugestões da barra, para não abrir o mesmo site duas vezes (RF-DAT-07) · [FEAT-088](docs/spec/features/088-ir-para-a-aba.md)
 
 ---
 

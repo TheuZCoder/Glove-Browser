@@ -105,6 +105,17 @@
   color: light-dark(#4c5670, #8f99b3);
   font-size: 12px;
 }
+/* "Ir para a aba" (FEAT-088): o site já está aberto nesta janela. */
+.address-suggestion-tab {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: 9px;
+  background: light-dark(#dfe5fb, #24305a);
+  color: light-dark(#253a8a, #c3cffb);
+  font-size: 12px;
+  font-weight: 600;
+}
 .address-clear {
   color: light-dark(#596277, #768096);
   border: 0;
