@@ -18,11 +18,12 @@ describe('permissionPolicy', () => {
     expect(permissionPolicy(permission, mediaTypes)).toEqual(kinds);
   });
 
-  it('libera sem pergunta só a cópia de texto com gesto do usuário', () => {
+  it('libera sem pergunta só a cópia de texto com gesto do usuário e a tela cheia', () => {
     expect(permissionPolicy('clipboard-sanitized-write', [])).toBe('allow');
+    expect(permissionPolicy('fullscreen', [])).toBe('allow');
   });
 
-  it.each(['usb', 'hid', 'serial', 'display-capture', 'fullscreen', 'openExternal', 'nova'])(
+  it.each(['usb', 'hid', 'serial', 'display-capture', 'openExternal', 'nova'])(
     'nega %s, que não tem diálogo',
     (permission) => {
       expect(permissionPolicy(permission, [])).toBe('deny');
