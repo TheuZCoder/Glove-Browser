@@ -238,6 +238,12 @@ Pedido do Matheus: abrir um painel não deve congelar o vídeo da aba.
 - [~] **P1** Painéis da barra ao lado da página, que encolhe e continua rodando, em vez de uma foto (RF-NAV-13) · [FEAT-075](docs/spec/features/075-painel-ao-lado-da-pagina.md) · [ADR-0019](docs/adr/0019-paineis-da-barra-ao-lado-da-pagina.md)
 - [ ] **P2** Diálogos de permissão e protocolo e a lista de sugestões sem foto (empurrar a página para baixo?) · FEAT-075 §10
 
+## Fase 13 — Configurações fáceis de achar (2026-11-28)
+
+Pedido do Matheus: melhorar a usabilidade e o visual das configurações.
+
+- [~] **P1** Configurações em 6 grupos, navegação lateral, busca e opções com setas (RF-NAV-14) · [FEAT-076](docs/spec/features/076-configuracoes-organizadas.md)
+
 ---
 
 ## Fora de escopo (até nova decisão)
