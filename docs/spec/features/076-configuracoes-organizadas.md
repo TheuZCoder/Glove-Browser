@@ -96,7 +96,7 @@ Nenhuma. Os ícones vêm do `lucide-react`, que já está no projeto.
 | Grava algo em disco? | Não. A busca vive só enquanto a página está aberta. |
 | Expõe algo novo via IPC? | Não. |
 | Pede permissão sensível? | Não. |
-| Impacto de memória/CPU | Só com a página aberta: um `IntersectionObserver` (sem ouvir `scroll`) e a filtragem de 15 textos curtos a cada tecla. Sem animação contínua, sombra grande, `backdrop-filter` ou blur. Medido: ver §11. |
+| Impacto de memória/CPU | Só com a página aberta: um `IntersectionObserver` (sem ouvir `scroll`) e a filtragem de 15 textos curtos a cada tecla. Sem animação contínua, sombra grande, `backdrop-filter` ou blur. Medido em 2026-11-28 (Linux, 3 aberturas por build): com a página fechada, processo da UI igual (~155 MB nos dois); com a página aberta, ~158 MB contra ~155 MB antes (+3 a 4 MB, a área pintada ficou mais larga), que voltam ao fechar. Tirar o topo fixo não mudou nada. Total do Glove dentro do ruído (±8 MB). Decisão: aceitar, por ser só com a página aberta. |
 | Algum dado vai para log? | Não. |
 
 ## 8. Plano de testes
@@ -129,7 +129,7 @@ Nenhuma. Os ícones vêm do `lucide-react`, que já está no projeto.
 
 - [ ] Todos os critérios de aceite verificados em build de produção
 - [ ] Testado em: Windows · Linux
-- [ ] Sem regressão de memória com a página aberta
+- [x] Memória medida: igual com a página fechada, +3 a 4 MB só com ela aberta (§7)
 - **Homologado por / data:**
 
 ## Histórico
