@@ -117,6 +117,8 @@ export type GloveAPI = {
     /** Perguntar onde salvar cada download (FEAT-016). */
     setAskDownloadLocation(ask: boolean): Promise<Result<void>>;
     setQuarantineExternalLinks(quarantine: boolean): Promise<Result<void>>;
+    /** Na bateria, o Equilíbrio usa as regras do Economia (FEAT-080). */
+    setBatterySaver(saver: boolean): Promise<Result<void>>;
     setRestoreSession(restore: boolean): Promise<Result<void>>;
     setAutoUpdate(enabled: boolean): Promise<Result<void>>;
     setProxy(proxy: ProxySettings): Promise<Result<void>>;

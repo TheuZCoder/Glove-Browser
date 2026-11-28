@@ -12,6 +12,7 @@ import {
   setClearOnExit,
   setProxy,
   setResourceProfile,
+  setBatterySaver,
   setRestoreSession,
   setSearchEngine,
   setSecureDns,
@@ -48,6 +49,7 @@ export function settingsHandlers({
   | 'blocker:remove-exception'
   | 'settings:set-search-engine'
   | 'settings:set-resource-profile'
+  | 'settings:set-battery-saver'
   | 'settings:set-third-party-cookies'
   | 'settings:set-ask-download-location'
   | 'settings:set-quarantine-external-links'
@@ -64,6 +66,7 @@ export function settingsHandlers({
     'blocker:remove-exception': (site) => removeSiteException(settings(), site),
     'settings:set-search-engine': (id) => setSearchEngine(settings(), id),
     'settings:set-resource-profile': (profile) => setResourceProfile(settings(), profile),
+    'settings:set-battery-saver': (saver) => setBatterySaver(settings(), saver),
     'settings:set-third-party-cookies': (block) => setThirdPartyCookies(settings(), block),
     'settings:set-ask-download-location': (ask) => setAskDownloadLocation(settings(), ask),
     'settings:set-quarantine-external-links': (quarantine) =>

@@ -23,6 +23,8 @@ export type SnapshotSources = {
   startupPreferences: () => Preferences;
   /** Modo tela compartilhada (FEAT-061). */
   presenting: () => boolean;
+  /** A economia na bateria está valendo agora (FEAT-080). */
+  batterySaving: () => boolean;
 };
 
 /** O estado completo de uma janela, como a UI recebe. */
@@ -62,6 +64,8 @@ export function browserSnapshot(
       appearance: preferences.appearance,
       forceDarkPages: preferences.forceDarkPages,
       forceDarkPagesNow: sources.startupPreferences().forceDarkPages,
+      batterySaver: preferences.batterySaver,
+      batterySavingNow: sources.batterySaving(),
     },
   };
 }

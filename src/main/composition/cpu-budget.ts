@@ -10,6 +10,7 @@ import {
   type CpuSample,
 } from '../domain/resources/cpu-budget';
 import type { Preferences } from '../domain/preferences';
+import type { ResourceProfile } from '../../contracts/settings';
 import { setCpuThrottled } from '../infrastructure/electron/cpu-throttle';
 import { savePreferences, type PreferencesStore } from '../application/save-preferences';
 import { normalizeExceptions } from '../domain/blocker/site-exceptions';
@@ -20,6 +21,8 @@ import { testCpuSampleMs } from './test-switches';
 export type CpuBudgetSources = {
   tabs: () => TabManager[];
   preferences: () => Preferences;
+  /** O perfil que vale agora, já com a economia na bateria (FEAT-080). */
+  profile: () => ResourceProfile;
   publish: () => void;
   logger: Logger;
 };
@@ -61,7 +64,7 @@ function withTestInterval(intervalMs: number | null): { intervalMs?: number } {
 export function createCpuBudget(sources: CpuBudgetSources): CpuBudgetMonitor {
   return new CpuBudgetMonitor({
     sample: () => sampleTabs(sources.tabs()),
-    budgetPercent: () => CPU_BUDGET_PERCENT[sources.preferences().resourceProfile],
+    budgetPercent: () => CPU_BUDGET_PERCENT[sources.profile()],
     isExemptSite: (site) => sources.preferences().cpuUnlimitedSites.includes(site),
     setThrottled: setCpuThrottled,
     hasPages: () =>

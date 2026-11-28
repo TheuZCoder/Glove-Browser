@@ -99,6 +99,9 @@ function SettingsView({
       onSetResourceProfile={(profile) => {
         run(settings.setResourceProfile(profile));
       }}
+      onSetBatterySaver={(saver) => {
+        run(settings.setBatterySaver(saver));
+      }}
       onSetThirdPartyCookies={(block) => {
         run(settings.setThirdPartyCookies(block));
       }}

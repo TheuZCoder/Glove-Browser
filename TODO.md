@@ -246,6 +246,7 @@ Pedido do Matheus: propor e já implementar as recomendadas, um PR por feature.
 - [~] **P1** Silenciar aba: alto-falante na aba que toca som, clique ou Ctrl+M (RF-NAV-14) · [FEAT-077](docs/spec/features/077-silenciar-aba.md)
 - [~] **P1** Som só depois de um clique na página: nada de vídeo tocando sozinho com som (RF-RES-12) · [FEAT-078](docs/spec/features/078-som-so-apos-clique.md)
 - [~] **P1** Avisos de cookies escondidos com a lista do uBlock Origin, sem custo de memória medido (RF-ADB-09) · [FEAT-079](docs/spec/features/079-avisos-de-cookies.md)
+- [~] **P1** Economia na bateria: fora da tomada, o Equilíbrio usa as regras do Economia (RF-RES-13) · [FEAT-080](docs/spec/features/080-economia-na-bateria.md)
 
 ## Fase 14 — Configurações fáceis de achar (2026-11-28)
 

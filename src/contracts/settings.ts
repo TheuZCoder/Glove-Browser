@@ -92,4 +92,8 @@ export type SettingsState = {
   forceDarkPages: boolean;
   /** O que vale nesta execução: a opção do Chromium só muda ao reiniciar. */
   forceDarkPagesNow: boolean;
+  /** Na bateria, o Equilíbrio usa as regras do Economia (FEAT-080). */
+  batterySaver: boolean;
+  /** A economia na bateria está valendo agora (o computador está fora da tomada). */
+  batterySavingNow: boolean;
 };
