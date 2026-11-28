@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('electron', () => ({ ipcMain: { on: vi.fn(), handle: vi.fn() } }));
 
 const { FiltersEngine } = await import('@ghostery/adblocker-electron');
-const { featureStyles, featuresOf, pageStart } = await import('./cosmetic-filters');
+const { MAX_COSMETIC_URL_LENGTH, featureStyles, featuresOf, pageStart, pageUrlOf } =
+  await import('./cosmetic-filters');
 
 /** Um scriptlet mínimo no formato do `resources.json` do uBlock Origin usado pelo Ghostery. */
 const RESOURCES = JSON.stringify({
@@ -75,5 +76,29 @@ describe('featuresOf', () => {
     expect(featuresOf({ ids: [], classes: [] })).toBeNull();
     expect(featuresOf(null)).toBeNull();
     expect(featuresOf({ ids: Array(5000).fill('x'), classes: [], hrefs: [] })).toBeNull();
+  });
+});
+
+describe('pageUrlOf (FEAT-070)', () => {
+  it('aceita o endereço http(s) da página', () => {
+    expect(pageUrlOf('https://www.youtube.com/watch?v=1')).toBe(
+      'https://www.youtube.com/watch?v=1',
+    );
+    expect(pageUrlOf('http://site.test/')).toBe('http://site.test/');
+  });
+
+  it.each([
+    undefined,
+    null,
+    42,
+    { url: 'https://site.test/' },
+    '',
+    'file:///etc/passwd',
+    'glove://ui/index.html',
+    'javascript:alert(1)',
+    'não é endereço',
+    `https://site.test/${'a'.repeat(MAX_COSMETIC_URL_LENGTH)}`,
+  ])('recusa %j', (input) => {
+    expect(pageUrlOf(input)).toBeNull();
   });
 });

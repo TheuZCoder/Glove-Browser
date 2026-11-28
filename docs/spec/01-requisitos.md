@@ -123,14 +123,14 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 
 | ID | Requisito | Critério de verificação |
 |---|---|---|
-| RNF-SEG-01 | Todo conteúdo web roda com `sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`, `webSecurity: true` | Teste automatizado inspeciona `webPreferences` de toda `WebContentsView` criada (`tests/e2e/hostile-page.spec.ts`, FEAT-075) |
-| RNF-SEG-02 | Conteúdo web nunca tem preload com acesso privilegiado | Abas web só recebem o preload do bloqueador cosmético (se exigido) e nenhum `contextBridge` |
+| RNF-SEG-01 | Todo conteúdo web roda com `sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`, `webSecurity: true` | Teste automatizado inspeciona `webPreferences` de toda `WebContentsView` criada (`tests/e2e/hostile-page.spec.ts`, FEAT-066) |
+| RNF-SEG-02 | Conteúdo web nunca tem preload com acesso privilegiado | Abas web só recebem os scripts do mundo isolado (cosmético do bloqueador, escudo de formulário e detector de fingerprinting), sem `contextBridge`. Cada um só manda mensagens para canais próprios, que conferem a forma e o tamanho do que chega e o quadro principal; nenhum alcança o IPC da UI (ADR-0013, item 20) |
 | RNF-SEG-03 | IPC autentica o remetente e valida a entrada | Toda rota IPC rejeita remetente que não seja a UI do navegador e payload fora do esquema; testes cobrem payload inválido |
 | RNF-SEG-04 | CSP estrita na UI do navegador | Sem `unsafe-inline` em `script-src` no build de produção |
 | RNF-SEG-05 | Esquemas e navegação restritos | Apenas `http`, `https` e o esquema interno do Glove; protocolos externos (`mailto:`, `magnet:`) pedem confirmação |
 | RNF-SEG-06 | Electron Fuses endurecidos | `RunAsNode`, `EnableNodeCliInspectArguments`, `EnableNodeOptionsEnvironmentVariable` desligados; `EnableEmbeddedAsarIntegrityValidation` e `OnlyLoadAppFromAsar` ligados |
 | RNF-SEG-07 | Política de atualização do Electron | Atualizar para a versão estável que corrige CVE do Chromium em até 7 dias após o lançamento (ver D-04) |
-| RNF-SEG-08 | Dados sensíveis locais protegidos | Dados que exigirem proteção usam `safeStorage`; arquivos gravados de forma atômica e com permissões restritas |
+| RNF-SEG-08 | Dados sensíveis locais protegidos | Dados que exigirem proteção usam `safeStorage`; arquivos gravados de forma atômica e com permissões restritas. No Linux, o Chromium cria a pasta do perfil com `0700` (medido em 2026-11-27): os arquivos do Glove (`0644`, pela umask) ficam fora do alcance de outros usuários por ela |
 | RNF-SEG-09 | Checklist de segurança do Electron | Todos os itens do checklist oficial atendidos ou justificados em ADR |
 
 ### RNF-PERF — Desempenho e recursos
