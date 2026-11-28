@@ -1,5 +1,8 @@
 import type { FingerprintTechnique } from '../../contracts/fingerprinting';
 
+/** Chamado depois do método original, com o resultado dele. */
+type Observer = (self: unknown, args: unknown[], result: unknown) => void;
+
 /**
  * Sonda do detector de fingerprinting (FEAT-057). Roda no mundo da página, antes dos scripts
  * dela, por `contextBridge.executeInMainWorld`, que a serializa: **tudo precisa estar dentro da
@@ -10,9 +13,8 @@ import type { FingerprintTechnique } from '../../contracts/fingerprinting';
 export function fingerprintProbe(
   report: (scriptUrl: string, technique: FingerprintTechnique) => void,
 ): void {
-  const ErrorCtor = Error;
-  const ProxyCtor = Proxy;
-  const { apply, construct } = Reflect;
+  const [ErrorCtor, ProxyCtor] = [Error, Proxy];
+  const { apply, construct, getPrototypeOf } = Reflect;
   const reported = new Set<string>();
   const SCRIPT_URL = /(https?:\/\/[^\s()]+?):\d+:\d+/;
   const texted = new WeakSet();
@@ -25,29 +27,24 @@ export function fingerprintProbe(
     ErrorCtor.stackTraceLimit = 15;
     const url = SCRIPT_URL.exec(new ErrorCtor().stack ?? '')?.[1];
     ErrorCtor.stackTraceLimit = limit;
-    if (url === undefined) return;
     const key = `${technique} ${url}`;
-    if (reported.has(key)) return;
+    if (url === undefined || reported.has(key)) return;
     reported.add(key);
     report(url.slice(0, 2048), technique);
   };
 
-  const watch = (
-    owner: object | undefined,
-    name: string,
-    observe: (self: unknown, args: unknown[]) => void,
-  ) => {
-    const target = owner as Record<string, unknown> | undefined;
-    const original = target?.[name];
-    if (!target || typeof original !== 'function') return;
-    target[name] = new ProxyCtor(original, {
+  const watch = (owner: object | undefined, name: string, observe: Observer) => {
+    const original = (owner as Record<string, unknown> | undefined)?.[name];
+    if (!owner || typeof original !== 'function') return;
+    (owner as Record<string, unknown>)[name] = new ProxyCtor(original, {
       apply(fn, self: unknown, args: unknown[]) {
+        const result = apply(fn as (...values: unknown[]) => unknown, self, args);
         try {
-          observe(self, args);
+          observe(self, args, result);
         } catch {
           // A sonda nunca quebra a página.
         }
-        return apply(fn as (...values: unknown[]) => unknown, self, args);
+        return result;
       },
     });
   };
@@ -77,10 +74,18 @@ export function fingerprintProbe(
     // 20 fontes diferentes medidas no mesmo canvas: varredura de fontes instaladas.
     if (fonts.size === 20) signal('fonts');
   });
-  // Nome da placa de vídeo: UNMASKED_VENDOR_WEBGL e UNMASKED_RENDERER_WEBGL.
-  for (const gl of ['WebGLRenderingContext', 'WebGL2RenderingContext']) {
-    watch(proto(gl), 'getParameter', (_self, args) => {
-      if (args[0] === 0x9245 || args[0] === 0x9246) signal('webgl');
+  // Nome da placa de vídeo: UNMASKED_VENDOR_WEBGL e UNMASKED_RENDERER_WEBGL. FEAT-082: o
+  // protótipo do WebGL só é trocado quando a página cria o primeiro contexto. Lê-lo antes obriga
+  // o Blink a montar as duas interfaces WebGL inteiras em toda página (~0,75 MB por aba).
+  const webglWatched = new WeakSet();
+  for (const canvas of ['HTMLCanvasElement', 'OffscreenCanvas']) {
+    watch(proto(canvas), 'getContext', (_self, _args, context) => {
+      const webgl = context ? getPrototypeOf(context) : null;
+      if (!webgl || webglWatched.has(webgl) || !('getParameter' in webgl)) return;
+      webglWatched.add(webgl);
+      watch(webgl, 'getParameter', (_glSelf, args) => {
+        if (args[0] === 0x9245 || args[0] === 0x9246) signal('webgl');
+      });
     });
   }
   // Áudio renderizado fora do alto-falante só para medir o resultado.
