@@ -28,6 +28,7 @@ import {
   reloadTab,
   setNetworkCut,
   tabSite,
+  toggleMuted,
   zoomSite,
 } from './tab-page';
 import {
@@ -376,6 +377,11 @@ export class TabManager {
   toggleNetworkCut(): void {
     const tab = this.active();
     if (tab && setNetworkCut(tab, !tab.networkCut)) this.options.onChange();
+  }
+
+  /** Silencia ou devolve o som da aba; sem `id`, da aba ativa (FEAT-077). */
+  toggleMute(id?: number): void {
+    if (toggleMuted(id === undefined ? this.active() : this.find(id))) this.options.onChange();
   }
 
   /** Foto e texto da aba ativa suspensa, para a UI desenhar (FEAT-052). */

@@ -48,6 +48,27 @@ function maskedTabs(tabs: BrowserState['tabs'], activeTabId: number | null) {
 }
 
 /** A parte de cima da janela: abas, barra de ferramentas e os painéis à direita dela. */
+/** O que os cliques na faixa de abas pedem ao processo principal. */
+function tabStripActions(run: ReturnType<typeof useCommand>, tabs: GloveAPI['tabs']) {
+  return {
+    onActivate: (tabId: number) => {
+      run(tabs.activate(tabId));
+    },
+    onClose: (tabId: number) => {
+      run(tabs.close(tabId));
+    },
+    onToggleMute: (tabId: number) => {
+      run(tabs.toggleMute(tabId));
+    },
+    onMove: (tabId: number, toIndex: number) => {
+      run(tabs.move(tabId, toIndex));
+    },
+    onOpen: () => {
+      run(tabs.open());
+    },
+  };
+}
+
 export function BrowserChrome(props: BrowserChromeProps) {
   const { state, activeTab, run, onNavigate, onShowPage, setOverlay, find } = props;
   const { tabs, windows } = window.glove;
@@ -59,18 +80,7 @@ export function BrowserChrome(props: BrowserChromeProps) {
         activeTabId={state.activeTabId}
         isPrivate={state.isPrivate}
         tor={state.tor}
-        onActivate={(tabId) => {
-          run(tabs.activate(tabId));
-        }}
-        onClose={(tabId) => {
-          run(tabs.close(tabId));
-        }}
-        onMove={(tabId, toIndex) => {
-          run(tabs.move(tabId, toIndex));
-        }}
-        onOpen={() => {
-          run(tabs.open());
-        }}
+        {...tabStripActions(run, tabs)}
       />
       <Toolbar
         activeTab={activeTab}

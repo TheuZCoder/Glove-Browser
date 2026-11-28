@@ -159,6 +159,7 @@ export const invokeInputSchemas = {
   'tabs:fossil': noInput,
   'tabs:release-cpu': noInput,
   'tabs:toggle-network-cut': noInput,
+  'tabs:toggle-mute': tabId,
   'tabs:open-normally': noInput,
   'tabs:release-diet': noInput,
   'blocker:toggle-vault': noInput,

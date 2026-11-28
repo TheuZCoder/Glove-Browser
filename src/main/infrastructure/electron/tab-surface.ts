@@ -102,6 +102,9 @@ class ElectronTabView implements TabView {
   isAudible(): boolean {
     return this.contents.isCurrentlyAudible();
   }
+  setAudioMuted(muted: boolean): void {
+    if (!this.contents.isDestroyed()) this.contents.setAudioMuted(muted);
+  }
   find(text: string, { forward, newSession }: { forward: boolean; newSession: boolean }): void {
     // No Electron, `findNext: true` é que começa uma busca nova.
     this.contents.findInPage(text, { forward, findNext: newSession });
@@ -343,5 +346,9 @@ function watchPageProcess(view: ElectronTabView, events: TabViewEvents): void {
   });
   contents.on('responsive', () => {
     events.onResponsive();
+  });
+  // Por evento, sem consultar de tempos em tempos (FEAT-077).
+  contents.on('audio-state-changed', ({ audible }) => {
+    events.onAudioStateChanged(audible);
   });
 }

@@ -54,6 +54,8 @@ export type TabViewEvents = {
   onUnresponsive(): void;
   /** A página que tinha parado voltou a responder sozinha. */
   onResponsive(): void;
+  /** A página começou (`true`) ou parou de tocar som (FEAT-077). */
+  onAudioStateChanged(audible: boolean): void;
 };
 
 /**
@@ -98,8 +100,10 @@ export type TabView = {
    * sai deste conteúdo web. A página continua aberta.
    */
   setNetworkCut(cut: boolean): void;
-  /** A página está tocando som agora. */
+  /** A página está tocando som agora, silenciada ou não. */
   isAudible(): boolean;
+  /** Silencia (`true`) ou devolve o som da página (FEAT-077). */
+  setAudioMuted(muted: boolean): void;
   /**
    * Fecha a página para liberar o processo, guardando o histórico (FEAT-007). Devolve `null`, e
    * a página continua aberta, se ela recusar sair (ex.: formulário editado, via `beforeunload`).

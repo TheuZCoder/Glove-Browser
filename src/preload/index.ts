@@ -79,6 +79,7 @@ const api: GloveAPI = {
     fossil: () => invoke(InvokeChannel.getFossil),
     releaseCpu: () => invoke(InvokeChannel.releaseCpu),
     toggleNetworkCut: () => invoke(InvokeChannel.toggleNetworkCut),
+    toggleMute: (tabId) => invoke(InvokeChannel.toggleMute, tabId),
     openNormally: () => invoke(InvokeChannel.openNormally),
     releaseDiet: () => invoke(InvokeChannel.releaseDiet),
   },

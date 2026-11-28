@@ -15,6 +15,8 @@ type TabStripProps = {
   tor: TorState | null;
   onActivate: (tabId: number) => void;
   onClose: (tabId: number) => void;
+  /** Silencia ou devolve o som da aba (FEAT-077). */
+  onToggleMute: (tabId: number) => void;
   /** Arrastar e soltar: a aba vai para a posição `toIndex` (FEAT-015). */
   onMove: (tabId: number, toIndex: number) => void;
   onOpen: () => void;
@@ -52,6 +54,7 @@ export function TabStrip({
   tor,
   onActivate,
   onClose,
+  onToggleMute,
   onMove,
   onOpen,
 }: TabStripProps) {
@@ -108,6 +111,7 @@ export function TabStrip({
             onClose={() => {
               onClose(tab.id);
             }}
+            onToggleMute={onToggleMute}
           />
         ))}
       </div>

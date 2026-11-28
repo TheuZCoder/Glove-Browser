@@ -88,6 +88,10 @@ export type TabState = {
   zoom: number;
   /** O que o Glove está fazendo com a página agora: freio de CPU etc. (Fase 8). */
   pageStatus: PageStatus;
+  /** A página está tocando som agora, silenciada ou não (FEAT-077). */
+  audible: boolean;
+  /** O usuário silenciou a aba. */
+  muted: boolean;
 };
 
 /** Listas de filtros em uso (FEAT-003). */
