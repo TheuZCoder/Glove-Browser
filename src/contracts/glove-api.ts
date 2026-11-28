@@ -1,5 +1,9 @@
 import type { AboutInfo } from './about';
 import type { CustomFilters } from './custom-filters';
+import type { ConnectionsState } from './connections';
+import type { TrackerReport } from './trackers';
+import type { PermissionDiary } from './permission-diary';
+import type { TabFossil } from './fossil';
 import type { TaskList, TaskTarget } from './tasks';
 import type {
   BookmarkExportResult,
@@ -12,10 +16,12 @@ import type { BrowserState } from './browser-state';
 import type { ClearDataInput } from './clear-data';
 import type { AddressSuggestion } from './suggestions';
 import type { HistorySearchResult } from './history';
-import type { OverlayResult } from './channels';
+import type { OverlayResult, PageOverlay } from './channels';
 import type { PermissionAnswer, PermissionKind } from './permissions';
 import type { ProxySettings } from './proxy';
-import type { ResourceProfile, SearchEngineId } from './settings';
+import type { SecureDnsSettings } from './secure-dns';
+import type { ClearOnExitSettings } from './clear-on-exit';
+import type { Appearance, ResourceProfile, SearchEngineId } from './settings';
 import type { Result } from './result';
 
 export type Unsubscribe = () => void;
@@ -25,6 +31,8 @@ type Command = () => Promise<Result<void>>;
 export type GloveAPI = {
   browser: {
     getState(): Promise<Result<BrowserState>>;
+    /** Liga ou desliga o modo tela compartilhada (FEAT-061). */
+    togglePresenting: Command;
     onStateChanged(callback: (state: BrowserState) => void): Unsubscribe;
     onFocusAddress(callback: () => void): Unsubscribe;
     /** Ctrl+F: a UI abre ou foca a barra de busca na página (FEAT-010). */
@@ -55,11 +63,23 @@ export type GloveAPI = {
     stopFindInPage: Command;
     /** Abre numa aba nova um pop-up que a aba ativa bloqueou (FEAT-009). */
     openBlockedPopup(index: number): Promise<Result<void>>;
+    /** Foto e texto da aba ativa suspensa, para ler sem recarregar (FEAT-052). */
+    fossil(): Promise<Result<TabFossil | null>>;
+    /** Tira do orçamento de CPU o site da aba ativa (FEAT-053). */
+    releaseCpu: Command;
+    /** Corta ou devolve a rede da aba ativa (FEAT-054). */
+    toggleNetworkCut: Command;
+    /** Leva a aba em quarentena para uma janela normal (FEAT-058). */
+    openNormally: Command;
+    /** Libera o site da aba ativa da dieta de página e recarrega (FEAT-059). */
+    releaseDiet: Command;
   };
   blocker: {
     toggle: Command;
     /** Liga ou desliga a proteção só no site da aba ativa (FEAT-002). */
     toggleSite: Command;
+    /** Liga ou desliga o modo cofre no site da aba ativa e recarrega (FEAT-060). */
+    toggleVault: Command;
     /** Liga ou desliga a atualização automática das listas de filtros (FEAT-003). */
     setFilterUpdates(enabled: boolean): Promise<Result<void>>;
   };
@@ -78,6 +98,8 @@ export type GloveAPI = {
     answer(promptId: number, answer: PermissionAnswer): Promise<Result<void>>;
     /** Esquece uma decisão lembrada (FEAT-008, RF-PRM-03). */
     revoke(site: string, kind: PermissionKind): Promise<Result<void>>;
+    /** Quando cada site usou câmera, microfone e as outras permissões (FEAT-062). */
+    diary(): Promise<Result<PermissionDiary>>;
   };
   protocols: {
     /** Responde ao pedido da aba ativa para abrir outro aplicativo (FEAT-012). */
@@ -92,9 +114,22 @@ export type GloveAPI = {
     removeSiteException(site: string): Promise<Result<void>>;
     /** Perguntar onde salvar cada download (FEAT-016). */
     setAskDownloadLocation(ask: boolean): Promise<Result<void>>;
+    setQuarantineExternalLinks(quarantine: boolean): Promise<Result<void>>;
     setRestoreSession(restore: boolean): Promise<Result<void>>;
     setAutoUpdate(enabled: boolean): Promise<Result<void>>;
     setProxy(proxy: ProxySettings): Promise<Result<void>>;
+    setSecureDns(secureDns: SecureDnsSettings): Promise<Result<void>>;
+    /** Limpar ao sair; o principal confere os sites (FEAT-046). */
+    setClearOnExit(settings: ClearOnExitSettings): Promise<Result<void>>;
+    /** Tema da interface e dos sites; vale na hora (FEAT-065). */
+    setAppearance(appearance: Appearance): Promise<Result<void>>;
+    /** Escurecer sites sem modo escuro; vale depois de reiniciar (FEAT-065). */
+    setForceDarkPages(force: boolean): Promise<Result<void>>;
+    /** O site volta a ter orçamento de CPU (FEAT-053). */
+    removeCpuException(site: string): Promise<Result<void>>;
+    /** Tira o domínio da lista do detector de fingerprinting (FEAT-057). */
+    forgetFingerprinter(site: string): Promise<Result<void>>;
+    removeVaultSite(site: string): Promise<Result<void>>;
   };
   /** Downloads da janela, pelo id da lista (FEAT-016). */
   downloads: {
@@ -144,12 +179,20 @@ export type GloveAPI = {
     suspend(target: TaskTarget): Promise<Result<void>>;
     close(target: TaskTarget): Promise<Result<void>>;
   };
+  /** O que o próprio Glove pediu à rede nesta execução (FEAT-051). */
+  connections: {
+    list(): Promise<Result<ConnectionsState>>;
+  };
+  /** "Quem te segue": domínios barrados vistos em vários sites na última semana (FEAT-056). */
+  trackers: {
+    report(): Promise<Result<TrackerReport>>;
+  };
   app: {
     /** Versão e avisos de licença de terceiros, lidos só quando pedidos (FEAT-028). */
     about(): Promise<Result<AboutInfo>>;
   };
   ui: {
-    /** Avisa que um painel cobre (ou deixou de cobrir) a área da página. */
-    setOverlay(open: boolean): Promise<Result<OverlayResult>>;
+    /** Avisa o que a UI precisa da área da página: cobri-la ou um painel ao lado dela. */
+    setOverlay(overlay: PageOverlay): Promise<Result<OverlayResult>>;
   };
 };

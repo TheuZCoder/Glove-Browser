@@ -105,9 +105,9 @@ O Electron não expõe a opção nativa do Chrome. Opções:
 
 *Resultado do spike (2026-11-17):* a opção `--test-third-party-cookie-phaseout` bloqueia envio e gravação no Electron 45; A não cobre `document.cookie` em iframes. Detalhes no [ADR-0011](adr/0011-cookies-de-terceiros.md).
 
-### D-20 — Persistência na janela normal
-- **A.** Cookies e dados persistem entre execuções (como Chrome); limpeza manual. **(atual)**
-- **B.** Persistem, mas com opção "limpar ao sair" por site ou global. **(recomendado)**
+### D-20 — Persistência na janela normal — ✅ B (aceito no FEAT-046, 2026-11-26)
+- **A.** Cookies e dados persistem entre execuções (como Chrome); limpeza manual.
+- **B.** Persistem, mas com opção "limpar ao sair" por site ou global. **(escolhida: opção desligada por padrão, com lista de sites mantidos → [FEAT-046](spec/features/046-limpar-ao-sair.md))**
 - **C.** Tudo é apagado ao sair por padrão (máxima privacidade, mais logins repetidos).
 
 ### D-21 — Valores iniciais dos perfis de recursos — ✅ Equilíbrio como padrão (aceito ao iniciar o FEAT-007)

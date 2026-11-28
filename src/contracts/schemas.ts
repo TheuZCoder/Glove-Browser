@@ -2,13 +2,15 @@ import * as v from 'valibot';
 import { MAX_CUSTOM_RULES_LENGTH, MAX_LIST_URL_LENGTH } from './custom-filters';
 import { BOOKMARK_SOURCE_IDS, MAX_BOOKMARK_TITLE_LENGTH } from './bookmarks';
 import { CLEAR_DATA_PERIODS, MAX_CLEAR_SITE_LENGTH } from './clear-data';
+import { MAX_KEEP_SITE_INPUT_LENGTH, MAX_KEEP_SITES } from './clear-on-exit';
 import { MAX_HISTORY_QUERY_LENGTH } from './history';
 import { MAX_SUGGESTION_QUERY_LENGTH } from './suggestions';
 import { MAX_ADDRESS_LENGTH, MAX_FIND_TEXT_LENGTH } from './limits';
 import type { InvokeChannelName, InvokeInput } from './channels';
 import { PERMISSION_ANSWERS, PERMISSION_KINDS } from './permissions';
 import { MAX_PROXY_HOST_LENGTH, PROXY_KINDS } from './proxy';
-import { RESOURCE_PROFILES, SEARCH_ENGINE_IDS } from './settings';
+import { MAX_DOH_TEMPLATE_LENGTH, SECURE_DNS_PROVIDER_IDS } from './secure-dns';
+import { APPEARANCES, RESOURCE_PROFILES, SEARCH_ENGINE_IDS } from './settings';
 
 const noInput = v.undefined();
 const tabId = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(Number.MAX_SAFE_INTEGER));
@@ -32,6 +34,7 @@ type InputSchemas = {
 /** Esquema de entrada de cada canal. O roteador IPC rejeita qualquer payload que não passe aqui. */
 export const invokeInputSchemas = {
   'browser:get-state': noInput,
+  'browser:toggle-presenting': noInput,
   'tabs:open': v.optional(addressInput),
   'tabs:activate': tabId,
   'tabs:close': tabId,
@@ -55,7 +58,7 @@ export const invokeInputSchemas = {
   'blocker:toggle': noInput,
   'blocker:toggle-site': noInput,
   'blocker:set-filter-updates': v.boolean(),
-  'ui:set-overlay': v.boolean(),
+  'ui:set-overlay': v.strictObject({ cover: v.boolean(), beside: v.boolean() }),
   'window:open-private': noInput,
   'window:open-tor': noInput,
   'tor:retry': noInput,
@@ -73,6 +76,7 @@ export const invokeInputSchemas = {
   'settings:set-resource-profile': v.picklist(RESOURCE_PROFILES),
   'settings:set-third-party-cookies': v.boolean(),
   'settings:set-ask-download-location': v.boolean(),
+  'settings:set-quarantine-external-links': v.boolean(),
   'settings:set-restore-session': v.boolean(),
   'settings:set-auto-update': v.boolean(),
   // O domínio confere o endereço; aqui só tipo e tamanho (FEAT-033).
@@ -86,6 +90,25 @@ export const invokeInputSchemas = {
     ),
     normalWindows: v.boolean(),
     privateWindows: v.boolean(),
+  }),
+  // O domínio confere o endereço próprio; aqui só tipo e tamanho (FEAT-040).
+  'settings:set-secure-dns': v.variant('mode', [
+    v.strictObject({ mode: v.literal('system') }),
+    v.strictObject({ mode: v.literal('provider'), provider: v.picklist(SECURE_DNS_PROVIDER_IDS) }),
+    v.strictObject({
+      mode: v.literal('custom'),
+      template: v.pipe(v.string(), v.maxLength(MAX_DOH_TEMPLATE_LENGTH + 16)),
+    }),
+  ]),
+  // O domínio confere cada site (FEAT-046); aqui só tipo, tamanho e quantidade.
+  'settings:set-appearance': v.picklist(APPEARANCES),
+  'settings:set-force-dark-pages': v.boolean(),
+  'settings:set-clear-on-exit': v.strictObject({
+    enabled: v.boolean(),
+    keepSites: v.pipe(
+      v.array(v.pipe(v.string(), v.maxLength(MAX_KEEP_SITE_INPUT_LENGTH))),
+      v.maxLength(MAX_KEEP_SITES),
+    ),
   }),
   'downloads:pause': downloadId,
   'downloads:resume': downloadId,
@@ -132,4 +155,16 @@ export const invokeInputSchemas = {
   'tasks:list': noInput,
   'tasks:suspend': v.strictObject({ windowId: tabId, tabId }),
   'tasks:close': v.strictObject({ windowId: tabId, tabId }),
+  'connections:list': noInput,
+  'tabs:fossil': noInput,
+  'tabs:release-cpu': noInput,
+  'tabs:toggle-network-cut': noInput,
+  'tabs:open-normally': noInput,
+  'tabs:release-diet': noInput,
+  'blocker:toggle-vault': noInput,
+  'settings:remove-vault-site': site,
+  'insights:trackers': noInput,
+  'insights:permission-diary': noInput,
+  'settings:remove-cpu-exception': site,
+  'settings:forget-fingerprinter': site,
 } satisfies InputSchemas;

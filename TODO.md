@@ -50,14 +50,14 @@ Objetivo: o MVP atual reorganizado em camadas, com CI e as proteções de privac
 
 ### Privacidade e segurança básicas
 - [x] **P0** `SessionHardening` aplicado a toda sessão: UA neutro (RF-PRV-05), WebRTC `disable_non_proxied_udp` (RF-PRV-04), handlers de permissão
-- [~] **P0** Desligar download de dicionários e pré-busca especulativa (RF-PRV-08, ADR-0005) · dicionários desligados em todas as sessões; o Electron não expõe controle de pré-busca/preconnect, falta pesquisar flags do Chromium
+- [x] **P0** Desligar download de dicionários e pré-busca especulativa (RF-PRV-08, ADR-0005) · dicionários desligados em todas as sessões. O Electron não tem o preditor de rede do Chrome (pré-conexão ao passar o mouse, pré-busca da barra) nem o proxy de pré-busca do Google. Medido em 2026-11-24: `<link rel=preconnect>` não abre conexão; `<link rel=prefetch>` vira uma requisição comum, que passa pelo bloqueador. `dns-prefetch` não deu para observar no teste (o resolvedor é falso); entra no teste de privacidade
 - [x] **P0** CSP de produção sem `unsafe-inline` em `script-src` (RNF-SEG-04)
-- [ ] **P1** Teste de privacidade automatizado: iniciar o app sob proxy de captura e falhar se houver requisição fora do ADR-0005 (RF-PRV-01)
+- [x] **P1** Teste de privacidade automatizado: iniciar o app sob proxy de captura e falhar se houver requisição fora do ADR-0005 (RF-PRV-01) · [FEAT-039](docs/spec/features/039-teste-de-privacidade.md), `tests/e2e/privacy.spec.ts`. Achou e corrigiu dois vazamentos: o dicionário do corretor baixado do Google em toda sessão nova e a pré-busca de DNS pedida pela página
 - [x] **P1** Teste que inspeciona `webPreferences` de toda `WebContentsView` (RNF-SEG-01)
 - [x] **P1** Fechar a última janela encerra o app (`window-all-closed` → `app.quit()`, RF-RES-06); medir processos residentes entra no benchmark
 
 ### Medição
-- [ ] **P1** Script de benchmark local: memória com 1, 10 e 30 abas; tempo de inicialização. Salvar a linha de base em `docs/benchmarks/` (RNF-PERF-01)
+- [x] **P1** Script de benchmark local: memória com 1, 10 e 30 abas; tempo de inicialização. Salvar a linha de base em `docs/benchmarks/` (RNF-PERF-01) · [FEAT-037](docs/spec/features/037-benchmark-de-recursos.md), `npm run benchmark`; falta rodar na CI
 - [ ] **P2** Medir o custo de GPU dos efeitos `blur` da nova guia (diagnóstico #28)
 
 ## Fase 2 — Proteção completa
@@ -68,6 +68,7 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 - [x] **P0** Contador de bloqueios por aba e por sessão, separado em anúncios/rastreadores (RF-ADB-03) · spec: [FEAT-001](docs/spec/features/001-contador-de-bloqueios.md)
 - [x] **P0** Exceções por site com persistência (RF-ADB-04) · spec: [FEAT-002](docs/spec/features/002-excecoes-por-site.md). A lista nas configurações entra com o FEAT-008.
 - [x] **P0** Lista de filtros embutida no build + atualização periódica desativável (D-05, RF-ADB-05) · spec: [FEAT-003](docs/spec/features/003-listas-de-filtros.md)
+- [~] **P0** Anúncios em vídeo do YouTube passavam: scriptlets do uBlock aplicados tarde demais (RF-ADB-02) · [BUG-004](docs/spec/bugs/BUG-004-anuncios-youtube.md)
 
 ### Privacidade
 - [x] **P0** Janela privada com partição em memória descartada ao fechar (RF-PRV-02) · spec: [FEAT-004](docs/spec/features/004-janela-privada.md)
@@ -128,6 +129,114 @@ Objetivo: cumprir os pilares de privacidade, bloqueador e recursos para uso diá
 - [x] **P1** Janela Tor com binário oficial empacotado e testes de vazamento (ADR-0006) · [FEAT-035](docs/spec/features/035-janela-tor.md)
 - [x] **P2** Resistência a fingerprinting no nível escolhido em D-11 (RF-PRV-11) · nível A, [FEAT-034](docs/spec/features/034-fingerprinting-basico.md)
 - [x] **P2** Importar favoritos de outros navegadores (RF-DAT-06) · [FEAT-036](docs/spec/features/036-importar-de-navegadores.md)
+- [x] **P2** DNS sobre HTTPS opcional (RF-PRV-12) · [FEAT-040](docs/spec/features/040-dns-sobre-https.md): DNS do sistema por padrão; Quad9, Mullvad, Cloudflare ou servidor próprio
+- [x] **P2** Suspensão de abas sem varredura a cada minuto (RF-RES-01) · [FEAT-041](docs/spec/features/041-suspensao-sem-varredura.md): um só temporizador para o próximo prazo; nenhum quando não há o que suspender
+- [x] **P2** Dividir `index.ts` e `tab-manager.ts` sem mudar comportamento (RNF-QUA) · [FEAT-042](docs/spec/features/042-dividir-arquivos-grandes.md): sessões, handlers IPC e opções de teste em `main/composition/`; registro da aba e abas fechadas em módulos próprios
+- [x] **P2** Referer entre sites só com a origem (RF-PRV-13) · [FEAT-043](docs/spec/features/043-referer-so-origem.md): vale mesmo quando a página pede o endereço completo
+
+## Fase 6 — Qualidade de código (Clean Code)
+
+Objetivo: arquivos que se leem de cima a baixo, com um assunto só, e regras que impedem a volta atrás. Cada item é um PR que não muda comportamento: os testes unitários e E2E passam sem mudança e o benchmark (FEAT-037) não piora. Medições de 2026-11-24, depois do FEAT-042. A ferramenta foi o ESLint com limites provisórios: funções acima de 60 linhas, complexidade acima de 12 e arquivos acima de 300 linhas.
+
+### Regras e guarda-corpos
+
+- [x] **P1** Guia curto de convenções em [`docs/CONVENCOES.md`](docs/CONVENCOES.md): nomes, quando comentar (o porquê, em português), tamanho de arquivo e de função, onde cada coisa mora (camadas, `main/composition/`, hooks da UI) e como escrever teste
+- [x] **P1** Limites no ESLint como erro: `complexity` 12, `max-depth` 3, `max-params` 4, `max-lines-per-function` 80 e `max-lines` 400. Os arquivos que hoje passam do limite ficam numa lista de exceções, e cada item abaixo tira o seu da lista
+- [x] **P3** Rever os 24 `as` do código de produção e trocar por guarda de tipo ou esquema valibot onde o dado vem de fora
+
+### Interface (React)
+
+- [x] **P1** Hook `useGloveCall` em `ui/shared/`: trocar a função `call` copiada em `HistoryPage`, `BookmarksPage` e `TaskManagerPage`, e juntar com o `useCommand` a mensagem de falha de comunicação
+- [x] **P1** `App.tsx`: o componente tem 359 linhas e complexidade 39. Extrair `useOverlayWhile` (o mesmo efeito aparece 3 vezes), as respostas aos pedidos de permissão e de outro aplicativo, e a troca de página cheia num componente próprio
+- [x] **P1** `BookmarksPage.tsx`: o componente tem 310 linhas, com uma função interna de 116. Separar árvore, linha da árvore e menu de importação
+- [x] **P1** Configurações: um `useSaveStatus` com `<StatusMessage>` no lugar do tipo `Status` copiado em `ClearDataSection`, `CustomFiltersSection`, `ProxySection` e `SecureDnsSection`. O `SettingsPage` (224 linhas) fica só montando as seções
+- [x] **P2** `AddressBar.tsx` (167 linhas, complexidade 20): passar as sugestões e o teclado para um `useAddressSuggestions`
+- [x] **P2** `TabStrip.tsx` (171 linhas): passar o arrastar e soltar para um hook
+- [x] **P2** Os outros componentes acima de 100 linhas (`ProtectionPanel`, `ProxySection`, `CustomFiltersSection`, `HistoryPage`, `Toolbar`, `NewTabPage`, `TaskManagerPage`): dividir em partes com nome
+- [x] **P2** `i18n/pt-BR.ts` (545 linhas): um arquivo por área (`pt-BR/settings.ts`, `pt-BR/bookmarks.ts`...), com o mesmo objeto `t` para quem usa
+- [x] **P3** `styles.css` (1.696 linhas): um arquivo de estilo por feature, importado pelo componente. O Vite junta tudo no build, então o peso não muda · 19 arquivos em `ui/app/styles/`, importados por `styles.css` na ordem original em vez de pelo componente: assim a cascata não muda (o CSS do build saiu idêntico, byte a byte)
+
+### Processo principal
+
+- [x] **P1** `parsePreferences` (complexidade 25): uma tabela de campos e uma migração por versão, no lugar dos `if` em sequência · cada campo da tabela diz desde que versão existe (`since`), o que faz o papel da migração: até hoje toda migração só acrescentou um campo com o padrão
+- [x] **P2** `executeBrowserCommand` (20 `case`, complexidade 21): um mapa de comando para ação
+- [x] **P2** `TabManager.eventsFor` (77 linhas) e `ElectronTabSurface.registerEvents` (82 linhas, uma função de 5 parâmetros): separar por grupo de eventos (navegação, busca, pop-ups, mídia)
+- [x] **P2** `registerIpc` (102 linhas) e `openBrowserWindow` (88): passar os grupos de handlers que faltam (configurações, histórico e dados, filtros, tarefas) para `main/composition/`, e a montagem do `TabManager` para uma função própria
+- [x] **P3** `parseBookmarksHtml` (complexidade 18) e `firefoxDefaultProfile` (14): quebrar em funções menores
+- [x] **P2** `tab-manager.ts` acima de 400 linhas: carregar, suspender e acordar em `tab-loader.ts`, os eventos da página em `tab-events.ts` e as funções da página (busca, zoom, histórico) em `tab-page.ts`. Sai da lista de exceções
+- [x] **P2** `index.ts` acima de 400 linhas: estado da janela (`browser-snapshot.ts`), atalhos (`key-input.ts`), montagem do `TabManager` (`tab-manager-factory.ts`) e ciclo de vida da janela (`window-lifecycle.ts`) em `main/composition/`. A lista de exceções do ESLint fica vazia
+
+### Testes
+
+- [x] **P2** `tab-manager.test.ts` (1.391 linhas): um arquivo por assunto (navegação, suspensão, abas fechadas, pop-ups, HTTPS, zoom), com o `setup` num ajudante comum
+
+---
+
+## Fase 7 — Confiabilidade
+
+Objetivo: o navegador se recupera sozinho do que der errado, e os testes provam isso. Lista aprovada pelo Matheus em 2026-11-26; um PR por item, em ordem.
+
+- [~] **P1** Aba que caiu ou travou mostra página de erro e se recupera (RF-NAV-11) · [FEAT-044](docs/spec/features/044-aba-travada.md)
+- [~] **P1** Suspender abas de fundo sob pressão de memória, em qualquer perfil (RF-RES-07) · [FEAT-045](docs/spec/features/045-pressao-de-memoria.md)
+- [~] **P1** "Limpar ao sair" para cookies e dados, com sites mantidos (RF-PRV-14, D-20) · [FEAT-046](docs/spec/features/046-limpar-ao-sair.md)
+- [~] **P2** Teste de vazamento de memória: abrir e fechar abas e janelas privadas em série · [FEAT-047](docs/spec/features/047-teste-vazamento-memoria.md)
+- [~] **P2** Fuzz da barra de endereço, dos esquemas IPC e dos dados guardados · [FEAT-048](docs/spec/features/048-fuzz-endereco-ipc.md), achou o [BUG-003](docs/spec/bugs/BUG-003-barra-endereco-entrada-quebrada.md)
+- [~] **P2** Testes de migração de preferências, sessão, histórico e favoritos de versões antigas · [FEAT-049](docs/spec/features/049-testes-migracao.md)
+- [~] **P2** Teste rápido do instalador gerado (abre e carrega uma página): `npm run smoke` · [FEAT-050](docs/spec/features/050-teste-instalador.md)
+
+---
+
+## Fase 8 — Ideias inéditas
+
+Objetivo: as 12 ideias de [docs/IDEIAS-INEDITAS.md](docs/IDEIAS-INEDITAS.md), que nenhum outro navegador entrega pronto. Matheus pediu todas em 2026-11-26; um PR por ideia, em ordem.
+
+- [~] **P1** Painel "O que o Glove enviou": os pedidos do próprio navegador, conferidos com o ADR-0005 (RF-PRV-15) · [FEAT-051](docs/spec/features/051-conexoes-do-glove.md)
+- [~] **P1** Aba fóssil: a aba suspensa mostra o texto dela sem recarregar, até o usuário pedir (RF-RES-08) · [FEAT-052](docs/spec/features/052-aba-fossil.md)
+- [~] **P1** Orçamento de CPU por site: o site que abusa da CPU por 30 s fica mais lento e avisa; um clique libera (RF-RES-09) · [FEAT-053](docs/spec/features/053-orcamento-de-cpu.md)
+- [~] **P1** Cortar a rede da aba: a página fica aberta sem pedir nada à rede, até o usuário devolver (RF-PRV-16) · [FEAT-054](docs/spec/features/054-cortar-rede-da-aba.md)
+- [~] **P1** Escudo de formulário: o e-mail e a senha digitados não vão a outro site antes do envio (RF-PRV-17) · [FEAT-055](docs/spec/features/055-escudo-de-formulario.md)
+- [~] **P1** Quem te segue: recibo da página e os domínios barrados em vários sites na semana (RF-PRV-18) · [FEAT-056](docs/spec/features/056-quem-te-segue.md)
+- [~] **P1** Detector de fingerprinting que aprende: o script de outro site que mede o aparelho é avisado e bloqueado dali em diante (RF-PRV-19) · [FEAT-057](docs/spec/features/057-detector-de-fingerprinting.md)
+- [~] **P1** Links de fora em quarentena: o link de e-mail ou chat abre numa janela privada, e um clique o leva para a normal (RF-PRV-20) · [FEAT-058](docs/spec/features/058-links-em-quarentena.md)
+- [~] **P1** Dieta de página: no perfil Economia, a página de mais de 3 MB para vídeos e fontes, e um clique libera (RF-RES-10) · [FEAT-059](docs/spec/features/059-dieta-de-pagina.md)
+- [~] **P1** Modo cofre por site: sem terceiros, sem histórico e fora das capturas de tela (RF-PRV-21) · [FEAT-060](docs/spec/features/060-modo-cofre.md)
+- [~] **P1** Modo tela compartilhada: Alt+Shift+P esconde abas, sugestões, histórico e downloads durante a reunião (RF-PRV-22) · [FEAT-061](docs/spec/features/061-tela-compartilhada.md)
+- [~] **P2** Diário de permissões: quando cada site usou câmera, microfone e as outras permissões, com duração, nas configurações (RF-PRM-05) · [FEAT-062](docs/spec/features/062-diario-de-permissoes.md)
+
+## Fase 9 — Menos RAM (2026-11-27)
+
+Análise de 2026-11-27: o custo fixo quase não tem mais o que cortar sem perder isolamento; o ganho está nas abas. O Matheus aprovou as propostas 1, 3 e 4 (a suspensão do perfil Equilibrado fica em 30 min).
+
+- [~] **P1** Benchmark sem a ferramenta de teste conectada: com DevTools ligado, toda aba conta como visível (RNF-PERF-01) · [FEAT-063](docs/spec/features/063-benchmark-sem-ferramenta.md)
+- [~] **P1** Um processo por site: abas do mesmo site dividem o processo, −100 MB com 10 abas do mesmo site (RF-RES-11) · [FEAT-064](docs/spec/features/064-um-processo-por-site.md)
+
+## Fase 10 — Aparência (2026-11-27)
+
+Pedido do Matheus: um modo escuro para o navegador.
+
+- [~] **P1** Aparência Sistema, Claro ou Escuro para a interface e os sites, e escurecer sites sem tema escuro (RF-NAV-12) · [FEAT-065](docs/spec/features/065-modo-escuro.md)
+
+## Fase 11 — Testes e segurança (2026-11-27)
+
+Pedido do Matheus: melhorar os testes e a segurança. Auditoria com o checklist do Electron, o `npm audit` e a cobertura dos testes; aprovado "todos, em ordem", um PR por item.
+
+- [~] **P0** Electron 45.4.1 → 45.5.0, dentro dos 7 dias da RNF-SEG-07 · PR #107
+- [~] **P0** A UI do app empacotado ignora `ELECTRON_RENDERER_URL` (RNF-SEG-06) · PR #108 · [BUG-005](docs/spec/bugs/BUG-005-ui-carrega-url-do-ambiente.md)
+- [~] **P1** E2E de página hostil: `webPreferences` de todo `WebContents` em execução, sem Node, `glove://`, `file://` nem `<webview>` (RNF-SEG-01) · PR #111 · [FEAT-066](docs/spec/features/066-pagina-hostil.md)
+- [~] **P1** Testes unitários das guardas de navegação, pop-ups e downloads (`tab-surface.ts`, `download-tracker.ts`); o nome do download nunca leva pasta · PR #114 · [FEAT-067](docs/spec/features/067-testes-guardas-da-aba.md)
+- [~] **P1** Windows: o link chega como `-- "%1"`, sem virar opção da linha de comando · PR #115 · [FEAT-068](docs/spec/features/068-link-do-windows-sem-opcoes.md)
+- [x] **P2** Arquivos do perfil só para o usuário no Linux (RNF-SEG-08): medido, a pasta do perfil já nasce `0700`; nada a mudar · [FEAT-070](docs/spec/features/070-scripts-das-abas-revisados.md)
+- [~] **P2** `npm run test:coverage` com cobertura mínima por camada, no `check` e na CI · PR #116 · [FEAT-069](docs/spec/features/069-cobertura-minima.md)
+- [~] **P2** RNF-SEG-02 e ADR-0013 citam os scripts das abas; o canal cosmético confere o `url` da página · [FEAT-070](docs/spec/features/070-scripts-das-abas-revisados.md)
+
+Fora: os 6 avisos "moderate" do `npm audit` vêm do `minimatch` do electron-builder, só no build e com padrões nossos; `npm audit --omit=dev` dá 0.
+
+## Fase 12 — Painéis sem congelar a página (2026-11-27)
+
+Pedido do Matheus: abrir um painel não deve congelar o vídeo da aba.
+
+- [~] **P1** Painéis da barra ao lado da página, que encolhe e continua rodando, em vez de uma foto (RF-NAV-13) · [FEAT-075](docs/spec/features/075-painel-ao-lado-da-pagina.md) · [ADR-0019](docs/adr/0019-paineis-da-barra-ao-lado-da-pagina.md)
+- [ ] **P2** Diálogos de permissão e protocolo e a lista de sugestões sem foto (empurrar a página para baixo?) · FEAT-075 §10
 
 ---
 

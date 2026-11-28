@@ -5,14 +5,143 @@ import {
   MAX_LIST_URL_LENGTH,
   type CustomFilters,
 } from '../../../contracts/custom-filters';
-import type { Result } from '../../../contracts/result';
 import { t } from '../../i18n';
+import { TextField } from './fields';
+import { StatusMessage, useSaveStatus } from './save-status';
 
-type Status =
-  | { kind: 'idle' }
-  | { kind: 'busy' }
-  | { kind: 'done'; text: string }
-  | { kind: 'error'; text: string };
+type FiltersSaved = (filters: CustomFilters) => void;
+
+/** As regras escritas pelo usuário, gravadas ao salvar. */
+function RulesForm({
+  rules,
+  ready,
+  onRulesChange,
+  onSaved,
+}: {
+  rules: string;
+  /** As regras salvas já chegaram do principal. */
+  ready: boolean;
+  onRulesChange: (rules: string) => void;
+  onSaved: FiltersSaved;
+}) {
+  const text = t.settings.customFilters;
+  const saving = useSaveStatus();
+
+  function save(event: SubmitEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    void saving
+      .track(window.glove.customFilters.setRules(rules), (saved) => text.saved(saved.ruleCount))
+      .then((saved) => {
+        if (saved) onSaved(saved);
+      });
+  }
+
+  return (
+    <form className="clear-data" onSubmit={save}>
+      <label className="clear-data-field custom-rules-field">
+        <small>{text.rulesHint}</small>
+        <textarea
+          aria-labelledby="settings-custom-rules"
+          value={rules}
+          rows={6}
+          maxLength={MAX_CUSTOM_RULES_LENGTH}
+          spellCheck={false}
+          autoComplete="off"
+          placeholder={text.rulesPlaceholder}
+          onChange={(event) => {
+            onRulesChange(event.target.value);
+            saving.reset();
+          }}
+        />
+      </label>
+      <div className="clear-data-actions">
+        <button type="submit" disabled={!ready || saving.isBusy}>
+          {text.saveRules}
+        </button>
+        <StatusMessage status={saving.status} />
+      </div>
+    </form>
+  );
+}
+
+/** As listas assinadas, cada uma com quando atualizou e o botão de remover. */
+function CustomLists({ lists, onSaved }: { lists: CustomFilters['lists']; onSaved: FiltersSaved }) {
+  const text = t.settings.customFilters;
+
+  function remove(url: string): void {
+    void window.glove.customFilters.removeList(url).then((result) => {
+      if (result.ok) onSaved(result.value);
+    });
+  }
+
+  if (lists.length === 0) return <p className="settings-empty">{text.noLists}</p>;
+  return (
+    <ul className="settings-list" aria-labelledby="settings-custom-lists">
+      {lists.map((list) => (
+        <li key={list.url}>
+          <span>
+            {list.url}
+            <small className={list.updateFailed ? 'settings-warning' : ''}>
+              {text.listInfo(list.ruleCount, list.updatedAt, list.updateFailed)}
+            </small>
+          </span>
+          <button
+            type="button"
+            aria-label={text.removeList(list.url)}
+            onClick={() => {
+              remove(list.url);
+            }}
+          >
+            {text.removeShort}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Assinar uma lista nova pelo endereço; o principal baixa e confere. */
+function AddListForm({ ready, onSaved }: { ready: boolean; onSaved: FiltersSaved }) {
+  const text = t.settings.customFilters;
+  const [listUrl, setListUrl] = useState('');
+  const saving = useSaveStatus();
+
+  function add(event: SubmitEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    if (!listUrl.trim()) return;
+    void saving
+      .track(window.glove.customFilters.addList(listUrl), () => null)
+      .then((saved) => {
+        if (!saved) return;
+        onSaved(saved);
+        setListUrl('');
+      });
+  }
+
+  return (
+    <form className="clear-data custom-list-form" onSubmit={add}>
+      <TextField
+        label={text.listUrl}
+        type="url"
+        value={listUrl}
+        maxLength={MAX_LIST_URL_LENGTH}
+        placeholder="https://"
+        spellCheck={false}
+        autoComplete="off"
+        onChange={(next) => {
+          setListUrl(next);
+          saving.reset();
+        }}
+      />
+      <div className="clear-data-actions">
+        <button type="submit" disabled={!ready || saving.isBusy}>
+          {saving.isBusy ? text.adding : text.addList}
+        </button>
+        <StatusMessage status={saving.status} />
+      </div>
+    </form>
+  );
+}
 
 /**
  * Regras e listas personalizadas (FEAT-032, RF-ADB-07). O texto das regras só é lido quando as
@@ -22,9 +151,6 @@ export function CustomFiltersSection() {
   const text = t.settings.customFilters;
   const [filters, setFilters] = useState<CustomFilters | null>(null);
   const [rules, setRules] = useState('');
-  const [listUrl, setListUrl] = useState('');
-  const [rulesStatus, setRulesStatus] = useState<Status>({ kind: 'idle' });
-  const [listStatus, setListStatus] = useState<Status>({ kind: 'idle' });
 
   useEffect(() => {
     let current = true;
@@ -38,128 +164,21 @@ export function CustomFiltersSection() {
     };
   }, []);
 
-  const errorText = (result: Extract<Result<unknown>, { ok: false }>) =>
-    // A mensagem de entrada inválida diz qual regra ou endereço o principal recusou.
-    result.error.code === 'INVALID_INPUT' ? result.error.message : t.errors[result.error.code];
-
-  function saveRules(event: SubmitEvent<HTMLFormElement>): void {
-    event.preventDefault();
-    setRulesStatus({ kind: 'busy' });
-    void window.glove.customFilters.setRules(rules).then((result) => {
-      if (result.ok) {
-        setFilters(result.value);
-        setRulesStatus({ kind: 'done', text: text.saved(result.value.ruleCount) });
-      } else setRulesStatus({ kind: 'error', text: errorText(result) });
-    });
-  }
-
-  function addList(event: SubmitEvent<HTMLFormElement>): void {
-    event.preventDefault();
-    if (!listUrl.trim()) return;
-    setListStatus({ kind: 'busy' });
-    void window.glove.customFilters.addList(listUrl).then((result) => {
-      if (result.ok) {
-        setFilters(result.value);
-        setListUrl('');
-        setListStatus({ kind: 'idle' });
-      } else setListStatus({ kind: 'error', text: errorText(result) });
-    });
-  }
-
-  function removeList(url: string): void {
-    void window.glove.customFilters.removeList(url).then((result) => {
-      if (result.ok) setFilters(result.value);
-    });
-  }
-
   const lists = filters?.lists ?? [];
   return (
     <>
       <h3 id="settings-custom-rules">{text.rulesTitle}</h3>
-      <form className="clear-data" onSubmit={saveRules}>
-        <label className="clear-data-field custom-rules-field">
-          <small>{text.rulesHint}</small>
-          <textarea
-            aria-labelledby="settings-custom-rules"
-            value={rules}
-            rows={6}
-            maxLength={MAX_CUSTOM_RULES_LENGTH}
-            spellCheck={false}
-            autoComplete="off"
-            placeholder={text.rulesPlaceholder}
-            onChange={(event) => {
-              setRules(event.target.value);
-              setRulesStatus({ kind: 'idle' });
-            }}
-          />
-        </label>
-        <div className="clear-data-actions">
-          <button type="submit" disabled={filters === null || rulesStatus.kind === 'busy'}>
-            {text.saveRules}
-          </button>
-          <StatusText status={rulesStatus} />
-        </div>
-      </form>
-
+      <RulesForm
+        rules={rules}
+        ready={filters !== null}
+        onRulesChange={setRules}
+        onSaved={setFilters}
+      />
       <h3 id="settings-custom-lists">{text.listsTitle}</h3>
-      {lists.length === 0 ? (
-        <p className="settings-empty">{text.noLists}</p>
-      ) : (
-        <ul className="settings-list" aria-labelledby="settings-custom-lists">
-          {lists.map((list) => (
-            <li key={list.url}>
-              <span>
-                {list.url}
-                <small className={list.updateFailed ? 'settings-warning' : ''}>
-                  {text.listInfo(list.ruleCount, list.updatedAt, list.updateFailed)}
-                </small>
-              </span>
-              <button
-                type="button"
-                aria-label={text.removeList(list.url)}
-                onClick={() => {
-                  removeList(list.url);
-                }}
-              >
-                {text.removeShort}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <CustomLists lists={lists} onSaved={setFilters} />
       {lists.length < MAX_CUSTOM_LISTS && (
-        <form className="clear-data custom-list-form" onSubmit={addList}>
-          <label className="clear-data-field">
-            {text.listUrl}
-            <input
-              type="url"
-              value={listUrl}
-              maxLength={MAX_LIST_URL_LENGTH}
-              placeholder="https://"
-              spellCheck={false}
-              autoComplete="off"
-              onChange={(event) => {
-                setListUrl(event.target.value);
-                setListStatus({ kind: 'idle' });
-              }}
-            />
-          </label>
-          <div className="clear-data-actions">
-            <button type="submit" disabled={filters === null || listStatus.kind === 'busy'}>
-              {listStatus.kind === 'busy' ? text.adding : text.addList}
-            </button>
-            <StatusText status={listStatus} />
-          </div>
-        </form>
+        <AddListForm ready={filters !== null} onSaved={setFilters} />
       )}
     </>
-  );
-}
-
-function StatusText({ status }: { status: Status }) {
-  return (
-    <span role="status" className={status.kind === 'error' ? 'settings-warning' : ''}>
-      {status.kind === 'done' || status.kind === 'error' ? status.text : ''}
-    </span>
   );
 }

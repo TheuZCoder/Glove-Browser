@@ -1,8 +1,12 @@
-import { CircleHelp, ShieldCheck, ShieldOff, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { CircleHelp, ShieldCheck, ShieldOff } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import type { BlockCount } from '../../../contracts/block-count';
 import type { BlockerState } from '../../../contracts/browser-state';
 import { t } from '../../i18n';
+import { PopoverHead, usePopover } from '../../shared/popover';
+import { Switch } from '../../shared/Switch';
+import type { ReceiptEntry } from '../../../contracts/trackers';
+import { PageReceipt } from './PageReceipt';
 import { blockedBadge, protectionStatus, showsSiteSwitch } from './protection-status';
 
 type ProtectionPanelProps = {
@@ -14,45 +18,160 @@ type ProtectionPanelProps = {
   onToggle: () => void;
   onToggleSite: () => void;
   onSetFilterUpdates: (enabled: boolean) => void;
+  /** Sites a que o escudo não deixou a página mandar o que foi digitado (FEAT-055). */
+  formLeaks: readonly string[];
+  /** Domínios pegos medindo o aparelho nesta página (FEAT-057). */
+  fingerprinters: readonly string[];
+  /** Com quem a página tentou falar e foi barrada (FEAT-056). */
+  receipt: readonly ReceiptEntry[];
+  onOpenTrackers: () => void;
+  /** A rede da aba ativa está cortada (FEAT-054). */
+  networkCut: boolean;
+  onToggleNetworkCut: () => void;
+  /** O site da aba ativa está em modo cofre (FEAT-060). */
+  vault: boolean;
+  onToggleVault: () => void;
   /** Avisado quando o painel abre ou fecha, para a página sair da frente (BUG-001). */
   onOpenChange: (open: boolean) => void;
 };
 
-export function ProtectionPanel({
+/** Uma linha do painel: o nome, um detalhe opcional embaixo e o interruptor. */
+function ProtectionRow({
+  label,
+  detail,
+  checked,
+  onChange,
+}: {
+  label: string;
+  detail?: ReactNode;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <div className="protection-row">
+      <span>
+        {label}
+        {detail}
+      </span>
+      <Switch label={label} checked={checked} onChange={onChange} />
+    </div>
+  );
+}
+
+/** Quanto foi bloqueado na página e na sessão. */
+function BlockedBreakdown({ page, sessionTotal }: { page: BlockCount; sessionTotal: number }) {
+  return (
+    <dl className="blocked-breakdown">
+      <dt>{t.protection.thisPage}</dt>
+      <dd />
+      <dt>{t.protection.ads}</dt>
+      <dd data-testid="blocked-ads">{page.ads}</dd>
+      <dt>{t.protection.trackers}</dt>
+      <dd data-testid="blocked-trackers">{page.trackers}</dd>
+      <dt className="blocked-session">{t.protection.session(sessionTotal)}</dt>
+    </dl>
+  );
+}
+
+type PanelBodyProps = Pick<
+  ProtectionPanelProps,
+  | 'blocker'
+  | 'site'
+  | 'onToggle'
+  | 'onToggleSite'
+  | 'onSetFilterUpdates'
+  | 'networkCut'
+  | 'onToggleNetworkCut'
+  | 'vault'
+  | 'onToggleVault'
+> & { siteProtected: boolean };
+
+/** Os interruptores: proteção geral, só neste site e atualização das listas. */
+function ProtectionSwitches({
   blocker,
-  pageBlocked,
   site,
-  onToggle,
-  onToggleSite,
-  onSetFilterUpdates,
-  onOpenChange,
-}: ProtectionPanelProps) {
-  const [open, setOpenState] = useState(false);
+  siteProtected,
+  networkCut,
+  vault,
+  ...actions
+}: PanelBodyProps) {
+  const { filters } = blocker;
+  return (
+    <>
+      <ProtectionRow
+        label={t.protection.toggleLabel}
+        checked={blocker.enabled}
+        onChange={actions.onToggle}
+      />
+      {showsSiteSwitch(blocker, site) && (
+        <ProtectionRow
+          label={t.protection.siteToggleLabel}
+          detail={<small className="protection-site">{site}</small>}
+          checked={siteProtected}
+          onChange={actions.onToggleSite}
+        />
+      )}
+      <ProtectionRow
+        label={t.protection.filterUpdatesLabel}
+        detail={
+          <small className="protection-site" data-testid="filter-lists">
+            {t.protection.filterLists(filters.updatedAt, filters.updateFailed)}
+          </small>
+        }
+        checked={filters.updatesEnabled}
+        onChange={actions.onSetFilterUpdates}
+      />
+      {site !== null && (
+        <ProtectionRow
+          label={t.networkCut.toggleLabel}
+          detail={<small className="protection-site">{t.networkCut.toggleDetail}</small>}
+          checked={networkCut}
+          onChange={actions.onToggleNetworkCut}
+        />
+      )}
+      {site !== null && (
+        <ProtectionRow
+          label={t.vault.toggleLabel}
+          detail={<small className="protection-site">{t.vault.toggleDetail}</small>}
+          checked={vault}
+          onChange={actions.onToggleVault}
+        />
+      )}
+    </>
+  );
+}
+
+/** O que o Glove pegou a página fazendo (FEAT-055, FEAT-057). */
+function PageFindings({
+  formLeaks,
+  fingerprinters,
+}: Pick<ProtectionPanelProps, 'formLeaks' | 'fingerprinters'>) {
+  return (
+    <>
+      {formLeaks.length > 0 && (
+        <p className="form-shield-notice" role="status">
+          {t.formShield.blocked(formLeaks)}
+        </p>
+      )}
+      {fingerprinters.length > 0 && (
+        <p className="form-shield-notice" role="status">
+          {t.fingerprinting.detected(fingerprinters)}
+        </p>
+      )}
+    </>
+  );
+}
+
+export function ProtectionPanel(props: ProtectionPanelProps) {
+  const { blocker, pageBlocked, site, formLeaks, receipt, onOpenTrackers, onOpenChange } = props;
+  const [open, setOpen] = useState(false);
   const status = protectionStatus(blocker, site);
   const Icon = status === 'disabled' || status === 'allowed' ? ShieldOff : ShieldCheck;
   const badge = blockedBadge(status, pageBlocked);
   const pageTotal = pageBlocked.ads + pageBlocked.trackers;
   const sessionTotal = blocker.sessionBlocked.ads + blocker.sessionBlocked.trackers;
 
-  function setOpen(next: boolean): void {
-    if (next === open) return;
-    setOpenState(next);
-    onOpenChange(next);
-  }
-
-  useEffect(() => {
-    if (!open) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setOpenState(false);
-        onOpenChange(false);
-      }
-    };
-    window.addEventListener('keydown', closeOnEscape);
-    return () => {
-      window.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [open, onOpenChange]);
+  usePopover(open, setOpen, onOpenChange);
 
   return (
     <div className="protection-wrap">
@@ -79,87 +198,28 @@ export function ProtectionPanel({
       </button>
       {open && (
         <div className="protection-popover">
-          <div className="popover-head">
-            <div className="popover-shield">
-              <Icon size={23} />
-            </div>
-            <div>
-              <strong>{t.protection.title}</strong>
-              <small>{t.protection.subtitle}</small>
-            </div>
-            <button
-              type="button"
-              aria-label={t.protection.closePanel}
-              onClick={() => {
-                setOpen(false);
-              }}
-            >
-              <X size={16} />
-            </button>
-          </div>
+          <PopoverHead
+            icon={<Icon size={23} />}
+            title={t.protection.title}
+            subtitle={t.protection.subtitle}
+            closeLabel={t.protection.closePanel}
+            onClose={() => {
+              setOpen(false);
+            }}
+          />
           <p>{t.protection.description[status]}</p>
           {status === 'active' && (
-            <dl className="blocked-breakdown">
-              <dt>{t.protection.thisPage}</dt>
-              <dd />
-              <dt>{t.protection.ads}</dt>
-              <dd data-testid="blocked-ads">{pageBlocked.ads}</dd>
-              <dt>{t.protection.trackers}</dt>
-              <dd data-testid="blocked-trackers">{pageBlocked.trackers}</dd>
-              <dt className="blocked-session">{t.protection.session(sessionTotal)}</dt>
-            </dl>
+            <BlockedBreakdown page={pageBlocked} sessionTotal={sessionTotal} />
           )}
-          <div className="protection-row">
-            <span>{t.protection.toggleLabel}</span>
-            <button
-              type="button"
-              className={`switch ${blocker.enabled ? 'on' : ''}`}
-              role="switch"
-              aria-checked={blocker.enabled}
-              aria-label={t.protection.toggleLabel}
-              onClick={onToggle}
-            >
-              <span />
-            </button>
-          </div>
-          {showsSiteSwitch(blocker, site) && (
-            <div className="protection-row">
-              <span>
-                {t.protection.siteToggleLabel}
-                <small className="protection-site">{site}</small>
-              </span>
-              <button
-                type="button"
-                className={`switch ${status === 'allowed' ? '' : 'on'}`}
-                role="switch"
-                aria-checked={status !== 'allowed'}
-                aria-label={t.protection.siteToggleLabel}
-                onClick={onToggleSite}
-              >
-                <span />
-              </button>
-            </div>
-          )}
-          <div className="protection-row">
-            <span>
-              {t.protection.filterUpdatesLabel}
-              <small className="protection-site" data-testid="filter-lists">
-                {t.protection.filterLists(blocker.filters.updatedAt, blocker.filters.updateFailed)}
-              </small>
-            </span>
-            <button
-              type="button"
-              className={`switch ${blocker.filters.updatesEnabled ? 'on' : ''}`}
-              role="switch"
-              aria-checked={blocker.filters.updatesEnabled}
-              aria-label={t.protection.filterUpdatesLabel}
-              onClick={() => {
-                onSetFilterUpdates(!blocker.filters.updatesEnabled);
-              }}
-            >
-              <span />
-            </button>
-          </div>
+          <PageFindings formLeaks={formLeaks} fingerprinters={props.fingerprinters} />
+          <PageReceipt
+            receipt={status === 'active' ? receipt : []}
+            onOpenTrackers={() => {
+              setOpen(false);
+              onOpenTrackers();
+            }}
+          />
+          <ProtectionSwitches {...props} siteProtected={status !== 'allowed'} />
           <div className="popover-foot">
             <CircleHelp size={14} /> {t.protection.footnote}
           </div>

@@ -14,6 +14,8 @@ Todo trabalho segue o mesmo caminho, sempre a partir dos mesmos modelos:
 
 Exemplo preenchido: [spec/features/001-contador-de-bloqueios.md](spec/features/001-contador-de-bloqueios.md).
 
+Como escrever o código (pastas, tamanho, nomes, comentários e testes): [CONVENCOES.md](CONVENCOES.md).
+
 ## Branches
 
 ```

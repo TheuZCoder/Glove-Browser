@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   isResourceProfile,
+  nextSuspensionAt,
   selectTabsToSuspend,
   SUSPEND_AFTER_MS,
+  SUSPENSION_RETRY_MS,
   type SuspensionCandidate,
 } from './tab-suspension';
 
@@ -47,6 +49,38 @@ describe('selectTabsToSuspend', () => {
   it('escolhe só as abas elegíveis entre várias', () => {
     const tabs = [idle({ id: 1 }), idle({ id: 2, isActive: true }), idle({ id: 3 })];
     expect(selectTabsToSuspend(tabs, NOW, LIMIT)).toEqual([1, 3]);
+  });
+});
+
+describe('nextSuspensionAt (FEAT-041)', () => {
+  it('é o prazo mais próximo entre as abas em segundo plano', () => {
+    const tabs = [
+      idle({ id: 1, inactiveSince: NOW - 10 }),
+      idle({ id: 2, inactiveSince: NOW - 20 }),
+    ];
+    expect(nextSuspensionAt(tabs, NOW, LIMIT)).toBe(NOW - 20 + LIMIT);
+  });
+
+  it.each([
+    ['perfil Desempenho', [idle()], null],
+    ['sem abas', [], LIMIT],
+    ['só a aba ativa', [idle({ isActive: true })], LIMIT],
+    ['só abas sem página', [idle({ hasPage: false })], LIMIT],
+  ] as const)('sem prazo: %s', (_, tabs, limit) => {
+    expect(nextSuspensionAt(tabs, NOW, limit)).toBeNull();
+  });
+
+  it.each([
+    ['tocando áudio', { isAudible: true }],
+    ['em chamada', { usesCameraOrMicrophone: true }],
+    ['carregando', { isLoading: true }],
+  ])('aba vencida %s: confere de novo mais tarde', (_, held) => {
+    expect(nextSuspensionAt([idle(held)], NOW, LIMIT)).toBe(NOW + SUSPENSION_RETRY_MS);
+  });
+
+  it('aba impedida mas longe do prazo: vale o prazo', () => {
+    const tab = idle({ isAudible: true, inactiveSince: NOW });
+    expect(nextSuspensionAt([tab], NOW, LIMIT)).toBe(NOW + LIMIT);
   });
 });
 

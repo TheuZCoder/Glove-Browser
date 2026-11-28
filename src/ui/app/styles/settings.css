@@ -1,0 +1,124 @@
+/* Página de configurações (FEAT-008): cobre a área da página, abaixo da moldura. */
+.settings-page {
+  position: absolute;
+  top: var(--chrome-height);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 80;
+  overflow-y: auto;
+  background: light-dark(#eff1f6, #10141e);
+}
+.settings-content {
+  width: min(680px, calc(100% - 32px));
+  margin: 28px auto 48px;
+}
+.settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.settings-head h1 {
+  font-size: 24px;
+  margin: 0;
+}
+.settings-page section {
+  margin-top: 26px;
+  padding: 18px;
+  background: light-dark(#fff, #191d29);
+  border: 1px solid light-dark(#d9dbe4, #323746);
+  border-radius: 14px;
+}
+.settings-page h2 {
+  font-size: 15px;
+  margin: 0 0 12px;
+}
+.settings-page h3 {
+  font-size: 13px;
+  margin: 18px 0 8px;
+  color: light-dark(#283143, #bcc5d7);
+}
+.settings-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.settings-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  color: light-dark(#161b29, #d5dbea);
+  background: light-dark(#f1f3f7, #232937);
+  border: 1px solid light-dark(#d2d6e0, #394052);
+  border-radius: 10px;
+  padding: 9px 13px;
+  font-size: 13px;
+  text-align: left;
+}
+.settings-choice small,
+.settings-row small,
+.settings-list small {
+  display: block;
+  font-size: 11px;
+  color: light-dark(#353e5e, #a1aaca);
+  margin-top: 3px;
+}
+.settings-choice.checked {
+  border-color: light-dark(#6b69e0, #7776f1);
+  background: light-dark(#e7e6fb, #2e2c52);
+  color: light-dark(#1a1a1a, #fff);
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  font-size: 13px;
+}
+.settings-row + .settings-row {
+  border-top: 1px solid light-dark(#dbdee7, #2c3242);
+}
+.settings-warning.settings-warning {
+  color: light-dark(#835500, #f2c46d);
+}
+.settings-empty {
+  font-size: 12px;
+  color: light-dark(#353e5e, #a1aaca);
+  margin: 0;
+}
+.settings-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.settings-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.settings-list li + li {
+  border-top: 1px solid light-dark(#dbdee7, #2c3242);
+}
+.settings-list button,
+.engine-choice-options button {
+  color: light-dark(#161b29, #d5dbea);
+  background: light-dark(#eceef4, #323a4d);
+  border: 1px solid light-dark(#c5cad8, #47516a);
+  border-radius: 9px;
+  padding: 6px 11px;
+  font-size: 12px;
+  font-weight: 650;
+}
+/* Explicação curta abaixo de um grupo de opções (cofre, fingerprinting, aparência). */
+.settings-hint {
+  margin: 10px 0 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: light-dark(#596277, #a1aaca);
+}

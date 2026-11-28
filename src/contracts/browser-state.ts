@@ -1,8 +1,10 @@
+import type { ReceiptEntry } from './trackers';
 /** Estado publicado pelo processo principal para a UI. A UI apenas projeta este estado. */
 
 import type { BlockCount } from './block-count';
 import type { DownloadState } from './downloads';
 import type { ExternalProtocolPrompt } from './external-protocols';
+import type { PageStatus } from './page-status';
 import type { MediaCaptureKind, PermissionPrompt } from './permissions';
 import type { SettingsState } from './settings';
 import type { TorState } from './tor';
@@ -16,6 +18,10 @@ export const LOAD_ERROR_KINDS = [
   'timeout',
   'tls',
   'blocked',
+  // A página caiu, ficou sem memória ou parou de responder (FEAT-044).
+  'crashed',
+  'out-of-memory',
+  'unresponsive',
   'unknown',
 ] as const;
 
@@ -56,10 +62,21 @@ export type TabState = {
   site: string | null;
   /** A aba foi suspensa para liberar memória; recarrega ao ser ativada (FEAT-007). */
   isSuspended: boolean;
+  /**
+   * A aba suspensa guardou foto e texto (FEAT-052): ao abri-la, a UI mostra a cópia e só
+   * recarrega quando o usuário pede.
+   */
+  hasFossil: boolean;
   /** Resultado da busca na página; `null` sem busca ou enquanto o primeiro não chegou. */
   find: FindResult | null;
   /** Pop-ups bloqueados na página atual, do mais antigo ao mais novo; zera a cada página (FEAT-009). */
   blockedPopups: readonly string[];
+  /** Sites a que o escudo de formulário não deixou a página mandar o que foi digitado (FEAT-055). */
+  formLeaks: readonly string[];
+  /** Com quem a página tentou falar e foi barrada, os que mais tentaram primeiro (FEAT-056). */
+  receipt: readonly ReceiptEntry[];
+  /** Domínios pegos medindo o aparelho nesta página; bloqueados dali em diante (FEAT-057). */
+  fingerprinters: readonly string[];
   /**
    * Câmera e microfone que a página começou a usar (RF-PRM-04). O Electron não avisa quando a
    * captura termina: a marca fica até a aba trocar de página ou fechar (FEAT-013).
@@ -69,6 +86,8 @@ export type TabState = {
   isBookmarked: boolean;
   /** Zoom da página; 1 é 100% (FEAT-022). A barra mostra o valor quando não é 100%. */
   zoom: number;
+  /** O que o Glove está fazendo com a página agora: freio de CPU etc. (Fase 8). */
+  pageStatus: PageStatus;
 };
 
 /** Listas de filtros em uso (FEAT-003). */
@@ -108,4 +127,6 @@ export type BrowserState = {
   /** Conexão à rede Tor, só nas janelas Tor (FEAT-035); `null` nas outras. */
   tor: TorState | null;
   settings: SettingsState;
+  /** Modo tela compartilhada (FEAT-061): vale em todas as janelas ao mesmo tempo. */
+  presenting: boolean;
 };

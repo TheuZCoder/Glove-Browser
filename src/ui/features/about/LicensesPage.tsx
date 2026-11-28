@@ -1,17 +1,14 @@
-import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { AboutInfo } from '../../../contracts/about';
 import type { GloveError } from '../../../contracts/result';
 import { t } from '../../i18n';
+import { PageHead } from '../../shared/PageHead';
+import { useEscape } from '../../shared/use-escape';
+import { COMMUNICATION_ERROR } from '../../shared/use-command';
 
 type LicensesPageProps = {
   onClose: () => void;
   onError: (error: GloveError) => void;
-};
-
-const COMMUNICATION_ERROR: GloveError = {
-  code: 'INTERNAL',
-  message: 'Falha de comunicação com o processo principal.',
 };
 
 /**
@@ -39,25 +36,17 @@ export function LicensesPage({ onClose, onError }: LicensesPageProps) {
     };
   }, [onError]);
 
-  useEffect(() => {
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', closeOnEscape);
-    return () => {
-      window.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [onClose]);
+  useEscape(onClose);
 
   return (
     <main className="settings-page licenses-page" aria-labelledby="licenses-title">
       <div className="settings-content">
-        <header className="settings-head">
-          <h1 id="licenses-title">{text.title}</h1>
-          <button type="button" className="icon-button" aria-label={text.close} onClick={onClose}>
-            <X size={18} />
-          </button>
-        </header>
+        <PageHead
+          id="licenses-title"
+          title={text.title}
+          closeLabel={text.close}
+          onClose={onClose}
+        />
         {about === null ? (
           <p className="history-note">{text.loading}</p>
         ) : (

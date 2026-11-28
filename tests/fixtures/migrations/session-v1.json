@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "windows": [
+    {
+      "tabs": [
+        { "url": "https://exemplo.com/caixa", "title": "Caixa de entrada" },
+        { "url": "http://intranet.test:8080/", "title": "Intranet" }
+      ],
+      "active": 1
+    },
+    { "tabs": [{ "url": "https://banco.com.br/", "title": "Banco" }], "active": 0 }
+  ]
+}

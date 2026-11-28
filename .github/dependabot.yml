@@ -16,6 +16,13 @@ updates:
       ferramentas-de-desenvolvimento:
         dependency-type: development
         exclude-patterns: ['electron']
+    ignore:
+      # typescript-eslint ainda pede typescript < 6.1; subir junto quando ele aceitar o 7.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      # Os tipos seguem o Node que vem no Electron (Electron 45 traz o Node 24).
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     target-branch: develop

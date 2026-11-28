@@ -1,0 +1,7 @@
+{
+  "version": 4,
+  "adblockEnabled": false,
+  "protectionExceptions": ["banco.com.br", "exemplo.com"],
+  "filterUpdatesEnabled": false,
+  "blockThirdPartyCookies": false
+}

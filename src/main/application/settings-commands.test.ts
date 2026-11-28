@@ -7,11 +7,14 @@ import type { ContentBlocker, Logger, PreferencesRepository } from './ports';
 import {
   removeSiteException,
   revokePermission,
+  setAppearance,
+  setForceDarkPages,
   setResourceProfile,
   setRestoreSession,
   setAutoUpdate,
   setProxy,
   setSearchEngine,
+  setSecureDns,
   setThirdPartyCookies,
 } from './settings-commands';
 
@@ -109,6 +112,32 @@ describe('configurações (FEAT-008)', () => {
   });
 });
 
+describe('aparência (FEAT-065)', () => {
+  it('CA-01: grava a aparência, aplica na hora e avisa as janelas', async () => {
+    const { deps, current, publish } = setup();
+    const theme = { apply: vi.fn() };
+    await setAppearance(deps, 'light', theme);
+    expect(current().appearance).toBe('light');
+    expect(theme.apply).toHaveBeenCalledWith('light');
+    expect(publish).toHaveBeenCalledOnce();
+  });
+
+  it('aplica mesmo se a gravação falhar: a tela mostra o que vale', async () => {
+    const { deps, current } = setup(() => Promise.reject(new Error('disco cheio')));
+    const theme = { apply: vi.fn() };
+    await expect(setAppearance(deps, 'system', theme)).rejects.toThrow();
+    expect(current().appearance).toBe('system');
+    expect(theme.apply).toHaveBeenCalledWith('system');
+  });
+
+  it('CA-05: escurecer sites só grava; a opção do Chromium vale ao reiniciar', async () => {
+    const { deps, current, publish } = setup();
+    await setForceDarkPages(deps, true);
+    expect(current().forceDarkPages).toBe(true);
+    expect(publish).toHaveBeenCalledOnce();
+  });
+});
+
 describe('proxy (FEAT-033)', () => {
   const server = { kind: 'socks5', host: ' LocalHost ', port: 9050 } as const;
 
@@ -154,5 +183,41 @@ describe('proxy (FEAT-033)', () => {
     );
     expect(current().proxy.server).toBeNull();
     expect(applyProxy).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('DNS sobre HTTPS (FEAT-040)', () => {
+  it('CA-02: grava o provedor, aplica na hora e avisa as janelas', async () => {
+    const { deps, publish, current } = setup();
+    const apply = vi.fn();
+    await setSecureDns(deps, { mode: 'provider', provider: 'quad9' }, { apply });
+    expect(current().secureDns).toEqual({ mode: 'provider', provider: 'quad9' });
+    expect(apply).toHaveBeenCalledWith({ mode: 'provider', provider: 'quad9' });
+    expect(publish).toHaveBeenCalledOnce();
+  });
+
+  it('CA-03: grava o endereço próprio sem os espaços', async () => {
+    const { deps, current } = setup();
+    const apply = vi.fn();
+    await setSecureDns(
+      deps,
+      { mode: 'custom', template: ' https://dns.exemplo.net/q ' },
+      { apply },
+    );
+    expect(current().secureDns).toEqual({ mode: 'custom', template: 'https://dns.exemplo.net/q' });
+  });
+
+  it('CA-04: recusa endereço sem HTTPS sem gravar nem aplicar', async () => {
+    const { deps, repository, current } = setup();
+    const apply = vi.fn();
+    const saving = setSecureDns(
+      deps,
+      { mode: 'custom', template: 'http://dns.exemplo.net/q' },
+      { apply },
+    );
+    await expect(saving).rejects.toBeInstanceOf(GloveFailure);
+    expect(repository.save).not.toHaveBeenCalled();
+    expect(apply).not.toHaveBeenCalled();
+    expect(current().secureDns).toEqual({ mode: 'system' });
   });
 });

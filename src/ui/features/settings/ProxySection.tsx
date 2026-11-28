@@ -5,16 +5,120 @@ import {
   type ProxyKind,
   type ProxySettings,
 } from '../../../contracts/proxy';
-import type { Result } from '../../../contracts/result';
 import { t } from '../../i18n';
-
-type Status =
-  | { kind: 'idle' }
-  | { kind: 'busy' }
-  | { kind: 'done'; text: string }
-  | { kind: 'error'; text: string };
+import { Checkbox, TextField } from './fields';
+import { StatusMessage, useSaveStatus } from './save-status';
 
 const KIND_LABELS: Record<ProxyKind, string> = { socks5: 'SOCKS5', http: 'HTTP' };
+
+/** SOCKS5 ou HTTP. */
+function ProxyKindChoice({
+  kind,
+  onChange,
+}: {
+  kind: ProxyKind;
+  onChange: (kind: ProxyKind) => void;
+}) {
+  return (
+    <fieldset className="clear-data-kinds proxy-kinds">
+      <legend>{t.settings.proxy.kind}</legend>
+      {PROXY_KINDS.map((option) => (
+        <label key={option}>
+          <input
+            type="radio"
+            name="proxy-kind"
+            checked={kind === option}
+            onChange={() => {
+              onChange(option);
+            }}
+          />
+          {KIND_LABELS[option]}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+type ProxyForm = {
+  kind: ProxyKind;
+  host: string;
+  /** Como digitado; vira número só ao salvar. */
+  port: string;
+  normalWindows: boolean;
+  privateWindows: boolean;
+};
+
+function formOf(proxy: ProxySettings): ProxyForm {
+  return {
+    kind: proxy.server?.kind ?? 'socks5',
+    host: proxy.server?.host ?? '',
+    port: proxy.server ? String(proxy.server.port) : '',
+    normalWindows: proxy.normalWindows,
+    privateWindows: proxy.privateWindows,
+  };
+}
+
+/** Os campos do formulário; cada mudança apaga a mensagem da última gravação. */
+function ProxyFields({
+  form,
+  onChange,
+}: {
+  form: ProxyForm;
+  onChange: (patch: Partial<ProxyForm>) => void;
+}) {
+  const text = t.settings.proxy;
+  return (
+    <>
+      <ProxyKindChoice
+        kind={form.kind}
+        onChange={(kind) => {
+          onChange({ kind });
+        }}
+      />
+      <TextField
+        label={text.host}
+        value={form.host}
+        maxLength={MAX_PROXY_HOST_LENGTH + 2}
+        placeholder="127.0.0.1"
+        spellCheck={false}
+        autoComplete="off"
+        required
+        onChange={(host) => {
+          onChange({ host });
+        }}
+      />
+      <TextField
+        label={text.port}
+        value={form.port}
+        inputMode="numeric"
+        maxLength={5}
+        placeholder="1080"
+        autoComplete="off"
+        required
+        onChange={(port) => {
+          onChange({ port });
+        }}
+      />
+      <fieldset className="clear-data-kinds">
+        <legend>{text.where}</legend>
+        <Checkbox
+          label={text.normalWindows}
+          checked={form.normalWindows}
+          onChange={(normalWindows) => {
+            onChange({ normalWindows });
+          }}
+        />
+        <Checkbox
+          label={text.privateWindows}
+          checked={form.privateWindows}
+          onChange={(privateWindows) => {
+            onChange({ privateWindows });
+          }}
+        />
+      </fieldset>
+    </>
+  );
+}
 
 /**
  * Proteção de IP (FEAT-033, ADR-0006): um proxy SOCKS5 ou HTTP para as janelas normais, as
@@ -22,42 +126,23 @@ const KIND_LABELS: Record<ProxyKind, string> = { socks5: 'SOCKS5', http: 'HTTP' 
  */
 export function ProxySection({ proxy }: { proxy: ProxySettings }) {
   const text = t.settings.proxy;
-  const [kind, setKind] = useState<ProxyKind>(proxy.server?.kind ?? 'socks5');
-  const [host, setHost] = useState(proxy.server?.host ?? '');
-  const [port, setPort] = useState(proxy.server ? String(proxy.server.port) : '');
-  const [normalWindows, setNormalWindows] = useState(proxy.normalWindows);
-  const [privateWindows, setPrivateWindows] = useState(proxy.privateWindows);
-  const [status, setStatus] = useState<Status>({ kind: 'idle' });
-
-  const edited = () => {
-    setStatus({ kind: 'idle' });
-  };
+  const [form, setForm] = useState(() => formOf(proxy));
+  const saving = useSaveStatus();
 
   function send(next: ProxySettings, doneText: string): void {
-    setStatus({ kind: 'busy' });
-    void window.glove.settings.setProxy(next).then((result: Result<void>) => {
-      if (result.ok) setStatus({ kind: 'done', text: doneText });
-      else
-        setStatus({
-          kind: 'error',
-          // A mensagem de entrada inválida diz o que o principal recusou.
-          text:
-            result.error.code === 'INVALID_INPUT'
-              ? result.error.message
-              : t.errors[result.error.code],
-        });
-    });
+    void saving.track(window.glove.settings.setProxy(next), () => doneText);
   }
 
   function save(event: SubmitEvent<HTMLFormElement>): void {
     event.preventDefault();
+    const { kind, host, port, normalWindows, privateWindows } = form;
     const server = { kind, host, port: port.trim() === '' ? 0 : Number(port) };
     send({ server, normalWindows, privateWindows }, text.saved);
   }
 
   function remove(): void {
-    setHost('');
-    setPort('');
+    setForm({ ...form, host: '', port: '' });
+    const { normalWindows, privateWindows } = form;
     send({ server: null, normalWindows, privateWindows }, text.removed);
   }
 
@@ -76,90 +161,23 @@ export function ProxySection({ proxy }: { proxy: ProxySettings }) {
         {current}
       </p>
       <form className="clear-data" onSubmit={save}>
-        <fieldset className="clear-data-kinds proxy-kinds">
-          <legend>{text.kind}</legend>
-          {PROXY_KINDS.map((option) => (
-            <label key={option}>
-              <input
-                type="radio"
-                name="proxy-kind"
-                checked={kind === option}
-                onChange={() => {
-                  setKind(option);
-                  edited();
-                }}
-              />
-              {KIND_LABELS[option]}
-            </label>
-          ))}
-        </fieldset>
-        <label className="clear-data-field">
-          {text.host}
-          <input
-            value={host}
-            maxLength={MAX_PROXY_HOST_LENGTH + 2}
-            placeholder="127.0.0.1"
-            spellCheck={false}
-            autoComplete="off"
-            required
-            onChange={(event) => {
-              setHost(event.target.value);
-              edited();
-            }}
-          />
-        </label>
-        <label className="clear-data-field">
-          {text.port}
-          <input
-            value={port}
-            inputMode="numeric"
-            maxLength={5}
-            placeholder="1080"
-            autoComplete="off"
-            required
-            onChange={(event) => {
-              setPort(event.target.value);
-              edited();
-            }}
-          />
-        </label>
-        <fieldset className="clear-data-kinds">
-          <legend>{text.where}</legend>
-          <label>
-            <input
-              type="checkbox"
-              checked={normalWindows}
-              onChange={(event) => {
-                setNormalWindows(event.target.checked);
-                edited();
-              }}
-            />
-            {text.normalWindows}
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={privateWindows}
-              onChange={(event) => {
-                setPrivateWindows(event.target.checked);
-                edited();
-              }}
-            />
-            {text.privateWindows}
-          </label>
-        </fieldset>
+        <ProxyFields
+          form={form}
+          onChange={(patch) => {
+            setForm({ ...form, ...patch });
+            saving.reset();
+          }}
+        />
         <div className="clear-data-actions">
-          <button type="submit" disabled={status.kind === 'busy'}>
+          <button type="submit" disabled={saving.isBusy}>
             {text.save}
           </button>
           {proxy.server && (
-            <button type="button" disabled={status.kind === 'busy'} onClick={remove}>
+            <button type="button" disabled={saving.isBusy} onClick={remove}>
               {text.remove}
             </button>
           )}
-          <span role="status" className={status.kind === 'error' ? 'settings-warning' : ''}>
-            {status.kind === 'done' || status.kind === 'error' ? status.text : ''}
-          </span>
+          <StatusMessage status={saving.status} />
         </div>
       </form>
     </section>

@@ -1,0 +1,67 @@
+import type { BrowserState } from '../../contracts/browser-state';
+import type { BlockerService } from '../application/blocker-service';
+import type { PermissionService } from '../application/permission-service';
+import type { TorService } from '../application/tor-service';
+import type { UpdateService } from '../application/update-service';
+import { listDecisions } from '../domain/permissions/site-permissions';
+import type { Preferences } from '../domain/preferences';
+import { proxyRulesFor } from '../domain/proxy';
+import type { BrowserRuntime } from './runtime';
+
+/** De onde vem o estado que a UI de cada janela recebe. */
+export type SnapshotSources = {
+  blocker: BlockerService;
+  permissions: PermissionService;
+  torService: TorService;
+  updates: UpdateService;
+  preferences: () => Preferences;
+  /** O que vale nesta execução para cookies de terceiros: só muda ao reiniciar (ADR-0011). */
+  /**
+   * As preferências lidas ao abrir: o que virou opção do Chromium (cookies de terceiros,
+   * ADR-0011; modo escuro forçado, FEAT-065) só muda ao reiniciar.
+   */
+  startupPreferences: () => Preferences;
+  /** Modo tela compartilhada (FEAT-061). */
+  presenting: () => boolean;
+};
+
+/** O estado completo de uma janela, como a UI recebe. */
+export function browserSnapshot(
+  { tabs, scope, downloads, tor }: BrowserRuntime,
+  { blocker, permissions, torService, updates, ...sources }: SnapshotSources,
+): BrowserState {
+  const preferences = sources.preferences();
+  return {
+    tabs: tabs.snapshot(),
+    activeTabId: tabs.activeId,
+    isPrivate: scope === 'private',
+    blocker: blocker.snapshot(scope),
+    permissionPrompt: permissions.promptFor(tabs.activeContentsId()),
+    externalProtocolPrompt: tabs.activeExternalPrompt(),
+    downloads: downloads.snapshot(),
+    proxied: tor || proxyRulesFor(preferences.proxy, scope) !== null,
+    tor: tor ? torService.state : null,
+    presenting: sources.presenting(),
+    settings: {
+      searchEngine: preferences.searchEngine,
+      resourceProfile: preferences.resourceProfile,
+      blockThirdPartyCookies: preferences.blockThirdPartyCookies,
+      thirdPartyCookiesBlockedNow: sources.startupPreferences().blockThirdPartyCookies,
+      sitePermissions: listDecisions(permissions.savedDecisions),
+      askDownloadLocation: preferences.askDownloadLocation,
+      restoreSession: preferences.restoreSession,
+      autoUpdate: preferences.autoUpdate,
+      updateStatus: updates.status,
+      proxy: preferences.proxy,
+      secureDns: preferences.secureDns,
+      clearOnExit: preferences.clearOnExit,
+      cpuUnlimitedSites: preferences.cpuUnlimitedSites,
+      learnedFingerprinters: preferences.learnedFingerprinters,
+      quarantineExternalLinks: preferences.quarantineExternalLinks,
+      vaultSites: preferences.vaultSites,
+      appearance: preferences.appearance,
+      forceDarkPages: preferences.forceDarkPages,
+      forceDarkPagesNow: sources.startupPreferences().forceDarkPages,
+    },
+  };
+}

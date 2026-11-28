@@ -1,8 +1,12 @@
 import type { PermissionKind } from '../../contracts/permissions';
 import type { ProxySettings } from '../../contracts/proxy';
-import type { ResourceProfile, SearchEngineId } from '../../contracts/settings';
+import type { SecureDnsSettings } from '../../contracts/secure-dns';
+import type { ClearOnExitSettings } from '../../contracts/clear-on-exit';
+import { keepSitesOf } from '../domain/clear-on-exit';
+import type { Appearance, ResourceProfile, SearchEngineId } from '../../contracts/settings';
 import { GloveFailure } from '../domain/glove-failure';
 import { checkProxyServer, type ProxyProblem } from '../domain/proxy';
+import { normalizeDohTemplate } from '../domain/secure-dns';
 import type { BlockerService } from './blocker-service';
 import type { PermissionService } from './permission-service';
 import type { SessionSaver } from './session-saver';
@@ -55,6 +59,41 @@ export async function setAskDownloadLocation(
   askDownloadLocation: boolean,
 ): Promise<void> {
   const saving = savePreferences(deps, { askDownloadLocation });
+  deps.publish();
+  await saving;
+}
+
+/**
+ * Aparência (FEAT-065): aplica na hora, na interface e nos sites abertos, mesmo que a gravação
+ * falhe. O que a tela mostra é o que vale.
+ */
+export async function setAppearance(
+  deps: SettingsDependencies,
+  appearance: Appearance,
+  theme: { apply: (appearance: Appearance) => void },
+): Promise<void> {
+  const saving = savePreferences(deps, { appearance });
+  theme.apply(appearance);
+  deps.publish();
+  await saving;
+}
+
+/** Só grava: a opção do Chromium é lida ao abrir o Glove (FEAT-065). */
+export async function setForceDarkPages(
+  deps: SettingsDependencies,
+  forceDarkPages: boolean,
+): Promise<void> {
+  const saving = savePreferences(deps, { forceDarkPages });
+  deps.publish();
+  await saving;
+}
+
+/** Vale para o próximo link vindo de outro aplicativo (FEAT-058). */
+export async function setQuarantineExternalLinks(
+  deps: SettingsDependencies,
+  quarantineExternalLinks: boolean,
+): Promise<void> {
+  const saving = savePreferences(deps, { quarantineExternalLinks });
   deps.publish();
   await saving;
 }
@@ -113,6 +152,52 @@ export async function setProxy(
   } finally {
     deps.publish();
   }
+  await saving;
+}
+
+/**
+ * DNS sobre HTTPS (FEAT-040). Recusa o endereço próprio inválido sem gravar nada. Vale na hora
+ * para todas as janelas, mesmo que a gravação falhe.
+ */
+export async function setSecureDns(
+  deps: SettingsDependencies,
+  input: SecureDnsSettings,
+  resolver: { apply: (settings: SecureDnsSettings) => void },
+): Promise<void> {
+  let secureDns = input;
+  if (input.mode === 'custom') {
+    const template = normalizeDohTemplate(input.template);
+    if (template === null) {
+      throw new GloveFailure(
+        'INVALID_INPUT',
+        'Endereço do servidor inválido. Use um endereço https://, sem usuário nem senha.',
+      );
+    }
+    secureDns = { mode: 'custom', template };
+  }
+  const saving = savePreferences(deps, { secureDns });
+  try {
+    resolver.apply(secureDns);
+  } finally {
+    deps.publish();
+  }
+  await saving;
+}
+
+/**
+ * Limpar ao sair (FEAT-046, D-20). Recusa a lista com algo que não é site, sem gravar nada. A
+ * limpeza em si acontece ao fechar o Glove.
+ */
+export async function setClearOnExit(
+  deps: SettingsDependencies,
+  input: ClearOnExitSettings,
+): Promise<void> {
+  const keepSites = keepSitesOf(input.keepSites);
+  if (keepSites === null) {
+    throw new GloveFailure('INVALID_INPUT', 'Algum site da lista não é um endereço válido.');
+  }
+  const saving = savePreferences(deps, { clearOnExit: { enabled: input.enabled, keepSites } });
+  deps.publish();
   await saving;
 }
 

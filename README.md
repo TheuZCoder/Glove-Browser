@@ -22,6 +22,8 @@ npm run build        # build de produção em out/
 npm start            # abre o build de produção
 npm run filters:build  # gera as listas de filtros embutidas em resources/filters (precisa de rede)
 npm run dist:win     # gera as listas + instalador Windows (.exe) em release/
+npm run dist:linux   # o mesmo para Linux (AppImage e .deb)
+npm run smoke        # abre o Glove empacotado em release/ e confere que carrega uma página
 ```
 
 Qualidade (os mesmos passos rodam na CI em todo PR):
@@ -33,6 +35,7 @@ npm test             # Vitest
 npm run test:e2e     # build + Playwright no Electron real (Linux: use xvfb-run)
 npm run format       # Prettier
 npm run check        # tudo acima, sem alterar arquivos
+npm run benchmark    # memória, CPU e partida; ver docs/benchmarks/
 ```
 
 ## Estrutura
@@ -59,7 +62,7 @@ As regras de dependência entre camadas estão em [docs/spec/02-arquitetura.md](
 - Atalhos `Ctrl+L`, `Ctrl+T`, `Ctrl+W`, `Ctrl+R`, `Alt+←`, `Alt+→`.
 - Bloqueio Ghostery de anúncios e rastreadores, com interruptor global persistente e estado honesto ("Indisponível" se os filtros não carregarem).
 - Segurança: sandbox, isolamento de contexto, sem Node nas páginas, IPC com remetente autenticado e entrada validada, CSP estrita, só `http`/`https` navegáveis, permissões sensíveis negadas.
-- Privacidade básica: User-Agent sem Electron/Glove, WebRTC sem vazar IP local, sem download de dicionários.
+- Privacidade básica: User-Agent sem Electron/Glove, WebRTC sem vazar IP local, sem download de dicionários, e Referer só com a origem quando a requisição vai para outro site.
 
 ## Limitações conhecidas
 

@@ -1,6 +1,7 @@
 import { WebContentsView, type BrowserWindow, type WebContents } from 'electron';
-import type { BrowserWindowConstructorOptions, NavigationEntry } from 'electron';
-import { CHROME_HEIGHT } from '../../../contracts/layout';
+import type { NavigationEntry } from 'electron';
+import type { TabFossil } from '../../../contracts/fossil';
+import { CHROME_HEIGHT, SIDE_PANEL_WIDTH } from '../../../contracts/layout';
 import type {
   PopupContents,
   TabHistory,
@@ -8,14 +9,11 @@ import type {
   TabView,
   TabViewEvents,
 } from '../../application/ports';
-import { externalSchemeOf } from '../../domain/external-protocols';
-import { isSafeWebUrl } from '../../domain/navigation';
-import { isActivatingInput, UserActivation } from '../../domain/popups/popup-policy';
 import type { KeyInput } from '../../domain/shortcuts';
+import { guardPage, type PopupWindowOptions } from './tab-guards';
 import { tabWebPreferences } from './web-preferences';
-
-/** Opções que o Electron passa a `createWindow`; levam o WebContents do pop-up, fora dos tipos. */
-type PopupWindowOptions = BrowserWindowConstructorOptions & { webContents?: WebContents };
+import { capturePageFossil } from './page-fossil';
+import { requestGateOf } from './request-gate';
 
 /** Código do Chromium para navegação cancelada (comum em redirects); não é erro para o usuário. */
 const ERR_ABORTED = -3;
@@ -35,8 +33,11 @@ function isAbortError(error: unknown): boolean {
 
 class ElectronTabView implements TabView {
   readonly contentsId: number;
+  private watchingCut = false;
   /** O Glove pediu para fechar a página; sem isso, um `destroyed` foi a página se fechando. */
   closing = false;
+  /** O Glove encerrou o processo travado para recarregar: essa queda não é erro (FEAT-044). */
+  recovering = false;
 
   /**
    * Guardado na criação: depois que a página se fecha, ler `native.webContents` trava o
@@ -63,6 +64,14 @@ class ElectronTabView implements TabView {
     }
   }
   reload(): void {
+    this.contents.reload();
+  }
+  recover(): void {
+    if (!this.contents.isCrashed()) {
+      // Como na documentação do Electron para `unresponsive`: encerra e recarrega.
+      this.recovering = true;
+      this.contents.forcefullyCrashRenderer();
+    }
     this.contents.reload();
   }
   stop(): void {
@@ -103,6 +112,20 @@ class ElectronTabView implements TabView {
   setZoomFactor(factor: number): void {
     this.contents.setZoomFactor(factor);
   }
+  setNetworkCut(cut: boolean): void {
+    const { contents } = this;
+    if (contents.isDestroyed()) return;
+    const gate = requestGateOf(contents.session);
+    const id = contents.id;
+    gate.setCut(id, cut);
+    // A página fechada (ou suspensa) não deixa o corte para trás na sessão.
+    if (cut && !this.watchingCut) {
+      this.watchingCut = true;
+      contents.once('destroyed', () => {
+        gate.setCut(id, false);
+      });
+    }
+  }
 
   discard(): Promise<TabHistory | null> {
     const contents = this.contents;
@@ -129,6 +152,10 @@ class ElectronTabView implements TabView {
       contents.once('destroyed', closed);
       contents.close({ waitForBeforeUnload: true });
     });
+  }
+
+  fossil(): Promise<TabFossil | null> {
+    return capturePageFossil(this.contents);
   }
 
   historySnapshot(): TabHistory | null {
@@ -161,6 +188,9 @@ export type ElectronTabSurfaceOptions = {
 /** Adaptador de abas sobre `WebContentsView`: cria, posiciona e mostra as abas na janela. */
 export class ElectronTabSurface implements TabSurface {
   private readonly views = new Set<ElectronTabView>();
+  /** Views na janela agora; só elas encolhem com o painel, as de fundo ajustam ao aparecer. */
+  private readonly shown = new Set<ElectronTabView>();
+  private sidePanelOpen = false;
 
   constructor(private readonly options: ElectronTabSurfaceOptions) {
     options.window.on('resize', () => {
@@ -178,6 +208,7 @@ export class ElectronTabSurface implements TabSurface {
     const view = new ElectronTabView(native);
     this.views.add(view);
     this.registerEvents(view.webContents, events);
+    watchPageProcess(view, events);
     view.webContents.once('destroyed', () => {
       // Avisa antes de esquecer a view, para o gerenciador ainda conseguir tirá-la da janela.
       if (!view.closing) events.onClosedByPage();
@@ -188,15 +219,18 @@ export class ElectronTabSurface implements TabSurface {
   }
 
   show(view: TabView): void {
-    const native = this.nativeOf(view);
+    const tabView = this.electronViewOf(view);
     if (!this.options.window.isDestroyed()) {
-      this.options.window.contentView.addChildView(native);
+      this.applyBounds(tabView);
+      this.options.window.contentView.addChildView(tabView.native);
+      this.shown.add(tabView);
     }
   }
 
   hide(view: TabView): void {
     // Uma view cuja página já fechou pode ter saído de `views`; tirá-la da janela ainda vale.
     if (!(view instanceof ElectronTabView)) return;
+    this.shown.delete(view);
     if (!this.options.window.isDestroyed()) {
       this.options.window.contentView.removeChildView(view.native);
     }
@@ -214,6 +248,13 @@ export class ElectronTabSurface implements TabSurface {
     return `data:image/jpeg;base64,${image.toJPEG(SNAPSHOT_JPEG_QUALITY).toString('base64')}`;
   }
 
+  setSidePanel(open: boolean): void {
+    if (open === this.sidePanelOpen) return;
+    this.sidePanelOpen = open;
+    // Abas de fundo não refazem o layout à toa: `show` acerta o tamanho delas ao aparecer.
+    for (const view of this.shown) this.applyBounds(view);
+  }
+
   private layout(): void {
     for (const view of this.views) this.applyBounds(view);
   }
@@ -221,16 +262,14 @@ export class ElectronTabSurface implements TabSurface {
   private applyBounds(view: ElectronTabView): void {
     if (this.options.window.isDestroyed()) return;
     const [width = 0, height = 0] = this.options.window.getContentSize();
+    // Só muda a largura: a página refaz o layout uma vez e o vídeo segue tocando (FEAT-075).
+    const sidePanel = this.sidePanelOpen ? SIDE_PANEL_WIDTH : 0;
     view.native.setBounds({
       x: 0,
       y: CHROME_HEIGHT,
-      width,
+      width: Math.max(0, width - sidePanel),
       height: Math.max(0, height - CHROME_HEIGHT),
     });
-  }
-
-  private nativeOf(view: TabView): WebContentsView {
-    return this.electronViewOf(view).native;
   }
 
   private electronViewOf(view: TabView): ElectronTabView {
@@ -243,93 +282,66 @@ export class ElectronTabSurface implements TabSurface {
   private registerEvents(contents: WebContents, events: TabViewEvents): void {
     // Evita que o IP local vaze por WebRTC fora de um proxy (RF-PRV-04).
     contents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp');
+    forwardPageEvents(contents, events);
 
-    contents.on('page-title-updated', (_event, title) => {
-      events.onTitleChanged(title);
-    });
-    contents.on('did-start-loading', () => {
-      events.onLoadingStarted();
-    });
-    contents.on('did-stop-loading', () => {
-      events.onLoadingStopped();
-    });
-    contents.on('did-navigate', () => {
-      events.onNavigated();
-    });
-    contents.on('did-navigate-in-page', () => {
-      events.onNavigated();
-    });
-    contents.on('did-start-navigation', (details) => {
-      if (details.isMainFrame) {
-        events.onDocumentNavigationStarted({ isSameDocument: details.isSameDocument });
-      }
-    });
-    contents.on('found-in-page', (_event, result) => {
-      events.onFindResult({ activeMatch: result.activeMatchOrdinal, matches: result.matches });
-    });
-    contents.on('did-fail-load', (_event, code, description, validatedUrl, isMainFrame) => {
-      if (code === ERR_ABORTED || !isMainFrame) return;
-      events.onLoadFailed(validatedUrl, description);
-    });
-
-    // Pop-up só com gesto do usuário, e sempre como aba do Glove, nunca janela (FEAT-009).
-    const activation = new UserActivation();
-    contents.on('input-event', (_event, input) => {
-      const key =
-        'keyCode' in input && typeof input.keyCode === 'string' ? input.keyCode : undefined;
-      if (isActivatingInput(input.type, key)) activation.record(Date.now());
-    });
-    // Fora da web, só esquemas da lista e com gesto, e o usuário confirma (FEAT-012). O resto
-    // (`file:`, `javascript:`...) é ignorado.
-    const requestExternal = (url: string) => {
-      if (externalSchemeOf(url) !== null && activation.consume(Date.now())) {
-        events.onExternalProtocol(url);
-      }
-    };
-    contents.setWindowOpenHandler(({ url }) => {
-      if (!isSafeWebUrl(url)) {
-        requestExternal(url);
-        return { action: 'deny' };
-      }
-      if (!activation.consume(Date.now())) {
-        events.onPopupBlocked(url);
-        return { action: 'deny' };
-      }
-      const accept = events.onPopupRequested(url);
-      if (!accept) return { action: 'deny' };
-      return {
-        action: 'allow',
-        // A aba do pop-up vive por conta própria, mesmo se a aba de origem fechar.
-        outlivesOpener: true,
-        // Mesmas proteções de toda aba, por cima do que a página pedir em `features`.
-        overrideBrowserWindowOptions: {
-          webPreferences: tabWebPreferences(this.options.partition),
-        },
-        createWindow: (options) => {
-          const view = accept({ kind: 'popup-contents', state: options });
-          return this.electronViewOf(view).webContents;
-        },
-      };
-    });
-    // Links, scripts e redirecionamentos passam pelo HTTPS por padrão (FEAT-011) e perdem os
-    // parâmetros de rastreio (FEAT-018).
-    contents.on('will-navigate', (event) => {
-      if (!isSafeWebUrl(event.url)) {
-        event.preventDefault();
-        requestExternal(event.url);
-      } else if (events.onNavigationRequested(event.url)) {
-        event.preventDefault();
-      }
-    });
-    contents.on('will-redirect', (event) => {
-      if (!isSafeWebUrl(event.url)) {
-        event.preventDefault();
-      } else if (event.isMainFrame && events.onNavigationRequested(event.url)) {
-        event.preventDefault();
-      }
+    guardPage(contents, events, {
+      partition: this.options.partition,
+      adoptPopup: (accept, options) =>
+        this.electronViewOf(accept({ kind: 'popup-contents', state: options })).webContents,
     });
     contents.on('before-input-event', (event, input) => {
       if (this.options.onKeyInput(input)) event.preventDefault();
     });
   }
+}
+
+/** Repassa ao gerenciador o que a página informa: título, carregamento, navegação e busca. */
+function forwardPageEvents(contents: WebContents, events: TabViewEvents): void {
+  contents.on('page-title-updated', (_event, title) => {
+    events.onTitleChanged(title);
+  });
+  contents.on('did-start-loading', () => {
+    events.onLoadingStarted();
+  });
+  contents.on('did-stop-loading', () => {
+    events.onLoadingStopped();
+  });
+  contents.on('did-navigate', () => {
+    events.onNavigated();
+  });
+  contents.on('did-navigate-in-page', () => {
+    events.onNavigated();
+  });
+  contents.on('did-start-navigation', (details) => {
+    if (details.isMainFrame) {
+      events.onDocumentNavigationStarted({ isSameDocument: details.isSameDocument });
+    }
+  });
+  contents.on('found-in-page', (_event, result) => {
+    events.onFindResult({ activeMatch: result.activeMatchOrdinal, matches: result.matches });
+  });
+  contents.on('did-fail-load', (...[, code, description, validatedUrl, isMainFrame]) => {
+    if (code === ERR_ABORTED || !isMainFrame) return;
+    events.onLoadFailed(validatedUrl, description);
+  });
+}
+
+/** Queda e travamento do processo da página (FEAT-044). */
+function watchPageProcess(view: ElectronTabView, events: TabViewEvents): void {
+  const contents = view.webContents;
+  contents.on('render-process-gone', (_event, details) => {
+    // Fechar a aba ou suspendê-la também encerra o processo; isso não é queda.
+    if (view.closing || contents.isDestroyed()) return;
+    if (view.recovering) {
+      view.recovering = false;
+      return;
+    }
+    events.onPageGone(details.reason);
+  });
+  contents.on('unresponsive', () => {
+    events.onUnresponsive();
+  });
+  contents.on('responsive', () => {
+    events.onResponsive();
+  });
 }

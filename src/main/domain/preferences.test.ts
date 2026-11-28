@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
 
 const CURRENT = {
-  version: 12,
+  version: 19,
   adblockEnabled: false,
   protectionExceptions: ['a.com'],
   filterUpdatesEnabled: false,
@@ -15,6 +15,14 @@ const CURRENT = {
   restoreSession: true,
   autoUpdate: false,
   proxy: { server: null, normalWindows: true, privateWindows: true },
+  secureDns: { mode: 'system' },
+  clearOnExit: { enabled: false, keepSites: [] },
+  cpuUnlimitedSites: [],
+  learnedFingerprinters: [],
+  quarantineExternalLinks: true,
+  vaultSites: [],
+  appearance: 'dark',
+  forceDarkPages: false,
 };
 
 /** Arquivo antigo migrado: o que veio dele, mais o padrão dos campos novos. */
@@ -32,6 +40,65 @@ describe('parsePreferences', () => {
     normalWindows: false,
     privateWindows: true,
   };
+
+  it('guarda a aparência e migra a versão 18 escura e sem forçar sites (FEAT-065, CA-07)', () => {
+    const chosen = { appearance: 'light', forceDarkPages: true };
+    expect(parsePreferences({ ...CURRENT, ...chosen })).toEqual({
+      status: 'valid',
+      preferences: { ...CURRENT, ...chosen },
+    });
+    expect(parsePreferences({ ...CURRENT, version: 18, ...chosen })).toEqual({
+      status: 'migrated',
+      preferences: { ...CURRENT, appearance: 'dark', forceDarkPages: false },
+    });
+    expect(parsePreferences({ ...CURRENT, appearance: 'sepia' }).status).toBe('invalid');
+    expect(parsePreferences({ ...CURRENT, forceDarkPages: 'sim' }).status).toBe('invalid');
+  });
+
+  it('guarda os sites liberados do limite de CPU e migra a versão 14 sem nenhum (FEAT-053)', () => {
+    const cpuUnlimitedSites = ['jogo.com', 'a.com'];
+    expect(
+      parsePreferences({ ...CURRENT, cpuUnlimitedSites }).preferences.cpuUnlimitedSites,
+    ).toEqual(['a.com', 'jogo.com']);
+    expect(parsePreferences({ ...CURRENT, version: 14, cpuUnlimitedSites })).toEqual({
+      status: 'migrated',
+      preferences: { ...CURRENT, cpuUnlimitedSites: [] },
+    });
+    expect(parsePreferences({ ...CURRENT, cpuUnlimitedSites: 'x' }).status).toBe('invalid');
+  });
+
+  it('guarda o limpar ao sair e migra a versão 13 sem limpar (FEAT-046)', () => {
+    const clearOnExit = { enabled: true, keepSites: ['a.com', 'b.org'] };
+    expect(parsePreferences({ ...CURRENT, clearOnExit })).toEqual({
+      status: 'valid',
+      preferences: { ...CURRENT, clearOnExit },
+    });
+    expect(parsePreferences({ ...CURRENT, version: 13, clearOnExit })).toEqual({
+      status: 'migrated',
+      preferences: CURRENT,
+    });
+    // Valor estragado vira desligado, sem derrubar as outras preferências.
+    expect(parsePreferences({ ...CURRENT, clearOnExit: 'sim' })).toEqual({
+      status: 'valid',
+      preferences: CURRENT,
+    });
+    expect(
+      parsePreferences({ ...CURRENT, clearOnExit: { enabled: true, keepSites: ['a.com', 7, ''] } })
+        .preferences.clearOnExit,
+    ).toEqual({ enabled: true, keepSites: ['a.com'] });
+  });
+
+  it('guarda o DNS sobre HTTPS e migra a versão 12 no DNS do sistema (FEAT-040, CA-05)', () => {
+    const secureDns = { mode: 'provider', provider: 'quad9' };
+    expect(parsePreferences({ ...CURRENT, secureDns })).toEqual({
+      status: 'valid',
+      preferences: { ...CURRENT, secureDns },
+    });
+    expect(parsePreferences({ ...CURRENT, version: 12, secureDns })).toEqual({
+      status: 'migrated',
+      preferences: CURRENT,
+    });
+  });
 
   it('guarda o proxy e migra a versão 11 sem proxy (FEAT-033, CA-06, CA-08)', () => {
     expect(parsePreferences({ ...CURRENT, proxy })).toEqual({
@@ -72,6 +139,11 @@ describe('parsePreferences', () => {
     expect(parsePreferences({ ...CURRENT, siteZoom: { 'a.com': 7 } }).preferences.siteZoom).toEqual(
       {},
     );
+  });
+
+  it('devolve os campos na ordem do padrão, que é a do arquivo salvo', () => {
+    const { preferences } = parsePreferences({ adblockEnabled: false });
+    expect(Object.keys(preferences)).toEqual(Object.keys(DEFAULT_PREFERENCES));
   });
 
   it('aceita a versão atual', () => {

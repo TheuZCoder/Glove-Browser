@@ -45,15 +45,17 @@ export class TorService {
   /** Uma janela Tor abriu. Devolve a porta SOCKS que a sessão dela deve usar. */
   async acquire(): Promise<number> {
     this.users += 1;
-    this.port ??= this.deps.freePort();
+    const pending = (this.port ??= this.deps.freePort());
     let port: number;
     try {
-      port = await this.port;
+      port = await pending;
     } catch (error) {
-      this.users -= 1;
-      this.port = null;
+      // A janela continua contada até fechar (`release`); a próxima tenta outra porta.
+      if (this.port === pending) this.port = null;
       throw error;
     }
+    // Todas as janelas fecharam durante a espera e outra abriu: o tor é dela, na porta dela.
+    if (this.port !== pending) return port;
     if (this.users > 0 && this.process === null && this.current.status !== 'failed') {
       this.start(port);
     }

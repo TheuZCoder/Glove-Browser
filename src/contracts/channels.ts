@@ -10,20 +10,33 @@ import type {
 } from './bookmarks';
 import type { AboutInfo } from './about';
 import type { CustomFilters } from './custom-filters';
+import type { ConnectionsState } from './connections';
+import type { TrackerReport } from './trackers';
+import type { PermissionDiary } from './permission-diary';
+import type { TabFossil } from './fossil';
 import type { TaskList, TaskTarget } from './tasks';
 import type { BrowserState } from './browser-state';
 import type { ClearDataInput } from './clear-data';
+import type { ClearOnExitSettings } from './clear-on-exit';
 import type { AddressSuggestion } from './suggestions';
 import type { ExternalProtocolAnswerInput } from './external-protocols';
 import type { HistorySearchInput, HistorySearchResult } from './history';
 import type { PermissionAnswer, PermissionKind } from './permissions';
 import type { ProxySettings } from './proxy';
-import type { ResourceProfile, SearchEngineId } from './settings';
+import type { SecureDnsSettings } from './secure-dns';
+import type { Appearance, ResourceProfile, SearchEngineId } from './settings';
 
 /** Busca na página da aba ativa: o mesmo texto vai ao próximo (`forward`) ou anterior (FEAT-010). */
 export type FindInPageInput = { text: string; forward: boolean };
 
 /** Foto da página (data URL JPEG) para desenhar sob um painel; `null` se não há página. */
+/**
+ * O que a UI precisa da área da página. `cover`: algo a cobre, e a página sai da janela com uma
+ * foto no lugar (BUG-001). `beside`: um painel da barra está aberto, e a página encolhe para o
+ * painel ficar ao lado dela, sem pará-la (FEAT-075).
+ */
+export type PageOverlay = { cover: boolean; beside: boolean };
+
 export type OverlayResult = { snapshot: string | null };
 
 /** Resposta do usuário ao diálogo de permissão `promptId` (FEAT-006). */
@@ -38,6 +51,7 @@ export type PermissionRevokeInput = { site: string; kind: PermissionKind };
  */
 export const InvokeChannel = {
   getState: 'browser:get-state',
+  togglePresenting: 'browser:toggle-presenting',
   openTab: 'tabs:open',
   activateTab: 'tabs:activate',
   closeTab: 'tabs:close',
@@ -67,9 +81,14 @@ export const InvokeChannel = {
   setResourceProfile: 'settings:set-resource-profile',
   setThirdPartyCookies: 'settings:set-third-party-cookies',
   setAskDownloadLocation: 'settings:set-ask-download-location',
+  setQuarantineExternalLinks: 'settings:set-quarantine-external-links',
   setRestoreSession: 'settings:set-restore-session',
   setAutoUpdate: 'settings:set-auto-update',
   setProxy: 'settings:set-proxy',
+  setSecureDns: 'settings:set-secure-dns',
+  setClearOnExit: 'settings:set-clear-on-exit',
+  setAppearance: 'settings:set-appearance',
+  setForceDarkPages: 'settings:set-force-dark-pages',
   pauseDownload: 'downloads:pause',
   resumeDownload: 'downloads:resume',
   cancelDownload: 'downloads:cancel',
@@ -98,6 +117,18 @@ export const InvokeChannel = {
   listTasks: 'tasks:list',
   suspendTask: 'tasks:suspend',
   closeTask: 'tasks:close',
+  listConnections: 'connections:list',
+  getFossil: 'tabs:fossil',
+  releaseCpu: 'tabs:release-cpu',
+  toggleNetworkCut: 'tabs:toggle-network-cut',
+  openNormally: 'tabs:open-normally',
+  releaseDiet: 'tabs:release-diet',
+  toggleVault: 'blocker:toggle-vault',
+  removeVaultSite: 'settings:remove-vault-site',
+  trackerReport: 'insights:trackers',
+  permissionDiary: 'insights:permission-diary',
+  forgetFingerprinter: 'settings:forget-fingerprinter',
+  removeCpuException: 'settings:remove-cpu-exception',
 } as const;
 
 export type InvokeChannelName = (typeof InvokeChannel)[keyof typeof InvokeChannel];
@@ -108,6 +139,7 @@ export type MoveTabInput = { tabId: number; toIndex: number };
 /** Entrada e saída de cada canal. Os esquemas em `schemas.ts` precisam concordar com estes tipos. */
 export type InvokeContract = {
   'browser:get-state': { input: undefined; output: BrowserState };
+  'browser:toggle-presenting': { input: undefined; output: void };
   'tabs:open': { input: string | undefined; output: void };
   'tabs:activate': { input: number; output: void };
   'tabs:close': { input: number; output: void };
@@ -129,7 +161,7 @@ export type InvokeContract = {
   'blocker:toggle': { input: undefined; output: void };
   'blocker:toggle-site': { input: undefined; output: void };
   'blocker:set-filter-updates': { input: boolean; output: void };
-  'ui:set-overlay': { input: boolean; output: OverlayResult };
+  'ui:set-overlay': { input: PageOverlay; output: OverlayResult };
   'window:open-private': { input: undefined; output: void };
   /** Janela privada que sai pela rede Tor (FEAT-035). */
   'window:open-tor': { input: undefined; output: void };
@@ -143,10 +175,16 @@ export type InvokeContract = {
   'settings:set-resource-profile': { input: ResourceProfile; output: void };
   'settings:set-third-party-cookies': { input: boolean; output: void };
   'settings:set-ask-download-location': { input: boolean; output: void };
+  'settings:set-quarantine-external-links': { input: boolean; output: void };
   'settings:set-restore-session': { input: boolean; output: void };
   'settings:set-auto-update': { input: boolean; output: void };
   /** Proxy das janelas normais e privadas (FEAT-033). */
   'settings:set-proxy': { input: ProxySettings; output: void };
+  /** DNS sobre HTTPS de todas as janelas (FEAT-040). */
+  'settings:set-secure-dns': { input: SecureDnsSettings; output: void };
+  'settings:set-clear-on-exit': { input: ClearOnExitSettings; output: void };
+  'settings:set-appearance': { input: Appearance; output: void };
+  'settings:set-force-dark-pages': { input: boolean; output: void };
   /** Comandos sobre um download da janela, pelo id da lista (FEAT-016). */
   'downloads:pause': { input: number; output: void };
   'downloads:resume': { input: number; output: void };
@@ -190,6 +228,23 @@ export type InvokeContract = {
   'tasks:list': { input: undefined; output: TaskList };
   'tasks:suspend': { input: TaskTarget; output: void };
   'tasks:close': { input: TaskTarget; output: void };
+  /** Pedidos do próprio navegador (FEAT-051): só é lido enquanto a página está aberta. */
+  'connections:list': { input: undefined; output: ConnectionsState };
+  /** Foto e texto da aba ativa suspensa; `null` sem cópia (FEAT-052). */
+  'tabs:fossil': { input: undefined; output: TabFossil | null };
+  /** Libera do orçamento de CPU o site da aba ativa, de vez (FEAT-053). */
+  'tabs:release-cpu': { input: undefined; output: void };
+  'tabs:toggle-network-cut': { input: undefined; output: void };
+  'tabs:open-normally': { input: undefined; output: void };
+  'tabs:release-diet': { input: undefined; output: void };
+  'blocker:toggle-vault': { input: undefined; output: void };
+  'settings:remove-vault-site': { input: string; output: void };
+  'insights:trackers': { input: undefined; output: TrackerReport };
+  /** Diário de permissões (FEAT-062). */
+  'insights:permission-diary': { input: undefined; output: PermissionDiary };
+  'settings:forget-fingerprinter': { input: string; output: void };
+  /** O site volta a ter orçamento de CPU. */
+  'settings:remove-cpu-exception': { input: string; output: void };
 };
 /* eslint-enable @typescript-eslint/no-invalid-void-type */
 

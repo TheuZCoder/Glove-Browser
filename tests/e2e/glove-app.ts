@@ -27,11 +27,18 @@ type GloveFixtures = {
   glove: { app: ElectronApplication; ui: Page; userDataDir: string };
 };
 
+/** O tipo de cada arquivo pelo fim do endereço; o resto é página. */
+const CONTENT_TYPES: Record<string, string> = {
+  js: 'text/javascript; charset=utf-8',
+  woff2: 'font/woff2',
+};
+
 function startServer(pages: TestPages): Promise<Server> {
   const server = createServer((request, response) => {
     const body = pages[request.url ?? '/'];
     response.statusCode = body === undefined ? 404 : 200;
-    response.setHeader('content-type', 'text/html; charset=utf-8');
+    const extension = /\.(\w+)$/.exec(request.url ?? '')?.[1] ?? '';
+    response.setHeader('content-type', CONTENT_TYPES[extension] ?? 'text/html; charset=utf-8');
     response.end(body ?? 'não encontrado');
   });
   return new Promise((done) =>
@@ -66,13 +73,16 @@ export const test = base.extend<GloveFixtures>({
   },
 });
 
-/** Abre o Glove com o perfil dado; serve também para reabrir o mesmo perfil num teste. */
-export async function launchGlove(
+/**
+ * Opções do Playwright para abrir o Glove com o perfil dado. Também usadas pelo benchmark
+ * (FEAT-037), que mede a partida sem a espera de `launchGlove`.
+ */
+export function gloveLaunchOptions(
   userDataDir: string,
   launchArgs: readonly string[] = [],
-): Promise<{ app: ElectronApplication; ui: Page }> {
+): NonNullable<Parameters<typeof electron.launch>[0]> {
   const runningAsRoot = process.getuid?.() === 0;
-  const app = await electron.launch({
+  return {
     executablePath: electronPath as unknown as string,
     args: [
       ...(runningAsRoot ? ['--no-sandbox'] : []),
@@ -84,7 +94,18 @@ export async function launchGlove(
       REPOSITORY_ROOT,
     ],
     cwd: REPOSITORY_ROOT,
-  });
+    // O Playwright emula `prefers-color-scheme: light` por padrão; quem decide é a Aparência
+    // do Glove (FEAT-065).
+    colorScheme: null,
+  };
+}
+
+/** Abre o Glove com o perfil dado; serve também para reabrir o mesmo perfil num teste. */
+export async function launchGlove(
+  userDataDir: string,
+  launchArgs: readonly string[] = [],
+): Promise<{ app: ElectronApplication; ui: Page }> {
+  const app = await electron.launch(gloveLaunchOptions(userDataDir, launchArgs));
   // Com abas restauradas, a página de uma aba pode aparecer antes da interface.
   let ui: Page | undefined;
   await expect

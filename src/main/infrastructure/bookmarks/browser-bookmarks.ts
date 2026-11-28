@@ -6,9 +6,9 @@ import type { BookmarkSourceId } from '../../../contracts/bookmarks';
 import {
   firefoxBookmarkTree,
   firefoxDefaultProfile,
+  isFirefoxBookmarkRow,
   parseChromiumBookmarks,
   sourceLocations,
-  type FirefoxBookmarkRow,
   type SourceLocation,
 } from '../../domain/bookmarks/browser-import';
 import type { ParseResult } from '../../domain/bookmarks/netscape-html';
@@ -70,7 +70,7 @@ function readFirefox(places: string): ParseResult {
     if (existsSync(`${places}-wal`)) copyFileSync(`${places}-wal`, `${copy}-wal`);
     const database = new DatabaseSync(copy);
     try {
-      const rows = database.prepare(FIREFOX_QUERY).all() as unknown as FirefoxBookmarkRow[];
+      const rows = database.prepare(FIREFOX_QUERY).all().filter(isFirefoxBookmarkRow);
       return firefoxBookmarkTree(rows);
     } finally {
       database.close();

@@ -1,0 +1,66 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { BrowserCommand } from '../domain/shortcuts';
+import { executeBrowserCommand, type BrowserCommandDependencies } from './browser-commands';
+
+function dependencies() {
+  const tabs = {
+    open: vi.fn(),
+    closeActive: vi.fn(),
+    reload: vi.fn(),
+    goBack: vi.fn(),
+    goForward: vi.fn(),
+    activateNext: vi.fn(),
+    moveActive: vi.fn(),
+    reopenClosed: vi.fn(),
+    zoomActive: vi.fn(),
+    toggleNetworkCut: vi.fn(),
+  };
+  const window = {
+    focusAddressBar: vi.fn(),
+    openPrivateWindow: vi.fn(),
+    openFindBar: vi.fn(),
+    openHistory: vi.fn(),
+    toggleBookmark: vi.fn(),
+    openBookmarks: vi.fn(),
+    openTaskManager: vi.fn(),
+    togglePresenting: vi.fn(),
+  };
+  const all: BrowserCommandDependencies = { tabs, ...window };
+  return { all, calls: { ...tabs, ...window } };
+}
+
+const CASES: [BrowserCommand, string, unknown[]][] = [
+  ['focus-address', 'focusAddressBar', []],
+  ['open-tab', 'open', []],
+  ['open-private-window', 'openPrivateWindow', []],
+  ['close-active-tab', 'closeActive', []],
+  ['reload', 'reload', []],
+  ['go-back', 'goBack', []],
+  ['go-forward', 'goForward', []],
+  ['find-in-page', 'openFindBar', []],
+  ['next-tab', 'activateNext', [1]],
+  ['previous-tab', 'activateNext', [-1]],
+  ['move-tab-left', 'moveActive', [-1]],
+  ['move-tab-right', 'moveActive', [1]],
+  ['reopen-closed-tab', 'reopenClosed', []],
+  ['open-history', 'openHistory', []],
+  ['toggle-bookmark', 'toggleBookmark', []],
+  ['open-bookmarks', 'openBookmarks', []],
+  ['open-task-manager', 'openTaskManager', []],
+  ['zoom-in', 'zoomActive', [1]],
+  ['zoom-out', 'zoomActive', [-1]],
+  ['zoom-reset', 'zoomActive', [0]],
+  ['toggle-network-cut', 'toggleNetworkCut', []],
+  ['toggle-presenting', 'togglePresenting', []],
+];
+
+describe('executeBrowserCommand', () => {
+  it.each(CASES)('%s chama só %s', (command, action, args) => {
+    const { all, calls } = dependencies();
+    executeBrowserCommand(command, all);
+    for (const [name, fn] of Object.entries(calls)) {
+      if (name === action) expect(fn).toHaveBeenCalledExactlyOnceWith(...args);
+      else expect(fn).not.toHaveBeenCalled();
+    }
+  });
+});

@@ -1,0 +1,75 @@
+/* Diálogo de permissão (FEAT-006): fica logo abaixo da moldura, sobre a foto da página. */
+.permission-prompt {
+  position: absolute;
+  top: calc(var(--chrome-height) + 12px);
+  left: 16px;
+  z-index: 90;
+  width: min(430px, calc(100vw - 32px));
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  background: light-dark(#dee1ea, #272d3c);
+  border: 1px solid light-dark(#c9cddb, #424b63);
+  border-radius: 14px;
+  box-shadow: 0 25px 65px light-dark(#00000036, #0009);
+  padding: 16px;
+}
+.permission-icon {
+  background: light-dark(#cdcae2, #3a3560);
+  color: light-dark(#2017a1, #b9b4ff);
+  border-radius: 9px;
+  padding: 9px;
+  display: grid;
+  align-self: start;
+}
+.permission-text strong {
+  display: block;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.permission-text ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: light-dark(#161b29, #d5dbea);
+}
+.permission-text small {
+  display: block;
+  margin-top: 8px;
+  font-size: 11px;
+  color: light-dark(#353e5e, #a1aaca);
+}
+.external-protocol-url {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: light-dark(#161b29, #d5dbea);
+  font-family: ui-monospace, monospace;
+  overflow-wrap: anywhere;
+  max-height: 72px;
+  overflow-y: auto;
+}
+.permission-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.permission-actions button {
+  color: light-dark(#161b29, #d5dbea);
+  background: light-dark(#d5d9e3, #323a4d);
+  border: 1px solid light-dark(#c5cad8, #47516a);
+  border-radius: 9px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.permission-actions button:hover {
+  background: light-dark(#ced3de, #3c4559);
+}
+.permission-actions button.primary {
+  color: light-dark(#1a1a1a, #fff);
+  background: #5f58c9;
+  border-color: light-dark(#6b69e0, #7776f1);
+}

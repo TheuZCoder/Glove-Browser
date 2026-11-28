@@ -48,15 +48,24 @@ try {
   // Chaveiro só para esta conferência: nada do chaveiro do usuário entra nem sai.
   const gnupgHome = join(work, 'gnupg');
   mkdirSync(gnupgHome, { mode: 0o700 });
+  // O gpg do Git for Windows (MSYS) lê `C:\...` como caminho relativo e só entende `/c/...`;
+  // o do Gpg4win é nativo e quer o caminho do Windows. O `Home:` do --version diz qual é.
+  const isMsysGpg =
+    process.platform === 'win32' &&
+    /^Home: \//m.test(execFileSync('gpg', ['--version'], { encoding: 'utf8' }));
+  const gpgPath = (path) =>
+    isMsysGpg
+      ? path.replace(/^([A-Za-z]):/, (_, drive) => `/${drive.toLowerCase()}`).replaceAll('\\', '/')
+      : path;
   const gpg = (args) =>
-    execFileSync('gpg', ['--homedir', gnupgHome, '--batch', '--no-tty', ...args], {
+    execFileSync('gpg', ['--homedir', gpgPath(gnupgHome), '--batch', '--no-tty', ...args], {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
     });
-  gpg(['--import', key]);
+  gpg(['--import', gpgPath(key)]);
   let status = '';
   try {
-    status = gpg(['--status-fd', '1', '--verify', signature, archive]);
+    status = gpg(['--status-fd', '1', '--verify', gpgPath(signature), gpgPath(archive)]);
   } catch (error) {
     status = String(error.stdout ?? '');
   }

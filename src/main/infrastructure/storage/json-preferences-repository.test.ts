@@ -30,7 +30,7 @@ describe('JsonPreferencesRepository', () => {
 
   it('grava e lê de volta, com os sites liberados, sem deixar arquivo temporário (CA-04)', async () => {
     const saved = {
-      version: 12,
+      version: 19,
       adblockEnabled: false,
       protectionExceptions: ['example.com'],
       filterUpdatesEnabled: true,
@@ -47,6 +47,14 @@ describe('JsonPreferencesRepository', () => {
         normalWindows: true,
         privateWindows: false,
       },
+      secureDns: { mode: 'custom', template: 'https://dns.exemplo.net/dns-query' },
+      clearOnExit: { enabled: true, keepSites: ['exemplo.com'] },
+      cpuUnlimitedSites: ['jogo.exemplo.com'],
+      learnedFingerprinters: [],
+      quarantineExternalLinks: true,
+      vaultSites: [],
+      appearance: 'light',
+      forceDarkPages: true,
     } as const;
     const repository = new JsonPreferencesRepository(filePath, logger);
     await repository.save(saved);
@@ -58,7 +66,7 @@ describe('JsonPreferencesRepository', () => {
     await fs.writeFile(filePath, JSON.stringify({ adblockEnabled: false }));
     const repository = new JsonPreferencesRepository(filePath, logger);
     await expect(repository.load()).resolves.toEqual({
-      version: 12,
+      version: 19,
       adblockEnabled: false,
       protectionExceptions: [],
       filterUpdatesEnabled: true,
@@ -71,6 +79,14 @@ describe('JsonPreferencesRepository', () => {
       autoUpdate: true,
       siteZoom: {},
       proxy: { server: null, normalWindows: true, privateWindows: true },
+      secureDns: { mode: 'system' },
+      clearOnExit: { enabled: false, keepSites: [] },
+      cpuUnlimitedSites: [],
+      learnedFingerprinters: [],
+      quarantineExternalLinks: true,
+      vaultSites: [],
+      appearance: 'dark',
+      forceDarkPages: false,
     });
   });
 
@@ -79,5 +95,13 @@ describe('JsonPreferencesRepository', () => {
     const repository = new JsonPreferencesRepository(filePath, logger);
     await expect(repository.load()).resolves.toEqual(DEFAULT_PREFERENCES);
     expect(logger.warn).toHaveBeenCalledOnce();
+  });
+
+  it('sem conseguir ler o arquivo, registra o erro e usa o padrão', async () => {
+    await fs.mkdir(filePath);
+    await expect(new JsonPreferencesRepository(filePath, logger).load()).resolves.toEqual(
+      DEFAULT_PREFERENCES,
+    );
+    expect(logger.error).toHaveBeenCalledOnce();
   });
 });

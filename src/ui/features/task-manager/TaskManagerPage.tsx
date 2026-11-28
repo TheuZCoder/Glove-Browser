@@ -1,8 +1,10 @@
-import { X } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { GloveError, Result } from '../../../contracts/result';
 import type { TaskList, TaskRow, TaskTarget } from '../../../contracts/tasks';
 import { t } from '../../i18n';
+import { PageHead } from '../../shared/PageHead';
+import { useEscape } from '../../shared/use-escape';
+import { COMMUNICATION_ERROR, useGloveCall } from '../../shared/use-command';
 import { formatCpu, formatMemory } from './task-format';
 
 /** Intervalo entre leituras. A página só pede números enquanto está aberta. */
@@ -13,30 +15,13 @@ type TaskManagerPageProps = {
   onError: (error: GloveError) => void;
 };
 
-const COMMUNICATION_ERROR: GloveError = {
-  code: 'INTERNAL',
-  message: 'Falha de comunicação com o processo principal.',
-};
-
-/** Gerenciador de tarefas (FEAT-031, RF-RES-05): memória e CPU de cada aba, suspender e fechar. */
-export function TaskManagerPage({ onClose, onError }: TaskManagerPageProps) {
-  const text = t.taskManager;
+/**
+ * Os números do gerenciador de tarefas, lidos de novo a cada `REFRESH_MS` enquanto a página
+ * está aberta, e na hora depois de suspender ou fechar uma aba.
+ */
+function useTaskList(onError: (error: GloveError) => void) {
   const [list, setList] = useState<TaskList | null>(null);
-
-  const call = useCallback(
-    async <T,>(request: Promise<Result<T>>): Promise<T | null> => {
-      try {
-        const result = await request;
-        if (result.ok) return result.value;
-        onError(result.error);
-      } catch {
-        onError(COMMUNICATION_ERROR);
-      }
-      return null;
-    },
-    [onError],
-  );
-
+  const call = useGloveCall(onError);
   /** Muda depois de suspender ou fechar, para ler os números de novo na hora. */
   const [version, setVersion] = useState(0);
 
@@ -62,69 +47,87 @@ export function TaskManagerPage({ onClose, onError }: TaskManagerPageProps) {
     };
   }, [onError, version]);
 
-  useEffect(() => {
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.shiftKey) onClose();
-    };
-    window.addEventListener('keydown', closeOnEscape);
-    return () => {
-      window.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [onClose]);
-
   const act = async (request: Promise<Result<void>>) => {
     if ((await call(request)) !== null) setVersion((value) => value + 1);
   };
 
+  return {
+    list,
+    suspend: (target: TaskTarget) => void act(window.glove.tasks.suspend(target)),
+    close: (target: TaskTarget) => void act(window.glove.tasks.close(target)),
+  };
+}
+
+type TaskTableProps = {
+  list: TaskList;
+  onSuspend: (target: TaskTarget) => void;
+  onClose: (target: TaskTarget) => void;
+};
+
+/** A tabela: o processo do navegador, uma linha por aba e o total. */
+function TaskTable({ list, onSuspend, onClose }: TaskTableProps) {
+  const text = t.taskManager;
+  return (
+    <table className="task-table">
+      <thead>
+        <tr>
+          <th scope="col">{text.columns.tab}</th>
+          <th scope="col">{text.columns.memory}</th>
+          <th scope="col">{text.columns.cpu}</th>
+          <th scope="col">
+            <span className="visually-hidden">{text.columns.actions}</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr className="task-browser">
+          <th scope="row">{text.browser}</th>
+          <td>{formatMemory(list.browser.memoryKb)}</td>
+          <td>{formatCpu(list.browser.cpuPercent)}</td>
+          <td />
+        </tr>
+        {list.tabs.map((row) => (
+          <TaskItem
+            key={`${String(row.windowId)}:${String(row.tabId)}`}
+            row={row}
+            onSuspend={onSuspend}
+            onClose={onClose}
+          />
+        ))}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row">{text.total}</th>
+          <td>{formatMemory(list.total.memoryKb)}</td>
+          <td>{formatCpu(list.total.cpuPercent)}</td>
+          <td />
+        </tr>
+      </tfoot>
+    </table>
+  );
+}
+
+/** Gerenciador de tarefas (FEAT-031, RF-RES-05): memória e CPU de cada aba, suspender e fechar. */
+export function TaskManagerPage({ onClose, onError }: TaskManagerPageProps) {
+  const text = t.taskManager;
+  const tasks = useTaskList(onError);
+
+  useEscape(onClose, { ignoreShift: true });
+
   return (
     <main className="settings-page task-manager-page" aria-labelledby="task-manager-title">
       <div className="settings-content">
-        <header className="settings-head">
-          <h1 id="task-manager-title">{text.title}</h1>
-          <button type="button" className="icon-button" aria-label={text.close} onClick={onClose}>
-            <X size={18} />
-          </button>
-        </header>
+        <PageHead
+          id="task-manager-title"
+          title={text.title}
+          closeLabel={text.close}
+          onClose={onClose}
+        />
         <p className="history-note">{text.note}</p>
-        {list === null ? (
+        {tasks.list === null ? (
           <p className="history-note">{text.loading}</p>
         ) : (
-          <table className="task-table">
-            <thead>
-              <tr>
-                <th scope="col">{text.columns.tab}</th>
-                <th scope="col">{text.columns.memory}</th>
-                <th scope="col">{text.columns.cpu}</th>
-                <th scope="col">
-                  <span className="visually-hidden">{text.columns.actions}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr className="task-browser">
-                <th scope="row">{text.browser}</th>
-                <td>{formatMemory(list.browser.memoryKb)}</td>
-                <td>{formatCpu(list.browser.cpuPercent)}</td>
-                <td />
-              </tr>
-              {list.tabs.map((row) => (
-                <TaskItem
-                  key={`${String(row.windowId)}:${String(row.tabId)}`}
-                  row={row}
-                  onSuspend={(target) => void act(window.glove.tasks.suspend(target))}
-                  onClose={(target) => void act(window.glove.tasks.close(target))}
-                />
-              ))}
-            </tbody>
-            <tfoot>
-              <tr>
-                <th scope="row">{text.total}</th>
-                <td>{formatMemory(list.total.memoryKb)}</td>
-                <td>{formatCpu(list.total.cpuPercent)}</td>
-                <td />
-              </tr>
-            </tfoot>
-          </table>
+          <TaskTable list={tasks.list} onSuspend={tasks.suspend} onClose={tasks.close} />
         )}
       </div>
     </main>

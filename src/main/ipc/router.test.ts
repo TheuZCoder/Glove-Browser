@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { BrowserState } from '../../contracts/browser-state';
+import { InvokeChannel } from '../../contracts/channels';
 import type { Logger } from '../application/ports';
 import { GloveFailure } from '../domain/glove-failure';
 import {
@@ -33,6 +34,7 @@ const STATE: BrowserState = {
   downloads: [],
   proxied: false,
   tor: null,
+  presenting: false,
   settings: {
     searchEngine: null,
     resourceProfile: 'balanced',
@@ -44,6 +46,15 @@ const STATE: BrowserState = {
     autoUpdate: true,
     updateStatus: 'unsupported',
     proxy: { server: null, normalWindows: true, privateWindows: true },
+    secureDns: { mode: 'system' },
+    clearOnExit: { enabled: false, keepSites: [] },
+    cpuUnlimitedSites: [],
+    learnedFingerprinters: [],
+    quarantineExternalLinks: true,
+    vaultSites: [],
+    appearance: 'dark',
+    forceDarkPages: false,
+    forceDarkPagesNow: false,
   },
 };
 
@@ -55,14 +66,20 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
   const noop = () => undefined;
   const handlers: IpcHandlers = {
     'browser:get-state': () => STATE,
+    'browser:toggle-presenting': noop,
     'tabs:open': vi.fn(noop),
     'tabs:activate': vi.fn(noop),
     'tabs:close': vi.fn(noop),
     'tabs:move': noop,
     'settings:set-ask-download-location': noop,
+    'settings:set-quarantine-external-links': noop,
     'settings:set-restore-session': noop,
     'settings:set-auto-update': noop,
     'settings:set-proxy': noop,
+    'settings:set-secure-dns': noop,
+    'settings:set-clear-on-exit': noop,
+    'settings:set-appearance': noop,
+    'settings:set-force-dark-pages': noop,
     'downloads:pause': noop,
     'downloads:resume': noop,
     'downloads:cancel': noop,
@@ -110,6 +127,23 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     })),
     'tasks:suspend': vi.fn(),
     'tasks:close': vi.fn(),
+    'tabs:fossil': () => null,
+    'tabs:release-cpu': noop,
+    'tabs:toggle-network-cut': noop,
+    'tabs:open-normally': noop,
+    'tabs:release-diet': noop,
+    'blocker:toggle-vault': noop,
+    'settings:remove-vault-site': noop,
+    'insights:trackers': () => ({ since: 0, trackers: [] }),
+    'insights:permission-diary': () => ({ since: 0, uses: [] }),
+    'settings:remove-cpu-exception': noop,
+    'settings:forget-fingerprinter': noop,
+    'connections:list': () => ({
+      entries: [],
+      secureDnsServer: null,
+      filterUpdatesEnabled: true,
+      autoUpdateEnabled: true,
+    }),
     'bookmarks:toggle': vi.fn(),
     'bookmarks:create-folder': vi.fn(),
     'bookmarks:rename': vi.fn(),
@@ -140,7 +174,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
 describe('registerIpcRouter', () => {
   it('registra um handler para cada canal do contrato', () => {
     const { listeners } = setup();
-    expect([...listeners.keys()]).toHaveLength(61);
+    expect([...listeners.keys()].sort()).toEqual(Object.values(InvokeChannel).sort());
   });
 
   it('devolve o valor do caso de uso envolvido em Result', async () => {

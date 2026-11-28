@@ -41,4 +41,25 @@ describe('JsonSessionRepository', () => {
     expect(new JsonSessionRepository(filePath, logger).load()).toEqual([]);
     expect(logger.warn).toHaveBeenCalledOnce();
   });
+
+  it('sem conseguir ler o arquivo, registra o erro e abre sem abas', async () => {
+    // Uma pasta no lugar do arquivo: a leitura falha com outro erro que não "não existe".
+    await fs.mkdir(filePath, { recursive: true });
+    expect(new JsonSessionRepository(filePath, logger).load()).toEqual([]);
+    expect(logger.error).toHaveBeenCalledOnce();
+  });
+
+  it('gravar de novo substitui as abas de antes', () => {
+    const repository = new JsonSessionRepository(filePath, logger);
+    repository.save([{ tabs: [{ url: 'https://a.example/', title: 'A' }], active: 0 }]);
+    const latest = [{ tabs: [{ url: 'https://b.example/', title: 'B' }], active: 0 }];
+    repository.save(latest);
+    expect(repository.load()).toEqual(latest);
+  });
+
+  it('apagar sem arquivo não lança', () => {
+    expect(() => {
+      new JsonSessionRepository(filePath, logger).remove();
+    }).not.toThrow();
+  });
 });

@@ -1,3 +1,4 @@
+import { isRecord } from '../../../contracts/guards';
 import { MAX_ADDRESS_LENGTH } from '../../../contracts/limits';
 
 export const SAVED_SESSION_VERSION = 1;
@@ -21,22 +22,22 @@ function isWebAddress(value: unknown): value is string {
 }
 
 function parseTab(raw: unknown): SavedTab | null {
-  if (typeof raw !== 'object' || raw === null) return null;
-  const { url, title } = raw as Record<string, unknown>;
+  if (!isRecord(raw)) return null;
+  const { url, title } = raw;
   if (!isWebAddress(url)) return null;
   return { url, title: typeof title === 'string' ? title.slice(0, MAX_TITLE_LENGTH) : '' };
 }
 
 function parseWindow(raw: unknown): SavedWindow | null {
-  if (typeof raw !== 'object' || raw === null) return null;
-  const { tabs, active } = raw as Record<string, unknown>;
+  if (!isRecord(raw)) return null;
+  const { tabs, active } = raw;
   if (!Array.isArray(tabs)) return null;
   const valid = tabs
     .slice(0, MAX_SAVED_TABS)
     .map(parseTab)
     .filter((tab): tab is SavedTab => tab !== null);
   if (valid.length === 0) return null;
-  const index = Number.isInteger(active) ? (active as number) : 0;
+  const index = typeof active === 'number' && Number.isInteger(active) ? active : 0;
   return { tabs: valid, active: Math.min(Math.max(index, 0), valid.length - 1) };
 }
 
@@ -45,8 +46,8 @@ function parseWindow(raw: unknown): SavedWindow | null {
  * descartado, e um arquivo ilegível vira "nenhuma janela".
  */
 export function parseSavedSession(raw: unknown): SavedWindow[] {
-  if (typeof raw !== 'object' || raw === null) return [];
-  const { version, windows } = raw as Record<string, unknown>;
+  if (!isRecord(raw)) return [];
+  const { version, windows } = raw;
   if (version !== SAVED_SESSION_VERSION || !Array.isArray(windows)) return [];
   return windows
     .slice(0, MAX_SAVED_WINDOWS)

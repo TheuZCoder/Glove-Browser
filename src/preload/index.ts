@@ -34,6 +34,7 @@ function subscribe(channel: string, callback: (payload: unknown) => void): Unsub
 const api: GloveAPI = {
   browser: {
     getState: () => invoke(InvokeChannel.getState),
+    togglePresenting: () => invoke(InvokeChannel.togglePresenting),
     onStateChanged: (callback) =>
       subscribe(EventChannel.stateChanged, (state) => {
         // O principal é a única origem deste evento e publica sempre um BrowserState.
@@ -75,10 +76,16 @@ const api: GloveAPI = {
     findInPage: (text, forward) => invoke(InvokeChannel.findInPage, { text, forward }),
     stopFindInPage: () => invoke(InvokeChannel.stopFindInPage),
     openBlockedPopup: (index) => invoke(InvokeChannel.openBlockedPopup, index),
+    fossil: () => invoke(InvokeChannel.getFossil),
+    releaseCpu: () => invoke(InvokeChannel.releaseCpu),
+    toggleNetworkCut: () => invoke(InvokeChannel.toggleNetworkCut),
+    openNormally: () => invoke(InvokeChannel.openNormally),
+    releaseDiet: () => invoke(InvokeChannel.releaseDiet),
   },
   blocker: {
     toggle: () => invoke(InvokeChannel.toggleBlocker),
     toggleSite: () => invoke(InvokeChannel.toggleSiteProtection),
+    toggleVault: () => invoke(InvokeChannel.toggleVault),
     setFilterUpdates: (enabled) => invoke(InvokeChannel.setFilterUpdates, enabled),
   },
   windows: {
@@ -88,6 +95,7 @@ const api: GloveAPI = {
   permissions: {
     answer: (promptId, answer) => invoke(InvokeChannel.answerPermission, { promptId, answer }),
     revoke: (site, kind) => invoke(InvokeChannel.revokePermission, { site, kind }),
+    diary: () => invoke(InvokeChannel.permissionDiary),
   },
   tor: {
     retry: () => invoke(InvokeChannel.retryTor),
@@ -101,9 +109,18 @@ const api: GloveAPI = {
     setThirdPartyCookies: (block) => invoke(InvokeChannel.setThirdPartyCookies, block),
     removeSiteException: (site) => invoke(InvokeChannel.removeSiteException, site),
     setAskDownloadLocation: (ask) => invoke(InvokeChannel.setAskDownloadLocation, ask),
+    setQuarantineExternalLinks: (quarantine) =>
+      invoke(InvokeChannel.setQuarantineExternalLinks, quarantine),
     setRestoreSession: (restore) => invoke(InvokeChannel.setRestoreSession, restore),
     setAutoUpdate: (enabled) => invoke(InvokeChannel.setAutoUpdate, enabled),
     setProxy: (proxy) => invoke(InvokeChannel.setProxy, proxy),
+    setSecureDns: (secureDns) => invoke(InvokeChannel.setSecureDns, secureDns),
+    setClearOnExit: (settings) => invoke(InvokeChannel.setClearOnExit, settings),
+    setAppearance: (appearance) => invoke(InvokeChannel.setAppearance, appearance),
+    setForceDarkPages: (force) => invoke(InvokeChannel.setForceDarkPages, force),
+    removeCpuException: (site) => invoke(InvokeChannel.removeCpuException, site),
+    forgetFingerprinter: (site) => invoke(InvokeChannel.forgetFingerprinter, site),
+    removeVaultSite: (site) => invoke(InvokeChannel.removeVaultSite, site),
   },
   downloads: {
     pause: (id) => invoke(InvokeChannel.pauseDownload, id),
@@ -147,11 +164,17 @@ const api: GloveAPI = {
     suspend: (target) => invoke(InvokeChannel.suspendTask, target),
     close: (target) => invoke(InvokeChannel.closeTask, target),
   },
+  connections: {
+    list: () => invoke(InvokeChannel.listConnections),
+  },
+  trackers: {
+    report: () => invoke(InvokeChannel.trackerReport),
+  },
   app: {
     about: () => invoke(InvokeChannel.getAbout),
   },
   ui: {
-    setOverlay: (open) => invoke(InvokeChannel.setOverlay, open),
+    setOverlay: (overlay) => invoke(InvokeChannel.setOverlay, overlay),
   },
 };
 

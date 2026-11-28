@@ -26,11 +26,11 @@ O RNF-SEG-09 pede que todo item do [checklist oficial de segurança do Electron]
 | 13 | Limitar navegação | ✅ | A UI nunca navega (`will-navigate` é cancelado). Nas abas, `will-navigate` e `will-redirect` só deixam passar `http(s)`, e outros esquemas pedem confirmação (FEAT-012). |
 | 14 | Limitar novas janelas | ✅ | A UI nega tudo. As abas só abrem pop-up com gesto do usuário (FEAT-009), sempre com as `webPreferences` do Glove. |
 | 15 | `shell.openExternal` sem conteúdo não confiável | ✅ | Só para esquemas da lista do FEAT-012, com gesto do usuário e confirmação no diálogo. |
-| 16 | Electron atualizado | ✅ | Electron 45.4.1, a versão estável mais recente nesta revisão. O Dependabot abre um PR semanal só para o Electron (RNF-SEG-07). |
+| 16 | Electron atualizado | ✅ | Electron 45.5.0 desde 2026-11-27 (lançado em 2026-11-24), a versão estável mais recente. O Dependabot abre um PR semanal só para o Electron (RNF-SEG-07). |
 | 17 | Validar o remetente de toda mensagem IPC | ✅ | O roteador recusa o pedido que não vem de uma janela da UI ou que não vem do quadro principal dela, como um iframe (`isMainFrame`, nesta revisão). A entrada é validada com Valibot (ADR-0008). |
 | 18 | Evitar `file://`, preferir protocolo próprio | ✅ com o FEAT-025 | A UI passa a ser servida por `glove://ui/` no FEAT-025 (PR #30), que também tira os privilégios extras do `file://`. |
 | 19 | Conferir os Fuses | ✅ com o FEAT-025 | Os Fuses estão endurecidos no empacotamento (FEAT-025, RNF-SEG-06). |
-| 20 | Não expor APIs do Electron a conteúdo não confiável | ✅ | O preload da UI expõe só funções tipadas em `window.glove`, nunca o `ipcRenderer`. As abas não recebem o preload da UI (RNF-SEG-02). |
+| 20 | Não expor APIs do Electron a conteúdo não confiável | ✅ | O preload da UI expõe só funções tipadas em `window.glove`, nunca o `ipcRenderer`. As abas não recebem o preload da UI (RNF-SEG-02). Elas recebem scripts no mundo isolado, sem `contextBridge`: o cosmético do bloqueador (`src/preload/blocker`) e o da página (`src/preload/page`: escudo de formulário e detector de fingerprinting). Os scripts da página não os alcançam. Os canais deles (`glove-cosmetic:*`, escudo e fingerprinting) conferem forma, tamanho e endereço do que chega e, nos da página, o quadro principal. O roteador da UI recusa qualquer aba. |
 
 ## Achados corrigidos nesta revisão
 - **IPC de iframe (item 17):** antes, qualquer quadro da janela da UI era aceito. A UI não tem iframes, mas agora o remetente precisa ser o quadro principal.
@@ -39,6 +39,14 @@ O RNF-SEG-09 pede que todo item do [checklist oficial de segurança do Electron]
 - **Menu padrão:** o menu do Electron trazia atalhos para abrir o DevTools e recarregar a UI. Ele foi removido (`Menu.setApplicationMenu(null)`), e os atalhos do Glove continuam em `before-input-event`. Isso também economiza um pouco de memória.
 - **Electron 45.3.3 → 45.4.1:** traz as correções de segurança do Chromium da versão.
 
+## Achados de 2026-11-27 (Fase 11)
+- **UI trocada por variável de ambiente (itens 19 e 20):** o app empacotado carregava `ELECTRON_RENDERER_URL` na janela da UI, com o preload de `window.glove`. Corrigido no [BUG-005](../spec/bugs/BUG-005-ui-carrega-url-do-ambiente.md).
+- **Electron 45.4.1 → 45.5.0** (item 16).
+- **Teste em execução (itens 2 a 4, 6, 8, 9, 11 e 18):** o [FEAT-066](../spec/features/066-pagina-hostil.md) abre uma página hostil e confere as `webPreferences` de todo `WebContents` vivo.
+- **Link do Windows virando opção do Chromium (item 15):** o registro passava `"%1"` sem `--`, e um link com aspas podia trazer opções como `--disable-web-security`. Corrigido no [FEAT-068](../spec/features/068-link-do-windows-sem-opcoes.md).
+- **Scripts das abas (item 20):** a revisão anterior só citava o preload do Ghostery. Agora a tabela lista os três scripts do mundo isolado. O canal cosmético passa a recusar endereço que não seja `http(s)` ou que passe de 8 KB ([FEAT-070](../spec/features/070-scripts-das-abas-revisados.md)).
+- **Permissões do perfil (RNF-SEG-08):** medido no Linux que a pasta do perfil nasce com `0700`. Nada a mudar.
+
 ## Consequências
 - A cada versão principal do Electron, rever esta tabela: o checklist oficial pode ganhar itens.
-- O item 4 fica sem `enableSandbox`. Se um dia o Glove abrir um `WebContents` sem passar por `web-preferences.ts`, nenhum teste avisa. A regra de revisão é que toda `WebContentsView` e `BrowserWindow` use `tabWebPreferences` ou `uiWebPreferences`.
+- O item 4 fica sem `enableSandbox`. A regra de revisão é que toda `WebContentsView` e `BrowserWindow` use `tabWebPreferences` ou `uiWebPreferences`. Desde o FEAT-066, `tests/e2e/hostile-page.spec.ts` confere as opções de todo `WebContents` vivo (UI, abas, pop-up e janela privada) e falha se algum nascer sem sandbox.

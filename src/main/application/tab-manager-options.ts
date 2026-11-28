@@ -1,0 +1,46 @@
+import type { ExternalPageStatus } from '../../contracts/page-status';
+import type { MediaCaptureKind } from '../../contracts/permissions';
+import type { HttpExceptions } from '../domain/https-first';
+import type { SiteZoomStore } from '../domain/zoom/site-zoom';
+import type { HistoryRepository, Logger, TabSurface } from './ports';
+
+export type TabManagerOptions = {
+  surface: TabSurface;
+  logger: Logger;
+  maxTabs: number;
+  /** Aguardado antes de cada navegação; usado para não abrir páginas antes do bloqueador. */
+  beforeNavigate: () => Promise<void>;
+  onChange: () => void;
+  now?: () => number;
+  /** Endereço de busca do buscador escolhido, terminando no parâmetro da consulta (FEAT-008). */
+  searchUrl?: () => string;
+  /**
+   * Hosts em que o usuário aceitou HTTP (FEAT-011). Compartilhado pelas janelas do mesmo tipo
+   * (normal ou privada); sem ele, a lista é só desta janela.
+   */
+  httpExceptions?: Pick<HttpExceptions, 'allow' | 'isAllowed'>;
+  /** Entrega a outro aplicativo um endereço confirmado pelo usuário (FEAT-012). */
+  openExternal?: (url: string) => void;
+  /**
+   * Tirar os parâmetros de rastreio deste endereço (FEAT-018)? Falso quando a proteção está
+   * desligada, no geral ou no site. Sem a opção, sempre tira.
+   */
+  removesTrackingParams?: (url: string) => boolean;
+  /** Câmera ou microfone liberados para a página da aba: nunca suspender (RF-RES-02). */
+  usesCameraOrMicrophone?: (contentsId: number, url: string) => boolean;
+  /** Câmera e microfone que a página da aba começou a usar (RF-PRM-04). */
+  mediaCaptureOf?: (contentsId: number) => readonly MediaCaptureKind[];
+  /** Onde as visitas são registradas (FEAT-019). As janelas privadas não recebem: nada é gravado. */
+  history?: Pick<HistoryRepository, 'recordVisit' | 'updateTitle'>;
+  /** A URL está nos favoritos; consulta em memória, feita a cada publicação (FEAT-020). */
+  isBookmarked?: (url: string) => boolean;
+  /**
+   * Zoom lembrado por site (FEAT-022). A janela normal guarda nas preferências; a privada,
+   * só na memória dela. Sem isto, o zoom vale só até a aba trocar de site.
+   */
+  siteZoom?: SiteZoomStore;
+  /** O que o Glove faz com a página agora, além do bloqueador: freio de CPU etc. (Fase 8). */
+  pageStatusOf?: (contentsId: number) => ExternalPageStatus;
+  /** O site do endereço está em modo cofre: a aba suspensa não guarda cópia (FEAT-060). */
+  isVault?: (url: string) => boolean;
+};

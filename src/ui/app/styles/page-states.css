@@ -1,0 +1,147 @@
+.page-error {
+  height: calc(100vh - var(--chrome-height));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  color: light-dark(#1c2435, #c9d1e4);
+}
+.page-error h1 {
+  margin: 6px 0 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: light-dark(#121621, #eef1fa);
+}
+.page-error-icon {
+  color: light-dark(#962138, #e58a9c);
+}
+.page-error-url {
+  margin: 0;
+  font-size: 13px;
+  color: light-dark(#3b4862, #9daac4);
+  max-width: 70vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.page-error-icon.insecure {
+  color: light-dark(#835500, #f2c879);
+}
+.page-error-text {
+  margin: 0;
+  max-width: 520px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: light-dark(#283143, #bcc5d7);
+}
+.page-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.page-error button.secondary {
+  background: none;
+  border: 1px solid light-dark(#c6cad7, #485068);
+  color: light-dark(#1c2435, #c9d1e4);
+}
+.page-error button.secondary:hover {
+  background: light-dark(#dbdfe8, #2a3142);
+}
+.page-error-detail {
+  margin: 0;
+  font-size: 12px;
+  color: light-dark(#576483, #7c89a8);
+  font-family: ui-monospace, monospace;
+}
+.page-error button {
+  margin-top: 10px;
+  background: #665fd9;
+  border: 0;
+  border-radius: 9px;
+  padding: 10px 16px;
+  color: #fff;
+  font-weight: 650;
+}
+.page-error button:hover {
+  background: #8279e9;
+}
+.page-snapshot {
+  display: block;
+  width: 100%;
+  height: calc(100vh - var(--chrome-height));
+  object-fit: cover;
+  object-position: top left;
+}
+/* Com um painel da barra aberto, a página encolhe para a esquerda; a foto acompanha. */
+.app.beside-panel .page-snapshot {
+  width: calc(100% - var(--side-panel-width));
+}
+/* O toast fica na faixa das abas: a página nativa cobre tudo abaixo da moldura (BUG-001). */
+.toast {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  max-width: min(640px, 70vw);
+  background: light-dark(#e5cfd6, #5b2c3c);
+  color: light-dark(#1a1a1a, #fff);
+  border: 1px solid #b65c70;
+  padding: 8px 12px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  box-shadow: 0 12px 25px light-dark(#0000002a, #0007);
+}
+.toast button {
+  border: 0;
+  background: transparent;
+  color: light-dark(#1a1a1a, #fff);
+  display: grid;
+}
+.spin {
+  animation: rotate 0.9s linear infinite;
+}
+@keyframes rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 1040px) {
+  .protection-label,
+  .home-button,
+  .version {
+    display: none;
+  }
+  .tab {
+    width: 140px;
+  }
+  .toolbar {
+    padding: 0 12px;
+    gap: 8px;
+  }
+}
+@media (max-width: 620px) {
+  .logo span {
+    display: none;
+  }
+  .tab {
+    width: 110px;
+    min-width: 72px;
+  }
+  .quick-links {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .home-content {
+    width: min(100% - 28px, 550px);
+  }
+  .home-footer {
+    flex-wrap: wrap;
+  }
+}

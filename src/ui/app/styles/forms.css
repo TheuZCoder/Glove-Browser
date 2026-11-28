@@ -1,0 +1,79 @@
+/* Escolha do buscador no primeiro uso (D-07), na nova guia. */
+.engine-choice {
+  margin: 26px 0 0;
+  max-width: 670px;
+  padding: 14px 16px;
+  background: light-dark(#e5e7f0, #1c2130);
+  border: 1px solid light-dark(#cdcae2, #3a3560);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+.engine-choice small {
+  font-size: 12px;
+  color: light-dark(#353e5e, #a1aaca);
+}
+.engine-choice-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.clear-data {
+  display: grid;
+  gap: 12px;
+  font-size: 13px;
+}
+.clear-data-field {
+  display: grid;
+  gap: 5px;
+  color: light-dark(#283143, #bcc5d7);
+}
+.clear-data-field select,
+.clear-data-field input {
+  color: light-dark(#121621, #e6eaf4);
+  background: light-dark(#e1e4ec, #232937);
+  border: 1px solid light-dark(#d2d6e0, #394052);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font: inherit;
+  max-width: 320px;
+}
+.clear-data-kinds {
+  display: grid;
+  gap: 6px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.clear-data-kinds legend {
+  color: light-dark(#283143, #bcc5d7);
+  margin-bottom: 6px;
+}
+.clear-data-kinds label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.clear-data-hint {
+  font-size: 11px;
+  color: light-dark(#353e5e, #a1aaca);
+}
+.clear-data-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.clear-data-actions button {
+  color: #fff;
+  background: #5b5ad6;
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 14px;
+}
+.clear-data-actions button:disabled {
+  opacity: 0.5;
+}

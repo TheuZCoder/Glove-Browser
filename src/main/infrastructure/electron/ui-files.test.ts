@@ -1,6 +1,6 @@
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { UI_URL, uiFilePath } from './ui-files';
+import { UI_URL, uiFilePath, uiStartUrl } from './ui-files';
 
 const ROOT = resolve('/app/out/renderer');
 
@@ -31,5 +31,37 @@ describe('uiFilePath', () => {
     'glove://ui/%E0%A4%A',
   ])('recusa %s', (address) => {
     expect(uiFilePath(ROOT, address)).toBeNull();
+  });
+});
+
+describe('uiStartUrl (BUG-005)', () => {
+  const DEV = 'http://127.0.0.1:5173';
+
+  it('no app empacotado, sempre a interface embutida, mesmo com a variável definida', () => {
+    expect(uiStartUrl({ devServerUrl: 'https://atacante.example/', packaged: true })).toBe(UI_URL);
+    expect(uiStartUrl({ devServerUrl: DEV, packaged: true })).toBe(UI_URL);
+  });
+
+  it('sem a variável, a interface embutida', () => {
+    expect(uiStartUrl({ devServerUrl: undefined, packaged: false })).toBe(UI_URL);
+    expect(uiStartUrl({ devServerUrl: '', packaged: false })).toBe(UI_URL);
+  });
+
+  it('no desenvolvimento, só o servidor local do Vite', () => {
+    expect(uiStartUrl({ devServerUrl: DEV, packaged: false })).toBe(DEV);
+    expect(uiStartUrl({ devServerUrl: 'http://localhost:5173/', packaged: false })).toBe(
+      'http://localhost:5173/',
+    );
+  });
+
+  it.each([
+    'https://atacante.example/',
+    'http://192.168.0.10:5173',
+    'http://127.0.0.1.atacante.example:5173',
+    'file:///tmp/ui.html',
+    'javascript:alert(1)',
+    'não é endereço',
+  ])('no desenvolvimento, recusa %s e usa a interface embutida', (devServerUrl) => {
+    expect(uiStartUrl({ devServerUrl, packaged: false })).toBe(UI_URL);
   });
 });

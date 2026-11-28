@@ -1,0 +1,152 @@
+import type { BrowserState } from '../../contracts/browser-state';
+import type { GloveError } from '../../contracts/result';
+import { LicensesPage } from '../features/about/LicensesPage';
+import { ConnectionsPage } from '../features/connections/ConnectionsPage';
+import { TrackersPage } from '../features/trackers/TrackersPage';
+import { BookmarksPage } from '../features/bookmarks/BookmarksPage';
+import { HistoryPage } from '../features/history/HistoryPage';
+import { SettingsPage } from '../features/settings/SettingsPage';
+import { TaskManagerPage } from '../features/task-manager/TaskManagerPage';
+import type { useCommand } from '../shared/use-command';
+import { PresentingNotice } from '../features/presenting/PresentingNotice';
+import type { FullPage } from './use-full-page';
+
+type FullPageViewProps = {
+  page: FullPage;
+  state: Pick<BrowserState, 'settings' | 'blocker' | 'isPrivate' | 'presenting'>;
+  run: ReturnType<typeof useCommand>;
+  onError: (error: GloveError) => void;
+  onNavigate: (address: string) => void;
+  onShow: (page: FullPage | null) => void;
+  /** Estável entre renderizações: as páginas ligam o Esc a ele. */
+  onClose: () => void;
+};
+
+/** A página que cobre a área da página: configurações, histórico, favoritos, licenças, tarefas. */
+export function FullPageView(props: FullPageViewProps) {
+  const { page, state, run, onError, onNavigate, onShow, onClose: close } = props;
+  const openUrl = (url: string) => {
+    onShow(null);
+    onNavigate(url);
+  };
+
+  // Com a tela compartilhada, nenhuma página interna aparece (FEAT-061).
+  if (state.presenting) {
+    return (
+      <PresentingNotice
+        onClose={close}
+        onStop={() => {
+          run(window.glove.browser.togglePresenting());
+        }}
+      />
+    );
+  }
+
+  switch (page) {
+    case 'settings':
+      return <SettingsView state={state} run={run} onShow={onShow} onClose={close} />;
+    case 'tasks':
+      return <TaskManagerPage onClose={close} onError={onError} />;
+    case 'connections':
+      return <ConnectionsPage onClose={close} onError={onError} />;
+    case 'trackers':
+      return <TrackersPage isPrivate={state.isPrivate} onClose={close} onError={onError} />;
+    case 'licenses':
+      return (
+        <LicensesPage
+          onClose={() => {
+            onShow('settings');
+          }}
+          onError={onError}
+        />
+      );
+    case 'history':
+      return (
+        <HistoryPage
+          isPrivate={state.isPrivate}
+          onClose={close}
+          onOpen={openUrl}
+          onError={onError}
+        />
+      );
+    case 'bookmarks':
+      return <BookmarksPage onClose={close} onOpen={openUrl} onError={onError} />;
+  }
+}
+
+/** As configurações ligadas a `window.glove` (FEAT-008, RF-DAT-05). */
+function SettingsView({
+  state,
+  run,
+  onShow,
+  onClose,
+}: Pick<FullPageViewProps, 'state' | 'run' | 'onShow' | 'onClose'>) {
+  const { settings, blocker, permissions } = window.glove;
+  return (
+    <SettingsPage
+      settings={state.settings}
+      blocker={state.blocker}
+      onClose={onClose}
+      onSetSearchEngine={(id) => {
+        run(settings.setSearchEngine(id));
+      }}
+      onSetAppearance={(appearance) => {
+        run(settings.setAppearance(appearance));
+      }}
+      onSetForceDarkPages={(force) => {
+        run(settings.setForceDarkPages(force));
+      }}
+      onSetResourceProfile={(profile) => {
+        run(settings.setResourceProfile(profile));
+      }}
+      onSetThirdPartyCookies={(block) => {
+        run(settings.setThirdPartyCookies(block));
+      }}
+      onSetAskDownloadLocation={(ask) => {
+        run(settings.setAskDownloadLocation(ask));
+      }}
+      onSetQuarantineExternalLinks={(quarantine) => {
+        run(settings.setQuarantineExternalLinks(quarantine));
+      }}
+      onSetRestoreSession={(restore) => {
+        run(settings.setRestoreSession(restore));
+      }}
+      onSetAutoUpdate={(enabled) => {
+        run(settings.setAutoUpdate(enabled));
+      }}
+      onToggleBlocker={() => {
+        run(blocker.toggle());
+      }}
+      onSetFilterUpdates={(enabled) => {
+        run(blocker.setFilterUpdates(enabled));
+      }}
+      onRemoveException={(site) => {
+        run(settings.removeSiteException(site));
+      }}
+      onRevokePermission={(site, kind) => {
+        run(permissions.revoke(site, kind));
+      }}
+      onOpenLicenses={() => {
+        onShow('licenses');
+      }}
+      onOpenTaskManager={() => {
+        onShow('tasks');
+      }}
+      onOpenConnections={() => {
+        onShow('connections');
+      }}
+      onOpenTrackers={() => {
+        onShow('trackers');
+      }}
+      onRemoveCpuException={(site) => {
+        run(settings.removeCpuException(site));
+      }}
+      onForgetFingerprinter={(site) => {
+        run(settings.forgetFingerprinter(site));
+      }}
+      onRemoveVaultSite={(site) => {
+        run(settings.removeVaultSite(site));
+      }}
+    />
+  );
+}

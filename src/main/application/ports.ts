@@ -1,5 +1,8 @@
 import type { BlockCategory } from '../../contracts/block-count';
 import type { BookmarkNode } from '../../contracts/bookmarks';
+import type { TabFossil } from '../../contracts/fossil';
+import type { TrackerSighting } from '../../contracts/trackers';
+import type { PermissionUse } from '../../contracts/permission-diary';
 import type { ImportedBookmark } from '../domain/bookmarks/netscape-html';
 import type { HistorySearchInput, HistorySearchResult } from '../../contracts/history';
 import type { Preferences } from '../domain/preferences';
@@ -42,6 +45,15 @@ export type TabViewEvents = {
   onPopupBlocked(url: string): void;
   /** A própria página se fechou (`window.close()` num pop-up); a view já não existe. */
   onClosedByPage(): void;
+  /**
+   * O processo da página terminou sem a página fechar (FEAT-044). `reason` é o motivo do
+   * Chromium (`crashed`, `oom`, `killed`...).
+   */
+  onPageGone(reason: string): void;
+  /** A página parou de responder (laço infinito, script travado). */
+  onUnresponsive(): void;
+  /** A página que tinha parado voltou a responder sozinha. */
+  onResponsive(): void;
 };
 
 /**
@@ -65,6 +77,8 @@ export type TabView = {
   readonly contentsId: number;
   load(url: string): Promise<void>;
   reload(): void;
+  /** Recarrega a página num processo novo, encerrando o travado se preciso (FEAT-044). */
+  recover(): void;
   stop(): void;
   goBack(): void;
   goForward(): void;
@@ -79,6 +93,11 @@ export type TabView = {
   stopFind(): void;
   /** Aumenta ou diminui a página; 1 é 100% (FEAT-022). */
   setZoomFactor(factor: number): void;
+  /**
+   * Corta (`true`) ou devolve a rede da página (FEAT-054): com ela cortada, nenhum pedido novo
+   * sai deste conteúdo web. A página continua aberta.
+   */
+  setNetworkCut(cut: boolean): void;
   /** A página está tocando som agora. */
   isAudible(): boolean;
   /**
@@ -86,6 +105,11 @@ export type TabView = {
    * a página continua aberta, se ela recusar sair (ex.: formulário editado, via `beforeunload`).
    */
   discard(): Promise<TabHistory | null>;
+  /**
+   * Foto e texto da página, para a aba suspensa continuar legível (FEAT-052). `null` se a
+   * página não deixou ler nada.
+   */
+  fossil(): Promise<TabFossil | null>;
   /** Histórico de navegação agora, sem fechar a página; `null` se ela já fechou (FEAT-017). */
   historySnapshot(): TabHistory | null;
   /** Recarrega numa view nova o histórico guardado por `discard`. */
@@ -100,6 +124,8 @@ export type TabSurface = {
   hide(view: TabView): void;
   /** Foto da página como data URL (JPEG), para a UI desenhar sob um painel. */
   capture(view: TabView): Promise<string>;
+  /** Com `open`, a página encolhe para um painel da barra caber ao lado dela (FEAT-075). */
+  setSidePanel(open: boolean): void;
   /** Histórico de uma página só, para uma aba restaurada que carrega ao ser aberta (FEAT-024). */
   historyOf(page: { url: string; title: string }): TabHistory;
 };
@@ -137,6 +163,9 @@ export type BlockedRequest = {
   /** Conteúdo web que fez a requisição; `null` quando não há (ex.: service worker). */
   contentsId: number | null;
   category: BlockCategory;
+  /** Endereço barrado e o da página que o pediu, se conhecida (FEAT-056). */
+  requestUrl: string;
+  pageUrl: string | null;
 };
 
 /**
@@ -160,6 +189,28 @@ export type HistoryRepository = {
   removeMatching(filter: { since: number | null; site: string | null }): void;
   /** Origens (`https://host:porta`) visitadas no site, até `limit`, para limpar os dados dele. */
   originsOf(site: string, limit: number): string[];
+};
+
+/**
+ * Quem foi barrado em quais sites (FEAT-056, ADR-0012). Só domínios, nunca endereços. Como o
+ * histórico, só as janelas normais escrevem, e as gravações não devolvem erro.
+ */
+export type TrackerSightingsRepository = {
+  /** Registra (ou atualiza a data de) cada par domínio barrado × site. */
+  record(sightings: readonly { tracker: string; site: string; seenAt: number }[]): void;
+  /** Os domínios vistos em mais sites desde `since`. */
+  report(since: number): TrackerSighting[];
+  /** Mesma regra do histórico: desde `since` (ou tudo) e no site (ou em todos). */
+  removeMatching(filter: { since: number | null; site: string | null }): void;
+};
+
+/** Diário de permissões (FEAT-062): só usos encerrados, num SQLite próprio. */
+export type PermissionDiaryRepository = {
+  record(uses: readonly (PermissionUse & { endedAt: number })[]): void;
+  /** Os usos que terminaram desde `since`, do mais recente ao mais antigo. */
+  list(since: number, limit: number): PermissionUse[];
+  /** Mesma regra do histórico: desde `since` (ou tudo) e no site (ou em todos). */
+  removeMatching(filter: { since: number | null; site: string | null }): void;
 };
 
 /**

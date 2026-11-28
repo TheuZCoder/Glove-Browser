@@ -1,4 +1,5 @@
 import type { Session } from 'electron';
+import { withCrossSiteReferrer } from '../../domain/referrer';
 import { toNeutralUserAgent } from '../../domain/user-agent';
 
 export type SessionHardeningOptions = {
@@ -22,6 +23,15 @@ export function hardenSession(session: Session, { appNames }: SessionHardeningOp
   // USB, HID e serial: nenhum aparelho é liberado sem diálogo próprio.
   session.setDevicePermissionHandler(() => false);
 
-  // RF-PRV-08: sem download de dicionários do corretor ortográfico.
+  // RF-PRV-08: sem download de dicionários do corretor ortográfico. Desligar o corretor não
+  // basta: a sessão já nasce com o idioma do sistema e pede o dicionário ao Google
+  // (`redirector.gvt1.com`). Sem idiomas, não há o que baixar (FEAT-039).
   session.setSpellCheckerEnabled(false);
+  session.setSpellCheckerLanguages([]);
+
+  // RF-PRV-13: para outro site, o Referer leva só a origem, mesmo que a página peça mais
+  // (FEAT-043). O `onBeforeRequest` é do `RequestGate` (bloqueador e corte de rede, FEAT-054).
+  session.webRequest.onBeforeSendHeaders((details, callback) => {
+    callback({ requestHeaders: withCrossSiteReferrer(details.requestHeaders, details.url) });
+  });
 }

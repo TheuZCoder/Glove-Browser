@@ -11,6 +11,25 @@ import tseslint from 'typescript-eslint';
  */
 const privilegedModules = ['electron', 'electron/*', 'node:*', '@ghostery/*'];
 
+/**
+ * Limites de tamanho e complexidade (docs/CONVENCOES.md §2). Valem para o código de produção;
+ * os testes têm `describe` longos por natureza.
+ */
+const sizeLimits = {
+  'max-lines': ['error', { max: 400, skipBlankLines: true, skipComments: true }],
+  'max-lines-per-function': ['error', { max: 80, skipBlankLines: true, skipComments: true }],
+  complexity: ['error', 12],
+  'max-depth': ['error', 3],
+  'max-params': ['error', 4],
+};
+
+/**
+ * Arquivos que ainda passam dos limites, com as regras que estouram. A lista só diminui e está
+ * vazia desde a Fase 6: um arquivo novo que estoure os limites precisa ser dividido.
+ * @type {Record<string, (keyof typeof sizeLimits)[]>}
+ */
+const sizeLimitExceptions = {};
+
 /** @param {string[]} groups @param {string} message */
 function forbidImports(groups, message) {
   return { 'no-restricted-imports': ['error', { patterns: [{ group: groups, message }] }] };
@@ -40,6 +59,7 @@ export default tseslint.config(
             'scripts/*.mjs',
             'scripts/spikes/*.mjs',
             'tests/fixtures/*.mjs',
+            'tests/fixtures/*.cjs',
           ],
         },
         tsconfigRootDir: import.meta.dirname,
@@ -54,9 +74,20 @@ export default tseslint.config(
     },
   },
   {
-    files: ['eslint.config.mjs', 'scripts/**/*.mjs', 'tests/fixtures/*.mjs'],
+    files: [
+      'eslint.config.mjs',
+      'scripts/**/*.mjs',
+      'tests/fixtures/*.mjs',
+      'tests/fixtures/*.cjs',
+    ],
     ...tseslint.configs.disableTypeChecked,
     languageOptions: { globals: globals.node },
+  },
+  {
+    // Ganchos carregados com `electron -r` têm de ser CommonJS.
+    files: ['tests/fixtures/*.cjs'],
+    languageOptions: { sourceType: 'commonjs' },
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   {
     files: ['src/ui/**/*.{ts,tsx}'],
@@ -116,5 +147,14 @@ export default tseslint.config(
       '@typescript-eslint/unbound-method': 'off',
     },
   },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.ts'],
+    rules: sizeLimits,
+  },
+  ...Object.entries(sizeLimitExceptions).map(([file, rules]) => ({
+    files: [file],
+    rules: Object.fromEntries(rules.map((rule) => [rule, 'off'])),
+  })),
   prettier,
 );

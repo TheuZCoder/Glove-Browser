@@ -1,8 +1,13 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { freeLocalPort, torProcessLauncher, type TorCommand } from './tor-process';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  bundledTorCommand,
+  freeLocalPort,
+  torProcessLauncher,
+  type TorCommand,
+} from './tor-process';
 
 const FAKE_TOR = join(__dirname, '../../../../tests/fixtures/fake-tor.mjs');
 
@@ -67,5 +72,56 @@ describe('torProcessLauncher (FEAT-035)', () => {
         args: [],
       }).launch(port, { onProgress: () => undefined, onExit: resolve });
     });
+  });
+
+  it('sem o executável, avisa uma vez só e não deixa pasta de dados para trás', async () => {
+    const before = new Set(torDataDirectories());
+    const port = await freeLocalPort();
+    const onExit = vi.fn();
+    await new Promise<void>((resolve) => {
+      torProcessLauncher({
+        ...fakeCommand(),
+        file: '/caminho/que/nao/existe/tor',
+        args: [],
+      }).launch(port, {
+        onProgress: () => undefined,
+        onExit: () => {
+          onExit();
+          resolve();
+        },
+      });
+    });
+    // Dá tempo de um eventual `exit` depois do `error`.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(onExit).toHaveBeenCalledOnce();
+    expect(torDataDirectories().filter((name) => !before.has(name))).toEqual([]);
+  });
+
+  it('parar duas vezes é inofensivo', async () => {
+    const port = await freeLocalPort();
+    const onExit = vi.fn();
+    const exited = new Promise<void>((resolve) => {
+      onExit.mockImplementation(resolve);
+    });
+    const handle = torProcessLauncher(fakeCommand()).launch(port, {
+      onProgress: () => undefined,
+      onExit,
+    });
+    handle.stop();
+    handle.stop();
+    await exited;
+    expect(onExit).toHaveBeenCalledOnce();
+  });
+});
+
+describe('bundledTorCommand', () => {
+  it('aponta para o tor e os dados geoip do pacote', () => {
+    const command = bundledTorCommand(join('/opt', 'glove', 'tor-bundle'));
+    expect(command.file).toBe(
+      join('/opt', 'glove', 'tor-bundle', 'tor', process.platform === 'win32' ? 'tor.exe' : 'tor'),
+    );
+    expect(command.libraryDirectory).toBe(join('/opt', 'glove', 'tor-bundle', 'tor'));
+    expect(command.geoipDirectory).toBe(join('/opt', 'glove', 'tor-bundle', 'data'));
+    expect(command.args).toEqual([]);
   });
 });

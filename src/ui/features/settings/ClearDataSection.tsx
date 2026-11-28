@@ -5,13 +5,12 @@ import {
   type ClearDataInput,
   type ClearDataPeriod,
 } from '../../../contracts/clear-data';
+import { isOneOf } from '../../../contracts/guards';
 import { t } from '../../i18n';
+import { StatusMessage, useSaveStatus } from './save-status';
 
 type Kind = 'history' | 'siteData' | 'cache' | 'permissions';
 const KINDS: readonly Kind[] = ['history', 'siteData', 'cache', 'permissions'];
-
-type Status =
-  { kind: 'idle' } | { kind: 'busy' } | { kind: 'done' } | { kind: 'error'; text: string };
 
 /** "Limpar dados de navegação" (FEAT-023): o que, de quando e de qual site. */
 export function ClearDataSection() {
@@ -24,19 +23,18 @@ export function ClearDataSection() {
     cache: true,
     permissions: false,
   });
-  const [status, setStatus] = useState<Status>({ kind: 'idle' });
+  const saving = useSaveStatus();
   const nothingChosen = KINDS.every((kind) => !chosen[kind]);
 
   function submit(event: SubmitEvent<HTMLFormElement>): void {
     event.preventDefault();
-    if (nothingChosen || status.kind === 'busy') return;
+    if (nothingChosen || saving.isBusy) return;
     const input: ClearDataInput = { period, site: site.trim() || null, ...chosen };
-    setStatus({ kind: 'busy' });
-    void window.glove.browsingData.clear(input).then((result) => {
-      setStatus(
-        result.ok ? { kind: 'done' } : { kind: 'error', text: t.errors[result.error.code] },
-      );
-    });
+    void saving.track(
+      window.glove.browsingData.clear(input),
+      () => text.done,
+      (error) => t.errors[error.code],
+    );
   }
 
   return (
@@ -48,8 +46,9 @@ export function ClearDataSection() {
           <select
             value={period}
             onChange={(event) => {
-              setPeriod(event.target.value as ClearDataPeriod);
-              setStatus({ kind: 'idle' });
+              const next = event.target.value;
+              if (isOneOf(CLEAR_DATA_PERIODS, next)) setPeriod(next);
+              saving.reset();
             }}
           >
             {CLEAR_DATA_PERIODS.map((option) => (
@@ -69,37 +68,53 @@ export function ClearDataSection() {
             autoComplete="off"
             onChange={(event) => {
               setSite(event.target.value);
-              setStatus({ kind: 'idle' });
+              saving.reset();
             }}
           />
         </label>
-        <fieldset className="clear-data-kinds">
-          <legend>{text.what}</legend>
-          {KINDS.map((kind) => (
-            <label key={kind}>
-              <input
-                type="checkbox"
-                checked={chosen[kind]}
-                onChange={(event) => {
-                  setChosen({ ...chosen, [kind]: event.target.checked });
-                  setStatus({ kind: 'idle' });
-                }}
-              />
-              {text.kinds[kind]}
-            </label>
-          ))}
-        </fieldset>
+        <KindsFieldset
+          chosen={chosen}
+          onChange={(next) => {
+            setChosen(next);
+            saving.reset();
+          }}
+        />
         <small className="clear-data-hint">{text.hint}</small>
         <div className="clear-data-actions">
-          <button type="submit" disabled={nothingChosen || status.kind === 'busy'}>
-            {status.kind === 'busy' ? text.busy : text.submit}
+          <button type="submit" disabled={nothingChosen || saving.isBusy}>
+            {saving.isBusy ? text.busy : text.submit}
           </button>
-          <span role="status" className={status.kind === 'error' ? 'settings-warning' : ''}>
-            {status.kind === 'done' && text.done}
-            {status.kind === 'error' && status.text}
-          </span>
+          <StatusMessage status={saving.status} />
         </div>
       </form>
     </section>
+  );
+}
+
+/** As caixas do que apagar. */
+function KindsFieldset({
+  chosen,
+  onChange,
+}: {
+  chosen: Record<Kind, boolean>;
+  onChange: (next: Record<Kind, boolean>) => void;
+}) {
+  const text = t.settings.clearData;
+  return (
+    <fieldset className="clear-data-kinds">
+      <legend>{text.what}</legend>
+      {KINDS.map((kind) => (
+        <label key={kind}>
+          <input
+            type="checkbox"
+            checked={chosen[kind]}
+            onChange={(event) => {
+              onChange({ ...chosen, [kind]: event.target.checked });
+            }}
+          />
+          {text.kinds[kind]}
+        </label>
+      ))}
+    </fieldset>
   );
 }

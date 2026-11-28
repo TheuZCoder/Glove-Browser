@@ -1,0 +1,119 @@
+import type { CallbackResponse, OnBeforeRequestListenerDetails, Session } from 'electron';
+import { isTrimmable } from '../../domain/resources/page-diet';
+
+type BeforeRequestHandler = (
+  details: OnBeforeRequestListenerDetails,
+  callback: (response: CallbackResponse) => void,
+) => void;
+
+/** Examina um pedido de um conteúdo vigiado; `true` cancela. */
+export type RequestInspector = (details: OnBeforeRequestListenerDetails) => boolean;
+
+const ALL_URLS = { urls: ['<all_urls>'] };
+
+/**
+ * Dono único do `webRequest.onBeforeRequest` de uma sessão. O Electron aceita um só ouvinte por
+ * evento; o bloqueador (Ghostery), o corte de rede da aba (FEAT-054), o escudo de formulário
+ * (FEAT-055), a dieta de página (FEAT-059) e o modo cofre (FEAT-060) passam por aqui. O ouvinte só existe enquanto
+ * alguém precisa dele: sem bloqueador, sem aba cortada e sem conteúdo vigiado, nenhum pedido
+ * passa por código do Glove.
+ */
+export class RequestGate {
+  private handler: BeforeRequestHandler | null = null;
+  /** Conteúdos web cuja rede foi cortada: nenhum pedido novo sai deles. */
+  private readonly cut = new Set<number>();
+  /** Conteúdos cujos pedidos são examinados antes de sair. */
+  private readonly inspectors = new Map<number, RequestInspector>();
+  /** Conteúdos em dieta: o que é pesado e dispensável não sai, e cada pedido parado é avisado. */
+  private readonly trimmed = new Map<number, () => void>();
+  /** Examina todo pedido da sessão enquanto há site em modo cofre (FEAT-060). */
+  private vault: RequestInspector | null = null;
+  private installed = false;
+
+  constructor(private readonly session: Session) {}
+
+  /** O bloqueador entra (ou sai, com `null`). */
+  setHandler(handler: BeforeRequestHandler | null): void {
+    this.handler = handler;
+    this.sync();
+  }
+
+  setCut(contentsId: number, cut: boolean): void {
+    if (cut) this.cut.add(contentsId);
+    else this.cut.delete(contentsId);
+    this.sync();
+  }
+
+  /** Passa a examinar (ou para, com `null`) os pedidos do conteúdo. */
+  setInspector(contentsId: number, inspector: RequestInspector | null): void {
+    if (inspector) this.inspectors.set(contentsId, inspector);
+    else this.inspectors.delete(contentsId);
+    this.sync();
+  }
+
+  /** Põe (ou tira, com `null`) o conteúdo em dieta (FEAT-059). */
+  setTrimmed(contentsId: number, onTrimmed: (() => void) | null): void {
+    if (onTrimmed) this.trimmed.set(contentsId, onTrimmed);
+    else this.trimmed.delete(contentsId);
+    this.sync();
+  }
+
+  /** Passa a examinar (ou para, com `null`) todo pedido da sessão pelo modo cofre. */
+  setVault(inspector: RequestInspector | null): void {
+    this.vault = inspector;
+    this.sync();
+  }
+
+  private sync(): void {
+    const needed =
+      this.handler !== null ||
+      this.cut.size > 0 ||
+      this.inspectors.size > 0 ||
+      this.trimmed.size > 0 ||
+      this.vault !== null;
+    if (needed === this.installed) return;
+    this.installed = needed;
+    if (!needed) {
+      this.session.webRequest.onBeforeRequest(null);
+      return;
+    }
+    this.session.webRequest.onBeforeRequest(ALL_URLS, (details, callback) => {
+      this.handle(details, callback);
+    });
+  }
+
+  private handle(
+    details: OnBeforeRequestListenerDetails,
+    callback: (response: CallbackResponse) => void,
+  ): void {
+    const { webContentsId } = details;
+    const cancel =
+      webContentsId !== undefined &&
+      (this.cut.has(webContentsId) ||
+        this.inspectors.get(webContentsId)?.(details) === true ||
+        this.trims(webContentsId, details.resourceType) ||
+        this.vault?.(details) === true);
+    if (cancel) callback({ cancel: true });
+    else if (this.handler) this.handler(details, callback);
+    else callback({});
+  }
+
+  private trims(contentsId: number, resourceType: string): boolean {
+    const onTrimmed = this.trimmed.get(contentsId);
+    if (!onTrimmed || !isTrimmable(resourceType)) return false;
+    onTrimmed();
+    return true;
+  }
+}
+
+const gates = new WeakMap<Session, RequestGate>();
+
+/** A porta de pedidos da sessão, criada na primeira vez. */
+export function requestGateOf(session: Session): RequestGate {
+  let gate = gates.get(session);
+  if (!gate) {
+    gate = new RequestGate(session);
+    gates.set(session, gate);
+  }
+  return gate;
+}

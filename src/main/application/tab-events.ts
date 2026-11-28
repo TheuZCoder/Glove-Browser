@@ -1,0 +1,185 @@
+import { countAfterNavigation } from '../domain/blocker/block-counter';
+import { siteOf } from '../domain/blocker/site';
+import { externalSchemeOf } from '../domain/external-protocols';
+import { pageGoneKind } from '../domain/page-failure';
+import { rememberBlockedPopup } from '../domain/popups/popup-policy';
+import type { PopupAcceptor, TabViewEvents } from './ports';
+import type { TabHost } from './tab-host';
+import type { TabLoader } from './tab-loader';
+import { recordTitle, recordVisit, restoreZoom, syncUrl } from './tab-page';
+import type { TabRecord } from './tab-record';
+
+/** O que os eventos da página pedem ao TabManager além do `TabHost`. */
+export type TabEventsDeps = {
+  host: TabHost;
+  loader: TabLoader;
+  acceptPopup: (url: string) => PopupAcceptor | null;
+  close: (id: number) => void;
+  /** Id novo para o pedido de abrir outro aplicativo. */
+  nextPromptId: () => number;
+};
+
+/** Aplica uma mudança na aba, se ela ainda existir, e avisa a UI. */
+type WithTab = (update: (tab: TabRecord) => void) => () => void;
+
+/** Os eventos da página de uma aba, separados por grupo. */
+export function tabViewEvents(id: number, deps: TabEventsDeps): TabViewEvents {
+  const withTab: WithTab = (update) => () => {
+    const tab = deps.host.find(id);
+    if (!tab) return;
+    update(tab);
+    deps.host.refresh();
+  };
+  return {
+    ...loadEvents(deps, withTab),
+    ...navigationEvents(id, deps, withTab),
+    ...pageRequestEvents(id, deps, withTab),
+    ...processEvents(deps, withTab),
+  };
+}
+
+/** Título, carregamento e falha de carregamento. */
+function loadEvents(
+  { host, loader }: TabEventsDeps,
+  withTab: WithTab,
+): Pick<
+  TabViewEvents,
+  'onTitleChanged' | 'onLoadingStarted' | 'onLoadingStopped' | 'onNavigated' | 'onLoadFailed'
+> {
+  return {
+    onTitleChanged: (title) => {
+      withTab((tab) => {
+        tab.title = title.trim();
+        recordTitle(tab, host.options.history);
+      })();
+    },
+    onLoadingStarted: withTab((tab) => {
+      tab.isLoading = true;
+      tab.error = null;
+    }),
+    onLoadingStopped: withTab((tab) => {
+      tab.isLoading = false;
+      syncUrl(tab);
+    }),
+    onNavigated: withTab((tab) => {
+      syncUrl(tab);
+      recordVisit(tab, host.options.history, host.now());
+      restoreZoom(tab, host.options.siteZoom);
+    }),
+    onLoadFailed: (url, description) => {
+      withTab((tab) => {
+        if (tab.downloading) return;
+        tab.error = loader.loadError(tab, url, description);
+        tab.isLoading = false;
+      })();
+    },
+  };
+}
+
+/** Troca de documento, HTTPS e parâmetros de rastreio nos links, e outros aplicativos. */
+function navigationEvents(
+  id: number,
+  { host, loader, nextPromptId }: TabEventsDeps,
+  withTab: WithTab,
+): Pick<
+  TabViewEvents,
+  'onDocumentNavigationStarted' | 'onNavigationRequested' | 'onExternalProtocol'
+> {
+  return {
+    onDocumentNavigationStarted: (navigation) => {
+      withTab((tab) => {
+        tab.blocked = countAfterNavigation(tab.blocked, navigation);
+        if (!navigation.isSameDocument) {
+          tab.refusedSuspension = false;
+          tab.externalPrompt = null;
+          // O Chromium encerra a busca quando a página troca.
+          tab.findText = null;
+          tab.find = null;
+          tab.blockedPopups = [];
+          tab.formLeaks = [];
+          tab.receipt = [];
+          tab.fingerprinters = [];
+        }
+      })();
+    },
+    onNavigationRequested: (url) => {
+      const tab = host.find(id);
+      if (!tab) return false;
+      // Com a rede cortada, a página não sai para outro endereço sozinha (FEAT-054).
+      if (tab.networkCut) return true;
+      if (!loader.changesOnNavigation(url)) return false;
+      void loader.load(tab, url);
+      return true;
+    },
+    onExternalProtocol: (url) => {
+      const scheme = externalSchemeOf(url);
+      if (scheme === null) return;
+      withTab((tab) => {
+        // O pedido mais novo substitui o anterior: só um diálogo por aba.
+        const site = tab.isNewTab ? null : siteOf(tab.url);
+        tab.externalPrompt = { id: nextPromptId(), site, scheme, url };
+      })();
+    },
+  };
+}
+
+/** O que a página pede ou responde por conta própria: busca, pop-ups e fechar. */
+function pageRequestEvents(
+  id: number,
+  { host, acceptPopup, close }: TabEventsDeps,
+  withTab: WithTab,
+): Pick<TabViewEvents, 'onFindResult' | 'onPopupRequested' | 'onPopupBlocked' | 'onClosedByPage'> {
+  return {
+    onFindResult: (result) => {
+      withTab((tab) => {
+        if (tab.findText !== null) tab.find = result;
+      })();
+    },
+    onPopupRequested: (url) => {
+      // Uma janela nova teria rede: da aba cortada, o pop-up conta como bloqueado (FEAT-054).
+      if (!host.find(id)?.networkCut) return acceptPopup(url);
+      withTab((tab) => (tab.blockedPopups = rememberBlockedPopup(tab.blockedPopups, url)))();
+      return null;
+    },
+    onPopupBlocked: (url) => {
+      withTab((tab) => (tab.blockedPopups = rememberBlockedPopup(tab.blockedPopups, url)))();
+    },
+    onClosedByPage: () => {
+      close(id);
+    },
+  };
+}
+
+/**
+ * O processo da página caiu ou travou (FEAT-044): a aba mostra a página de erro no lugar da
+ * página em branco, e "Tentar novamente" recarrega num processo novo. Nada recarrega sozinho:
+ * uma página que cai de novo em laço gastaria CPU sem ninguém olhando.
+ */
+function processEvents(
+  { host }: TabEventsDeps,
+  withTab: WithTab,
+): Pick<TabViewEvents, 'onPageGone' | 'onUnresponsive' | 'onResponsive'> {
+  return {
+    onPageGone: (reason) => {
+      const kind = pageGoneKind(reason);
+      if (kind === null) return;
+      withTab((tab) => {
+        // Suspensa, a aba já não tem página para cair.
+        if (!tab.view || tab.suspended) return;
+        // Sem o endereço: o log não pode dizer que site o usuário abria.
+        host.options.logger.warn(`Glove: o processo de uma aba terminou (${reason}).`);
+        tab.error = { url: tab.url, description: reason, kind };
+        tab.isLoading = false;
+        tab.find = null;
+        tab.findText = null;
+      })();
+    },
+    onUnresponsive: withTab((tab) => {
+      if (tab.error || !tab.view) return;
+      tab.error = { url: tab.url, description: 'unresponsive', kind: 'unresponsive' };
+    }),
+    onResponsive: withTab((tab) => {
+      if (tab.error?.kind === 'unresponsive') tab.error = null;
+    }),
+  };
+}

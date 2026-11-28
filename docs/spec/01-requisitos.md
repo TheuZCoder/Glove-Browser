@@ -26,6 +26,9 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-NAV-08 | Zoom por site | S | 3 | Ctrl+/Ctrl-/Ctrl0; nível lembrado por domínio (exceto no modo privado) |
 | RF-NAV-09 | Páginas de erro próprias | M | 2 | Falha de DNS, TLS ou conexão mostra página do Glove com explicação e ação "tentar novamente" |
 | RF-NAV-10 | Escolha de buscador padrão | M | 2 | Lista curta de buscadores com foco em privacidade; trocar não exige reiniciar (ver D-07) |
+| RF-NAV-11 | Recuperar aba que caiu ou travou | M | 7 | Página que cai, fica sem memória ou para de responder mostra página do Glove com explicação; "tentar novamente" recarrega num processo novo (FEAT-044) |
+| RF-NAV-12 | Aparência clara, escura ou do sistema | S | 10 | Trocar vale na hora para a interface e para o `prefers-color-scheme` dos sites; janela privada sempre escura; escurecer sites sem tema escuro é opcional e vale ao reiniciar (FEAT-065) |
+| RF-NAV-13 | Painéis da barra não congelam a página | S | 12 | Com Proteção, Downloads ou Pop-ups abertos, a página continua viva ao lado do painel, sem foto no lugar (FEAT-075, ADR-0019) |
 
 ### ADB — Bloqueador de anúncios e rastreadores
 
@@ -55,6 +58,17 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-PRV-09 | Remoção de parâmetros de rastreamento em URLs | S | 3 | `utm_*`, `fbclid`, `gclid` e similares removidos na navegação |
 | RF-PRV-10 | Proteção de IP via proxy/Tor | C | 5 | Ver ADR-0006; inicialmente proxy SOCKS/HTTP configurável por janela |
 | RF-PRV-11 | Resistência a fingerprinting | C | 5 | D-11 = A (básico): FEAT-034 |
+| RF-PRV-12 | DNS sobre HTTPS opcional | C | 5 | Padrão: DNS do sistema, sem DoH e sem terceiro novo; o usuário pode escolher Quad9, Mullvad, Cloudflare ou um servidor próprio, e aí só DoH: FEAT-040 |
+| RF-PRV-13 | Referer entre sites só com a origem | S | 5 | Requisição para outro site leva no cabeçalho Referer só a origem (`https://site/`), mesmo que a página peça o endereço completo; no mesmo site nada muda: FEAT-043 |
+| RF-PRV-14 | Limpar ao sair | S | 7 | Opção desligada por padrão: ao fechar, apaga cookies, dados dos sites e cache das janelas normais, menos os sites que o usuário mantiver; histórico e favoritos ficam (D-20 = B): FEAT-046 |
+| RF-PRV-15 | O usuário vê o que o navegador enviou | S | 8 | Página interna lista, ao vivo e só em memória, cada pedido que o próprio Glove fez (listas, atualização, Tor), com o motivo da tabela do ADR-0005; pedido fora da tabela aparece em destaque (FEAT-051) |
+| RF-PRV-16 | Cortar a rede de uma aba | S | 8 | Interruptor no painel de proteção e Ctrl+Shift+X: a página fica aberta, mas nenhum pedido novo sai dela, ela não navega nem abre pop-up sozinha; a barra avisa "Rede cortada" e navegar pelo Glove devolve a rede (FEAT-054) |
+| RF-PRV-17 | Escudo de formulário | S | 8 | Enquanto o usuário não envia, um pedido da página a outro site que leve a senha ou o e-mail digitado (texto, URL, base64, MD5, SHA-1, SHA-256) é cancelado e o painel de proteção diz para onde ia; o que foi digitado fica só na memória (FEAT-055) |
+| RF-PRV-18 | Quem te segue | S | 8 | O painel de proteção mostra o recibo da página (domínios barrados e contagens); uma página interna lista os domínios barrados que apareceram em mais sites nos últimos 7 dias; só janelas normais gravam, só domínios, apagados com o histórico e depois de 30 dias (FEAT-056) |
+| RF-PRV-19 | Detector de fingerprinting que aprende | S | 8 | Um script de outro site que usa duas técnicas de fingerprinting (canvas com texto, nome da placa de vídeo, áudio fora do alto-falante, varredura de fontes) é avisado no painel e o domínio passa a ser bloqueado como terceiro; captchas e pagamentos nunca entram; a lista fica nas configurações com desfazer; janelas privadas não gravam (FEAT-057) |
+| RF-PRV-20 | Links de fora em quarentena | S | 8 | Links http(s) de outros aplicativos chegam ao Glove (uma instância por perfil) e, por padrão, abrem numa janela privada com o aviso "Link de outro app"; um clique leva a página para uma janela normal; a opção fica em Privacidade; o instalador registra o Glove como navegador sem virar o padrão (FEAT-058) |
+| RF-PRV-21 | Modo cofre por site | S | 8 | O usuário põe o site em cofre pelo painel; a página dele não fala com outro site, a janela fica fora das capturas de tela enquanto ela é a aba ativa (Windows e macOS) e nada dela vai para o histórico nem para a cópia da aba suspensa; o aviso "Cofre" tira o site do cofre (FEAT-060) |
+| RF-PRV-22 | Modo tela compartilhada | S | 8 | Um botão e Alt+Shift+P ligam, em todas as janelas, o modo que esconde as outras abas, as sugestões da barra, o histórico, os favoritos, as páginas internas e os downloads; só na memória (FEAT-061) |
 
 ### PRM — Permissões
 
@@ -64,6 +78,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-PRM-02 | Lembrar ou não a decisão | M | 2 | "Permitir uma vez", "Sempre neste site", "Bloquear"; no modo privado nada é lembrado |
 | RF-PRM-03 | Revisar e revogar permissões | M | 3 | Página de configurações lista permissões por site; revogar tem efeito imediato |
 | RF-PRM-04 | Indicador de uso ativo | M | 2 | Ícone na barra quando câmera/microfone estão em uso na aba |
+| RF-PRM-05 | Diário de permissões | C | 8 | As configurações listam, dos últimos 30 dias, quando cada site usou cada permissão, com início, fim e duração; nada das janelas privadas e do Tor; sai com o histórico (FEAT-062) |
 
 ### RES — Recursos
 
@@ -75,6 +90,11 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-RES-04 | Limitar atividade em segundo plano | S | 3 | Abas em segundo plano têm timers limitados (`backgroundThrottling`) |
 | RF-RES-05 | Gerenciador de tarefas | C | 4 | Lista abas com memória e CPU aproximadas; permite suspender ou fechar |
 | RF-RES-06 | Encerrar sem processos residentes | M | 1 | Fechar a última janela encerra o app; nenhum serviço fica rodando (exceto se o usuário ativar algo que exija) |
+| RF-RES-07 | Suspensão sob pressão de memória | S | 7 | Com pouca RAM livre no sistema, a aba de fundo mais antiga é suspensa, uma por vez, em qualquer perfil e com as exceções do RF-RES-02 (FEAT-045) |
+| RF-RES-08 | Ler a aba suspensa sem recarregar | S | 8 | Ao suspender, o Glove guarda na memória o título e o texto da página; abrir a aba mostra esse texto sem criar processo; a página só recarrega quando o usuário pede (FEAT-052) |
+| RF-RES-09 | Orçamento de CPU por site | S | 8 | Uma aba acima do limite do perfil (Economia 30%, Equilíbrio 60% de um núcleo) por 30 s fica 4× mais lenta e a barra avisa; um clique libera o site para sempre; nada é medido sem página aberta ou no perfil Desempenho (FEAT-053) |
+| RF-RES-10 | Dieta de página | S | 8 | No perfil Economia, a página que passa de 3 MB deixa de baixar vídeo, áudio e fontes da web até trocar de documento; a barra conta os itens parados e um clique libera o site até fechar o Glove; nos outros perfis nada é ouvido (FEAT-059) |
+| RF-RES-11 | Um processo por site | M | 9 | Abas do mesmo site, na mesma sessão, dividem um processo de página; sites diferentes e as janelas privada e Tor nunca dividem (FEAT-064) |
 
 ### DAT — Dados do usuário
 
@@ -103,14 +123,14 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 
 | ID | Requisito | Critério de verificação |
 |---|---|---|
-| RNF-SEG-01 | Todo conteúdo web roda com `sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`, `webSecurity: true` | Teste automatizado inspeciona `webPreferences` de toda `WebContentsView` criada |
-| RNF-SEG-02 | Conteúdo web nunca tem preload com acesso privilegiado | Abas web só recebem o preload do bloqueador cosmético (se exigido) e nenhum `contextBridge` |
+| RNF-SEG-01 | Todo conteúdo web roda com `sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`, `webSecurity: true` | Teste automatizado inspeciona `webPreferences` de toda `WebContentsView` criada (`tests/e2e/hostile-page.spec.ts`, FEAT-066) |
+| RNF-SEG-02 | Conteúdo web nunca tem preload com acesso privilegiado | Abas web só recebem os scripts do mundo isolado (cosmético do bloqueador, escudo de formulário e detector de fingerprinting), sem `contextBridge`. Cada um só manda mensagens para canais próprios, que conferem a forma e o tamanho do que chega e o quadro principal; nenhum alcança o IPC da UI (ADR-0013, item 20) |
 | RNF-SEG-03 | IPC autentica o remetente e valida a entrada | Toda rota IPC rejeita remetente que não seja a UI do navegador e payload fora do esquema; testes cobrem payload inválido |
 | RNF-SEG-04 | CSP estrita na UI do navegador | Sem `unsafe-inline` em `script-src` no build de produção |
 | RNF-SEG-05 | Esquemas e navegação restritos | Apenas `http`, `https` e o esquema interno do Glove; protocolos externos (`mailto:`, `magnet:`) pedem confirmação |
 | RNF-SEG-06 | Electron Fuses endurecidos | `RunAsNode`, `EnableNodeCliInspectArguments`, `EnableNodeOptionsEnvironmentVariable` desligados; `EnableEmbeddedAsarIntegrityValidation` e `OnlyLoadAppFromAsar` ligados |
 | RNF-SEG-07 | Política de atualização do Electron | Atualizar para a versão estável que corrige CVE do Chromium em até 7 dias após o lançamento (ver D-04) |
-| RNF-SEG-08 | Dados sensíveis locais protegidos | Dados que exigirem proteção usam `safeStorage`; arquivos gravados de forma atômica e com permissões restritas |
+| RNF-SEG-08 | Dados sensíveis locais protegidos | Dados que exigirem proteção usam `safeStorage`; arquivos gravados de forma atômica e com permissões restritas. No Linux, o Chromium cria a pasta do perfil com `0700` (medido em 2026-11-27): os arquivos do Glove (`0644`, pela umask) ficam fora do alcance de outros usuários por ela |
 | RNF-SEG-09 | Checklist de segurança do Electron | Todos os itens do checklist oficial atendidos ou justificados em ADR |
 
 ### RNF-PERF — Desempenho e recursos

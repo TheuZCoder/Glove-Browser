@@ -1,3 +1,4 @@
+import { isRecord } from '../../../contracts/guards';
 import type { BookmarkSourceId } from '../../../contracts/bookmarks';
 import { MAX_BOOKMARK_TITLE_LENGTH } from '../../../contracts/bookmarks';
 import {
@@ -108,9 +109,10 @@ export function parseChromiumBookmarks(json: unknown): ParseResult {
   const counter = new Counter();
   const walk = (nodes: unknown, depth: number, into: ImportedBookmark[]): void => {
     if (!Array.isArray(nodes)) return;
-    for (const node of nodes as unknown[]) {
-      if (typeof node !== 'object' || node === null) continue;
-      const { type, name, url, children } = node as Record<string, unknown>;
+    const list: readonly unknown[] = nodes;
+    for (const node of list) {
+      if (!isRecord(node)) continue;
+      const { type, name, url, children } = node;
       if (type === 'url' && typeof url === 'string') {
         const href = bookmarkUrl(url);
         if (href && counter.add())
@@ -126,29 +128,26 @@ export function parseChromiumBookmarks(json: unknown): ParseResult {
       }
     }
   };
-  const roots =
-    typeof json === 'object' && json !== null
-      ? (json as { roots?: Record<string, unknown> }).roots
-      : undefined;
+  const roots = isRecord(json) && isRecord(json.roots) ? json.roots : {};
   const items: ImportedBookmark[] = [];
   for (const [key, name] of CHROMIUM_ROOTS) {
-    const root = roots?.[key];
-    if (typeof root !== 'object' || root === null) continue;
+    const root = roots[key];
+    if (!isRecord(root)) continue;
     const children: ImportedBookmark[] = [];
-    walk((root as { children?: unknown }).children, 1, children);
+    walk(root.children, 1, children);
     if (children.length > 0) items.push({ kind: 'folder', title: name, children });
   }
   if (counter.tooMany) return { ok: false, reason: 'too-many' };
   return { ok: true, items, count: counter.count };
 }
 
-/**
- * O perfil padrão no `profiles.ini` do Firefox: o da seção `[Install…]` (Firefox 67+) ou, sem
- * ela, o perfil marcado com `Default=1`. Devolve o caminho e se é relativo à pasta do ini.
- */
-export function firefoxDefaultProfile(ini: string): { path: string; relative: boolean } | null {
-  const sections: Record<string, string>[] = [];
-  let current: Record<string, string> | null = null;
+type IniSection = Record<string, string>;
+type FirefoxProfile = { path: string; relative: boolean };
+
+/** As seções de um `.ini`, na ordem; o nome de cada uma fica em `#name`. */
+function iniSections(ini: string): IniSection[] {
+  const sections: IniSection[] = [];
+  let current: IniSection | null = null;
   for (const raw of ini.split(/\r?\n/)) {
     const line = raw.trim();
     const header = /^\[(.+)\]$/.exec(line);
@@ -160,19 +159,36 @@ export function firefoxDefaultProfile(ini: string): { path: string; relative: bo
     const pair = /^([^=]+)=(.*)$/.exec(line);
     if (current && pair) current[(pair[1] ?? '').trim()] = (pair[2] ?? '').trim();
   }
+  return sections;
+}
+
+/** O perfil que a seção `[Install…]` aponta (Firefox 67+). */
+function installedProfile(sections: readonly IniSection[]): FirefoxProfile | null {
   const install = sections.find(
     (section) => section['#name']?.startsWith('Install') && section.Default,
   );
-  if (install?.Default) {
-    const profile = sections.find((section) => section.Path === install.Default);
-    return { path: install.Default, relative: profile ? profile.IsRelative !== '0' : true };
-  }
+  if (!install?.Default) return null;
+  const profile = sections.find((section) => section.Path === install.Default);
+  return { path: install.Default, relative: profile ? profile.IsRelative !== '0' : true };
+}
+
+/** O perfil marcado com `Default=1` ou, sem marca, o primeiro. */
+function markedProfile(sections: readonly IniSection[]): FirefoxProfile | null {
   const profiles = sections.filter(
     (section) => section['#name']?.startsWith('Profile') && section.Path,
   );
   const chosen = profiles.find((section) => section.Default === '1') ?? profiles[0];
   if (!chosen?.Path) return null;
   return { path: chosen.Path, relative: chosen.IsRelative !== '0' };
+}
+
+/**
+ * O perfil padrão no `profiles.ini` do Firefox: o da seção `[Install…]` (Firefox 67+) ou, sem
+ * ela, o perfil marcado com `Default=1`. Devolve o caminho e se é relativo à pasta do ini.
+ */
+export function firefoxDefaultProfile(ini: string): FirefoxProfile | null {
+  const sections = iniSections(ini);
+  return installedProfile(sections) ?? markedProfile(sections);
 }
 
 /** Uma linha de `moz_bookmarks` com o endereço de `moz_places`. */
@@ -185,6 +201,15 @@ export type FirefoxBookmarkRow = {
   guid: string;
   url: string | null;
 };
+
+/** Confere uma linha lida do banco do Firefox: o arquivo é de outro programa. */
+export function isFirefoxBookmarkRow(row: unknown): row is FirefoxBookmarkRow {
+  if (!isRecord(row)) return false;
+  const { id, parent, type, title, guid, url } = row;
+  const numbers = typeof id === 'number' && typeof parent === 'number' && typeof type === 'number';
+  const texts = (title === null || typeof title === 'string') && typeof guid === 'string';
+  return numbers && texts && (url === null || typeof url === 'string');
+}
 
 /** Raízes do Firefox, pelo guid fixo, com o nome que a pasta recebe no Glove. */
 const FIREFOX_ROOTS = [

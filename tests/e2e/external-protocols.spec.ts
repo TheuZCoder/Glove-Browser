@@ -1,5 +1,6 @@
 import type { ElectronApplication } from '@playwright/test';
 import { expect, navigate, test } from './glove-app';
+import { clickInPage } from './page-input';
 
 // FEAT-012. O link cobre a página toda; o script tenta abrir sozinho, sem clique.
 test.use({
@@ -30,15 +31,6 @@ function openedUrls(app: ElectronApplication): Promise<string[]> {
   return app.evaluate(() => (globalThis as unknown as { opened: string[] }).opened);
 }
 
-async function clickPage(app: ElectronApplication, path: string): Promise<void> {
-  await app.evaluate(({ webContents }, suffix) => {
-    const page = webContents.getAllWebContents().find((c) => c.getURL().endsWith(suffix));
-    if (!page) throw new Error(`Página ${suffix} não encontrada.`);
-    page.sendInputEvent({ type: 'mouseDown', x: 200, y: 200, button: 'left', clickCount: 1 });
-    page.sendInputEvent({ type: 'mouseUp', x: 200, y: 200, button: 'left', clickCount: 1 });
-  }, path);
-}
-
 test('CA-01/CA-02/CA-03: link mailto pede confirmação; cancelar não abre, abrir entrega', async ({
   glove: { app, ui },
   server,
@@ -47,7 +39,7 @@ test('CA-01/CA-02/CA-03: link mailto pede confirmação; cancelar não abre, abr
   await navigate(ui, server.url('/contato', 'news.alpha.test'));
   await expect(ui.getByRole('tab', { name: 'Contato' })).toBeVisible();
 
-  await clickPage(app, '/contato');
+  await clickInPage(app, '/contato');
   const dialog = ui.getByRole('alertdialog');
   await expect(dialog).toContainText('alpha.test quer abrir o seu aplicativo de e-mail');
   await expect(dialog).toContainText('mailto:contato@example.com?subject=Oi');
@@ -55,7 +47,7 @@ test('CA-01/CA-02/CA-03: link mailto pede confirmação; cancelar não abre, abr
   await expect(dialog).toBeHidden();
   expect(await openedUrls(app)).toEqual([]);
 
-  await clickPage(app, '/contato');
+  await clickInPage(app, '/contato');
   await expect(dialog).toBeVisible();
   await ui.getByRole('button', { name: 'Abrir', exact: true }).click();
   await expect(dialog).toBeHidden();
@@ -74,7 +66,7 @@ test('CA-04/CA-05: sem clique ou com esquema fora da lista, nada é pedido', asy
 
   await navigate(ui, server.url('/perigoso'));
   await expect(ui.getByRole('tab', { name: 'Perigoso' })).toBeVisible();
-  await clickPage(app, '/perigoso');
+  await clickInPage(app, '/perigoso');
 
   // Dá tempo de um diálogo aparecer, se fosse aparecer.
   await ui.waitForTimeout(500);

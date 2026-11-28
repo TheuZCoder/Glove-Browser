@@ -5,11 +5,11 @@ import {
   FiltersEngine,
   parseFilter,
 } from '@ghostery/adblocker-electron';
-import { createRequire } from 'node:module';
+import { join } from 'node:path';
 import {
-  ipcMain,
   type CallbackResponse,
   type HeadersReceivedResponse,
+  type IpcMainEvent,
   type IpcMainInvokeEvent,
   type OnBeforeRequestListenerDetails,
   type OnHeadersReceivedListenerDetails,
@@ -26,6 +26,8 @@ import type {
   Logger,
   ProtectionScope,
 } from '../../application/ports';
+import { requestGateOf } from '../electron/request-gate';
+import { openCosmeticChannels, type CosmeticEngine } from './cosmetic-filters';
 import { BUNDLED_FILES, bundledEngine, cachedEngine, writeAtomically } from './engine-files';
 import { loadEngine, type LoadedEngine } from './engine-source';
 import { diffRules } from '../../domain/blocker/custom-filters';
@@ -44,18 +46,12 @@ const TRACKER_ENGINE_CONFIG = { loadCosmeticFilters: false, loadCSPFilters: fals
 
 const DOWNLOAD_TIMEOUT_MS = 30_000;
 
-/** Script que o Ghostery injeta em cada frame para pedir os filtros cosméticos. */
-const COSMETIC_PRELOAD_PATH = createRequire(__filename).resolve(
-  '@ghostery/adblocker-electron-preload',
-);
-/** Canais que esse script usa. São do Ghostery, não do contrato da UI (ADR-0008). */
-const COSMETIC_CHANNELS = {
-  inject: '@ghostery/adblocker/inject-cosmetic-filters',
-  mutationObserver: '@ghostery/adblocker/is-mutation-observer-enabled',
-} as const;
+/**
+ * Script cosmético das abas (`src/preload/blocker`), gerado pelo electron-vite ao lado do preload
+ * da UI. Substitui o do Ghostery, que aplicava os scriptlets tarde demais (BUG-004).
+ */
+const COSMETIC_PRELOAD_PATH = join(__dirname, '../preload/blocker.js');
 const ALL_URLS = { urls: ['<all_urls>'] };
-
-type CosmeticMessage = Parameters<ElectronBlocker['onInjectCosmeticFilters']>[2];
 
 export type GhosteryBlockerOptions = {
   engineCachePath: string;
@@ -102,9 +98,12 @@ export class GhosteryBlocker implements ContentBlocker, CustomRuleEngine {
   private readonly navigations = new Map<number, string>();
   /** Regras do usuário (FEAT-032) e as que já estão no motor atual. */
   private customRules: readonly string[] = [];
+  private learnedRules: readonly string[] = [];
   private appliedCustomRules: readonly string[] = [];
 
-  constructor(private readonly options: GhosteryBlockerOptions) {}
+  constructor(private readonly options: GhosteryBlockerOptions) {
+    openCosmeticChannels((event, url) => this.cosmeticEngineFor(event, url), options.logger);
+  }
 
   async initialize({ allowDownload }: { allowDownload: boolean }): Promise<FilterLists> {
     const { engineCachePath, bundledDirectory } = this.options;
@@ -152,11 +151,18 @@ export class GhosteryBlocker implements ContentBlocker, CustomRuleEngine {
     this.applyCustomRules();
   }
 
+  /** Regras dos domínios que o detector de fingerprinting aprendeu (FEAT-057). */
+  setLearnedRules(lines: readonly string[]): void {
+    this.learnedRules = lines;
+    this.applyCustomRules();
+  }
+
   private applyCustomRules(): void {
     if (!this.engine) return;
-    const { added, removed } = diffRules(this.appliedCustomRules, this.customRules);
+    const wanted = [...this.customRules, ...this.learnedRules];
+    const { added, removed } = diffRules(this.appliedCustomRules, wanted);
     if (added.length > 0 || removed.length > 0) this.engine.updateFromDiff({ added, removed });
-    this.appliedCustomRules = this.customRules;
+    this.appliedCustomRules = wanted;
   }
 
   setExemption(isExempt: ExemptionRule): void {
@@ -195,7 +201,6 @@ export class GhosteryBlocker implements ContentBlocker, CustomRuleEngine {
       if (active) this.protect(session, scope);
       else this.unprotect(session);
     }
-    this.syncCosmeticChannels(active && this.preloads.size > 0);
   }
 
   private protect(session: Session, scope: ProtectionScope): void {
@@ -204,7 +209,7 @@ export class GhosteryBlocker implements ContentBlocker, CustomRuleEngine {
       session,
       session.registerPreloadScript({ type: 'frame', filePath: COSMETIC_PRELOAD_PATH }),
     );
-    session.webRequest.onBeforeRequest(ALL_URLS, (details, callback) => {
+    requestGateOf(session).setHandler((details, callback) => {
       this.handleBeforeRequest(scope, details, callback);
     });
     session.webRequest.onHeadersReceived(ALL_URLS, (details, callback) => {
@@ -217,27 +222,8 @@ export class GhosteryBlocker implements ContentBlocker, CustomRuleEngine {
     if (preload === undefined) return;
     this.preloads.delete(session);
     session.unregisterPreloadScript(preload);
-    session.webRequest.onBeforeRequest(null);
+    requestGateOf(session).setHandler(null);
     session.webRequest.onHeadersReceived(null);
-  }
-
-  private cosmeticChannelsOpen = false;
-
-  private syncCosmeticChannels(open: boolean): void {
-    if (open === this.cosmeticChannelsOpen) return;
-    this.cosmeticChannelsOpen = open;
-    if (!open) {
-      ipcMain.removeHandler(COSMETIC_CHANNELS.inject);
-      ipcMain.removeHandler(COSMETIC_CHANNELS.mutationObserver);
-      return;
-    }
-    ipcMain.handle(COSMETIC_CHANNELS.inject, (event, url: string, message?: CosmeticMessage) =>
-      this.handleInjectCosmeticFilters(event, url, message),
-    );
-    ipcMain.handle(
-      COSMETIC_CHANNELS.mutationObserver,
-      () => this.engine?.config.enableMutationObserver ?? false,
-    );
   }
 
   private handleBeforeRequest(
@@ -259,17 +245,17 @@ export class GhosteryBlocker implements ContentBlocker, CustomRuleEngine {
     else this.engine.onHeadersReceived(details, callback);
   }
 
-  private async handleInjectCosmeticFilters(
-    event: IpcMainInvokeEvent,
+  /** Os canais cosméticos são globais: só respondem a páginas de sessões protegidas agora. */
+  private cosmeticEngineFor(
+    event: IpcMainEvent | IpcMainInvokeEvent,
     url: string,
-    message: CosmeticMessage,
-  ): Promise<void> {
-    // O canal é global: só responde a páginas de sessões protegidas agora.
+  ): CosmeticEngine | null {
     const scope = this.sessions.get(event.sender.session);
-    if (!this.engine || scope === undefined || !this.preloads.has(event.sender.session)) return;
+    if (!this.engine || scope === undefined || !this.preloads.has(event.sender.session)) {
+      return null;
+    }
     const documentUrl = topFrameUrl(event.senderFrame) ?? url;
-    if (this.isExemptPage(scope, event.sender.id, documentUrl)) return;
-    await this.engine.onInjectCosmeticFilters(event, url, message);
+    return this.isExemptPage(scope, event.sender.id, documentUrl) ? null : this.engine;
   }
 
   /** Passa a usar este motor e liga os eventos de bloqueio dele. */
@@ -339,9 +325,13 @@ export class GhosteryBlocker implements ContentBlocker, CustomRuleEngine {
 
   private emit(request: Request): void {
     // O Ghostery usa o id do WebContents como `tabId`; sem WebContents, ele fica negativo ou 0.
+    const contentsId = request.tabId > 0 ? request.tabId : null;
     const event: BlockedRequest = {
-      contentsId: request.tabId > 0 ? request.tabId : null,
+      contentsId,
       category: this.categorize(request),
+      requestUrl: request.url,
+      // A página que a aba pediu por último (FEAT-056); serve também à exceção por site.
+      pageUrl: (contentsId === null ? undefined : this.navigations.get(contentsId)) ?? null,
     };
     for (const listener of this.listeners) listener(event);
   }

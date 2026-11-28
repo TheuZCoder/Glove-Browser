@@ -1,0 +1,20 @@
+/* Avisos de licença (FEAT-028): texto puro, rolando dentro da moldura das configurações. */
+.licenses-text {
+  margin: 16px 0 0;
+  padding: 14px;
+  font:
+    12px/1.5 ui-monospace,
+    'Cascadia Mono',
+    'DejaVu Sans Mono',
+    monospace;
+  color: light-dark(#161b29, #d5dbea);
+  background: light-dark(#e8ebf1, #191d29);
+  border: 1px solid light-dark(#d9dbe4, #323746);
+  border-radius: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.licenses-text:focus-visible {
+  outline: 2px solid light-dark(#1740a1, #7aa2ff);
+  outline-offset: 2px;
+}

@@ -1,3 +1,4 @@
+import { isOneOf, isRecord } from '../../../contracts/guards';
 /**
  * Zoom por site (FEAT-022, RF-NAV-08). Os passos são os do Chrome, para o usuário reconhecer
  * os valores. 1 é 100%: um site em 100% não é guardado.
@@ -20,7 +21,7 @@ export function stepZoom(current: number, direction: 1 | -1): number {
 }
 
 export function isZoomStep(value: unknown): value is number {
-  return typeof value === 'number' && (ZOOM_STEPS as readonly number[]).includes(value);
+  return isOneOf(ZOOM_STEPS, value);
 }
 
 const SITE = /^[a-z0-9.:-]{1,253}$/;
@@ -34,8 +35,8 @@ export function withSiteZoom(zooms: SiteZooms, site: string, factor: number): Si
 
 /** Lê o que foi salvo, descartando sites e valores inválidos e o que passar do limite. */
 export function normalizeSiteZooms(raw: unknown): SiteZooms {
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return {};
-  const entries = Object.entries(raw as Record<string, unknown>).filter(
+  if (!isRecord(raw)) return {};
+  const entries = Object.entries(raw).filter(
     (entry): entry is [string, number] =>
       SITE.test(entry[0]) && isZoomStep(entry[1]) && entry[1] !== DEFAULT_ZOOM,
   );

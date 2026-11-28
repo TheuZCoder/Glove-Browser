@@ -1,0 +1,33 @@
+{
+  "version": 12,
+  "adblockEnabled": false,
+  "protectionExceptions": ["banco.com.br", "exemplo.com"],
+  "filterUpdatesEnabled": false,
+  "blockThirdPartyCookies": false,
+  "sitePermissions": {
+    "meet.exemplo.com": {
+      "camera": "allow",
+      "microphone": "allow"
+    },
+    "spam.test": {
+      "notifications": "block"
+    }
+  },
+  "resourceProfile": "economy",
+  "searchEngine": "mojeek",
+  "askDownloadLocation": false,
+  "restoreSession": true,
+  "autoUpdate": false,
+  "siteZoom": {
+    "exemplo.com": 1.5
+  },
+  "proxy": {
+    "server": {
+      "kind": "socks5",
+      "host": "127.0.0.1",
+      "port": 9050
+    },
+    "normalWindows": true,
+    "privateWindows": false
+  }
+}

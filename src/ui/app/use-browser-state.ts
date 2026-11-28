@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { BrowserState } from '../../contracts/browser-state';
 import { NO_PROXY } from '../../contracts/proxy';
+import { SYSTEM_SECURE_DNS } from '../../contracts/secure-dns';
 import type { GloveError } from '../../contracts/result';
 
 const INITIAL_STATE: BrowserState = {
@@ -20,6 +21,7 @@ const INITIAL_STATE: BrowserState = {
   downloads: [],
   proxied: false,
   tor: null,
+  presenting: false,
   settings: {
     searchEngine: null,
     resourceProfile: 'balanced',
@@ -28,9 +30,18 @@ const INITIAL_STATE: BrowserState = {
     sitePermissions: [],
     askDownloadLocation: true,
     restoreSession: false,
+    clearOnExit: { enabled: false, keepSites: [] },
     autoUpdate: true,
     updateStatus: 'unsupported',
     proxy: NO_PROXY,
+    secureDns: SYSTEM_SECURE_DNS,
+    cpuUnlimitedSites: [],
+    learnedFingerprinters: [],
+    quarantineExternalLinks: true,
+    vaultSites: [],
+    appearance: 'dark',
+    forceDarkPages: false,
+    forceDarkPagesNow: false,
   },
 };
 

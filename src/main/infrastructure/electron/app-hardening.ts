@@ -1,8 +1,12 @@
 import type { App, Menu } from 'electron';
+import { blinkSettings } from './appearance';
+import { shareProcessPerSite } from './process-model';
 
 export type AppHardeningOptions = {
   /** Preferência do usuário (FEAT-005); só vale se aplicada antes de `app.whenReady()`. */
   blockThirdPartyCookies: boolean;
+  /** Escurecer sites sem modo escuro (FEAT-065); também só vale antes de `whenReady()`. */
+  forceDarkPages: boolean;
   /** `Menu` do Electron; o menu padrão sai (checklist de segurança do Electron). */
   menu: Pick<typeof Menu, 'setApplicationMenu'>;
 };
@@ -20,6 +24,9 @@ export function hardenApp(app: App, options: AppHardeningOptions): void {
   // atalhos do Glove são tratados à parte, em `before-input-event`. Sem ele, menos memória.
   options.menu.setApplicationMenu(null);
 
+  // FEAT-064: abas do mesmo site dividem um processo; sites e sessões diferentes, nunca.
+  shareProcessPerSite(app.commandLine);
+
   // RF-PRV-03 / ADR-0011: o Electron não expõe a configuração de cookies de terceiros do
   // Chrome. Esta opção do Chromium liga o bloqueio no serviço de rede, para todas as sessões:
   // cookies não são enviados nem gravados em contexto de terceiro (cabeçalhos e
@@ -32,6 +39,15 @@ export function hardenApp(app: App, options: AppHardeningOptions): void {
   // RF-PRV-11 (FEAT-034, D-11 = A): a lista de fontes instaladas é um dos traços mais
   // distintivos de um computador. Sem a API, a página não pede a lista nem por permissão.
   app.commandLine.appendSwitch('disable-blink-features', 'FontAccess');
+
+  // RF-PRV-08 / ADR-0005 (FEAT-039): sem isto, um `<link rel="dns-prefetch">` da página faz o
+  // Glove resolver o nome mesmo que nada daquele site seja carregado (e o bloqueador nunca vê,
+  // porque não é requisição). `tests/e2e/privacy.spec.ts` falha se a opção parar de valer.
+  // A mesma opção leva o modo escuro forçado dos sites (FEAT-065).
+  app.commandLine.appendSwitch(
+    'blink-settings',
+    blinkSettings({ forceDarkPages: options.forceDarkPages }),
+  );
 
   app.on('web-contents-created', (_event, contents) => {
     contents.on('will-attach-webview', (event) => {
