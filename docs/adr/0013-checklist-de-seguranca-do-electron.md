@@ -30,7 +30,7 @@ O RNF-SEG-09 pede que todo item do [checklist oficial de segurança do Electron]
 | 17 | Validar o remetente de toda mensagem IPC | ✅ | O roteador recusa o pedido que não vem de uma janela da UI ou que não vem do quadro principal dela, como um iframe (`isMainFrame`, nesta revisão). A entrada é validada com Valibot (ADR-0008). |
 | 18 | Evitar `file://`, preferir protocolo próprio | ✅ com o FEAT-025 | A UI passa a ser servida por `glove://ui/` no FEAT-025 (PR #30), que também tira os privilégios extras do `file://`. |
 | 19 | Conferir os Fuses | ✅ com o FEAT-025 | Os Fuses estão endurecidos no empacotamento (FEAT-025, RNF-SEG-06). |
-| 20 | Não expor APIs do Electron a conteúdo não confiável | ✅ | O preload da UI expõe só funções tipadas em `window.glove`, nunca o `ipcRenderer`. As abas não recebem o preload da UI (RNF-SEG-02). |
+| 20 | Não expor APIs do Electron a conteúdo não confiável | ✅ | O preload da UI expõe só funções tipadas em `window.glove`, nunca o `ipcRenderer`. As abas não recebem o preload da UI (RNF-SEG-02). Elas recebem scripts no mundo isolado, sem `contextBridge`: o cosmético do bloqueador (`src/preload/blocker`) e o da página (`src/preload/page`: escudo de formulário e detector de fingerprinting). Os scripts da página não os alcançam. Os canais deles (`glove-cosmetic:*`, escudo e fingerprinting) conferem forma, tamanho e endereço do que chega e, nos da página, o quadro principal. O roteador da UI recusa qualquer aba. |
 
 ## Achados corrigidos nesta revisão
 - **IPC de iframe (item 17):** antes, qualquer quadro da janela da UI era aceito. A UI não tem iframes, mas agora o remetente precisa ser o quadro principal.
@@ -44,6 +44,8 @@ O RNF-SEG-09 pede que todo item do [checklist oficial de segurança do Electron]
 - **Electron 45.4.1 → 45.5.0** (item 16).
 - **Teste em execução (itens 2 a 4, 6, 8, 9, 11 e 18):** o [FEAT-066](../spec/features/066-pagina-hostil.md) abre uma página hostil e confere as `webPreferences` de todo `WebContents` vivo.
 - **Link do Windows virando opção do Chromium (item 15):** o registro passava `"%1"` sem `--`, e um link com aspas podia trazer opções como `--disable-web-security`. Corrigido no [FEAT-068](../spec/features/068-link-do-windows-sem-opcoes.md).
+- **Scripts das abas (item 20):** a revisão anterior só citava o preload do Ghostery. Agora a tabela lista os três scripts do mundo isolado. O canal cosmético passa a recusar endereço que não seja `http(s)` ou que passe de 8 KB ([FEAT-070](../spec/features/070-scripts-das-abas-revisados.md)).
+- **Permissões do perfil (RNF-SEG-08):** medido no Linux que a pasta do perfil nasce com `0700`. Nada a mudar.
 
 ## Consequências
 - A cada versão principal do Electron, rever esta tabela: o checklist oficial pode ganhar itens.

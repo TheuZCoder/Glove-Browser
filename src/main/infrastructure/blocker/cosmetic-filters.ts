@@ -7,6 +7,7 @@ import {
   type CosmeticFeatures,
 } from '../../../contracts/cosmetic-filters';
 import type { Logger } from '../../application/ports';
+import { isSafeWebUrl } from '../../domain/navigation';
 
 /** O que a página recebe no início do documento (BUG-004). */
 export type PageStart = { styles: string; scripts: string[] };
@@ -64,6 +65,18 @@ function isTextList(value: unknown): value is string[] {
   );
 }
 
+/** Endereços maiores que isso não são de uma página de verdade. */
+export const MAX_COSMETIC_URL_LENGTH = 8192;
+
+/**
+ * O endereço que o script da página mandou, conferido (FEAT-070): texto `http(s)` de tamanho
+ * razoável, ou `null`. Um processo de página comprometido manda qualquer coisa por este canal.
+ */
+export function pageUrlOf(url: unknown): string | null {
+  if (typeof url !== 'string' || url.length > MAX_COSMETIC_URL_LENGTH) return null;
+  return isSafeWebUrl(url) ? url : null;
+}
+
 /** O que veio da página, conferido; `null` se não tem a forma esperada. */
 export function featuresOf(input: unknown): CosmeticFeatures | null {
   if (typeof input !== 'object' || input === null) return null;
@@ -86,8 +99,9 @@ function insertStyles(sender: WebContents, styles: string): void {
   if (styles !== '') void sender.insertCSS(styles, { cssOrigin: 'user' });
 }
 
-function startReply(engineFor: CosmeticEngineLookup, event: IpcMainEvent, url: unknown) {
-  if (typeof url !== 'string') return null;
+function startReply(engineFor: CosmeticEngineLookup, event: IpcMainEvent, input: unknown) {
+  const url = pageUrlOf(input);
+  if (url === null) return null;
   const engine = engineFor(event, url);
   const start = engine ? pageStart(engine, url) : null;
   if (!start) return null;
@@ -98,11 +112,12 @@ function startReply(engineFor: CosmeticEngineLookup, event: IpcMainEvent, url: u
 function onFeatures(
   engineFor: CosmeticEngineLookup,
   event: IpcMainInvokeEvent,
-  url: unknown,
+  address: unknown,
   input: unknown,
 ): void {
+  const url = pageUrlOf(address);
   const features = featuresOf(input);
-  if (typeof url !== 'string' || !features) return;
+  if (url === null || !features) return;
   const engine = engineFor(event, url);
   if (engine) insertStyles(event.sender, featureStyles(engine, url, features));
 }
