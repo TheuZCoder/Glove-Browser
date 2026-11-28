@@ -13,6 +13,8 @@ const TEST_TOR_SWITCH = 'glove-test-tor';
 const TEST_HOME_SWITCH = 'glove-test-home';
 /** Suspende abas depois de poucos milissegundos em vez de esperar o perfil (FEAT-007). */
 const TEST_SUSPEND_SWITCH = 'glove-test-suspend-after-ms';
+/** Congela abas de fundo depois de poucos milissegundos em vez de esperar o perfil (FEAT-095). */
+const TEST_FREEZE_SWITCH = 'glove-test-freeze-after-ms';
 /** Mede o uso de CPU das abas a cada N ms em vez de 10 s (FEAT-053). */
 const TEST_CPU_SAMPLE_SWITCH = 'glove-test-cpu-sample-ms';
 /** Finge falta de memória e confere a cada N ms, com N ms mínimos no fundo (FEAT-045). */
@@ -45,25 +47,27 @@ export function importHome(): string {
   return testSwitch(TEST_HOME_SWITCH) ?? app.getPath('home');
 }
 
-export function testSuspendAfterMs(): number | null {
-  const text = testSwitch(TEST_SUSPEND_SWITCH);
+function positiveIntegerSwitch(name: string): number | null {
+  const text = testSwitch(name);
   if (text === null) return null;
   const value = Number(text);
   return Number.isInteger(value) && value > 0 ? value : null;
+}
+
+export function testSuspendAfterMs(): number | null {
+  return positiveIntegerSwitch(TEST_SUSPEND_SWITCH);
+}
+
+export function testFreezeAfterMs(): number | null {
+  return positiveIntegerSwitch(TEST_FREEZE_SWITCH);
 }
 
 /** Prazo curto e memória sempre em falta, para o E2E da pressão de memória; `null` fora dele. */
 export function testMemoryPressureMs(): number | null {
-  const text = testSwitch(TEST_MEMORY_PRESSURE_SWITCH);
-  if (text === null) return null;
-  const value = Number(text);
-  return Number.isInteger(value) && value > 0 ? value : null;
+  return positiveIntegerSwitch(TEST_MEMORY_PRESSURE_SWITCH);
 }
 
 /** Intervalo curto entre medições de CPU, para o E2E do orçamento; `null` fora dele. */
 export function testCpuSampleMs(): number | null {
-  const text = testSwitch(TEST_CPU_SAMPLE_SWITCH);
-  if (text === null) return null;
-  const value = Number(text);
-  return Number.isInteger(value) && value > 0 ? value : null;
+  return positiveIntegerSwitch(TEST_CPU_SAMPLE_SWITCH);
 }

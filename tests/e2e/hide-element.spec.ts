@@ -18,8 +18,7 @@ async function stubMenuAndDialog(app: ElectronApplication): Promise<void> {
     Menu.prototype.popup = function (this: Electron.Menu) {
       (globalThis as { lastMenu?: Electron.Menu }).lastMenu = this;
     };
-    dialog.showMessageBox = (() =>
-      Promise.resolve({ response: 0, checkboxChecked: false })) as typeof dialog.showMessageBox;
+    dialog.showMessageBox = () => Promise.resolve({ response: 0, checkboxChecked: false });
   });
 }
 
@@ -27,7 +26,7 @@ function page(app: ElectronApplication, code: string): Promise<unknown> {
   return app.evaluate(async ({ BrowserWindow }, script) => {
     const [window] = BrowserWindow.getAllWindows();
     const view = window?.contentView.children[0] as Electron.WebContentsView | undefined;
-    return view?.webContents.executeJavaScript(script);
+    return (await view?.webContents.executeJavaScript(script)) as unknown;
   }, code);
 }
 

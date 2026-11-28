@@ -17,7 +17,9 @@ import type { PopupAcceptor, PopupContents, TabView, TabViewEvents } from './por
 import { tabViewEvents } from './tab-events';
 import { sessionWindowOf, tabStates } from './tab-states';
 import { idAtShortcut, moveInList, neighborId, pinnedCount, stepPosition } from './tab-positions';
+import type { SuspendableWindow } from './suspension-scheduler';
 import type { TabHost } from './tab-host';
+import { tabFreezingOf } from './tab-freezing';
 import { TabLoader } from './tab-loader';
 import type { TabManagerOptions } from './tab-manager-options';
 import {
@@ -63,6 +65,8 @@ export class TabManager {
   private readonly closedTabs = new ClosedTabs();
   private readonly host: TabHost;
   private readonly loader: TabLoader;
+  /** As abas de fundo desta janela para o agendador do congelamento (FEAT-095). */
+  readonly freezing: SuspendableWindow;
 
   constructor(private readonly options: TabManagerOptions) {
     this.host = {
@@ -76,6 +80,7 @@ export class TabManager {
       now: () => this.now(),
     };
     this.loader = new TabLoader(this.host, (id) => this.eventsFor(id));
+    this.freezing = tabFreezingOf(this.tabs, () => this.activeTabId, this.host);
   }
 
   get activeId(): number | null {

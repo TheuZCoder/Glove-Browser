@@ -125,6 +125,7 @@ Mesmo tipo de contêiner, `develop` depois do PR #132, Electron 45.5.0. Nesse di
 | Sonda de fingerprinting sem ler os protótipos do WebGL até a página criar um contexto ([FEAT-082](../spec/features/082-sonda-webgl-sob-demanda.md)) | Mediana de 3 rodadas alternadas: 30 abas 696,3 → 674,0 MB, 10 abas 453,5 → 446,7 MB; o resto no ruído | Adotado |
 | Custo dos scripts das abas, medido tirando cada um | Script de página (escudo, fingerprinting, GPC): ~0,9 MB por aba, quase todo da leitura do WebGL; script cosmético: ~0,3 MB por aba | Só o WebGL valia mexer |
 | `--disable-renderer-backgrounding` | Os despertares das abas de fundo vão de 1/s para 0 (12 → 3/s com 10 abas), sem mudar a CPU ociosa (0,1%) | Descartado: tira a prioridade baixa das abas de fundo, que deixa a da frente responder primeiro quando a CPU aperta |
+| Congelar as abas de fundo pelo ciclo de vida do Chromium ([FEAT-095](../spec/features/095-congelar-abas.md)), medido com `GLOVE_MEASURE=freeze` em `background-freeze.spec.ts`: 10 abas com temporizador e worker, 9 de fundo | CPU 24,4% → 4,3%, despertares 19 → 10/s, memória 454,8 → 450,9 MB; ligar o depurador, congelar e soltar: menos de 1 ms por aba | Adotado (5 min no Equilíbrio, 1 min no Economia) |
 | `IntensiveWakeUpThrottling` com 1 s de carência, `--disable-background-timer-throttling` | Sem efeito nos despertares: a página de teste não tem temporizador; o 1/s vem do processo da aba em segundo plano | Descartado |
 
 ## Limites conhecidos

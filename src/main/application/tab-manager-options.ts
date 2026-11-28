@@ -28,6 +28,8 @@ export type TabManagerOptions = {
   removesTrackingParams?: (url: string) => boolean;
   /** Câmera ou microfone liberados para a página da aba: nunca suspender (RF-RES-02). */
   usesCameraOrMicrophone?: (contentsId: number, url: string) => boolean;
+  /** A página pode mandar notificações: nunca congelar, para chat e e-mail chegarem (FEAT-095). */
+  sendsNotifications?: (contentsId: number, url: string) => boolean;
   /** Câmera e microfone que a página da aba começou a usar (RF-PRM-04). */
   mediaCaptureOf?: (contentsId: number) => readonly MediaCaptureKind[];
   /** Onde as visitas são registradas (FEAT-019). As janelas privadas não recebem: nada é gravado. */
