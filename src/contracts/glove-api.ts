@@ -15,7 +15,7 @@ import type {
 import type { BrowserState } from './browser-state';
 import type { ClearDataInput } from './clear-data';
 import type { AddressSuggestion } from './suggestions';
-import type { HistorySearchResult } from './history';
+import type { HistorySearchResult, TopSite } from './history';
 import type { OverlayResult, PageOverlay } from './channels';
 import type { PermissionAnswer, PermissionKind } from './permissions';
 import type { ProxySettings } from './proxy';
@@ -155,6 +155,10 @@ export type GloveAPI = {
     search(query: string, before: number | null): Promise<Result<HistorySearchResult>>;
     remove(id: number): Promise<Result<void>>;
     clear: Command;
+    /** Os sites mais visitados nos últimos 30 dias, para a nova guia (FEAT-096). */
+    topSites(): Promise<Result<TopSite[]>>;
+    /** Tira o site dos mais visitados; o histórico dele fica. */
+    hideTopSite(site: string): Promise<Result<void>>;
   };
   browsingData: {
     /** Limpar dados de navegação por período e site (FEAT-023). */

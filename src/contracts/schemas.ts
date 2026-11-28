@@ -129,6 +129,8 @@ export const invokeInputSchemas = {
     v.maxValue(Number.MAX_SAFE_INTEGER),
   ),
   'history:clear': noInput,
+  'history:top-sites': noInput,
+  'history:hide-top-site': site,
   'data:clear': v.strictObject({
     period: v.picklist(CLEAR_DATA_PERIODS),
     site: v.nullable(v.pipe(v.string(), v.maxLength(MAX_CLEAR_SITE_LENGTH))),

@@ -246,4 +246,46 @@ describe('SqliteHistoryRepository', () => {
     }
     expect(history.originsOf('gatos.example', 2)).toHaveLength(2);
   });
+
+  describe('mais visitados (FEAT-096)', () => {
+    it('soma as visitas por site e abre na origem da página mais visitada', () => {
+      const history = open();
+      for (let visit = 0; visit < 3; visit += 1) {
+        history.recordVisit('https://www.video.example/assistir?v=1', NOW - HOUR);
+      }
+      history.recordVisit('https://m.video.example/', NOW - HOUR);
+      history.recordVisit('https://news.example/a', NOW - HOUR);
+      history.recordVisit('https://news.example/b', NOW - HOUR);
+      history.recordVisit('glove://settings', NOW - HOUR);
+      expect(history.topSites(NOW - 24 * HOUR, 8)).toEqual([
+        { site: 'video.example', url: 'https://www.video.example/' },
+        { site: 'news.example', url: 'https://news.example/' },
+      ]);
+    });
+
+    it('só conta visitas desde a data pedida e respeita o limite', () => {
+      const history = open();
+      history.recordVisit('https://velho.example/', NOW - 48 * HOUR);
+      history.recordVisit('https://a.example/', NOW - HOUR);
+      history.recordVisit('https://b.example/', NOW - HOUR);
+      expect(history.topSites(NOW - 24 * HOUR, 1)).toHaveLength(1);
+      expect(history.topSites(NOW - 24 * HOUR, 8).map(({ site }) => site)).not.toContain(
+        'velho.example',
+      );
+    });
+
+    it('o site tirado some da lista, mas o histórico dele fica; limpar tudo zera a lista', () => {
+      const history = open();
+      history.recordVisit('https://a.example/', NOW - HOUR);
+      history.hideTopSite('a.example');
+      history.hideTopSite('a.example');
+      expect(history.topSites(0, 8)).toEqual([]);
+      expect(history.search({ query: '', before: null }).entries).toHaveLength(1);
+
+      history.clear();
+      history.recordVisit('https://a.example/', NOW - HOUR);
+      expect(history.topSites(0, 8)).toEqual([{ site: 'a.example', url: 'https://a.example/' }]);
+      expect(logger.error).not.toHaveBeenCalled();
+    });
+  });
 });

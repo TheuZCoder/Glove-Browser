@@ -138,6 +138,8 @@ const api: GloveAPI = {
   history: {
     search: (query, before) => invoke(InvokeChannel.searchHistory, { query, before }),
     remove: (id) => invoke(InvokeChannel.removeHistoryEntry, id),
+    topSites: () => invoke(InvokeChannel.topSites, undefined),
+    hideTopSite: (site) => invoke(InvokeChannel.hideTopSite, site),
     clear: () => invoke(InvokeChannel.clearHistory),
   },
   browsingData: {

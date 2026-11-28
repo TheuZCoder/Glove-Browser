@@ -20,7 +20,7 @@ import type { ClearDataInput } from './clear-data';
 import type { ClearOnExitSettings } from './clear-on-exit';
 import type { AddressSuggestion } from './suggestions';
 import type { ExternalProtocolAnswerInput } from './external-protocols';
-import type { HistorySearchInput, HistorySearchResult } from './history';
+import type { HistorySearchInput, HistorySearchResult, TopSite } from './history';
 import type { PermissionAnswer, PermissionKind } from './permissions';
 import type { ProxySettings } from './proxy';
 import type { SecureDnsSettings } from './secure-dns';
@@ -98,6 +98,8 @@ export const InvokeChannel = {
   searchHistory: 'history:search',
   removeHistoryEntry: 'history:remove',
   clearHistory: 'history:clear',
+  topSites: 'history:top-sites',
+  hideTopSite: 'history:hide-top-site',
   clearBrowsingData: 'data:clear',
   listBookmarks: 'bookmarks:list',
   toggleBookmark: 'bookmarks:toggle',
@@ -204,6 +206,8 @@ export type InvokeContract = {
   'history:search': { input: HistorySearchInput; output: HistorySearchResult };
   'history:remove': { input: number; output: void };
   'history:clear': { input: undefined; output: void };
+  'history:top-sites': { input: undefined; output: TopSite[] };
+  'history:hide-top-site': { input: string; output: void };
   /** Limpar dados de navegação da sessão normal, por período e site (FEAT-023). */
   'data:clear': { input: ClearDataInput; output: void };
   /** Favoritos (FEAT-020). A árvore inteira, só quando a página de favoritos pede. */

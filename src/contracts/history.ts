@@ -16,6 +16,18 @@ export type HistorySearchInput = { query: string; before: number | null };
 /** Uma página de resultados, da visita mais recente para a mais antiga. */
 export type HistorySearchResult = { entries: HistoryEntry[]; hasMore: boolean };
 
+/** Um dos sites mais visitados, para a nova guia (FEAT-096). */
+export type TopSite = {
+  /** O site (domínio registrável), que também é o nome mostrado. */
+  site: string;
+  /** Onde abrir: a origem da página mais visitada do site. */
+  url: string;
+};
+
+/** Quantos sites a nova guia mostra, e de quantos dias de histórico. */
+export const TOP_SITES_LIMIT = 8;
+export const TOP_SITES_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+
 /** Quantos resultados cada busca devolve. */
 export const HISTORY_PAGE_SIZE = 100;
 /** Tamanho máximo do texto buscado no histórico. */
