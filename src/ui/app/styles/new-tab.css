@@ -107,7 +107,8 @@
   outline: none;
   background: transparent;
   border: 0;
-  color: white;
+  /* FEAT-084: no claro era branco no fundo branco, e o texto digitado sumia. */
+  color: light-dark(#121721, #fff);
   font-size: 14px;
 }
 .home-search input::placeholder {
