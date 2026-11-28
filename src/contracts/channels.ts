@@ -120,6 +120,7 @@ export const InvokeChannel = {
   closeTask: 'tasks:close',
   listConnections: 'connections:list',
   getFossil: 'tabs:fossil',
+  openReader: 'tabs:open-reader',
   releaseCpu: 'tabs:release-cpu',
   toggleNetworkCut: 'tabs:toggle-network-cut',
   toggleMute: 'tabs:toggle-mute',
@@ -235,6 +236,8 @@ export type InvokeContract = {
   'connections:list': { input: undefined; output: ConnectionsState };
   /** Foto e texto da aba ativa suspensa; `null` sem cópia (FEAT-052). */
   'tabs:fossil': { input: undefined; output: TabFossil | null };
+  /** Modo leitura da aba ativa; `false` se a página não tem artigo (FEAT-086). */
+  'tabs:open-reader': { input: undefined; output: boolean };
   /** Libera do orçamento de CPU o site da aba ativa, de vez (FEAT-053). */
   'tabs:release-cpu': { input: undefined; output: void };
   'tabs:toggle-network-cut': { input: undefined; output: void };

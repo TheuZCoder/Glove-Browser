@@ -77,6 +77,7 @@ const api: GloveAPI = {
     stopFindInPage: () => invoke(InvokeChannel.stopFindInPage),
     openBlockedPopup: (index) => invoke(InvokeChannel.openBlockedPopup, index),
     fossil: () => invoke(InvokeChannel.getFossil),
+    openReader: () => invoke(InvokeChannel.openReader),
     releaseCpu: () => invoke(InvokeChannel.releaseCpu),
     toggleNetworkCut: () => invoke(InvokeChannel.toggleNetworkCut),
     toggleMute: (tabId) => invoke(InvokeChannel.toggleMute, tabId),

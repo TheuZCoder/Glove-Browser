@@ -6,6 +6,16 @@
   padding: 0;
   display: grid;
 }
+.address-reader {
+  color: light-dark(#596277, #768096);
+  border: 0;
+  background: none;
+  padding: 0;
+  display: grid;
+}
+.address-reader:hover {
+  color: light-dark(#1c2435, #e3e8f4);
+}
 .address-star:hover,
 .address-star.bookmarked {
   color: light-dark(#835500, #f2c46d);

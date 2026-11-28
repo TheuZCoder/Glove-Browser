@@ -65,6 +65,8 @@ export type GloveAPI = {
     openBlockedPopup(index: number): Promise<Result<void>>;
     /** Foto e texto da aba ativa suspensa, para ler sem recarregar (FEAT-052). */
     fossil(): Promise<Result<TabFossil | null>>;
+    /** Modo leitura da aba ativa: `false` se a página não tem artigo (FEAT-086). */
+    openReader(): Promise<Result<boolean>>;
     /** Tira do orçamento de CPU o site da aba ativa (FEAT-053). */
     releaseCpu: Command;
     /** Corta ou devolve a rede da aba ativa (FEAT-054). */
