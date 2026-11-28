@@ -1,4 +1,4 @@
-import { History, Star } from 'lucide-react';
+import { AppWindow, History, Star } from 'lucide-react';
 import type { AddressSuggestion } from '../../../contracts/suggestions';
 import { t } from '../../i18n';
 
@@ -6,8 +6,14 @@ type SuggestionListProps = {
   id: string;
   suggestions: readonly AddressSuggestion[];
   highlighted: number;
-  onChoose: (url: string) => void;
+  onChoose: (suggestion: AddressSuggestion) => void;
 };
+
+function SourceIcon({ source }: { source: AddressSuggestion['source'] }) {
+  if (source === 'tab') return <AppWindow size={14} aria-hidden="true" />;
+  if (source === 'bookmark') return <Star size={14} aria-label={t.addressBar.fromBookmarks} />;
+  return <History size={14} aria-label={t.addressBar.fromHistory} />;
+}
 
 /** As sugestões da barra de endereço (FEAT-021), ligadas ao campo por `aria-activedescendant`. */
 export function SuggestionList({ id, suggestions, highlighted, onChoose }: SuggestionListProps) {
@@ -30,16 +36,16 @@ export function SuggestionList({ id, suggestions, highlighted, onChoose }: Sugge
             event.preventDefault();
           }}
           onClick={() => {
-            onChoose(suggestion.url);
+            onChoose(suggestion);
           }}
         >
-          {suggestion.source === 'bookmark' ? (
-            <Star size={14} aria-label={t.addressBar.fromBookmarks} />
-          ) : (
-            <History size={14} aria-label={t.addressBar.fromHistory} />
-          )}
+          <SourceIcon source={suggestion.source} />
           <span className="address-suggestion-title">{suggestion.title || suggestion.url}</span>
-          <span className="address-suggestion-url">{suggestion.url}</span>
+          {suggestion.source === 'tab' ? (
+            <span className="address-suggestion-tab">{t.addressBar.switchToTab}</span>
+          ) : (
+            <span className="address-suggestion-url">{suggestion.url}</span>
+          )}
         </li>
       ))}
     </ul>

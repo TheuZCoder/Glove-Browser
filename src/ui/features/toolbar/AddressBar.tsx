@@ -1,6 +1,7 @@
 import { BookOpen, Globe2, LockKeyhole, Search, Star, X } from 'lucide-react';
 import { useEffect, useId, useRef, type SubmitEvent } from 'react';
 import type { TabState } from '../../../contracts/browser-state';
+import type { AddressSuggestion } from '../../../contracts/suggestions';
 import { t } from '../../i18n';
 import { SuggestionList } from './SuggestionList';
 import { useAddressInput } from './use-address-input';
@@ -8,6 +9,8 @@ import { useAddressInput } from './use-address-input';
 type AddressBarProps = {
   activeTab: TabState | undefined;
   onNavigate: (address: string) => void;
+  /** Vai para a aba aberta que a sugestão apontou (FEAT-088). */
+  onSwitchToTab: (tabId: number) => void;
   onToggleBookmark: () => void;
   onResetZoom: () => void;
   /** Modo leitura da página (FEAT-086). */
@@ -106,9 +109,24 @@ function BookmarkStar({ bookmarked, onToggle }: { bookmarked: boolean; onToggle:
   );
 }
 
+/** Abre o escolhido; o site que já está aberto vai para a aba, sem abrir outra (FEAT-088). */
+function choose(
+  chosen: AddressSuggestion | undefined,
+  input: ReturnType<typeof useAddressInput>,
+  actions: Pick<AddressBarProps, 'onNavigate' | 'onSwitchToTab'>,
+): void {
+  if (chosen?.source === 'tab') {
+    input.stopEditing();
+    actions.onSwitchToTab(chosen.tabId);
+  } else {
+    actions.onNavigate(input.commit(chosen?.url));
+  }
+}
+
 export function AddressBar({
   activeTab,
   onNavigate,
+  onSwitchToTab,
   onToggleBookmark,
   onResetZoom,
   onOpenReader,
@@ -127,14 +145,14 @@ export function AddressBar({
     [],
   );
 
-  function go(chosen?: string): void {
-    onNavigate(input.commit(chosen));
+  function go(chosen?: AddressSuggestion): void {
+    choose(chosen, input, { onNavigate, onSwitchToTab });
     inputRef.current?.blur();
   }
 
   function submit(event: SubmitEvent<HTMLFormElement>): void {
     event.preventDefault();
-    go(input.highlightedSuggestion()?.url);
+    go(input.highlightedSuggestion());
   }
 
   return (

@@ -29,6 +29,8 @@ type ToolbarProps = {
   onStop: () => void;
   onHome: () => void;
   onNavigate: (address: string) => void;
+  /** A sugestão "Ir para a aba" (FEAT-088). */
+  onSwitchToTab: (tabId: number) => void;
   onOpenPrivateWindow: () => void;
   /** Janela que sai pela rede Tor (FEAT-035). */
   onOpenTorWindow: () => void;
@@ -143,6 +145,7 @@ export function Toolbar(props: ToolbarProps) {
       <AddressBar
         activeTab={activeTab}
         onNavigate={props.onNavigate}
+        onSwitchToTab={props.onSwitchToTab}
         onToggleBookmark={props.onToggleBookmark}
         onResetZoom={props.onResetZoom}
         onOpenReader={props.onOpenReader}

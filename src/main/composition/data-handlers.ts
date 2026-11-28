@@ -3,7 +3,7 @@ import {
   type BrowsingDataCleaner,
   type ClearBrowsingDataDependencies,
 } from '../application/clear-browsing-data';
-import { suggestAddresses } from '../application/address-suggestions';
+import { suggestAddresses, type OpenTab } from '../application/address-suggestions';
 import { siteOf } from '../domain/blocker/site';
 import { MAX_CLEAR_ORIGINS } from '../infrastructure/electron/browsing-data';
 import type { SqliteBookmarkRepository } from '../infrastructure/storage/sqlite-bookmark-repository';
@@ -61,9 +61,27 @@ export function dataHandlers({
         browsingData,
         permissions,
       }),
-    'suggestions:query': (text) =>
-      presenting() ? [] : suggestAddresses(text, { history: history(), bookmarks: bookmarks() }),
+    'suggestions:query': (text, sender) =>
+      presenting()
+        ? []
+        : suggestAddresses(text, {
+            history: history(),
+            bookmarks: bookmarks(),
+            openTabs: otherTabsOf(sender.id, runtimes()),
+          }),
   };
+}
+
+/** As abas com página da janela que pergunta, menos a ativa (FEAT-088). */
+function otherTabsOf(senderId: number, runtimes: Iterable<BrowserRuntime>): OpenTab[] {
+  for (const { window, tabs } of runtimes) {
+    if (window.isDestroyed() || window.webContents.id !== senderId) continue;
+    return tabs
+      .snapshot()
+      .filter((tab) => !tab.isNewTab && tab.url !== '' && tab.id !== tabs.activeId)
+      .map(({ id, url, title }) => ({ id, url, title }));
+  }
+  return [];
 }
 
 /**

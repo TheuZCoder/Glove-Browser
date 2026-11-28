@@ -110,6 +110,9 @@ export function BrowserChrome(props: BrowserChromeProps) {
           run(tabs.open());
         }}
         onNavigate={onNavigate}
+        onSwitchToTab={(tabId) => {
+          run(tabs.activate(tabId));
+        }}
         onOpenPrivateWindow={() => {
           run(windows.openPrivate());
         }}

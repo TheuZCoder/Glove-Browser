@@ -59,6 +59,7 @@ export const chrome = {
     suggestions: 'Sugestões do histórico e dos favoritos',
     fromBookmarks: 'Favorito',
     fromHistory: 'Histórico',
+    switchToTab: 'Ir para a aba',
     bookmark: 'Favoritar esta página (Ctrl+D)',
     unbookmark: 'Tirar dos favoritos (Ctrl+D)',
     secure: 'Conexão HTTPS',
