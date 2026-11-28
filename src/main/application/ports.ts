@@ -38,9 +38,10 @@ export type TabViewEvents = {
   /**
    * A página abriu uma janela nova logo depois de um gesto do usuário (clique, tecla), como
    * `target=_blank` ou `window.open` (FEAT-009). A URL já foi validada. Devolve quem recebe o
-   * conteúdo do pop-up numa aba nova, ou `null` se não cabe mais aba.
+   * conteúdo do pop-up numa aba nova, ou `null` se não cabe mais aba. `inBackground`: Ctrl+clique
+   * ou clique do meio num link, que abre a aba sem tirar o usuário da página (FEAT-085).
    */
-  onPopupRequested(url: string): PopupAcceptor | null;
+  onPopupRequested(url: string, inBackground?: boolean): PopupAcceptor | null;
   /** A página tentou abrir uma janela sem gesto do usuário, e o Glove bloqueou. */
   onPopupBlocked(url: string): void;
   /** A própria página se fechou (`window.close()` num pop-up); a view já não existe. */

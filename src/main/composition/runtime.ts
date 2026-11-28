@@ -5,6 +5,7 @@ import type { DownloadList } from '../application/download-list';
 import type { ProtectionScope } from '../application/ports';
 import type { StatePublisher } from '../application/state-publisher';
 import type { TabManager } from '../application/tab-manager';
+import { isMainFrame, type IpcFrame, type IpcSender } from '../ipc/router';
 
 /** Uma janela do navegador: a UI, as abas dela e a sessão em que as abas navegam. */
 export type BrowserRuntime = {
@@ -26,4 +27,16 @@ export function showInUi(
   if (window.isDestroyed()) return;
   window.webContents.focus();
   window.webContents.send(channel);
+}
+
+/** Só a UI de uma janela aberta, no quadro principal, fala com o processo principal (RNF-SEG-03). */
+export function isTrustedUiSender(
+  runtimes: ReadonlyMap<number, BrowserRuntime>,
+): (sender: IpcSender, frame: IpcFrame | null) => boolean {
+  return (sender, frame) => {
+    const window = runtimes.get(sender.id)?.window;
+    return Boolean(
+      window && !window.isDestroyed() && isMainFrame(frame, window.webContents.mainFrame),
+    );
+  };
 }

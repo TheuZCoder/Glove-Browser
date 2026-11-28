@@ -272,6 +272,7 @@ Uma melhoria pequena por tarde, com teste que trava a acessibilidade.
 As 16 propostas de [docs/PROPOSTAS-MELHORIAS.md](docs/PROPOSTAS-MELHORIAS.md). Matheus pediu todas em 2026-11-28; um PR por item, mesclado na `develop` depois das checagens locais. O que medir regressão de RAM ou CPU fica registrado como descartado.
 
 - [~] **P1** Vídeo em tela cheia cobre a tela, sem a barra do navegador (RF-NAV-16) · [BUG-006](docs/spec/bugs/BUG-006-tela-cheia-do-video.md)
+- [~] **P1** Menu do botão direito em link, imagem, campo, seleção e página; links em segundo plano (RF-NAV-17) · [FEAT-085](docs/spec/features/085-menu-do-botao-direito.md)
 
 ---
 

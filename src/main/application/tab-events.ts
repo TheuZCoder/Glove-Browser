@@ -13,7 +13,7 @@ import type { TabRecord } from './tab-record';
 export type TabEventsDeps = {
   host: TabHost;
   loader: TabLoader;
-  acceptPopup: (url: string) => PopupAcceptor | null;
+  acceptPopup: (url: string, inBackground: boolean) => PopupAcceptor | null;
   close: (id: number) => void;
   /** Id novo para o pedido de abrir outro aplicativo. */
   nextPromptId: () => number;
@@ -135,9 +135,9 @@ function pageRequestEvents(
         if (tab.findText !== null) tab.find = result;
       })();
     },
-    onPopupRequested: (url) => {
+    onPopupRequested: (url, inBackground = false) => {
       // Uma janela nova teria rede: da aba cortada, o pop-up conta como bloqueado (FEAT-054).
-      if (!host.find(id)?.networkCut) return acceptPopup(url);
+      if (!host.find(id)?.networkCut) return acceptPopup(url, inBackground);
       withTab((tab) => (tab.blockedPopups = rememberBlockedPopup(tab.blockedPopups, url)))();
       return null;
     },

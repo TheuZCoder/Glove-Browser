@@ -3,7 +3,6 @@ import type { TabState } from '../../contracts/browser-state';
 import type { PageOverlay } from '../../contracts/channels';
 import type { ExternalProtocolPrompt } from '../../contracts/external-protocols';
 import type { TabFossil } from '../../contracts/fossil';
-import type { MediaCaptureKind } from '../../contracts/permissions';
 import { addToReceipt } from '../domain/trackers/tracker-map';
 import { recordBlock } from '../domain/blocker/block-counter';
 import { oldestBackgroundTab } from '../domain/resources/memory-pressure';
@@ -17,6 +16,7 @@ import type { TaskTab } from '../domain/resources/task-list';
 import { ClosedTabs } from './closed-tabs';
 import type { PopupAcceptor, PopupContents, TabView, TabViewEvents } from './ports';
 import { tabViewEvents } from './tab-events';
+import { tabStates } from './tab-states';
 import type { TabHost } from './tab-host';
 import { TabLoader } from './tab-loader';
 import type { TabManagerOptions } from './tab-manager-options';
@@ -33,20 +33,15 @@ import {
 } from './tab-page';
 import {
   ensureRoomForTab,
-  liveView,
   newTabRecord,
-  pageStatusOf,
   rememberSite,
   type PageFinding,
   showPopup,
   showSavedPage,
   suspensionCandidatesOf,
-  tabStateOf,
   taskTabOf,
   type TabRecord,
 } from './tab-record';
-
-const NO_MEDIA_CAPTURE: readonly MediaCaptureKind[] = [];
 
 export { MAX_CLOSED_TABS } from './closed-tabs';
 export type { TabManagerOptions } from './tab-manager-options';
@@ -88,21 +83,7 @@ export class TabManager {
   }
 
   snapshot(): TabState[] {
-    return this.tabs.map((tab) =>
-      tabStateOf(tab, {
-        site: tabSite(tab),
-        mediaCapture: this.mediaCaptureOf(tab),
-        isBookmarked:
-          !tab.isNewTab && !tab.error && (this.options.isBookmarked?.(tab.url) ?? false),
-        pageStatus: pageStatusOf(tab, this.options),
-      }),
-    );
-  }
-
-  private mediaCaptureOf(tab: TabRecord): readonly MediaCaptureKind[] {
-    const view = liveView(tab);
-    if (!view || tab.isNewTab) return NO_MEDIA_CAPTURE;
-    return this.options.mediaCaptureOf?.(view.contentsId) ?? NO_MEDIA_CAPTURE;
+    return tabStates(this.tabs, this.options);
   }
 
   /** As abas para o gerenciador de tarefas (FEAT-031). */
@@ -148,6 +129,18 @@ export class TabManager {
     ensureRoomForTab(this.tabs.length, this.options.maxTabs);
     const tab = this.addTab(quarantined);
     if (destination !== undefined) void this.loader.load(tab, destination);
+    this.options.onChange();
+  }
+
+  /**
+   * Abre o endereço numa aba nova ao lado da ativa, sem trocar de aba: o link aberto pelo menu
+   * do botão direito (FEAT-085).
+   */
+  openInBackground(address: string): void {
+    const destination = this.loader.resolve(address);
+    ensureRoomForTab(this.tabs.length, this.options.maxTabs);
+    const tab = this.addBackgroundTab();
+    void this.loader.load(tab, destination);
     this.options.onChange();
   }
 
@@ -489,7 +482,7 @@ export class TabManager {
     return tabViewEvents(id, {
       host: this.host,
       loader: this.loader,
-      acceptPopup: (url) => this.acceptPopup(url),
+      acceptPopup: (url, inBackground) => this.acceptPopup(url, inBackground),
       close: (tabId) => {
         this.close(tabId);
       },
@@ -497,23 +490,34 @@ export class TabManager {
     });
   }
 
-  private acceptPopup(url: string): PopupAcceptor | null {
+  private acceptPopup(url: string, inBackground: boolean): PopupAcceptor | null {
     if (this.tabs.length >= this.options.maxTabs) {
       // Um site não deve conseguir derrubar o principal abrindo janelas demais.
       this.options.logger.warn('Glove: pedido de nova aba recusado: limite de abas atingido.');
       return null;
     }
-    return (popup) => this.openPopup(url, popup);
+    return (popup) => this.openPopup(url, popup, inBackground);
   }
 
   /** Abre a aba do pop-up já com a view que o Chromium criou, ligada à página de origem. */
-  private openPopup(url: string, popup: PopupContents): TabView {
-    const tab = this.addTab();
+  private openPopup(url: string, popup: PopupContents, inBackground: boolean): TabView {
+    const tab = inBackground ? this.addBackgroundTab() : this.addTab();
     const view = this.options.surface.createView(this.eventsFor(tab.id), popup);
     showPopup(tab, view, url);
     this.syncVisibility();
     this.options.onChange();
     return view;
+  }
+
+  /**
+   * Cria uma aba logo depois da ativa, sem ativá-la (FEAT-085), como os outros navegadores fazem
+   * com o link aberto em segundo plano. Quem chama avisa a UI.
+   */
+  private addBackgroundTab(): TabRecord {
+    const tab = newTabRecord(this.nextTabId++, this.now());
+    const activeIndex = this.tabs.findIndex(({ id }) => id === this.activeTabId);
+    this.tabs.splice(activeIndex + 1, 0, tab);
+    return tab;
   }
 
   /** Cria uma aba de nova guia e a ativa; quem chama avisa a UI. */

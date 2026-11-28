@@ -25,13 +25,14 @@ import { SqliteBookmarkRepository } from './infrastructure/storage/sqlite-bookma
 import { registerUiScheme, serveUi } from './infrastructure/electron/ui-protocol';
 import type { SavedWindow } from './domain/session/saved-session';
 import { electronBrowsingData } from './infrastructure/electron/browsing-data';
-import { isMainFrame, registerIpcRouter, type IpcSender } from './ipc/router';
+import { registerIpcRouter, type IpcSender } from './ipc/router';
 import { bookmarkHandlers, toggleActiveBookmark } from './composition/bookmark-handlers';
 import { BROWSING_PARTITION, createBrowsingSessions } from './composition/browsing-sessions';
-import type { BrowserRuntime } from './composition/runtime';
+import { isTrustedUiSender, type BrowserRuntime } from './composition/runtime';
 import { browserSnapshot } from './composition/browser-snapshot';
 import { handleKeyInput } from './composition/key-input';
 import { createTabManager, type TabManagerSources } from './composition/tab-manager-factory';
+import { pageMenuOf } from './composition/page-menu';
 import { watchWindow } from './composition/window-lifecycle';
 import { importHome } from './composition/test-switches';
 import { createTorService } from './composition/tor';
@@ -214,6 +215,11 @@ function openBrowserWindow(
     window,
     partition,
     onKeyInput: (input) => onKeyInput(runtime, input),
+    onContextMenu: pageMenuOf(() => runtime, {
+      preferences: () => preferences,
+      openWindow: openBrowserWindow,
+      logger,
+    }),
   });
   const onChange = () => {
     publisher.schedule();
@@ -353,12 +359,7 @@ function registerIpc(): void {
   registerIpcRouter({
     registrar: ipcMain,
     logger,
-    isTrustedSender: (sender, frame) => {
-      const window = runtimes.get(sender.id)?.window;
-      return Boolean(
-        window && !window.isDestroyed() && isMainFrame(frame, window.webContents.mainFrame),
-      );
-    },
+    isTrustedSender: isTrustedUiSender(runtimes),
     handlers: {
       'browser:get-state': (_input, sender) => snapshot(runtimeOf(sender)),
       ...windowHandlers(runtimeOf, ({ tor }) => {

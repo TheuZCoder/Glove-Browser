@@ -53,6 +53,11 @@ export function resolveNavigation(input: string, searchUrl: string = DEFAULT_SEA
     if (isSafeWebUrl(url)) return new URL(url).toString();
   }
 
+  return searchFor(text, searchUrl);
+}
+
+/** O endereço da busca pelo texto, sempre busca, mesmo que o texto pareça um site (FEAT-085). */
+export function searchFor(text: string, searchUrl: string = DEFAULT_SEARCH_URL): string {
   // Texto colado pode trazer um caractere partido ao meio; ele vira "�" na busca (BUG-003).
   return `${searchUrl}${encodeURIComponent(text.replace(LONE_SURROGATE, '\ufffd'))}`;
 }
