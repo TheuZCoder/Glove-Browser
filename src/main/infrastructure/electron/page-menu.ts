@@ -1,0 +1,150 @@
+import {
+  clipboard,
+  Menu,
+  type BrowserWindow,
+  type ContextMenuParams,
+  type WebContents,
+} from 'electron';
+import {
+  pageMenuEntries,
+  type PageMenuCommand,
+  type PageMenuContext,
+  type PageMenuTarget,
+} from '../../domain/page-menu/page-menu';
+import { withoutTrackingParams } from '../../domain/tracking-params';
+
+/** O que o menu pede ao navegador; o resto ele faz direto na página. */
+export type PageMenuActions = {
+  openInBackground: (url: string) => void;
+  openInPrivateWindow: (url: string) => void;
+  search: (text: string) => void;
+};
+
+/** A parte da página que o menu usa; um teste troca por uma falsa. */
+export type MenuPage = Pick<
+  WebContents,
+  | 'undo'
+  | 'redo'
+  | 'cut'
+  | 'copy'
+  | 'paste'
+  | 'selectAll'
+  | 'reload'
+  | 'downloadURL'
+  | 'copyImageAt'
+  | 'navigationHistory'
+>;
+
+type MenuClick = Pick<ContextMenuParams, 'x' | 'y'> & PageMenuTarget;
+
+/** As ações do navegador e a área de transferência (trocável no teste). */
+export type PageMenuDeps = PageMenuActions & { writeText: (text: string) => void };
+
+type Handler = (click: MenuClick, page: MenuPage, deps: PageMenuDeps) => void;
+
+const HANDLERS: Record<PageMenuCommand, Handler> = {
+  'open-link-in-background': (click, _page, deps) => {
+    deps.openInBackground(click.linkURL);
+  },
+  'open-link-in-private-window': (click, _page, deps) => {
+    deps.openInPrivateWindow(click.linkURL);
+  },
+  // O link copiado já vai sem `utm_*`, `fbclid` e afins (RF-PRV-09).
+  'copy-link': (click, _page, deps) => {
+    deps.writeText(withoutTrackingParams(click.linkURL) ?? click.linkURL);
+  },
+  'open-image-in-background': (click, _page, deps) => {
+    deps.openInBackground(click.srcURL);
+  },
+  // Passa pelo gerenciador de downloads, com a mesma pergunta de onde salvar (FEAT-016).
+  'save-image': (click, page) => {
+    page.downloadURL(click.srcURL);
+  },
+  'copy-image': (click, page) => {
+    page.copyImageAt(click.x, click.y);
+  },
+  'copy-image-address': (click, _page, deps) => {
+    deps.writeText(click.srcURL);
+  },
+  'search-selection': (click, _page, deps) => {
+    deps.search(click.selectionText.trim());
+  },
+  undo: (_click, page) => {
+    page.undo();
+  },
+  redo: (_click, page) => {
+    page.redo();
+  },
+  cut: (_click, page) => {
+    page.cut();
+  },
+  copy: (_click, page) => {
+    page.copy();
+  },
+  paste: (_click, page) => {
+    page.paste();
+  },
+  'select-all': (_click, page) => {
+    page.selectAll();
+  },
+  reload: (_click, page) => {
+    page.reload();
+  },
+  'go-back': (_click, page) => {
+    page.navigationHistory.goBack();
+  },
+  'go-forward': (_click, page) => {
+    page.navigationHistory.goForward();
+  },
+};
+
+/** Executa o item escolhido no menu. */
+export function runPageMenuCommand(
+  command: PageMenuCommand,
+  click: MenuClick,
+  page: MenuPage,
+  deps: PageMenuDeps,
+): void {
+  HANDLERS[command](click, page, deps);
+}
+
+export type PageMenuOptions = {
+  context: Omit<PageMenuContext, 'canGoBack' | 'canGoForward'>;
+  actions: PageMenuActions;
+};
+
+/**
+ * Mostra o menu nativo do botão direito (FEAT-085). Ele é montado a cada clique e descartado ao
+ * fechar: nada fica na memória nem no processo da interface.
+ */
+export function showPageMenu(
+  window: BrowserWindow,
+  page: WebContents,
+  click: ContextMenuParams,
+  { context, actions }: PageMenuOptions,
+): void {
+  if (window.isDestroyed() || page.isDestroyed()) return;
+  const entries = pageMenuEntries(click, {
+    ...context,
+    canGoBack: page.navigationHistory.canGoBack(),
+    canGoForward: page.navigationHistory.canGoForward(),
+  });
+  const template = entries.map((entry) =>
+    entry === null
+      ? { type: 'separator' as const }
+      : {
+          label: entry.label,
+          enabled: entry.enabled,
+          click: () => {
+            if (page.isDestroyed()) return;
+            runPageMenuCommand(entry.command, click, page, {
+              ...actions,
+              writeText: (text) => {
+                void clipboard.writeText(text);
+              },
+            });
+          },
+        },
+  );
+  Menu.buildFromTemplate(template).popup({ window });
+}

@@ -1,4 +1,9 @@
-import { WebContentsView, type BrowserWindow, type WebContents } from 'electron';
+import {
+  WebContentsView,
+  type BrowserWindow,
+  type ContextMenuParams,
+  type WebContents,
+} from 'electron';
 import type { NavigationEntry } from 'electron';
 import type { TabFossil } from '../../../contracts/fossil';
 import type {
@@ -189,6 +194,8 @@ export type ElectronTabSurfaceOptions = {
   partition: string;
   /** Recebe teclas pressionadas dentro da página; retorna `true` se era um atalho do Glove. */
   onKeyInput: (input: KeyInput) => boolean;
+  /** Clique com o botão direito na página (FEAT-085). */
+  onContextMenu: (contents: WebContents, params: ContextMenuParams) => void;
 };
 
 /** Adaptador de abas sobre `WebContentsView`: cria, posiciona e mostra as abas na janela. */
@@ -331,6 +338,9 @@ export class ElectronTabSurface implements TabSurface {
       partition: this.options.partition,
       adoptPopup: (accept, options) =>
         this.electronViewOf(accept({ kind: 'popup-contents', state: options })).webContents,
+    });
+    contents.on('context-menu', (_event, params) => {
+      this.options.onContextMenu(contents, params);
     });
     contents.on('before-input-event', (event, input) => {
       if (this.options.onKeyInput(input)) event.preventDefault();
