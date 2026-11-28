@@ -47,7 +47,7 @@ As listas de filtros só pegam o rastreador que alguém já catalogou. Um script
 1. O preload das páginas (`out/preload/page.js`, o mesmo do escudo de formulário) roda no documento principal das páginas http(s) e injeta uma sonda no mundo da página com `contextBridge.executeInMainWorld`, antes dos scripts dela.
 2. A sonda troca, por `Proxy`, os métodos observados e segue com a chamada original sem mudar o resultado:
    - `canvas`: `getImageData`, `toDataURL` ou `toBlob` de um canvas onde se desenhou texto;
-   - `webgl`: `getParameter` com `UNMASKED_VENDOR_WEBGL` ou `UNMASKED_RENDERER_WEBGL`;
+   - `webgl`: `getParameter` com `UNMASKED_VENDOR_WEBGL` ou `UNMASKED_RENDERER_WEBGL`, trocado só quando a página cria o primeiro contexto WebGL ([FEAT-082](082-sonda-webgl-sob-demanda.md));
    - `audio`: criar um `OfflineAudioContext`;
    - `fonts`: `measureText` com 20 fontes diferentes no mesmo contexto.
 3. Para cada técnica, a sonda lê o endereço do script no topo da pilha e avisa o processo principal uma vez por técnica e script.
@@ -127,3 +127,4 @@ As listas de filtros só pegam o rastreador que alguém já catalogou. Um script
 | Data | Mudança |
 |---|---|
 | 2026-11-26 | Criação e implementação |
+| 2026-11-28 | FEAT-082: o WebGL é vigiado sob demanda (~0,75 MB a menos por aba) |

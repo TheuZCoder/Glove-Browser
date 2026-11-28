@@ -11,10 +11,18 @@ const FINGERPRINTER = `(() => {
   window.fpRan = true;
 })();`;
 
-const NEWS = (marker: string) => `<title>${marker}</title><body>
+// FEAT-082: o WebGL só é vigiado quando a página cria o contexto. Este lê o nome da placa de
+// vídeo de um contexto criado depois da sonda instalada, e também cria o áudio fora do alto-falante.
+const GPU_FINGERPRINTER = `(() => {
+  const gl = document.createElement('canvas').getContext('webgl');
+  if (gl) gl.getParameter(0x9246);
+  new OfflineAudioContext(1, 44100, 44100);
+})();`;
+
+const NEWS = (marker: string, script = 'fp.js') => `<title>${marker}</title><body>
   <script>
     const script = document.createElement('script');
-    script.src = 'http://fp.test:' + location.port + '/fp.js';
+    script.src = 'http://fp.test:' + location.port + '/${script}';
     script.onload = () => { document.title = '${marker}: carregou'; };
     script.onerror = () => { document.title = '${marker}: barrado'; };
     document.head.append(script);
@@ -22,7 +30,13 @@ const NEWS = (marker: string) => `<title>${marker}</title><body>
 </body>`;
 
 test.use({
-  pages: { '/noticia': NEWS('Notícia'), '/outra': NEWS('Outra'), '/fp.js': FINGERPRINTER },
+  pages: {
+    '/noticia': NEWS('Notícia'),
+    '/outra': NEWS('Outra'),
+    '/placa': NEWS('Placa', 'gpu.js'),
+    '/fp.js': FINGERPRINTER,
+    '/gpu.js': GPU_FINGERPRINTER,
+  },
 });
 
 test('CA-01..CA-04: avisa do script que tira a digital, aprende o domínio e bloqueia', async ({
@@ -48,4 +62,22 @@ test('CA-01..CA-04: avisa do script que tira a digital, aprende o domínio e blo
   await expect(list).toContainText('fp.test');
   await list.getByRole('button', { name: 'Deixar de bloquear fp.test' }).click();
   await expect(settings.getByText('Nenhum domínio aprendido ainda.')).toBeVisible();
+});
+
+// O Chromium não liga o WebGL na GPU emulada do Linux sem tela (llvmpipe); com o SwiftShader, liga.
+test.describe('com WebGL por software', () => {
+  test.use({ launchArgs: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+
+  test('FEAT-082: avisa do script que lê a placa de vídeo pelo WebGL', async ({
+    glove: { ui },
+    server,
+  }) => {
+    await navigate(ui, server.url('/placa', 'jornal.test'));
+    await expect(ui.getByRole('tab', { name: 'Placa: carregou' })).toBeVisible();
+
+    await ui.locator('.protection-button').click();
+    await expect(ui.getByRole('status').filter({ hasText: 'Fingerprinting' })).toContainText(
+      'fp.test',
+    );
+  });
 });

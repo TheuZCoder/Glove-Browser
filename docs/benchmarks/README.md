@@ -116,6 +116,17 @@ Também foi conferido:
 - O heap de JavaScript do processo principal tem ~9 MB usados, mais ~13 MB de motores de filtro fora do heap.
 - Até 2026-11-24, o Playwright abria o Electron com `--inspect` e `--remote-debugging-port`. A FEAT-063 tirou isso, e a diferença foi maior que a esperada (seção de 2026-11-27).
 
+## Medido em 2026-11-28 (rotina diária de RAM e CPU)
+
+Mesmo tipo de contêiner, `develop` depois do PR #132, Electron 45.5.0. Nesse dia, 1 aba deu 332 MB e 10 abas 453 MB (Electron e features novas desde a linha de base de 2026-11-27).
+
+| Ideia | Resultado | Decisão |
+|---|---|---|
+| Sonda de fingerprinting sem ler os protótipos do WebGL até a página criar um contexto ([FEAT-082](../spec/features/082-sonda-webgl-sob-demanda.md)) | Mediana de 3 rodadas alternadas: 30 abas 696,3 → 674,0 MB, 10 abas 453,5 → 446,7 MB; o resto no ruído | Adotado |
+| Custo dos scripts das abas, medido tirando cada um | Script de página (escudo, fingerprinting, GPC): ~0,9 MB por aba, quase todo da leitura do WebGL; script cosmético: ~0,3 MB por aba | Só o WebGL valia mexer |
+| `--disable-renderer-backgrounding` | Os despertares das abas de fundo vão de 1/s para 0 (12 → 3/s com 10 abas), sem mudar a CPU ociosa (0,1%) | Descartado: tira a prioridade baixa das abas de fundo, que deixa a da frente responder primeiro quando a CPU aperta |
+| `IntensiveWakeUpThrottling` com 1 s de carência, `--disable-background-timer-throttling` | Sem efeito nos despertares: a página de teste não tem temporizador; o 1/s vem do processo da aba em segundo plano | Descartado |
+
 ## Limites conhecidos
 
 - Ainda não roda na CI: os números dependem da máquina, e o GitHub Actions do repositório não está iniciando os jobs (2026-11-24). A comparação com `GLOVE_BENCHMARK_BASELINE` já falha com regressão acima de 10% quando for ligada.
