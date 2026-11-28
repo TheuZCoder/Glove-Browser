@@ -25,6 +25,10 @@ type TabItemProps = {
 function TabIcon({ tab }: { tab: TabState }) {
   if (tab.isLoading) return <RotateCw className="spin" size={14} />;
   if (tab.isSuspended) return <Moon size={14} aria-hidden="true" />;
+  // O ícone já vem reduzido, em `data:` (FEAT-089): a interface não pede nada à rede.
+  if (tab.favicon) {
+    return <img className="tab-favicon" src={tab.favicon} alt="" width={14} height={14} />;
+  }
   return <Globe2 size={14} />;
 }
 

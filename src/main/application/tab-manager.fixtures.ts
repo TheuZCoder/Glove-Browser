@@ -80,6 +80,8 @@ export class FakeTabView implements TabView {
   article(): Promise<TabFossil | null> {
     return Promise.resolve(this.articleResult);
   }
+  /** O que `favicon()` devolve (FEAT-089). */
+  readonly favicon = vi.fn<(url: string) => Promise<string | null>>(() => Promise.resolve(null));
   historySnapshot(): TabHistory | null {
     return this.url === '' ? null : { kind: 'tab-history', state: this.url };
   }

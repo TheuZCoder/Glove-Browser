@@ -20,6 +20,7 @@ import { capturePageFossil } from './page-fossil';
 import { readPageArticle } from './page-reader';
 import { requestGateOf } from './request-gate';
 import { pageBounds } from './page-bounds';
+import { loadFavicon } from './page-favicon';
 
 /** Código do Chromium para navegação cancelada (comum em redirects); não é erro para o usuário. */
 const ERR_ABORTED = -3;
@@ -174,6 +175,10 @@ class ElectronTabView implements TabView {
     return readPageArticle(this.contents);
   }
 
+  favicon(url: string): Promise<string | null> {
+    if (this.contents.isDestroyed()) return Promise.resolve(null);
+    return loadFavicon(this.contents.session, url);
+  }
   historySnapshot(): TabHistory | null {
     if (this.contents.isDestroyed()) return null;
     const { navigationHistory } = this.contents;
@@ -374,6 +379,9 @@ function forwardPageEvents(contents: WebContents, events: TabViewEvents): void {
     if (details.isMainFrame) {
       events.onDocumentNavigationStarted({ isSameDocument: details.isSameDocument });
     }
+  });
+  contents.on('page-favicon-updated', (_event, favicons) => {
+    events.onFaviconsFound(favicons);
   });
   contents.on('found-in-page', (_event, result) => {
     events.onFindResult({ activeMatch: result.activeMatchOrdinal, matches: result.matches });
