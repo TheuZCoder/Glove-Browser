@@ -273,6 +273,7 @@ As 16 propostas de [docs/PROPOSTAS-MELHORIAS.md](docs/PROPOSTAS-MELHORIAS.md). M
 
 - [~] **P1** Vídeo em tela cheia cobre a tela, sem a barra do navegador (RF-NAV-16) · [BUG-006](docs/spec/bugs/BUG-006-tela-cheia-do-video.md)
 - [~] **P1** Menu do botão direito em link, imagem, campo, seleção e página; links em segundo plano (RF-NAV-17) · [FEAT-085](docs/spec/features/085-menu-do-botao-direito.md)
+- [~] **P1** Modo leitura que mostra o artigo e tira a página da memória (RF-RES-14) · [FEAT-086](docs/spec/features/086-modo-leitura.md)
 
 ---
 
