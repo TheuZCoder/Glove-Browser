@@ -38,7 +38,7 @@
 O Glove nasceu de quatro pilares. Cada decisão do projeto passa por eles.
 
 1. **Privacidade e anonimato.** Nada de telemetria comportamental, conta ou histórico enviado para servidores. Proteção contra rastreadores, isolamento de dados entre sites, janela privada que não guarda nada e, para quem precisa de mais, proxy por janela e uma janela Tor.
-2. **Consumo mínimo de recursos.** Abas inativas são suspensas, o trabalho em segundo plano é limitado e não há serviços residentes. O usuário escolhe entre os perfis Economia, Equilíbrio e Desempenho. O isolamento de segurança nunca é sacrificado para economizar alguns megabytes.
+2. **Consumo mínimo de recursos.** Abas inativas são suspensas, o trabalho em segundo plano é limitado e não há serviços residentes. O usuário escolhe entre os perfis Economia, Equilíbrio e Desempenho, e no notebook fora da tomada o Equilíbrio passa sozinho para as regras do Economia. O isolamento de segurança nunca é sacrificado para economizar alguns megabytes.
 3. **Bloqueador de anúncios embutido.** Funciona sem instalar extensão, com o motor do [Ghostery](https://github.com/ghostery/adblocker). Bloqueia anúncios e rastreadores, mostra quantos bloqueios aconteceram e aceita exceções por site.
 4. **Segurança.** Páginas isoladas do sistema, permissões sensíveis só com autorização e as recomendações de segurança do Electron aplicadas e revisadas item a item.
 
