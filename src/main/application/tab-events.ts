@@ -1,13 +1,14 @@
 import { countAfterNavigation } from '../domain/blocker/block-counter';
 import { siteOf } from '../domain/blocker/site';
 import { externalSchemeOf } from '../domain/external-protocols';
+import { faviconCandidate } from '../domain/favicon/favicon';
 import { pageGoneKind } from '../domain/page-failure';
 import { rememberBlockedPopup } from '../domain/popups/popup-policy';
 import type { PopupAcceptor, TabViewEvents } from './ports';
 import type { TabHost } from './tab-host';
 import type { TabLoader } from './tab-loader';
 import { recordTitle, recordVisit, restoreZoom, syncUrl } from './tab-page';
-import type { TabRecord } from './tab-record';
+import { liveView, type TabRecord } from './tab-record';
 
 /** O que os eventos da página pedem ao TabManager além do `TabHost`. */
 export type TabEventsDeps = {
@@ -35,6 +36,7 @@ export function tabViewEvents(id: number, deps: TabEventsDeps): TabViewEvents {
     ...navigationEvents(id, deps, withTab),
     ...pageRequestEvents(id, deps, withTab),
     ...processEvents(deps, withTab),
+    ...iconEvents(id, deps, withTab),
   };
 }
 
@@ -99,6 +101,8 @@ function navigationEvents(
           tab.formLeaks = [];
           tab.receipt = [];
           tab.fingerprinters = [];
+          tab.favicon = null;
+          tab.faviconRequest = null;
         }
       })();
     },
@@ -185,6 +189,32 @@ function processEvents(
       withTab((tab) => {
         tab.audible = audible;
       })();
+    },
+  };
+}
+
+/**
+ * O ícone do site na aba (FEAT-089). Só o escolhido é baixado, e nada sai da aba de rede cortada.
+ * A resposta de um pedido que outro já substituiu (a página trocou) é descartada.
+ */
+function iconEvents(
+  id: number,
+  { host }: TabEventsDeps,
+  withTab: WithTab,
+): Pick<TabViewEvents, 'onFaviconsFound'> {
+  return {
+    onFaviconsFound: (urls) => {
+      const tab = host.find(id);
+      const view = tab ? liveView(tab) : null;
+      if (!tab || !view || tab.networkCut || tab.isNewTab) return;
+      const candidate = faviconCandidate(urls, tab.url);
+      if (candidate === null || candidate === tab.faviconRequest) return;
+      tab.faviconRequest = candidate;
+      void view.favicon(candidate).then((icon) => {
+        withTab((current) => {
+          if (current.faviconRequest === candidate) current.favicon = icon;
+        })();
+      });
     },
   };
 }

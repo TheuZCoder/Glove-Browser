@@ -220,3 +220,10 @@
   color: #8f9bb5;
   text-align: center;
 }
+/* Ícone do site (FEAT-089): do tamanho do globo, sem esticar ícones que não são quadrados. */
+.tab-favicon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}

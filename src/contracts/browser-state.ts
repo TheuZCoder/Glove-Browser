@@ -92,6 +92,8 @@ export type TabState = {
   audible: boolean;
   /** O usuário silenciou a aba. */
   muted: boolean;
+  /** Ícone do site em `data:image/...`, reduzido a 32 px; `null` mostra o globo (FEAT-089). */
+  favicon: string | null;
 };
 
 /** Listas de filtros em uso (FEAT-003). */

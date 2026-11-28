@@ -57,6 +57,8 @@ export type TabViewEvents = {
   onResponsive(): void;
   /** A página começou (`true`) ou parou de tocar som (FEAT-077). */
   onAudioStateChanged(audible: boolean): void;
+  /** A página declarou os ícones dela, em ordem de preferência (FEAT-089). */
+  onFaviconsFound(urls: readonly string[]): void;
 };
 
 /**
@@ -118,6 +120,8 @@ export type TabView = {
   fossil(): Promise<TabFossil | null>;
   /** O artigo da página para o modo leitura, ou `null` sem texto bastante (FEAT-086). */
   article(): Promise<TabFossil | null>;
+  /** O ícone em `data:` pronto para a aba, ou `null` se não deu para baixá-lo (FEAT-089). */
+  favicon(url: string): Promise<string | null>;
   /** Histórico de navegação agora, sem fechar a página; `null` se ela já fechou (FEAT-017). */
   historySnapshot(): TabHistory | null;
   /** Recarrega numa view nova o histórico guardado por `discard`. */

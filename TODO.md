@@ -276,6 +276,7 @@ As 16 propostas de [docs/PROPOSTAS-MELHORIAS.md](docs/PROPOSTAS-MELHORIAS.md). M
 - [~] **P1** Modo leitura que mostra o artigo e tira a página da memória (RF-RES-14) · [FEAT-086](docs/spec/features/086-modo-leitura.md)
 - [~] **P2** Atalhos que faltam: F5, Ctrl+Shift+R, Ctrl+1..9, Esc e F11 (RF-NAV-18) · [FEAT-087](docs/spec/features/087-atalhos-que-faltam.md)
 - [~] **P2** "Ir para a aba" nas sugestões da barra, para não abrir o mesmo site duas vezes (RF-DAT-07) · [FEAT-088](docs/spec/features/088-ir-para-a-aba.md)
+- [~] **P2** Ícone do site nas abas, só do mesmo site e só na memória (RF-NAV-19) · [FEAT-089](docs/spec/features/089-icone-do-site.md)
 
 ---
 

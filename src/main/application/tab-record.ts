@@ -68,6 +68,10 @@ export type TabRecord = {
   audible: boolean;
   /** O usuário silenciou a aba; vale para as próximas páginas dela, até ele devolver o som. */
   muted: boolean;
+  /** Ícone da página em `data:` (FEAT-089); só na memória, some ao trocar de documento. */
+  favicon: string | null;
+  /** O ícone pedido por último; a resposta de um pedido antigo é descartada. */
+  faviconRequest: string | null;
 };
 
 /** Avisos por site que a aba guarda até trocar de documento. */
@@ -110,6 +114,8 @@ export function newTabRecord(id: number, now: number): TabRecord {
     quarantined: false,
     audible: false,
     muted: false,
+    favicon: null,
+    faviconRequest: null,
   };
 }
 
@@ -186,6 +192,7 @@ export function tabStateOf(tab: TabRecord, extras: TabStateExtras): TabState {
     // A aba suspensa não toca nada, mesmo que o último aviso tenha sido "tocando".
     audible: tab.audible && liveView(tab) !== null,
     muted: tab.muted,
+    favicon: tab.favicon,
   };
 }
 

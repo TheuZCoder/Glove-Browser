@@ -31,6 +31,7 @@ type GloveFixtures = {
 const CONTENT_TYPES: Record<string, string> = {
   js: 'text/javascript; charset=utf-8',
   woff2: 'font/woff2',
+  svg: 'image/svg+xml',
 };
 
 function startServer(pages: TestPages): Promise<Server> {
