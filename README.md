@@ -68,7 +68,7 @@ O Glove nasceu de quatro pilares. Cada decisão do projeto passa por eles.
 - **Diário de permissões:** quando cada site usou câmera, microfone e as outras permissões, e por quanto tempo.
 
 **Navegação**
-- Abas com reordenação, reabrir aba fechada, restaurar sessão e buscar na página.
+- Abas com reordenação, reabrir aba fechada, restaurar sessão e buscar na página. A aba que toca som mostra um alto-falante, e um clique (ou `Ctrl+M`) a silencia.
 - Histórico e favoritos locais (com pastas, importação de outros navegadores e HTML), sugestões locais na barra de endereço e gerenciador de downloads.
 - Diálogo de permissões com "uma vez / sempre / bloquear", indicador de câmera e microfone e bloqueio de pop-ups.
 - Zoom por site, páginas de erro próprias e recuperação de abas que caíram.
@@ -94,6 +94,7 @@ O Glove nasceu de quatro pilares. Cada decisão do projeto passa por eles.
 | `Ctrl+D` / `Ctrl+Shift+O` | Favoritar / abrir favoritos |
 | `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Zoom |
 | `Shift+Esc` | Gerenciador de tarefas |
+| `Ctrl+M` | Silenciar ou devolver o som da aba |
 | `Ctrl+Shift+X` | Cortar ou devolver a rede da aba |
 | `Alt+Shift+P` | Modo tela compartilhada |
 

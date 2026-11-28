@@ -243,6 +243,7 @@ Pedido do Matheus: abrir um painel não deve congelar o vídeo da aba.
 Pedido do Matheus: propor e já implementar as recomendadas, um PR por feature.
 
 - [~] **P1** Sinal "não venda meus dados": `Sec-GPC: 1` em todo pedido e `navigator.globalPrivacyControl` (RF-PRV-23) · [FEAT-076](docs/spec/features/076-sinal-gpc.md)
+- [~] **P1** Silenciar aba: alto-falante na aba que toca som, clique ou Ctrl+M (RF-NAV-14) · [FEAT-077](docs/spec/features/077-silenciar-aba.md)
 
 ---
 
