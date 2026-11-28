@@ -74,7 +74,7 @@ export function FullPageView(props: FullPageViewProps) {
   }
 }
 
-/** As listas de sites das configurações: tirar um site de cada uma. */
+/** As listas de sites das configurações (tirar um site de cada uma) e o corretor (FEAT-099). */
 function siteListActions(run: FullPageViewProps['run']) {
   const { settings } = window.glove;
   return {
@@ -89,6 +89,9 @@ function siteListActions(run: FullPageViewProps['run']) {
     },
     onRemoveScriptsOffSite: (site: string) => {
       run(settings.removeScriptsOffSite(site));
+    },
+    onSetSpellcheck: (enabled: boolean) => {
+      run(settings.setSpellcheck(enabled));
     },
   };
 }

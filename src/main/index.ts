@@ -370,7 +370,7 @@ function registerIpc(): void {
         settings: settingsDeps,
         session: sessionSaver,
         updates,
-        reapplyProxy: () => browsingSessions.reapplyProxy(),
+        sessions: browsingSessions,
         applySecureDns,
         applyAppearance: appearance.apply,
       }),

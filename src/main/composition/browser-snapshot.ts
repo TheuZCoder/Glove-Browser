@@ -6,6 +6,7 @@ import type { UpdateService } from '../application/update-service';
 import { listDecisions } from '../domain/permissions/site-permissions';
 import type { Preferences } from '../domain/preferences';
 import { proxyRulesFor } from '../domain/proxy';
+import { spellcheckAvailable } from '../domain/spellcheck/spellcheck';
 import type { BrowserRuntime } from './runtime';
 
 /** De onde vem o estado que a UI de cada janela recebe. */
@@ -62,6 +63,8 @@ export function browserSnapshot(
       quarantineExternalLinks: preferences.quarantineExternalLinks,
       vaultSites: preferences.vaultSites,
       scriptsOffSites: preferences.scriptsOffSites,
+      spellcheck: preferences.spellcheck,
+      spellcheckAvailable: spellcheckAvailable(process.platform),
       appearance: preferences.appearance,
       forceDarkPages: preferences.forceDarkPages,
       forceDarkPagesNow: sources.startupPreferences().forceDarkPages,

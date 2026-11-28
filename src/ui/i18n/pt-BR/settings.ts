@@ -95,6 +95,9 @@ export const settings = {
       title: 'Privacidade',
       thirdPartyCookies: 'Bloquear cookies de terceiros',
       thirdPartyCookiesHint: 'Alguns logins embutidos em outros sites podem deixar de funcionar.',
+      spellcheck: 'Corrigir ortografia',
+      spellcheckHint:
+        'Sublinha palavras erradas nos campos de texto e sugere a correção no botão direito. Usa o corretor do próprio sistema: nada é baixado nem enviado.',
       restartNotice: 'Reinicie o Glove para a mudança valer.',
     },
     proxy: {

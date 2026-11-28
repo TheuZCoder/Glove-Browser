@@ -11,6 +11,9 @@ export type PageMenuTarget = {
   mediaType: string;
   selectionText: string;
   isEditable: boolean;
+  /** A palavra errada sob o clique e as sugestões do corretor do sistema (FEAT-099). */
+  misspelledWord?: string;
+  dictionarySuggestions?: readonly string[];
   editFlags: {
     canUndo: boolean;
     canRedo: boolean;
@@ -56,11 +59,22 @@ export type PageMenuCommand =
   | 'reload'
   | 'save-page'
   | 'print-page'
-  | 'hide-element';
+  | 'hide-element'
+  | 'replace-misspelling'
+  | 'add-to-dictionary';
 
-export type PageMenuItem = { command: PageMenuCommand; label: string; enabled: boolean };
+export type PageMenuItem = {
+  command: PageMenuCommand;
+  label: string;
+  enabled: boolean;
+  /** A palavra que o item escreve, em "trocar pela sugestão" (FEAT-099). */
+  value?: string;
+};
 /** `null` é um separador entre grupos. */
 export type PageMenuEntry = PageMenuItem | null;
+
+/** Até quantas sugestões do corretor aparecem no menu, como nos outros navegadores. */
+const MAX_SPELLING_SUGGESTIONS = 5;
 
 /** Até quantos caracteres da seleção aparecem em "Pesquisar …". */
 const SELECTION_PREVIEW_LENGTH = 24;
@@ -93,6 +107,22 @@ function imageItems(target: PageMenuTarget): PageMenuItem[] {
     item('save-image', 'Salvar imagem como…'),
     item('copy-image', 'Copiar imagem'),
     ...(web ? [item('copy-image-address', 'Copiar endereço da imagem')] : []),
+  ];
+}
+
+/** As sugestões para a palavra errada sob o clique, e guardá-la no dicionário (FEAT-099). */
+function spellingItems(target: PageMenuTarget): PageMenuItem[] {
+  const word = target.misspelledWord ?? '';
+  if (!target.isEditable || word === '') return [];
+  const suggestions = (target.dictionarySuggestions ?? []).slice(0, MAX_SPELLING_SUGGESTIONS);
+  return [
+    ...(suggestions.length > 0
+      ? suggestions.map((suggestion) => ({
+          ...item('replace-misspelling', suggestion),
+          value: suggestion,
+        }))
+      : [item('replace-misspelling', 'Sem sugestões', false)]),
+    item('add-to-dictionary', `Adicionar "${selectionPreview(word)}" ao dicionário`),
   ];
 }
 
@@ -139,6 +169,7 @@ function pageItems(context: PageMenuContext): PageMenuItem[] {
  */
 export function pageMenuEntries(target: PageMenuTarget, context: PageMenuContext): PageMenuEntry[] {
   const groups = [
+    spellingItems(target),
     linkItems(target, context),
     imageItems(target),
     editItems(target),

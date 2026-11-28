@@ -35,6 +35,8 @@ export type SettingsActions = {
   onSetThirdPartyCookies: (block: boolean) => void;
   onSetAskDownloadLocation: (ask: boolean) => void;
   onSetQuarantineExternalLinks: (quarantine: boolean) => void;
+  /** Corretor ortográfico do sistema (FEAT-099). */
+  onSetSpellcheck: (enabled: boolean) => void;
   onSetRestoreSession: (restore: boolean) => void;
   onSetAutoUpdate: (enabled: boolean) => void;
   onToggleBlocker: () => void;

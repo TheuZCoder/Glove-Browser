@@ -40,6 +40,8 @@ const INITIAL_STATE: BrowserState = {
     quarantineExternalLinks: true,
     vaultSites: [],
     scriptsOffSites: [],
+    spellcheck: false,
+    spellcheckAvailable: false,
     appearance: 'dark',
     forceDarkPages: false,
     forceDarkPagesNow: false,

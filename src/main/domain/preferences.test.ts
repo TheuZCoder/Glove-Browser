@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
 
 const CURRENT = {
-  version: 21,
+  version: 22,
   adblockEnabled: false,
   protectionExceptions: ['a.com'],
   filterUpdatesEnabled: false,
@@ -25,6 +25,7 @@ const CURRENT = {
   forceDarkPages: false,
   batterySaver: true,
   scriptsOffSites: [],
+  spellcheck: false,
 };
 
 /** Arquivo antigo migrado: o que veio dele, mais o padrão dos campos novos. */
@@ -48,11 +49,22 @@ describe('parsePreferences', () => {
     expect(
       parsePreferences({ ...CURRENT, scriptsOffSites: sites }).preferences.scriptsOffSites,
     ).toEqual(['a.com', 'b.com']);
-    expect(parsePreferences({ ...CURRENT, version: 20, scriptsOffSites: sites })).toEqual({
+    expect(
+      parsePreferences({ ...CURRENT, version: 20, scriptsOffSites: sites, spellcheck: false }),
+    ).toEqual({
       status: 'migrated',
       preferences: CURRENT,
     });
     expect(parsePreferences({ ...CURRENT, scriptsOffSites: 'a.com' }).status).toBe('invalid');
+  });
+
+  it('guarda o corretor ortográfico e migra a versão 21 com ele desligado (FEAT-099)', () => {
+    expect(parsePreferences({ ...CURRENT, spellcheck: true }).preferences.spellcheck).toBe(true);
+    expect(parsePreferences({ ...CURRENT, version: 21, spellcheck: true })).toEqual({
+      status: 'migrated',
+      preferences: CURRENT,
+    });
+    expect(parsePreferences({ ...CURRENT, spellcheck: 'sim' }).status).toBe('invalid');
   });
 
   it('guarda a economia na bateria e migra a versão 19 com ela ligada (FEAT-080)', () => {
