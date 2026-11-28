@@ -32,6 +32,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-NAV-14 | Silenciar a aba que toca som | S | 13 | A aba que toca som mostra um alto-falante; um clique nele ou Ctrl+M na aba ativa silencia, e a aba continua silenciada nas próximas páginas e ao acordar da suspensão (FEAT-077) |
 | RF-NAV-15 | Configurações fáceis de achar | S | 14 | Seções em grupos com nome, navegação lateral que marca o grupo visível, busca sem acento nem caixa e opções no padrão de teclado do `radiogroup` (FEAT-081) |
 | RF-NAV-16 | Vídeo em tela cheia cobre a tela | M | 17 | A página que pede tela cheia cobre a janela inteira, sem a barra do navegador; Esc ou trocar de aba volta ao normal (BUG-006) |
+| RF-NAV-17 | Menu do botão direito | M | 17 | Clique direito em link, imagem, campo, seleção ou página mostra os itens que servem para eles; link aberto pelo menu, Ctrl+clique ou clique do meio entra em segundo plano ao lado da aba ativa (FEAT-085) |
 
 ### ADB — Bloqueador de anúncios e rastreadores
 
