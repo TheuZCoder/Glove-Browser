@@ -42,7 +42,12 @@ const CLICK = {
 
 function run(command: PageMenuCommand) {
   const page = fakePage();
-  const actions = { openInBackground: vi.fn(), openInPrivateWindow: vi.fn(), search: vi.fn() };
+  const actions = {
+    openInBackground: vi.fn(),
+    openInPrivateWindow: vi.fn(),
+    search: vi.fn(),
+    hideElementAt: vi.fn(),
+  };
   const writeText = vi.fn();
   runPageMenuCommand(command, CLICK, page as unknown as MenuPage, { ...actions, writeText });
   return { page, actions, writeText };
@@ -95,5 +100,9 @@ describe('runPageMenuCommand', () => {
   it('salva a página pelos downloads e abre a impressão (FEAT-091)', () => {
     expect(run('save-page').page.downloadURL).toHaveBeenCalledWith('https://a.test/artigo');
     expect(run('print-page').page.print).toHaveBeenCalled();
+  });
+
+  it('esconde o elemento no ponto clicado (FEAT-094)', () => {
+    expect(run('hide-element').actions.hideElementAt).toHaveBeenCalledWith(10, 20);
   });
 });

@@ -3,6 +3,7 @@ import { FALLBACK_SEARCH_ENGINE, SEARCH_ENGINES } from '../../contracts/settings
 import { searchFor } from '../domain/navigation';
 import type { Preferences } from '../domain/preferences';
 import { showPageMenu } from '../infrastructure/electron/page-menu';
+import { hideElement, type HideElementDeps } from './hide-element';
 import type { BrowserRuntime } from './runtime';
 
 export type PageMenuSources = {
@@ -10,6 +11,8 @@ export type PageMenuSources = {
   /** Abre uma janela do navegador; o menu só pede a privada, já com o endereço. */
   openWindow: (scope: 'private', restore: undefined, options: { address: string }) => void;
   logger: { warn: (message: string) => void };
+  /** As regras pessoais, para "Esconder este elemento" (FEAT-094). */
+  customFilters: HideElementDeps['customFilters'];
 };
 
 /**
@@ -35,6 +38,7 @@ export function pageMenuOf(
       context: {
         offersPrivateWindow: scope === 'normal' && !tor,
         searchEngineName: engine.name,
+        canHideElements: scope === 'normal' && !tor && /^https?:\/\//i.test(page.getURL()),
       },
       actions: {
         openInBackground,
@@ -43,6 +47,9 @@ export function pageMenuOf(
         },
         search: (text) => {
           openInBackground(searchFor(text, engine.searchUrl));
+        },
+        hideElementAt: (x, y) => {
+          void hideElement(window, page, { x, y }, sources);
         },
       },
     });

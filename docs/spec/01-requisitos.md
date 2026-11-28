@@ -51,6 +51,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-ADB-07 | Listas personalizadas e regras do usuário | C | 4 | Usuário adiciona URL de lista ou regra manual no formato ABP/uBO; regra inválida é rejeitada com erro |
 | RF-ADB-08 | Bloqueio de anúncios em vídeo (YouTube etc.) | S | 3 | Melhor esforço, documentado como tal; sem prometer 100% |
 | RF-ADB-09 | Esconder avisos de cookies | S | 13 | Nos sites da lista "Cookie Notices" do uBlock Origin, o aviso de cookies some sem o Glove clicar em "aceitar"; a exceção por site desliga, como o resto do bloqueio (FEAT-079) |
+| RF-ADB-10 | Esconder um elemento pelo botão direito | S | 17 | "Esconder este elemento…" monta `host##seletor` do elemento clicado, mostra a regra para confirmar e grava nas regras pessoais (RF-ADB-07); some na hora e nas próximas visitas; só na janela normal (FEAT-094) |
 
 ### PRV — Privacidade
 

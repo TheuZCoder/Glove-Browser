@@ -29,6 +29,11 @@ export type PageMenuContext = {
   offersPrivateWindow: boolean;
   /** Nome do buscador escolhido, para "Pesquisar no …". */
   searchEngineName: string;
+  /**
+   * Oferece "Esconder este elemento" (FEAT-094): só na janela normal e numa página da web, porque
+   * a regra fica gravada com o site.
+   */
+  canHideElements: boolean;
 };
 
 export type PageMenuCommand =
@@ -50,7 +55,8 @@ export type PageMenuCommand =
   | 'go-forward'
   | 'reload'
   | 'save-page'
-  | 'print-page';
+  | 'print-page'
+  | 'hide-element';
 
 export type PageMenuItem = { command: PageMenuCommand; label: string; enabled: boolean };
 /** `null` é um separador entre grupos. */
@@ -144,6 +150,9 @@ export function pageMenuEntries(target: PageMenuTarget, context: PageMenuContext
       item('save-page', 'Salvar página como…'),
       item('print-page', 'Imprimir…'),
     ]);
+  }
+  if (context.canHideElements && !target.isEditable) {
+    groups.push([item('hide-element', 'Esconder este elemento…')]);
   }
   return groups.flatMap((group, index) => (index === 0 ? group : [null, ...group]));
 }
