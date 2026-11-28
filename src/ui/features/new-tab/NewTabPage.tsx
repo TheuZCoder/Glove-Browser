@@ -138,8 +138,10 @@ export function NewTabPage({
 
   return (
     <main className="home-page">
-      <div className="ambient ambient-one" />
-      <div className="ambient ambient-two" />
+      <div className="ambient-layer" aria-hidden="true">
+        <div className="ambient ambient-one" />
+        <div className="ambient ambient-two" />
+      </div>
       <div className="home-content">
         <div className="hero-label">
           <Sparkles size={15} /> {text.heroLabel}
