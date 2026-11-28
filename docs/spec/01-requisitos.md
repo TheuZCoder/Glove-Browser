@@ -33,6 +33,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-NAV-15 | Configurações fáceis de achar | S | 14 | Seções em grupos com nome, navegação lateral que marca o grupo visível, busca sem acento nem caixa e opções no padrão de teclado do `radiogroup` (FEAT-081) |
 | RF-NAV-16 | Vídeo em tela cheia cobre a tela | M | 17 | A página que pede tela cheia cobre a janela inteira, sem a barra do navegador; Esc ou trocar de aba volta ao normal (BUG-006) |
 | RF-NAV-17 | Menu do botão direito | M | 17 | Clique direito em link, imagem, campo, seleção ou página mostra os itens que servem para eles; link aberto pelo menu, Ctrl+clique ou clique do meio entra em segundo plano ao lado da aba ativa (FEAT-085) |
+| RF-NAV-18 | Atalhos comuns de navegador | S | 17 | F5, Ctrl+Shift+R/Ctrl+F5 sem cache, Ctrl+1..8 e Ctrl+9 para as abas, Esc para o carregamento só enquanto carrega, F11 para tela cheia (FEAT-087) |
 
 ### ADB — Bloqueador de anúncios e rastreadores
 

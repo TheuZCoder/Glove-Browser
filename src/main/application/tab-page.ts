@@ -135,7 +135,11 @@ export function goInHistory(tab: TabRecord | undefined, step: 1 | -1): boolean {
 }
 
 /** Recarrega a aba; a cópia de uma aba suspensa acorda a página de verdade (FEAT-052). */
-export function reloadTab(tab: TabRecord, wake: (tab: TabRecord) => void): void {
+export function reloadTab(
+  tab: TabRecord,
+  wake: (tab: TabRecord) => void,
+  ignoringCache = false,
+): void {
   if (tab.isNewTab) return;
   if (tab.suspended) {
     wake(tab);
@@ -144,7 +148,7 @@ export function reloadTab(tab: TabRecord, wake: (tab: TabRecord) => void): void 
   restoreNetwork(tab);
   // A página caiu ou travou: só um processo novo a traz de volta (FEAT-044).
   if (tab.error && isPageFailure(tab.error.kind)) tab.view?.recover();
-  else tab.view?.reload();
+  else tab.view?.reload(ignoringCache);
 }
 
 /** Aplica o zoom na aba e na página dela, se estiver aberta (FEAT-022). */

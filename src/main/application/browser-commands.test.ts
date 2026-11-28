@@ -16,6 +16,8 @@ function dependencies() {
     toggleNetworkCut: vi.fn(),
     toggleMute: vi.fn(),
     openReader: vi.fn(() => Promise.resolve(true)),
+    activateAt: vi.fn(),
+    stop: vi.fn(),
   };
   const window = {
     focusAddressBar: vi.fn(),
@@ -26,6 +28,7 @@ function dependencies() {
     openBookmarks: vi.fn(),
     openTaskManager: vi.fn(),
     togglePresenting: vi.fn(),
+    toggleFullScreen: vi.fn(),
   };
   const all: BrowserCommandDependencies = { tabs, ...window };
   return { all, calls: { ...tabs, ...window } };
@@ -56,6 +59,12 @@ const CASES: [BrowserCommand, string, unknown[]][] = [
   ['toggle-mute', 'toggleMute', []],
   ['toggle-presenting', 'togglePresenting', []],
   ['open-reader', 'openReader', []],
+  ['reload-ignoring-cache', 'reload', [true]],
+  ['stop-loading', 'stop', []],
+  ['toggle-fullscreen', 'toggleFullScreen', []],
+  ['select-tab-1', 'activateAt', [1]],
+  ['select-tab-8', 'activateAt', [8]],
+  ['select-last-tab', 'activateAt', [9]],
 ];
 
 describe('executeBrowserCommand', () => {
