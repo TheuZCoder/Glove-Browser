@@ -78,7 +78,7 @@ A página de configurações cresceu para 15 seções empilhadas numa coluna só
 | Camada | Arquivos/módulos novos ou alterados | Responsabilidade |
 |---|---|---|
 | `ui` | `features/settings/settings-catalog.ts` (+ teste) | Grupos, seções e a busca, como funções puras |
-| `ui` | `features/settings/SettingsNav.tsx`, `SettingsSearch.tsx`, `use-active-group.ts` | Navegação lateral, busca e qual grupo está na tela |
+| `ui` | `features/settings/SettingsNav.tsx`, `SettingsSearch.tsx`, `use-active-group.ts` (virou `use-active-section.ts` no FEAT-083) | Navegação lateral, busca e qual grupo está na tela |
 | `ui` | `features/settings/radio-keys.ts` (+ teste), `Choice.tsx`, `RadioGroup.tsx` | Setas no `radiogroup` |
 | `ui` | `SettingsPage.tsx`, seções (`h2`→`h3`), `styles/settings.css` | Layout em duas colunas e visual |
 

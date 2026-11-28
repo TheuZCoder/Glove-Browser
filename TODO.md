@@ -253,6 +253,7 @@ Pedido do Matheus: propor e já implementar as recomendadas, um PR por feature.
 Pedido do Matheus: melhorar a usabilidade e o visual das configurações.
 
 - [~] **P1** Configurações em 6 grupos, navegação lateral, busca e opções com setas (RF-NAV-15) · [FEAT-081](docs/spec/features/081-configuracoes-organizadas.md)
+- [~] **P1** Navegação lateral leva direto a cada seção, com setas e seção marcada ao rolar (RF-NAV-15) · [FEAT-083](docs/spec/features/083-navegacao-por-secao.md)
 
 ## Fase 15 — Rotina diária de RAM e CPU (2026-11-28)
 

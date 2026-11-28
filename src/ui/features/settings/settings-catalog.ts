@@ -76,3 +76,26 @@ export function groupsWith(sections: ReadonlySet<SettingsSectionId>): SettingsGr
     SETTINGS_GROUPS[group].some((section) => sections.has(section)),
   );
 }
+
+/** O grupo em que uma seção mora. */
+export function groupOf(section: SettingsSectionId): SettingsGroupId {
+  const group = SETTINGS_GROUP_IDS.find((candidate) =>
+    SETTINGS_GROUPS[candidate].includes(section),
+  );
+  if (!group) throw new Error(`Seção sem grupo no catálogo: ${section}`);
+  return group;
+}
+
+/**
+ * As seções que a navegação lateral lista abaixo de um grupo (FEAT-083). Abre o grupo em que o
+ * usuário está e, durante a busca, todos; grupo com uma seção só não repete o próprio nome.
+ */
+export function navSectionsOf(
+  group: SettingsGroupId,
+  visible: ReadonlySet<SettingsSectionId>,
+  expanded: boolean,
+): SettingsSectionId[] {
+  if (!expanded) return [];
+  const sections = SETTINGS_GROUPS[group].filter((section) => visible.has(section));
+  return sections.length > 1 ? sections : [];
+}

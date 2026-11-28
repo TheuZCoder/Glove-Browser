@@ -12,12 +12,14 @@ const search = (ui: Page) =>
   settings(ui).getByRole('searchbox', { name: 'Buscar nas configurações' });
 const nav = (ui: Page) =>
   settings(ui).getByRole('navigation', { name: 'Seções das configurações' });
+/** Só os grupos (primeiro nível); as seções do grupo aberto aparecem abaixo (FEAT-083). */
+const groupButtons = (ui: Page) => nav(ui).locator('.settings-nav-group');
 
 test('CA-01: seis grupos com título, na ordem da navegação', async ({ glove: { ui } }) => {
   await openSettings(ui);
   const groups = ['Geral', 'Privacidade e segurança', 'Bloqueador', 'Rede', 'Desempenho', 'Sobre'];
   await expect(settings(ui).getByRole('heading', { level: 2 })).toHaveText(groups);
-  await expect(nav(ui).getByRole('button')).toHaveText(groups);
+  await expect(groupButtons(ui)).toHaveText(groups);
   await expect(
     settings(ui).getByRole('heading', { level: 3, name: 'Proteção de IP' }),
   ).toBeVisible();
@@ -85,4 +87,58 @@ test('CA-06: setas trocam a opção e levam o foco; só a escolhida está no Tab
   await expect(radio('Economia')).toHaveAttribute('aria-checked', 'true');
   await expect(radio('Economia')).toHaveAttribute('tabindex', '0');
   await expect(radio('Desempenho')).toHaveAttribute('tabindex', '-1');
+});
+
+// FEAT-083: a navegação lateral leva direto a cada seção.
+
+test('FEAT-083 CA-01: o grupo na tela abre as suas seções na navegação', async ({
+  glove: { ui },
+}) => {
+  await openSettings(ui);
+  const sections = nav(ui).locator('.settings-nav-sections button');
+  await expect(sections).toHaveText(['Buscador', 'Aparência', 'Ao abrir o Glove', 'Downloads']);
+
+  await groupButtons(ui).filter({ hasText: 'Rede' }).click();
+  await expect(sections).toHaveText(['Proteção de IP', 'DNS seguro']);
+});
+
+test('FEAT-083 CA-02: clicar numa seção rola até ela, foca o título e marca o item', async ({
+  glove: { ui },
+}) => {
+  await openSettings(ui);
+  await groupButtons(ui).filter({ hasText: 'Privacidade' }).click();
+  const item = nav(ui).getByRole('button', { name: 'Limpar ao sair' });
+  await item.click();
+
+  const title = settings(ui).getByRole('heading', { level: 3, name: 'Limpar ao sair' });
+  await expect(title).toBeFocused();
+  await expect(title).toBeInViewport();
+  await expect(item).toHaveAttribute('aria-current', 'location');
+  await expect(groupButtons(ui).filter({ hasText: 'Privacidade' })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+});
+
+test('FEAT-083 CA-03: setas andam entre os itens da navegação; Enter leva à seção', async ({
+  glove: { ui },
+}) => {
+  await openSettings(ui);
+  await groupButtons(ui).first().focus();
+  await ui.keyboard.press('ArrowDown');
+  await expect(nav(ui).getByRole('button', { name: 'Buscador' })).toBeFocused();
+  await ui.keyboard.press('ArrowDown');
+  await ui.keyboard.press('Enter');
+  await expect(settings(ui).getByRole('heading', { level: 3, name: 'Aparência' })).toBeFocused();
+});
+
+test('FEAT-083 CA-04: com busca, a navegação mostra só as seções achadas', async ({
+  glove: { ui },
+}) => {
+  await openSettings(ui);
+  await search(ui).fill('limpar');
+  await expect(nav(ui).locator('.settings-nav-sections button')).toHaveText([
+    'Limpar dados de navegação',
+    'Limpar ao sair',
+  ]);
 });
