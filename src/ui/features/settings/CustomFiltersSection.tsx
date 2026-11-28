@@ -167,14 +167,14 @@ export function CustomFiltersSection() {
   const lists = filters?.lists ?? [];
   return (
     <>
-      <h3 id="settings-custom-rules">{text.rulesTitle}</h3>
+      <h4 id="settings-custom-rules">{text.rulesTitle}</h4>
       <RulesForm
         rules={rules}
         ready={filters !== null}
         onRulesChange={setRules}
         onSaved={setFilters}
       />
-      <h3 id="settings-custom-lists">{text.listsTitle}</h3>
+      <h4 id="settings-custom-lists">{text.listsTitle}</h4>
       <CustomLists lists={lists} onSaved={setFilters} />
       {lists.length < MAX_CUSTOM_LISTS && (
         <AddListForm ready={filters !== null} onSaved={setFilters} />

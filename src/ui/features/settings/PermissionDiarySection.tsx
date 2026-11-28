@@ -18,7 +18,7 @@ export function PermissionDiarySection() {
 
   return (
     <section aria-labelledby="settings-permission-diary">
-      <h2 id="settings-permission-diary">{text.title}</h2>
+      <h3 id="settings-permission-diary">{text.title}</h3>
       <p className="settings-note">{text.note}</p>
       {diary === null && !failed && <p className="settings-empty">{text.loading}</p>}
       {diary?.uses.length === 0 && <p className="settings-empty">{text.empty}</p>}
