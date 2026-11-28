@@ -1,0 +1,41 @@
+import type { ReactNode } from 'react';
+import { AboutSection } from './AboutSection';
+import { BlockerSection } from './BlockerSection';
+import { ClearDataSection } from './ClearDataSection';
+import { ClearOnExitSection } from './ClearOnExitSection';
+import { PermissionDiarySection } from './PermissionDiarySection';
+import {
+  AppearanceSection,
+  DownloadsSection,
+  PrivacySection,
+  ResourcesSection,
+  SearchSection,
+  StartupSection,
+  UpdatesSection,
+} from './PreferenceSections';
+import { ProxySection } from './ProxySection';
+import { SecureDnsSection } from './SecureDnsSection';
+import type { SettingsSectionId } from './settings-catalog';
+import type { SettingsPageProps } from './SettingsPage';
+import { SitePermissionsSection } from './SitePermissionsSection';
+
+/** O componente de cada seção do catálogo (FEAT-076); a ordem e os grupos vêm do catálogo. */
+export const SECTION_VIEWS: Readonly<
+  Record<SettingsSectionId, (props: SettingsPageProps) => ReactNode>
+> = {
+  search: (props) => <SearchSection {...props} />,
+  appearance: (props) => <AppearanceSection {...props} />,
+  startup: (props) => <StartupSection {...props} />,
+  downloads: (props) => <DownloadsSection {...props} />,
+  privacy: (props) => <PrivacySection {...props} />,
+  clearData: () => <ClearDataSection />,
+  clearOnExit: ({ settings }) => <ClearOnExitSection clearOnExit={settings.clearOnExit} />,
+  permissions: (props) => <SitePermissionsSection {...props} />,
+  diary: () => <PermissionDiarySection />,
+  blocker: (props) => <BlockerSection {...props} />,
+  proxy: ({ settings }) => <ProxySection proxy={settings.proxy} />,
+  secureDns: ({ settings }) => <SecureDnsSection secureDns={settings.secureDns} />,
+  resources: (props) => <ResourcesSection {...props} />,
+  updates: (props) => <UpdatesSection {...props} />,
+  about: (props) => <AboutSection {...props} />,
+};

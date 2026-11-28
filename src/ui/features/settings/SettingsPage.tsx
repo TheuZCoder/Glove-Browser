@@ -6,26 +6,21 @@ import type {
   SearchEngineId,
   SettingsState,
 } from '../../../contracts/settings';
+import { useRef, useState } from 'react';
 import { t } from '../../i18n';
 import { PageHead } from '../../shared/PageHead';
 import { useEscape } from '../../shared/use-escape';
-import { AboutSection } from './AboutSection';
-import { BlockerSection } from './BlockerSection';
-import { ClearDataSection } from './ClearDataSection';
-import { ClearOnExitSection } from './ClearOnExitSection';
 import {
-  AppearanceSection,
-  DownloadsSection,
-  PrivacySection,
-  ResourcesSection,
-  SearchSection,
-  StartupSection,
-  UpdatesSection,
-} from './PreferenceSections';
-import { PermissionDiarySection } from './PermissionDiarySection';
-import { ProxySection } from './ProxySection';
-import { SecureDnsSection } from './SecureDnsSection';
-import { SitePermissionsSection } from './SitePermissionsSection';
+  groupsWith,
+  SETTINGS_GROUP_IDS,
+  SETTINGS_GROUPS,
+  type SettingsGroupId,
+  sectionsMatching,
+} from './settings-catalog';
+import { SECTION_VIEWS } from './settings-sections';
+import { GroupIcon, groupTitleId, SettingsNav } from './SettingsNav';
+import { SettingsSearch } from './SettingsSearch';
+import { useActiveGroup } from './use-active-group';
 
 export type SettingsActions = {
   onClose: () => void;
@@ -51,7 +46,7 @@ export type SettingsActions = {
   onRemoveVaultSite: (site: string) => void;
 };
 
-type SettingsPageProps = SettingsActions & {
+export type SettingsPageProps = SettingsActions & {
   settings: SettingsState;
   blocker: BlockerState;
 };
@@ -59,38 +54,67 @@ type SettingsPageProps = SettingsActions & {
 /**
  * Página de configurações (FEAT-008, RF-DAT-05). Desenhada pela UI por cima da área da
  * página, como os painéis (BUG-001). Toda mudança vale na hora, exceto cookies de terceiros.
+ * Seções em grupos, com navegação lateral e busca (FEAT-076). Seções fora da busca ficam
+ * `hidden`, não desmontadas, para um formulário meio preenchido não se perder.
  */
 export function SettingsPage(props: SettingsPageProps) {
-  const { settings, onClose } = props;
   const text = t.settings;
+  const scroller = useRef<HTMLElement>(null);
+  const [query, setQuery] = useState('');
+  const [active, setActive] = useActiveGroup(scroller);
+  const matches = sectionsMatching(query);
+  const groups = groupsWith(matches);
 
-  useEscape(onClose);
+  useEscape(props.onClose);
+
+  const goTo = (group: SettingsGroupId) => {
+    const title = document.getElementById(groupTitleId(group));
+    title?.scrollIntoView({ block: 'start' });
+    title?.focus({ preventScroll: true });
+    setActive(group);
+  };
 
   return (
-    <main className="settings-page" aria-labelledby="settings-title">
-      <div className="settings-content">
+    <main
+      ref={scroller}
+      className="settings-page preferences-page"
+      aria-labelledby="settings-title"
+    >
+      <div className="preferences-top">
         <PageHead
           id="settings-title"
           title={text.title}
           closeLabel={text.close}
-          onClose={onClose}
+          onClose={props.onClose}
         />
-
-        <SearchSection {...props} />
-        <AppearanceSection {...props} />
-        <ResourcesSection {...props} />
-        <PrivacySection {...props} />
-        <ClearDataSection />
-        <ClearOnExitSection clearOnExit={settings.clearOnExit} />
-        <ProxySection proxy={settings.proxy} />
-        <SecureDnsSection secureDns={settings.secureDns} />
-        <StartupSection {...props} />
-        <UpdatesSection {...props} />
-        <DownloadsSection {...props} />
-        <BlockerSection {...props} />
-        <SitePermissionsSection {...props} />
-        <PermissionDiarySection />
-        <AboutSection {...props} />
+        <p className="preferences-subtitle">{text.subtitle}</p>
+        <SettingsSearch query={query} found={matches.size} onChange={setQuery} />
+      </div>
+      <div className="preferences-body">
+        <SettingsNav groups={groups} active={active} onGo={goTo} />
+        <div className="preferences-sections">
+          {groups.length === 0 && (
+            <p className="settings-no-results">{text.noResults(query.trim())}</p>
+          )}
+          {SETTINGS_GROUP_IDS.map((group) => (
+            <div
+              key={group}
+              className="settings-group"
+              data-group={group}
+              hidden={!groups.includes(group)}
+            >
+              <h2 id={groupTitleId(group)} tabIndex={-1}>
+                <GroupIcon group={group} />
+                {text.groups[group]}
+              </h2>
+              {SETTINGS_GROUPS[group].map((section) => (
+                <div key={section} hidden={!matches.has(section)}>
+                  {SECTION_VIEWS[section](props)}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
     </main>
   );

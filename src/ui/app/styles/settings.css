@@ -122,3 +122,224 @@
   line-height: 1.5;
   color: light-dark(#596277, #a1aaca);
 }
+
+/*
+ * Configurações em grupos, com navegação lateral e busca (FEAT-076). Só bordas, fundos e
+ * transições curtas de cor: nada de sombra grande, blur ou animação contínua.
+ * `--preferences-top` é a altura do topo fixo (título e busca): a navegação para logo abaixo
+ * dele e o título de um grupo, ao rolar até ele, não fica escondido atrás.
+ */
+.preferences-page {
+  --preferences-top: 148px;
+  padding: 0 16px;
+}
+.preferences-top,
+.preferences-body {
+  max-width: 968px;
+  margin: 0 auto;
+}
+.preferences-top {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 22px 0 14px;
+  background: light-dark(#eff1f6, #10141e);
+  border-bottom: 1px solid light-dark(#dfe2ea, #232838);
+}
+.preferences-subtitle {
+  margin: 2px 0 12px;
+  font-size: 13px;
+  color: light-dark(#596277, #a1aaca);
+}
+.settings-search {
+  position: relative;
+  max-width: 520px;
+}
+.settings-search svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: light-dark(#596277, #a1aaca);
+  pointer-events: none;
+}
+.settings-search input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px 0 38px;
+  font-size: 14px;
+  color: inherit;
+  background: light-dark(#fff, #191d29);
+  border: 1px solid light-dark(#cdd1dc, #343a4b);
+  border-radius: 10px;
+}
+.settings-search input::placeholder {
+  color: light-dark(#6b7387, #8f98b4);
+}
+.preferences-body {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr);
+  gap: 32px;
+  padding-bottom: 56px;
+}
+.settings-nav {
+  position: sticky;
+  top: var(--preferences-top);
+  align-self: start;
+  padding-top: 18px;
+}
+.settings-nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.settings-nav button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  color: light-dark(#3a4358, #b7bfd3);
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+  transition: background-color 0.12s;
+}
+.settings-nav button:hover {
+  background: light-dark(#e2e5ee, #1c2130);
+}
+.settings-nav button[aria-current='true'] {
+  color: light-dark(#2f2c9e, #d9d8ff);
+  background: light-dark(#e2e1fa, #2a2850);
+}
+.preferences-sections {
+  max-width: 720px;
+  min-width: 0;
+}
+.settings-group h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 30px 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: light-dark(#4d5670, #a1aaca);
+  scroll-margin-top: calc(var(--preferences-top) + 8px);
+}
+.settings-group:not([hidden]) ~ .settings-group h2 {
+  margin-top: 36px;
+}
+.preferences-sections > .settings-group:first-of-type h2,
+.preferences-sections > p + .settings-group h2 {
+  margin-top: 20px;
+}
+.settings-group h2:focus {
+  outline: none;
+}
+.settings-group h2:focus-visible {
+  outline: 2px solid light-dark(#1732a1, #758ffb);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.preferences-page section {
+  margin-top: 12px;
+  padding: 20px;
+}
+.preferences-page h3 {
+  font-size: 15px;
+  margin: 0 0 14px;
+  color: inherit;
+}
+.preferences-page h4 {
+  font-size: 13px;
+  margin: 20px 0 8px;
+  color: light-dark(#283143, #bcc5d7);
+}
+.settings-no-results {
+  margin: 20px 0 0;
+  padding: 28px 20px;
+  font-size: 13px;
+  text-align: center;
+  color: light-dark(#4d5670, #a1aaca);
+  background: light-dark(#fff, #191d29);
+  border: 1px dashed light-dark(#cdd1dc, #343a4b);
+  border-radius: 14px;
+}
+
+/* Opções com marcador de rádio (FEAT-076). */
+.settings-choice {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  transition:
+    border-color 0.12s,
+    background-color 0.12s;
+}
+.settings-choice:hover {
+  border-color: light-dark(#a9afc2, #56607a);
+}
+.settings-choice.checked:hover {
+  border-color: light-dark(#6b69e0, #7776f1);
+}
+.settings-choice-mark {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  border: 2px solid light-dark(#8a92a8, #6d7690);
+  border-radius: 50%;
+}
+.settings-choice.checked .settings-choice-mark {
+  border-color: light-dark(#5452d6, #8f8eff);
+  background: light-dark(#5452d6, #8f8eff);
+  box-shadow: inset 0 0 0 3px light-dark(#e7e6fb, #2e2c52);
+}
+.settings-choice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  line-height: 1.35;
+}
+.settings-choice-text small {
+  margin-top: 0;
+}
+.settings-options.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+}
+.settings-options.stacked {
+  display: grid;
+}
+.settings-options.pills .settings-choice {
+  align-items: center;
+  border-radius: 999px;
+  padding: 7px 14px 7px 11px;
+}
+
+/* Janela estreita: a navegação vira uma faixa acima das seções. */
+@media (max-width: 760px) {
+  .preferences-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .settings-nav {
+    position: static;
+    padding-top: 12px;
+  }
+  .settings-nav ul {
+    flex-direction: row;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .settings-nav button {
+    white-space: nowrap;
+  }
+}

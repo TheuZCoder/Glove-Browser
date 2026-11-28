@@ -7,6 +7,7 @@ import {
 } from '../../../contracts/secure-dns';
 import { t } from '../../i18n';
 import { Choice } from './Choice';
+import { RadioGroup } from './RadioGroup';
 import { StatusMessage, useSaveStatus } from './save-status';
 
 /**
@@ -33,9 +34,9 @@ export function SecureDnsSection({ secureDns }: { secureDns: SecureDnsSettings }
 
   return (
     <section aria-labelledby="settings-secure-dns">
-      <h2 id="settings-secure-dns">{text.title}</h2>
+      <h3 id="settings-secure-dns">{text.title}</h3>
       <p className="settings-note">{text.intro}</p>
-      <div role="radiogroup" aria-labelledby="settings-secure-dns" className="settings-options">
+      <RadioGroup labelledBy="settings-secure-dns" layout="cards">
         <Choice
           label={text.system}
           hint={text.systemHint}
@@ -66,7 +67,7 @@ export function SecureDnsSection({ secureDns }: { secureDns: SecureDnsSettings }
             saving.reset();
           }}
         />
-      </div>
+      </RadioGroup>
       {customChecked && (
         <CustomTemplateForm
           template={template}

@@ -39,7 +39,7 @@ export function ClearDataSection() {
 
   return (
     <section aria-labelledby="settings-clear-data">
-      <h2 id="settings-clear-data">{text.title}</h2>
+      <h3 id="settings-clear-data">{text.title}</h3>
       <form className="clear-data" onSubmit={submit}>
         <label className="clear-data-field">
           {text.period}
