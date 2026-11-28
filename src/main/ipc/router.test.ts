@@ -130,6 +130,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'tasks:suspend': vi.fn(),
     'tasks:close': vi.fn(),
     'tabs:fossil': () => null,
+    'tabs:open-reader': () => false,
     'tabs:release-cpu': noop,
     'tabs:toggle-network-cut': noop,
     'tabs:toggle-mute': noop,
