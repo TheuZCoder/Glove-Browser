@@ -20,6 +20,12 @@ describe('webPreferences', () => {
     expect(preferences.backgroundThrottling).toBe(true);
   });
 
+  it('RF-RES-12: som só depois de um gesto na página (FEAT-078)', () => {
+    expect(tabWebPreferences('persist:teste').autoplayPolicy).toBe(
+      'document-user-activation-required',
+    );
+  });
+
   it('a UI do navegador tem as mesmas proteções e só o preload a mais', () => {
     expect(uiWebPreferences('/app/preload.js')).toMatchObject({
       ...REQUIRED,
