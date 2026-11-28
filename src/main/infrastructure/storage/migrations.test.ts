@@ -49,6 +49,7 @@ const SAVED: Omit<Preferences, 'version'> = {
   forceDarkPages: true,
   // Ainda sem arquivo de teste salvo nesta versão: só confere que entra com o padrão.
   batterySaver: true,
+  scriptsOffSites: [],
 };
 
 /**
@@ -77,6 +78,7 @@ const ADDED_IN: Record<keyof typeof SAVED, number> = {
   appearance: 19,
   forceDarkPages: 19,
   batterySaver: 20,
+  scriptsOffSites: 21,
 };
 
 function expectedFor(version: number): Preferences {

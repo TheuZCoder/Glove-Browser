@@ -13,6 +13,8 @@ export type PageStatus = {
   dietTrimmed: number | null;
   /** O site da aba está em modo cofre (FEAT-060). */
   vault: boolean;
+  /** O JavaScript do site da aba está desligado (FEAT-093). */
+  scriptsOff: boolean;
 };
 
 /** O que vem de fora do `TabManager`, por conteúdo web. */
@@ -24,4 +26,5 @@ export const NO_PAGE_STATUS: PageStatus = {
   quarantined: false,
   dietTrimmed: null,
   vault: false,
+  scriptsOff: false,
 };

@@ -86,6 +86,8 @@ export type SettingsState = {
   quarantineExternalLinks: boolean;
   /** Sites em modo cofre, em ordem alfabética (FEAT-060). */
   vaultSites: readonly string[];
+  /** Sites com JavaScript desligado, em ordem alfabética (FEAT-093). */
+  scriptsOffSites: readonly string[];
   /** Tema da interface e dos sites (FEAT-065). */
   appearance: Appearance;
   /** Preferência salva: escurecer sites que não têm modo escuro (FEAT-065). */

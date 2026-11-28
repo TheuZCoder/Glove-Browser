@@ -35,6 +35,8 @@ export type TabManagerSources = {
   pageStatusOf: (contentsId: number) => ExternalPageStatus;
   /** O site do endereço está em modo cofre (FEAT-060). */
   isVault: (url: string) => boolean;
+  /** O site do endereço está com o JavaScript desligado (FEAT-093). */
+  isScriptsOff: (url: string) => boolean;
 };
 
 type History = Pick<HistoryRepository, 'recordVisit' | 'updateTitle'>;
@@ -98,6 +100,7 @@ export function createTabManager(
     siteZoom: scope === 'private' ? memorySiteZoom() : sources.normalSiteZoom,
     pageStatusOf: sources.pageStatusOf,
     isVault: sources.isVault,
+    isScriptsOff: sources.isScriptsOff,
     onChange,
   });
 }

@@ -1,10 +1,46 @@
-import type { CallbackResponse, OnBeforeRequestListenerDetails, Session } from 'electron';
+import type {
+  CallbackResponse,
+  HeadersReceivedResponse,
+  OnBeforeRequestListenerDetails,
+  OnHeadersReceivedListenerDetails,
+  Session,
+} from 'electron';
 import { isTrimmable } from '../../domain/resources/page-diet';
 
 type BeforeRequestHandler = (
   details: OnBeforeRequestListenerDetails,
   callback: (response: CallbackResponse) => void,
 ) => void;
+
+type HeadersHandler = (
+  details: OnHeadersReceivedListenerDetails,
+  callback: (response: HeadersReceivedResponse) => void,
+) => void;
+
+/** O pedido (ou a resposta) é de uma página com JavaScript desligado (FEAT-093). */
+export type ScriptsOffCheck = (details: {
+  webContentsId?: number;
+  url: string;
+  resourceType: string;
+}) => boolean;
+
+/** Política que não deixa rodar script nenhum, nem o embutido no HTML (FEAT-093). */
+export const NO_SCRIPTS_POLICY = "script-src 'none'";
+
+/** A resposta com a política a mais; várias CSPs valem juntas, então a do site continua. */
+export function withNoScriptsPolicy(
+  headers: Record<string, string[] | string> | undefined,
+): Record<string, string[]> {
+  const result: Record<string, string[]> = {};
+  for (const [name, value] of Object.entries(headers ?? {})) {
+    result[name] = Array.isArray(value) ? [...value] : [value];
+  }
+  const key =
+    Object.keys(result).find((name) => name.toLowerCase() === 'content-security-policy') ??
+    'Content-Security-Policy';
+  result[key] = [...(result[key] ?? []), NO_SCRIPTS_POLICY];
+  return result;
+}
 
 /** Examina um pedido de um conteúdo vigiado; `true` cancela. */
 export type RequestInspector = (details: OnBeforeRequestListenerDetails) => boolean;
@@ -28,7 +64,12 @@ export class RequestGate {
   private readonly trimmed = new Map<number, () => void>();
   /** Examina todo pedido da sessão enquanto há site em modo cofre (FEAT-060). */
   private vault: RequestInspector | null = null;
+  /** Páginas com JavaScript desligado (FEAT-093): script não sai e o HTML ganha a CSP. */
+  private scriptsOff: ScriptsOffCheck | null = null;
+  /** O `onHeadersReceived` do bloqueador; também tem um dono só. */
+  private headersHandler: HeadersHandler | null = null;
   private installed = false;
+  private headersInstalled = false;
 
   constructor(private readonly session: Session) {}
 
@@ -64,13 +105,27 @@ export class RequestGate {
     this.sync();
   }
 
+  /** O bloqueador entra (ou sai, com `null`) nas respostas. */
+  setHeadersHandler(handler: HeadersHandler | null): void {
+    this.headersHandler = handler;
+    this.sync();
+  }
+
+  /** Passa a conferir (ou para, com `null`) as páginas com JavaScript desligado (FEAT-093). */
+  setScriptsOff(check: ScriptsOffCheck | null): void {
+    this.scriptsOff = check;
+    this.sync();
+  }
+
   private sync(): void {
+    this.syncHeaders();
     const needed =
       this.handler !== null ||
       this.cut.size > 0 ||
       this.inspectors.size > 0 ||
       this.trimmed.size > 0 ||
-      this.vault !== null;
+      this.vault !== null ||
+      this.scriptsOff !== null;
     if (needed === this.installed) return;
     this.installed = needed;
     if (!needed) {
@@ -80,6 +135,39 @@ export class RequestGate {
     this.session.webRequest.onBeforeRequest(ALL_URLS, (details, callback) => {
       this.handle(details, callback);
     });
+  }
+
+  private syncHeaders(): void {
+    const needed = this.headersHandler !== null || this.scriptsOff !== null;
+    if (needed === this.headersInstalled) return;
+    this.headersInstalled = needed;
+    if (!needed) {
+      this.session.webRequest.onHeadersReceived(null);
+      return;
+    }
+    this.session.webRequest.onHeadersReceived(ALL_URLS, (details, callback) => {
+      this.handleHeaders(details, callback);
+    });
+  }
+
+  private handleHeaders(
+    details: OnHeadersReceivedListenerDetails,
+    callback: (response: HeadersReceivedResponse) => void,
+  ): void {
+    const isDocument = details.resourceType === 'mainFrame' || details.resourceType === 'subFrame';
+    const noScripts = isDocument && this.scriptsOff?.(details) === true;
+    const finish = (response: HeadersReceivedResponse) => {
+      if (!noScripts || response.cancel === true) {
+        callback(response);
+        return;
+      }
+      callback({
+        ...response,
+        responseHeaders: withNoScriptsPolicy(response.responseHeaders ?? details.responseHeaders),
+      });
+    };
+    if (this.headersHandler) this.headersHandler(details, finish);
+    else finish({});
   }
 
   private handle(
@@ -92,7 +180,8 @@ export class RequestGate {
       (this.cut.has(webContentsId) ||
         this.inspectors.get(webContentsId)?.(details) === true ||
         this.trims(webContentsId, details.resourceType) ||
-        this.vault?.(details) === true);
+        this.vault?.(details) === true ||
+        (details.resourceType === 'script' && this.scriptsOff?.(details) === true));
     if (cancel) callback({ cancel: true });
     else if (this.handler) this.handler(details, callback);
     else callback({});

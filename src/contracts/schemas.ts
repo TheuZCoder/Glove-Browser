@@ -167,6 +167,8 @@ export const invokeInputSchemas = {
   'tabs:release-diet': noInput,
   'blocker:toggle-vault': noInput,
   'settings:remove-vault-site': site,
+  'blocker:toggle-scripts': noInput,
+  'settings:remove-scripts-off-site': site,
   'insights:trackers': noInput,
   'insights:permission-diary': noInput,
   'settings:remove-cpu-exception': site,

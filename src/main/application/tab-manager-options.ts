@@ -43,4 +43,6 @@ export type TabManagerOptions = {
   pageStatusOf?: (contentsId: number) => ExternalPageStatus;
   /** O site do endereço está em modo cofre: a aba suspensa não guarda cópia (FEAT-060). */
   isVault?: (url: string) => boolean;
+  /** O site do endereço está com o JavaScript desligado (FEAT-093). */
+  isScriptsOff?: (url: string) => boolean;
 };

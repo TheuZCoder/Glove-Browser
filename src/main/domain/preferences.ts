@@ -21,7 +21,7 @@ import { normalizeSecureDnsSettings } from './secure-dns';
 import { CLEAR_ON_EXIT_OFF, type ClearOnExitSettings } from '../../contracts/clear-on-exit';
 import { normalizeClearOnExit } from './clear-on-exit';
 
-export const PREFERENCES_VERSION = 20;
+export const PREFERENCES_VERSION = 21;
 
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
@@ -66,6 +66,8 @@ export type Preferences = {
   forceDarkPages: boolean;
   /** Na bateria, o perfil Equilíbrio usa as regras do Economia (FEAT-080). Desde a versão 20. */
   batterySaver: boolean;
+  /** Sites com JavaScript desligado (FEAT-093). Desde a versão 21. */
+  scriptsOffSites: SiteExceptions;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -91,6 +93,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   appearance: DEFAULT_APPEARANCE,
   forceDarkPages: false,
   batterySaver: true,
+  scriptsOffSites: [],
 };
 
 export type ParsedPreferences =
@@ -164,6 +167,10 @@ const FIELDS: { [K in FieldKey]: Field<Preferences[K]> } = {
   appearance: { since: 19, read: (value) => (isAppearance(value) ? value : REJECT) },
   forceDarkPages: flagSince(19),
   batterySaver: flagSince(20),
+  scriptsOffSites: {
+    since: 21,
+    read: (value) => (Array.isArray(value) ? normalizeExceptions(value) : REJECT),
+  },
 };
 
 const FIELD_KEYS = Object.keys(FIELDS) as FieldKey[];

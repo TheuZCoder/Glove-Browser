@@ -61,6 +61,7 @@ export function browserSnapshot(
       learnedFingerprinters: preferences.learnedFingerprinters,
       quarantineExternalLinks: preferences.quarantineExternalLinks,
       vaultSites: preferences.vaultSites,
+      scriptsOffSites: preferences.scriptsOffSites,
       appearance: preferences.appearance,
       forceDarkPages: preferences.forceDarkPages,
       forceDarkPagesNow: sources.startupPreferences().forceDarkPages,

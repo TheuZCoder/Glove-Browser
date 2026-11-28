@@ -89,6 +89,7 @@ const api: GloveAPI = {
     toggle: () => invoke(InvokeChannel.toggleBlocker),
     toggleSite: () => invoke(InvokeChannel.toggleSiteProtection),
     toggleVault: () => invoke(InvokeChannel.toggleVault),
+    toggleScripts: () => invoke(InvokeChannel.toggleScripts),
     setFilterUpdates: (enabled) => invoke(InvokeChannel.setFilterUpdates, enabled),
   },
   windows: {
@@ -125,6 +126,7 @@ const api: GloveAPI = {
     removeCpuException: (site) => invoke(InvokeChannel.removeCpuException, site),
     forgetFingerprinter: (site) => invoke(InvokeChannel.forgetFingerprinter, site),
     removeVaultSite: (site) => invoke(InvokeChannel.removeVaultSite, site),
+    removeScriptsOffSite: (site) => invoke(InvokeChannel.removeScriptsOffSite, site),
   },
   downloads: {
     pause: (id) => invoke(InvokeChannel.pauseDownload, id),

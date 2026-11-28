@@ -253,7 +253,7 @@ export function suspensionCandidatesOf(
 /** O que o Glove faz com a página da aba agora; nada sem página aberta (Fase 8). */
 export function pageStatusOf(
   tab: TabRecord,
-  options: Pick<TabManagerOptions, 'pageStatusOf' | 'isVault'>,
+  options: Pick<TabManagerOptions, 'pageStatusOf' | 'isVault' | 'isScriptsOff'>,
 ): PageStatus {
   const view = liveView(tab);
   if (!view || tab.isNewTab) return NO_PAGE_STATUS;
@@ -262,5 +262,6 @@ export function pageStatusOf(
     networkCut: tab.networkCut,
     quarantined: tab.quarantined,
     vault: options.isVault?.(tab.url) ?? false,
+    scriptsOff: options.isScriptsOff?.(tab.url) ?? false,
   };
 }
