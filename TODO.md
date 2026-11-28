@@ -238,6 +238,12 @@ Pedido do Matheus: abrir um painel não deve congelar o vídeo da aba.
 - [~] **P1** Painéis da barra ao lado da página, que encolhe e continua rodando, em vez de uma foto (RF-NAV-13) · [FEAT-075](docs/spec/features/075-painel-ao-lado-da-pagina.md) · [ADR-0019](docs/adr/0019-paineis-da-barra-ao-lado-da-pagina.md)
 - [ ] **P2** Diálogos de permissão e protocolo e a lista de sugestões sem foto (empurrar a página para baixo?) · FEAT-075 §10
 
+## Fase 13 — Novas features (2026-11-28)
+
+Pedido do Matheus: propor e já implementar as recomendadas, um PR por feature.
+
+- [~] **P1** Sinal "não venda meus dados": `Sec-GPC: 1` em todo pedido e `navigator.globalPrivacyControl` (RF-PRV-23) · [FEAT-076](docs/spec/features/076-sinal-gpc.md)
+
 ---
 
 ## Fora de escopo (até nova decisão)

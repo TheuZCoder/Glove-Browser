@@ -48,7 +48,7 @@ O Glove nasceu de quatro pilares. Cada decisão do projeto passa por eles.
 - Bloqueio de anúncios e rastreadores com listas embutidas no instalador e atualização diária que pode ser desligada.
 - Contador de bloqueios por aba, separado em anúncios e rastreadores, e exceções por site.
 - Listas e regras de filtro personalizadas.
-- Bloqueio de cookies de terceiros, remoção de parâmetros de rastreio dos links e Referer só com a origem entre sites.
+- Bloqueio de cookies de terceiros, remoção de parâmetros de rastreio dos links, Referer só com a origem entre sites e o sinal Global Privacy Control ("não venda meus dados") em todo pedido.
 - HTTPS por padrão, com aviso antes de abrir uma página HTTP.
 - Resistência básica a fingerprinting e um detector que aprende quais scripts medem o seu aparelho.
 - DNS sobre HTTPS opcional (Quad9, Mullvad, Cloudflare ou um servidor próprio).

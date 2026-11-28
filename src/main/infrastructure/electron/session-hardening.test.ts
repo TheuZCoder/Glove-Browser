@@ -88,7 +88,7 @@ describe('hardenSession', () => {
         'https://rastreador.example/pixel',
         'https://banco.example/conta?id=123',
       ),
-    ).toEqual({ Referer: 'https://banco.example/', Accept: '*/*' });
+    ).toEqual({ Referer: 'https://banco.example/', Accept: '*/*', 'Sec-GPC': '1' });
   });
 
   it('no mesmo site, o Referer segue inteiro', () => {
@@ -99,6 +99,17 @@ describe('hardenSession', () => {
         'https://cdn.banco.example/app.js',
         'https://www.banco.example/conta?id=123',
       ),
-    ).toEqual({ Referer: 'https://www.banco.example/conta?id=123', Accept: '*/*' });
+    ).toEqual({
+      Referer: 'https://www.banco.example/conta?id=123',
+      Accept: '*/*',
+      'Sec-GPC': '1',
+    });
+  });
+
+  it('RF-PRV-23: todo pedido leva Sec-GPC: 1 (FEAT-076)', () => {
+    const { handlers } = hardened();
+    expect(
+      sendHeaders(handlers.beforeSendHeaders, 'https://loja.example/', 'https://loja.example/'),
+    ).toMatchObject({ 'Sec-GPC': '1' });
   });
 });
