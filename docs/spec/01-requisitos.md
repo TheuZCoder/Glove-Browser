@@ -80,6 +80,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-PRV-22 | Modo tela compartilhada | S | 8 | Um botão e Alt+Shift+P ligam, em todas as janelas, o modo que esconde as outras abas, as sugestões da barra, o histórico, os favoritos, as páginas internas e os downloads; só na memória (FEAT-061) |
 | RF-PRV-23 | Sinal "não venda meus dados" (Global Privacy Control) | S | 13 | Todo pedido leva `Sec-GPC: 1` e a página lê `navigator.globalPrivacyControl === true`, também nas janelas privada e Tor (FEAT-076) |
 | RF-PRV-24 | Pular redirecionamentos de rastreio | S | 17 | Links por `google.*/url`, `l.facebook.com/l.php`, `l.instagram.com`, `out.reddit.com`, `youtube.com/redirect` e `steamcommunity.com/linkfilter` vão direto ao destino http(s), sem os parâmetros de rastreio; vale com a proteção do site, como o RF-PRV-09 (FEAT-092) |
+| RF-PRV-25 | JavaScript por site | S | 17 | No painel de proteção, desligar o JavaScript do site: nenhum script sai e o HTML ganha `script-src 'none'`; aviso "JS desligado" liga de novo; lista nas configurações, só muda na janela normal (FEAT-093) |
 
 ### PRM — Permissões
 

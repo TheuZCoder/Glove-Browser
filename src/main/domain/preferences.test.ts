@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
 
 const CURRENT = {
-  version: 20,
+  version: 21,
   adblockEnabled: false,
   protectionExceptions: ['a.com'],
   filterUpdatesEnabled: false,
@@ -24,6 +24,7 @@ const CURRENT = {
   appearance: 'dark',
   forceDarkPages: false,
   batterySaver: true,
+  scriptsOffSites: [],
 };
 
 /** Arquivo antigo migrado: o que veio dele, mais o padrão dos campos novos. */
@@ -41,6 +42,18 @@ describe('parsePreferences', () => {
     normalWindows: false,
     privateWindows: true,
   };
+
+  it('guarda os sites sem JavaScript e migra a versão 20 sem nenhum (FEAT-093)', () => {
+    const sites = ['b.com', 'a.com'];
+    expect(
+      parsePreferences({ ...CURRENT, scriptsOffSites: sites }).preferences.scriptsOffSites,
+    ).toEqual(['a.com', 'b.com']);
+    expect(parsePreferences({ ...CURRENT, version: 20, scriptsOffSites: sites })).toEqual({
+      status: 'migrated',
+      preferences: CURRENT,
+    });
+    expect(parsePreferences({ ...CURRENT, scriptsOffSites: 'a.com' }).status).toBe('invalid');
+  });
 
   it('guarda a economia na bateria e migra a versão 19 com ela ligada (FEAT-080)', () => {
     expect(parsePreferences({ ...CURRENT, batterySaver: false }).preferences.batterySaver).toBe(

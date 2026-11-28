@@ -52,7 +52,6 @@ const DOWNLOAD_TIMEOUT_MS = 30_000;
  * da UI. Substitui o do Ghostery, que aplicava os scriptlets tarde demais (BUG-004).
  */
 const COSMETIC_PRELOAD_PATH = join(__dirname, '../preload/blocker.js');
-const ALL_URLS = { urls: ['<all_urls>'] };
 
 export type GhosteryBlockerOptions = {
   engineCachePath: string;
@@ -213,7 +212,7 @@ export class GhosteryBlocker implements ContentBlocker, CustomRuleEngine {
     requestGateOf(session).setHandler((details, callback) => {
       this.handleBeforeRequest(scope, details, callback);
     });
-    session.webRequest.onHeadersReceived(ALL_URLS, (details, callback) => {
+    requestGateOf(session).setHeadersHandler((details, callback) => {
       this.handleHeadersReceived(scope, details, callback);
     });
   }
@@ -224,7 +223,7 @@ export class GhosteryBlocker implements ContentBlocker, CustomRuleEngine {
     this.preloads.delete(session);
     session.unregisterPreloadScript(preload);
     requestGateOf(session).setHandler(null);
-    session.webRequest.onHeadersReceived(null);
+    requestGateOf(session).setHeadersHandler(null);
   }
 
   private handleBeforeRequest(

@@ -129,6 +129,8 @@ export const InvokeChannel = {
   releaseDiet: 'tabs:release-diet',
   toggleVault: 'blocker:toggle-vault',
   removeVaultSite: 'settings:remove-vault-site',
+  toggleScripts: 'blocker:toggle-scripts',
+  removeScriptsOffSite: 'settings:remove-scripts-off-site',
   trackerReport: 'insights:trackers',
   permissionDiary: 'insights:permission-diary',
   forgetFingerprinter: 'settings:forget-fingerprinter',
@@ -249,6 +251,9 @@ export type InvokeContract = {
   'tabs:release-diet': { input: undefined; output: void };
   'blocker:toggle-vault': { input: undefined; output: void };
   'settings:remove-vault-site': { input: string; output: void };
+  /** Liga ou desliga o JavaScript no site da aba ativa (FEAT-093). */
+  'blocker:toggle-scripts': { input: undefined; output: void };
+  'settings:remove-scripts-off-site': { input: string; output: void };
   'insights:trackers': { input: undefined; output: TrackerReport };
   /** Diário de permissões (FEAT-062). */
   'insights:permission-diary': { input: undefined; output: PermissionDiary };

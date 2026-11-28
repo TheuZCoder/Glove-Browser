@@ -97,6 +97,21 @@ export const insights = {
     remove: (site: string) => `Tirar ${site} do modo cofre`,
     removeShort: 'Tirar',
   },
+  scriptsOff: {
+    chip: 'JS desligado',
+    chipLabel: 'O JavaScript deste site está desligado. Ligar de novo',
+    chipHint:
+      'JavaScript desligado neste site: a página não roda script nenhum, o que poupa CPU e memória e corta muito rastreio. Se algo não funcionar, clique para ligar de novo.',
+    toggleLabel: 'JavaScript neste site',
+    toggleDetail:
+      'Desligado, a página fica mais leve, mas alguns sites param de funcionar. Recarrega.',
+    listTitle: 'Sites com JavaScript desligado',
+    listHint:
+      'Notícias, blogs e receitas costumam funcionar sem JavaScript. Nas janelas privadas a lista vale, mas só muda numa janela normal.',
+    empty: 'Nenhum site com JavaScript desligado.',
+    remove: (site: string) => `Ligar o JavaScript de ${site}`,
+    removeShort: 'Ligar',
+  },
   pageDiet: {
     chip: (trimmed: number) =>
       trimmed === 0

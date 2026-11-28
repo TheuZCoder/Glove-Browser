@@ -74,6 +74,25 @@ export function FullPageView(props: FullPageViewProps) {
   }
 }
 
+/** As listas de sites das configurações: tirar um site de cada uma. */
+function siteListActions(run: FullPageViewProps['run']) {
+  const { settings } = window.glove;
+  return {
+    onRemoveCpuException: (site: string) => {
+      run(settings.removeCpuException(site));
+    },
+    onForgetFingerprinter: (site: string) => {
+      run(settings.forgetFingerprinter(site));
+    },
+    onRemoveVaultSite: (site: string) => {
+      run(settings.removeVaultSite(site));
+    },
+    onRemoveScriptsOffSite: (site: string) => {
+      run(settings.removeScriptsOffSite(site));
+    },
+  };
+}
+
 /** As configurações ligadas a `window.glove` (FEAT-008, RF-DAT-05). */
 function SettingsView({
   state,
@@ -141,15 +160,7 @@ function SettingsView({
       onOpenTrackers={() => {
         onShow('trackers');
       }}
-      onRemoveCpuException={(site) => {
-        run(settings.removeCpuException(site));
-      }}
-      onForgetFingerprinter={(site) => {
-        run(settings.forgetFingerprinter(site));
-      }}
-      onRemoveVaultSite={(site) => {
-        run(settings.removeVaultSite(site));
-      }}
+      {...siteListActions(run)}
     />
   );
 }

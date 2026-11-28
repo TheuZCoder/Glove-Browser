@@ -341,7 +341,7 @@ const tabManagerSources: TabManagerSources = {
   bookmarks: () => bookmarks,
   normalSiteZoom,
   pageStatusOf: resources.pageStatusOf,
-  isVault: vault.isVault,
+  ...vault.tabSources,
 };
 
 const settingsDeps = (): SettingsDependencies => ({

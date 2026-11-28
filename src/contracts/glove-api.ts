@@ -86,6 +86,8 @@ export type GloveAPI = {
     toggleSite: Command;
     /** Liga ou desliga o modo cofre no site da aba ativa e recarrega (FEAT-060). */
     toggleVault: Command;
+    /** JavaScript do site da aba ativa (FEAT-093). */
+    toggleScripts: Command;
     /** Liga ou desliga a atualização automática das listas de filtros (FEAT-003). */
     setFilterUpdates(enabled: boolean): Promise<Result<void>>;
   };
@@ -138,6 +140,7 @@ export type GloveAPI = {
     /** Tira o domínio da lista do detector de fingerprinting (FEAT-057). */
     forgetFingerprinter(site: string): Promise<Result<void>>;
     removeVaultSite(site: string): Promise<Result<void>>;
+    removeScriptsOffSite(site: string): Promise<Result<void>>;
   };
   /** Downloads da janela, pelo id da lista (FEAT-016). */
   downloads: {

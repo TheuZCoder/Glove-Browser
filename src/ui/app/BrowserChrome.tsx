@@ -37,6 +37,7 @@ const pageActions: Record<PageAction, () => ReturnType<GloveAPI['tabs']['release
   'open-normally': () => window.glove.tabs.openNormally(),
   'release-diet': () => window.glove.tabs.releaseDiet(),
   'leave-vault': () => window.glove.blocker.toggleVault(),
+  'enable-scripts': () => window.glove.blocker.toggleScripts(),
 };
 
 const NO_DOWNLOADS: BrowserState['downloads'] = [];
@@ -205,6 +206,7 @@ function activePage(activeTab: BrowserChromeProps['activeTab']) {
       receipt: NO_RECEIPT,
       networkCut: false,
       vault: false,
+      scriptsOff: null,
     };
   }
   return {
@@ -215,6 +217,7 @@ function activePage(activeTab: BrowserChromeProps['activeTab']) {
     receipt: activeTab.receipt,
     networkCut: activeTab.pageStatus.networkCut,
     vault: activeTab.pageStatus.vault,
+    scriptsOff: activeTab.pageStatus.scriptsOff,
   };
 }
 
@@ -250,6 +253,13 @@ function ActiveProtectionPanel({
       onToggleVault={() => {
         run(blocker.toggleVault());
       }}
+      onToggleScripts={
+        state.isPrivate
+          ? null
+          : () => {
+              run(blocker.toggleScripts());
+            }
+      }
       onOpenChange={onPanelOpenChange}
     />
   );

@@ -6,6 +6,7 @@ import { toggledVault, vaultBlocks } from '../domain/vault/vault';
 import { requestGateOf } from '../infrastructure/electron/request-gate';
 import type { IpcHandlers, IpcSender } from '../ipc/router';
 import type { BrowserRuntime } from './runtime';
+import { createScriptsOff } from './scripts-off';
 
 export type VaultSources = {
   sessions: () => Iterable<Session>;
@@ -55,11 +56,26 @@ export function createVault(sources: VaultSources) {
     sources.publish();
   };
 
+  // O JavaScript por site (FEAT-093) é outro modo por site, ligado pelos mesmos pontos.
+  const scriptsOff = createScriptsOff(sources);
+
   return {
     isVault,
     syncWindow,
-    sessionPrepared: applyTo,
-    handlers: (): Pick<IpcHandlers, 'blocker:toggle-vault' | 'settings:remove-vault-site'> => ({
+    /** O que as abas perguntam sobre o site: cofre e JavaScript desligado. */
+    tabSources: { isVault, isScriptsOff: scriptsOff.isScriptsOff },
+    sessionPrepared: (target: Session) => {
+      applyTo(target);
+      scriptsOff.sessionPrepared(target);
+    },
+    handlers: (): Pick<
+      IpcHandlers,
+      | 'blocker:toggle-vault'
+      | 'settings:remove-vault-site'
+      | 'blocker:toggle-scripts'
+      | 'settings:remove-scripts-off-site'
+    > => ({
+      ...scriptsOff.handlers(),
       'blocker:toggle-vault': async (_input, sender) => {
         const runtime = sources.runtimeOf(sender);
         const site = runtime.tabs.activeSite();
