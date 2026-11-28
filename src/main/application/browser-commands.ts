@@ -19,6 +19,9 @@ export type BrowserCommandDependencies = {
     | 'activateAt'
     | 'stop'
   >;
+  /** Ctrl+P e Ctrl+S na página da aba ativa (FEAT-091). */
+  printPage: () => void;
+  savePage: () => void;
   /** F11: a janela em tela cheia, com a barra do navegador (FEAT-087). */
   toggleFullScreen: () => void;
   focusAddressBar: () => void;
@@ -57,6 +60,12 @@ function selectTabActions(): Record<SelectTab, Action> {
  * quando um atalho novo não tem ação. Criado uma vez, não a cada tecla.
  */
 const ACTIONS: Record<BrowserCommand, Action> = {
+  'print-page': (d) => {
+    d.printPage();
+  },
+  'save-page': (d) => {
+    d.savePage();
+  },
   'focus-address': (d) => {
     d.focusAddressBar();
   },

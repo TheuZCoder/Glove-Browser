@@ -278,6 +278,7 @@ As 16 propostas de [docs/PROPOSTAS-MELHORIAS.md](docs/PROPOSTAS-MELHORIAS.md). M
 - [~] **P2** "Ir para a aba" nas sugestões da barra, para não abrir o mesmo site duas vezes (RF-DAT-07) · [FEAT-088](docs/spec/features/088-ir-para-a-aba.md)
 - [~] **P2** Ícone do site nas abas, só do mesmo site e só na memória (RF-NAV-19) · [FEAT-089](docs/spec/features/089-icone-do-site.md)
 - [~] **P2** Fixar aba e menu do botão direito na aba (RF-NAV-20, RF-RES-02) · [FEAT-090](docs/spec/features/090-fixar-aba.md)
+- [~] **P2** Imprimir (Ctrl+P, com salvar como PDF) e salvar a página (Ctrl+S) (RF-NAV-21) · [FEAT-091](docs/spec/features/091-imprimir-salvar.md)
 
 ---
 

@@ -15,13 +15,12 @@ test.use({
  * escolhe o item pelo texto, como o usuário faria.
  */
 async function chooseFromTabMenu(app: ElectronApplication, label: string): Promise<string[]> {
-  return app.evaluate(({ Menu }, wanted) => {
+  return app.evaluate((_electron, wanted) => {
     const holder = globalThis as { lastTabMenu?: Electron.Menu };
     const menu = holder.lastTabMenu;
     const labels = menu?.items.map((item) => item.label) ?? [];
     const item = menu?.items.find((candidate) => candidate.label === wanted);
     item?.click();
-    void Menu;
     return labels;
   }, label);
 }
@@ -36,7 +35,10 @@ test('fixar pelo menu da aba: vai para a esquerda, só com o ícone, e Ctrl+W n�
     };
   });
   await navigate(ui, server.url('/um'));
+  await expect(ui.getByRole('tab', { name: /^Primeira/ })).toBeVisible();
   await ui.getByRole('button', { name: 'Nova guia', exact: true }).click();
+  // Só navega depois que a nova guia é a ativa; senão a navegação vai para a primeira aba.
+  await expect(ui.getByRole('tab', { name: /^Nova guia/, selected: true })).toBeVisible();
   await navigate(ui, server.url('/dois'));
   const second = ui.getByRole('tab', { name: /^Segunda/ });
   await expect(second).toBeVisible();

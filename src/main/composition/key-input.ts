@@ -1,6 +1,7 @@
 import { EventChannel } from '../../contracts/channels';
 import { executeBrowserCommand } from '../application/browser-commands';
 import { commandForKey, type KeyInput } from '../domain/shortcuts';
+import { outputPageOf, printPage, savePage } from '../infrastructure/electron/page-output';
 import { showInUi, type BrowserRuntime } from './runtime';
 
 /** O que um atalho pode pedir fora da janela em que foi apertado. */
@@ -35,6 +36,14 @@ export function handleKeyInput(
     openBookmarks: show(EventChannel.openBookmarks),
     openTaskManager: show(EventChannel.openTaskManager),
     togglePresenting: actions.togglePresenting,
+    printPage: () => {
+      const page = outputPageOf(runtime.tabs.activeContentsId());
+      if (page) printPage(page);
+    },
+    savePage: () => {
+      const page = outputPageOf(runtime.tabs.activeContentsId());
+      if (page) savePage(page);
+    },
     toggleFullScreen: () => {
       const { window } = runtime;
       if (!window.isDestroyed()) window.setFullScreen(!window.isFullScreen());
