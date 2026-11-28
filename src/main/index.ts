@@ -219,6 +219,7 @@ function openBrowserWindow(
       preferences: () => preferences,
       openWindow: openBrowserWindow,
       logger,
+      customFilters,
     }),
   });
   const onChange = () => {
@@ -242,7 +243,7 @@ function openBrowserWindow(
     runtimes,
     handleKeyInput: onKeyInput,
     sessionSaver,
-    tabSuspension,
+    tabSuspension: resources.tabSuspension,
     torService,
     discardPrivateSession,
   });
@@ -313,7 +314,6 @@ const resources = createResourceGuards({
   runtimeOf,
   logger,
 });
-const { tabSuspension } = resources;
 
 const browsingSessions = createBrowsingSessions({
   contentBlocker,

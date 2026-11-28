@@ -19,6 +19,8 @@ export type PageMenuActions = {
   openInBackground: (url: string) => void;
   openInPrivateWindow: (url: string) => void;
   search: (text: string) => void;
+  /** Esconde o elemento no ponto clicado, com uma regra pessoal (FEAT-094). */
+  hideElementAt: (x: number, y: number) => void;
 };
 
 /** A parte da página que o menu usa; um teste troca por uma falsa. */
@@ -105,6 +107,9 @@ const HANDLERS: Record<PageMenuCommand, Handler> = {
   },
   'print-page': (_click, page) => {
     printPage(page);
+  },
+  'hide-element': (click, _page, deps) => {
+    deps.hideElementAt(click.x, click.y);
   },
 };
 

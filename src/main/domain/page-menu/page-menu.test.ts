@@ -32,6 +32,7 @@ const CONTEXT: PageMenuContext = {
   canGoBack: true,
   canGoForward: false,
   offersPrivateWindow: true,
+  canHideElements: false,
   searchEngineName: 'DuckDuckGo',
 };
 
@@ -132,5 +133,19 @@ describe('selectionPreview', () => {
 
   it('seleção só de espaços fica vazia', () => {
     expect(selectionPreview(' \n\t ')).toBe('');
+  });
+
+  it('"Esconder este elemento" vem por último, fora dos campos de texto (FEAT-094)', () => {
+    const allowed = { ...CONTEXT, canHideElements: true };
+    expect(commands(pageMenuEntries(target(), allowed)).at(-1)).toBe('hide-element');
+    expect(
+      commands(
+        pageMenuEntries(target({ srcURL: 'https://a.test/i.png', mediaType: 'image' }), allowed),
+      ).at(-1),
+    ).toBe('hide-element');
+    expect(commands(pageMenuEntries(target({ isEditable: true }), allowed))).not.toContain(
+      'hide-element',
+    );
+    expect(commands(pageMenuEntries(target(), CONTEXT))).not.toContain('hide-element');
   });
 });
