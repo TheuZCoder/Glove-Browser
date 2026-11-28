@@ -43,6 +43,16 @@ export async function setResourceProfile(
   await saving;
 }
 
+/** Economia na bateria (FEAT-080): vale na hora, como trocar de perfil. */
+export async function setBatterySaver(
+  deps: SettingsDependencies,
+  batterySaver: boolean,
+): Promise<void> {
+  const saving = savePreferences(deps, { batterySaver });
+  deps.publish();
+  await saving;
+}
+
 /** Só grava: a opção do Chromium é lida ao abrir o Glove (ADR-0011). */
 export async function setThirdPartyCookies(
   deps: SettingsDependencies,

@@ -21,7 +21,7 @@ import { normalizeSecureDnsSettings } from './secure-dns';
 import { CLEAR_ON_EXIT_OFF, type ClearOnExitSettings } from '../../contracts/clear-on-exit';
 import { normalizeClearOnExit } from './clear-on-exit';
 
-export const PREFERENCES_VERSION = 19;
+export const PREFERENCES_VERSION = 20;
 
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
@@ -64,6 +64,8 @@ export type Preferences = {
   appearance: Appearance;
   /** Escurecer sites sem modo escuro; vale ao reiniciar (FEAT-065). Desde a versão 19. */
   forceDarkPages: boolean;
+  /** Na bateria, o perfil Equilíbrio usa as regras do Economia (FEAT-080). Desde a versão 20. */
+  batterySaver: boolean;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -88,6 +90,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   vaultSites: [],
   appearance: DEFAULT_APPEARANCE,
   forceDarkPages: false,
+  batterySaver: true,
 };
 
 export type ParsedPreferences =
@@ -160,6 +163,7 @@ const FIELDS: { [K in FieldKey]: Field<Preferences[K]> } = {
   },
   appearance: { since: 19, read: (value) => (isAppearance(value) ? value : REJECT) },
   forceDarkPages: flagSince(19),
+  batterySaver: flagSince(20),
 };
 
 const FIELD_KEYS = Object.keys(FIELDS) as FieldKey[];

@@ -28,6 +28,8 @@ export type SettingsActions = {
   onSetAppearance: (appearance: Appearance) => void;
   onSetForceDarkPages: (force: boolean) => void;
   onSetResourceProfile: (profile: ResourceProfile) => void;
+  /** Na bateria, o Equilíbrio usa as regras do Economia (FEAT-080). */
+  onSetBatterySaver: (saver: boolean) => void;
   onSetThirdPartyCookies: (block: boolean) => void;
   onSetAskDownloadLocation: (ask: boolean) => void;
   onSetQuarantineExternalLinks: (quarantine: boolean) => void;

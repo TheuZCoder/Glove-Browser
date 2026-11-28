@@ -112,6 +112,7 @@ const api: GloveAPI = {
     setAskDownloadLocation: (ask) => invoke(InvokeChannel.setAskDownloadLocation, ask),
     setQuarantineExternalLinks: (quarantine) =>
       invoke(InvokeChannel.setQuarantineExternalLinks, quarantine),
+    setBatterySaver: (saver) => invoke(InvokeChannel.setBatterySaver, saver),
     setRestoreSession: (restore) => invoke(InvokeChannel.setRestoreSession, restore),
     setAutoUpdate: (enabled) => invoke(InvokeChannel.setAutoUpdate, enabled),
     setProxy: (proxy) => invoke(InvokeChannel.setProxy, proxy),

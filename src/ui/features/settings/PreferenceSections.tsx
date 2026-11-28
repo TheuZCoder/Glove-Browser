@@ -81,10 +81,14 @@ export function AppearanceSection({
   );
 }
 
-/** Perfil de recursos (RF-RES-03) e os sites liberados do limite de CPU (FEAT-053). */
+/**
+ * Perfil de recursos (RF-RES-03), a economia na bateria (FEAT-080) e os sites liberados do limite
+ * de CPU (FEAT-053).
+ */
 export function ResourcesSection({
   settings,
   onSetResourceProfile,
+  onSetBatterySaver,
   onRemoveCpuException,
 }: SectionProps) {
   const text = t.settings.resources;
@@ -104,6 +108,21 @@ export function ResourcesSection({
           />
         ))}
       </RadioGroup>
+      <SwitchRow
+        label={text.batterySaver}
+        hint={
+          <>
+            <small>{text.batterySaverHint}</small>
+            {settings.batterySavingNow && (
+              <small className="settings-warning" data-testid="battery-saving-now">
+                {text.batterySavingNow}
+              </small>
+            )}
+          </>
+        }
+        checked={settings.batterySaver}
+        onChange={onSetBatterySaver}
+      />
       <h4>{t.cpuBudget.title}</h4>
       <SiteList
         label={t.cpuBudget.title}

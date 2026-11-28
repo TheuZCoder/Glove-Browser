@@ -172,6 +172,7 @@ function snapshot(runtime: BrowserRuntime): BrowserState {
     preferences: () => preferences,
     startupPreferences: () => startupPreferences,
     presenting: presenting.isOn,
+    batterySaving: resources.batterySaving,
   });
 }
 
@@ -413,6 +414,7 @@ async function start(): Promise<void> {
   startupPreferences = preferences;
   hardenApp(app, { ...preferences, menu: Menu });
   await app.whenReady();
+  resources.startPowerWatch();
   appearance.apply(preferences.appearance);
   // Antes da primeira janela: nenhum nome pode ser resolvido fora da escolha do usuário.
   // No DNS do sistema não há nada a configurar: é o que o Electron já faz.

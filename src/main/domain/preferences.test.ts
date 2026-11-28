@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
 
 const CURRENT = {
-  version: 19,
+  version: 20,
   adblockEnabled: false,
   protectionExceptions: ['a.com'],
   filterUpdatesEnabled: false,
@@ -23,6 +23,7 @@ const CURRENT = {
   vaultSites: [],
   appearance: 'dark',
   forceDarkPages: false,
+  batterySaver: true,
 };
 
 /** Arquivo antigo migrado: o que veio dele, mais o padrão dos campos novos. */
@@ -40,6 +41,17 @@ describe('parsePreferences', () => {
     normalWindows: false,
     privateWindows: true,
   };
+
+  it('guarda a economia na bateria e migra a versão 19 com ela ligada (FEAT-080)', () => {
+    expect(parsePreferences({ ...CURRENT, batterySaver: false }).preferences.batterySaver).toBe(
+      false,
+    );
+    expect(parsePreferences({ ...CURRENT, version: 19, batterySaver: false })).toEqual({
+      status: 'migrated',
+      preferences: { ...CURRENT, batterySaver: true },
+    });
+    expect(parsePreferences({ ...CURRENT, batterySaver: 'sim' }).status).toBe('invalid');
+  });
 
   it('guarda a aparência e migra a versão 18 escura e sem forçar sites (FEAT-065, CA-07)', () => {
     const chosen = { appearance: 'light', forceDarkPages: true };

@@ -55,6 +55,8 @@ const STATE: BrowserState = {
     appearance: 'dark',
     forceDarkPages: false,
     forceDarkPagesNow: false,
+    batterySaver: true,
+    batterySavingNow: false,
   },
 };
 
@@ -131,6 +133,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'tabs:release-cpu': noop,
     'tabs:toggle-network-cut': noop,
     'tabs:toggle-mute': noop,
+    'settings:set-battery-saver': noop,
     'tabs:open-normally': noop,
     'tabs:release-diet': noop,
     'blocker:toggle-vault': noop,

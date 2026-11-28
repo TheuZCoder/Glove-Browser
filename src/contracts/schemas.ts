@@ -77,6 +77,7 @@ export const invokeInputSchemas = {
   'settings:set-third-party-cookies': v.boolean(),
   'settings:set-ask-download-location': v.boolean(),
   'settings:set-quarantine-external-links': v.boolean(),
+  'settings:set-battery-saver': v.boolean(),
   'settings:set-restore-session': v.boolean(),
   'settings:set-auto-update': v.boolean(),
   // O domínio confere o endereço; aqui só tipo e tamanho (FEAT-033).

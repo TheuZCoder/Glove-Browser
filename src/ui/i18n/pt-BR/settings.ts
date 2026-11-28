@@ -55,7 +55,8 @@ export const settings = {
       blocker: 'anúncios propagandas adblock rastreadores listas filtros regras exceções',
       proxy: 'proxy socks5 http endereço ip anonimato tor vpn',
       secureDns: 'dns doh https quad9 mullvad cloudflare resolver nomes',
-      resources: 'memória ram cpu desempenho economia equilíbrio suspender abas limite',
+      resources:
+        'memória ram cpu desempenho economia equilíbrio suspender abas limite bateria notebook energia',
       updates: 'atualização automática versão nova',
       about: 'versão licenças gerenciador de tarefas conexões rastreadores quem te segue',
     } satisfies Record<SettingsSectionId, string>,
@@ -85,6 +86,10 @@ export const settings = {
         },
         performance: { name: 'Desempenho', hint: 'Nunca suspende abas nem freia sites' },
       } satisfies Record<ResourceProfile, { name: string; hint: string }>,
+      batterySaver: 'Economizar na bateria',
+      batterySaverHint:
+        'Com o notebook fora da tomada, o Equilíbrio passa a usar as regras do Economia. Na tomada, volta sozinho.',
+      batterySavingNow: 'Na bateria agora: usando as regras do Economia.',
     },
     privacy: {
       title: 'Privacidade',
