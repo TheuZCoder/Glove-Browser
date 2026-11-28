@@ -279,6 +279,7 @@ As 16 propostas de [docs/PROPOSTAS-MELHORIAS.md](docs/PROPOSTAS-MELHORIAS.md). M
 - [~] **P2** Ícone do site nas abas, só do mesmo site e só na memória (RF-NAV-19) · [FEAT-089](docs/spec/features/089-icone-do-site.md)
 - [~] **P2** Fixar aba e menu do botão direito na aba (RF-NAV-20, RF-RES-02) · [FEAT-090](docs/spec/features/090-fixar-aba.md)
 - [~] **P2** Imprimir (Ctrl+P, com salvar como PDF) e salvar a página (Ctrl+S) (RF-NAV-21) · [FEAT-091](docs/spec/features/091-imprimir-salvar.md)
+- [~] **P2** Pular redirecionamentos de rastreio de buscadores e redes sociais (RF-PRV-24) · [FEAT-092](docs/spec/features/092-pular-redirecionamentos.md)
 
 ---
 

@@ -4,7 +4,7 @@ import { EMPTY_BLOCK_COUNT } from '../domain/blocker/block-counter';
 import { HttpExceptions, httpsUpgradeOf } from '../domain/https-first';
 import { classifyLoadError, netErrorCode } from '../domain/load-errors';
 import { resolveNavigation } from '../domain/navigation';
-import { withoutTrackingParams } from '../domain/tracking-params';
+import { withoutTracking } from '../domain/tracking-redirects';
 import type { TabViewEvents } from './ports';
 import type { TabHost } from './tab-host';
 import { applyMuted, endFind, restoreNetwork } from './tab-page';
@@ -152,7 +152,8 @@ export class TabLoader {
 
   private withoutTracking(url: string): string {
     if (this.host.options.removesTrackingParams?.(url) === false) return url;
-    return withoutTrackingParams(url) ?? url;
+    // Sem o salto de redirecionamento de rastreio (FEAT-092) e sem os parâmetros (RF-PRV-09).
+    return withoutTracking(url) ?? url;
   }
 
   /** O usuário confirmou abrir em HTTP o site sem HTTPS (FEAT-011); vale até fechar o Glove. */
