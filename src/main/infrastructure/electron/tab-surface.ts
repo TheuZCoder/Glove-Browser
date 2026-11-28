@@ -1,7 +1,6 @@
 import { WebContentsView, type BrowserWindow, type WebContents } from 'electron';
 import type { NavigationEntry } from 'electron';
 import type { TabFossil } from '../../../contracts/fossil';
-import { CHROME_HEIGHT, SIDE_PANEL_WIDTH } from '../../../contracts/layout';
 import type {
   PopupContents,
   TabHistory,
@@ -14,6 +13,7 @@ import { guardPage, type PopupWindowOptions } from './tab-guards';
 import { tabWebPreferences } from './web-preferences';
 import { capturePageFossil } from './page-fossil';
 import { requestGateOf } from './request-gate';
+import { pageBounds } from './page-bounds';
 
 /** Código do Chromium para navegação cancelada (comum em redirects); não é erro para o usuário. */
 const ERR_ABORTED = -3;
@@ -23,6 +23,9 @@ type SavedHistory = { entries: NavigationEntry[]; index: number };
 
 /** Quanto esperar a página aceitar ou recusar sair antes de desistir de suspendê-la. */
 const DISCARD_TIMEOUT_MS = 5_000;
+
+/** Mundo isolado só para sair da tela cheia; os scripts da página não alcançam este código. */
+const FULLSCREEN_WORLD_ID = 1006;
 
 /** Qualidade da foto da página exibida sob painéis; só precisa parecer a página. */
 const SNAPSHOT_JPEG_QUALITY = 75;
@@ -194,6 +197,8 @@ export class ElectronTabSurface implements TabSurface {
   /** Views na janela agora; só elas encolhem com o painel, as de fundo ajustam ao aparecer. */
   private readonly shown = new Set<ElectronTabView>();
   private sidePanelOpen = false;
+  /** A aba cuja página está em tela cheia (BUG-006); só uma por janela. */
+  private fullscreenView: ElectronTabView | null = null;
 
   constructor(private readonly options: ElectronTabSurfaceOptions) {
     options.window.on('resize', () => {
@@ -212,6 +217,7 @@ export class ElectronTabSurface implements TabSurface {
     this.views.add(view);
     this.registerEvents(view.webContents, events);
     watchPageProcess(view, events);
+    this.watchFullscreen(view);
     view.webContents.once('destroyed', () => {
       // Avisa antes de esquecer a view, para o gerenciador ainda conseguir tirá-la da janela.
       if (!view.closing) events.onClosedByPage();
@@ -234,6 +240,7 @@ export class ElectronTabSurface implements TabSurface {
     // Uma view cuja página já fechou pode ter saído de `views`; tirá-la da janela ainda vale.
     if (!(view instanceof ElectronTabView)) return;
     this.shown.delete(view);
+    if (view === this.fullscreenView) this.leaveFullscreen(view);
     if (!this.options.window.isDestroyed()) {
       this.options.window.contentView.removeChildView(view.native);
     }
@@ -265,14 +272,47 @@ export class ElectronTabSurface implements TabSurface {
   private applyBounds(view: ElectronTabView): void {
     if (this.options.window.isDestroyed()) return;
     const [width = 0, height = 0] = this.options.window.getContentSize();
-    // Só muda a largura: a página refaz o layout uma vez e o vídeo segue tocando (FEAT-075).
-    const sidePanel = this.sidePanelOpen ? SIDE_PANEL_WIDTH : 0;
-    view.native.setBounds({
-      x: 0,
-      y: CHROME_HEIGHT,
-      width: Math.max(0, width - sidePanel),
-      height: Math.max(0, height - CHROME_HEIGHT),
+    view.native.setBounds(
+      pageBounds(width, height, {
+        sidePanelOpen: this.sidePanelOpen,
+        fullscreen: view === this.fullscreenView,
+      }),
+    );
+  }
+
+  /**
+   * Vídeo em tela cheia (BUG-006): o Electron põe a janela em tela cheia, mas a página ficava
+   * no mesmo retângulo, abaixo da barra. Agora ela cobre a janela até sair da tela cheia.
+   */
+  private watchFullscreen(view: ElectronTabView): void {
+    const contents = view.webContents;
+    contents.on('enter-html-full-screen', () => {
+      if (!this.shown.has(view)) return;
+      this.fullscreenView = view;
+      this.applyBounds(view);
     });
+    contents.on('leave-html-full-screen', () => {
+      if (this.fullscreenView !== view) return;
+      this.fullscreenView = null;
+      this.applyBounds(view);
+    });
+    contents.once('destroyed', () => {
+      if (this.fullscreenView === view) this.leaveFullscreen(view);
+    });
+  }
+
+  /** A aba saiu da frente (outra aba, painel, fechou): a janela sai da tela cheia junto. */
+  private leaveFullscreen(view: ElectronTabView): void {
+    this.fullscreenView = null;
+    const { window } = this.options;
+    if (!window.isDestroyed() && window.isFullScreen()) window.setFullScreen(false);
+    if (!view.isDestroyed()) {
+      view.webContents
+        .executeJavaScriptInIsolatedWorld(FULLSCREEN_WORLD_ID, [
+          { code: 'document.fullscreenElement && document.exitFullscreen()' },
+        ])
+        .catch(() => undefined);
+    }
   }
 
   private electronViewOf(view: TabView): ElectronTabView {
