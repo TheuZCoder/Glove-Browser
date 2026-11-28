@@ -93,6 +93,8 @@ export function createTabManager(
     removesTrackingParams: (url) => blocker.protects(url, scope),
     usesCameraOrMicrophone: (contentsId, url) =>
       permissions.usesCameraOrMicrophone(contentsId, url, scope),
+    sendsNotifications: (contentsId, url) =>
+      permissions.isGranted({ contentsId, url, kinds: ['notifications'], scope }),
     mediaCaptureOf: (contentsId) => permissions.mediaCaptureOf(contentsId),
     // Janela privada não grava histórico (RF-PRV-02).
     ...(scope === 'normal' && history && { history: withoutVault(history, sources.isVault) }),

@@ -3,8 +3,12 @@ import { nodeOneShotTimer, SuspensionScheduler } from '../application/suspension
 import type { TabManager } from '../application/tab-manager';
 import type { Logger } from '../application/ports';
 import type { SystemMemory } from '../domain/resources/memory-pressure';
-import { SUSPEND_AFTER_MS, type ResourceProfile } from '../domain/resources/tab-suspension';
-import { testMemoryPressureMs, testSuspendAfterMs } from './test-switches';
+import {
+  FREEZE_AFTER_MS,
+  SUSPEND_AFTER_MS,
+  type ResourceProfile,
+} from '../domain/resources/tab-suspension';
+import { testFreezeAfterMs, testMemoryPressureMs, testSuspendAfterMs } from './test-switches';
 
 export type TabSuspensionOptions = {
   tabs: () => Iterable<TabManager>;
@@ -23,7 +27,8 @@ function systemMemory(): SystemMemory {
 
 /**
  * Suspensão de abas em todas as janelas: por tempo, pelo perfil (FEAT-007, FEAT-041), e por
- * falta de memória do sistema, em qualquer perfil (FEAT-045). Cada uma tem um temporizador só.
+ * falta de memória do sistema, em qualquer perfil (FEAT-045). Antes de suspender, a aba de fundo
+ * é congelada (FEAT-095). Cada um tem um temporizador só.
  */
 export function createTabSuspension({
   tabs,
@@ -38,6 +43,16 @@ export function createTabSuspension({
     timer: nodeOneShotTimer(),
     onError: (error) => {
       logger.error('Glove: falha ao suspender abas.', error);
+    },
+  });
+  const testFreezeMs = testFreezeAfterMs();
+  const frozen = new SuspensionScheduler({
+    windows: () => [...tabs()].map((manager) => manager.freezing),
+    suspendAfterMs: () => testFreezeMs ?? FREEZE_AFTER_MS[resourceProfile()],
+    now: Date.now,
+    timer: nodeOneShotTimer(),
+    onError: (error) => {
+      logger.error('Glove: falha ao congelar abas.', error);
     },
   });
   const testPressureMs = testMemoryPressureMs();
@@ -60,6 +75,7 @@ export function createTabSuspension({
   return {
     reschedule: () => {
       byTime.reschedule();
+      frozen.reschedule();
       byMemory.reschedule();
     },
   };

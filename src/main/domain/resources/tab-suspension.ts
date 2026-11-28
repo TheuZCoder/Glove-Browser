@@ -22,6 +22,17 @@ export const SUSPEND_AFTER_MS: Record<ResourceProfile, number | null> = {
 };
 
 /**
+ * Tempo em segundo plano até congelar a página (FEAT-095), por perfil: ela fica na memória mas
+ * para de rodar scripts, temporizadores e workers, e volta na hora ao ser aberta. Sempre antes
+ * da suspensão; no perfil Desempenho, nunca.
+ */
+export const FREEZE_AFTER_MS: Record<ResourceProfile, number | null> = {
+  economy: MINUTE,
+  balanced: 5 * MINUTE,
+  performance: null,
+};
+
+/**
  * Uma aba já vencida que não pode sair agora (tocando áudio, em chamada, carregando) é
  * conferida de novo depois deste tempo. O áudio e a câmera não avisam quando param.
  */

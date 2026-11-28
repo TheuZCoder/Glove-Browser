@@ -21,6 +21,7 @@ import { readPageArticle } from './page-reader';
 import { requestGateOf } from './request-gate';
 import { pageBounds } from './page-bounds';
 import { loadFavicon } from './page-favicon';
+import { setPageFrozen } from './page-freeze';
 
 /** Código do Chromium para navegação cancelada (comum em redirects); não é erro para o usuário. */
 const ERR_ABORTED = -3;
@@ -48,6 +49,11 @@ class ElectronTabView implements TabView {
   closing = false;
   /** O Glove encerrou o processo travado para recarregar: essa queda não é erro (FEAT-044). */
   recovering = false;
+  /** Congelada como o Glove pediu por último (FEAT-095) e como a página está de fato. */
+  private wantsFrozen = false;
+  private frozen = false;
+  /** Os pedidos ao Chromium saem um de cada vez, na ordem em que vieram. */
+  private lifecycle: Promise<void> = Promise.resolve();
 
   /**
    * Guardado na criação: depois que a página se fecha, ler `native.webContents` trava o
@@ -66,6 +72,7 @@ class ElectronTabView implements TabView {
   }
 
   async load(url: string): Promise<void> {
+    void this.setFrozen(false);
     try {
       await this.contents.loadURL(url);
     } catch (error) {
@@ -74,10 +81,12 @@ class ElectronTabView implements TabView {
     }
   }
   reload(ignoringCache = false): void {
+    void this.setFrozen(false);
     if (ignoringCache) this.contents.reloadIgnoringCache();
     else this.contents.reload();
   }
   recover(): void {
+    void this.setFrozen(false);
     if (!this.contents.isCrashed()) {
       // Como na documentação do Electron para `unresponsive`: encerra e recarrega.
       this.recovering = true;
@@ -113,6 +122,20 @@ class ElectronTabView implements TabView {
   isAudible(): boolean {
     return this.contents.isCurrentlyAudible();
   }
+  isFrozen(): boolean {
+    return this.wantsFrozen;
+  }
+  setFrozen(frozen: boolean): Promise<void> {
+    this.wantsFrozen = frozen;
+    this.lifecycle = this.lifecycle.then(async () => {
+      const wanted = this.wantsFrozen;
+      // Sem conseguir congelar (depurador em uso), a página segue rodando, como antes.
+      if (wanted !== this.frozen && (await setPageFrozen(this.contents, wanted))) {
+        this.frozen = wanted;
+      }
+    });
+    return this.lifecycle;
+  }
   setAudioMuted(muted: boolean): void {
     if (!this.contents.isDestroyed()) this.contents.setAudioMuted(muted);
   }
@@ -141,7 +164,9 @@ class ElectronTabView implements TabView {
     }
   }
 
-  discard(): Promise<TabHistory | null> {
+  async discard(): Promise<TabHistory | null> {
+    // Congelada, a página não responderia ao `beforeunload` e a suspensão esperaria à toa.
+    await this.setFrozen(false);
     const contents = this.contents;
     const entries = contents.navigationHistory.getAllEntries();
     const index = contents.navigationHistory.getActiveIndex();
@@ -168,10 +193,12 @@ class ElectronTabView implements TabView {
     });
   }
 
-  fossil(): Promise<TabFossil | null> {
+  async fossil(): Promise<TabFossil | null> {
+    await this.setFrozen(false);
     return capturePageFossil(this.contents);
   }
-  article(): Promise<TabFossil | null> {
+  async article(): Promise<TabFossil | null> {
+    await this.setFrozen(false);
     return readPageArticle(this.contents);
   }
 
@@ -246,6 +273,8 @@ export class ElectronTabSurface implements TabSurface {
 
   show(view: TabView): void {
     const tabView = this.electronViewOf(view);
+    // A aba que aparece volta a rodar na hora (FEAT-095).
+    void tabView.setFrozen(false);
     if (!this.options.window.isDestroyed()) {
       this.applyBounds(tabView);
       this.options.window.contentView.addChildView(tabView.native);

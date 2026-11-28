@@ -111,6 +111,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-RES-12 | Som só depois de um gesto na página | S | 13 | Vídeo, áudio e `AudioContext` com som não começam sozinhos ao abrir a página; começam depois de um clique ou tecla nela. Sem som, tocam como no Chrome (FEAT-078) |
 | RF-RES-13 | Economia na bateria | S | 13 | Opção ligada por padrão: fora da tomada, o perfil Equilíbrio usa as regras do Economia (suspensão, CPU e dieta) e volta ao ligar na tomada, pelos eventos do sistema; Economia e Desempenho não mudam (FEAT-080) |
 | RF-RES-14 | Modo leitura que libera a página | S | 17 | Botão e Ctrl+Alt+R mostram só o texto do artigo e suspendem a página; sem artigo, avisa e não mexe; "Ver a página original" recarrega (FEAT-086) |
+| RF-RES-15 | Congelar as abas de fundo | M | 17 | Depois de 1 min (Economia) ou 5 min (Equilíbrio) no fundo, a página para de rodar e volta na hora ao ser aberta, sem recarregar; as exceções da suspensão valem, e a página com notificações também fica de fora; nunca no Desempenho (FEAT-095) |
 
 ### DAT — Dados do usuário
 

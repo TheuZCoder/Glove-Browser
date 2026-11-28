@@ -106,6 +106,13 @@ export type TabView = {
   setNetworkCut(cut: boolean): void;
   /** A página está tocando som agora, silenciada ou não. */
   isAudible(): boolean;
+  /**
+   * Congela (`true`) ou descongela a página de fundo (FEAT-095): congelada, ela não roda nada
+   * mas continua na memória. Mostrar, navegar ou suspender a aba descongela antes.
+   */
+  setFrozen(frozen: boolean): Promise<void>;
+  /** O Glove pediu para congelar a página e ainda não a descongelou. */
+  isFrozen(): boolean;
   /** Silencia (`true`) ou devolve o som da página (FEAT-077). */
   setAudioMuted(muted: boolean): void;
   /**
