@@ -1,10 +1,17 @@
+import vm from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('electron', () => ({ ipcMain: { on: vi.fn(), handle: vi.fn() } }));
 
 const { FiltersEngine } = await import('@ghostery/adblocker-electron');
-const { MAX_COSMETIC_URL_LENGTH, featureStyles, featuresOf, pageStart, pageUrlOf } =
-  await import('./cosmetic-filters');
+const {
+  MAX_COSMETIC_URL_LENGTH,
+  featureStyles,
+  featuresOf,
+  isolateScriptlet,
+  pageStart,
+  pageUrlOf,
+} = await import('./cosmetic-filters');
 
 /** Um scriptlet mínimo no formato do `resources.json` do uBlock Origin usado pelo Ghostery. */
 const RESOURCES = JSON.stringify({
@@ -38,6 +45,20 @@ describe('pageStart (BUG-004)', () => {
     expect(start?.scripts).toHaveLength(1);
     expect(start?.scripts[0]).toContain('ytAdsOff');
     expect(start?.styles).toContain('.ad-banner');
+  });
+
+  it('scriptlets com a mesma classe no topo rodam juntos no mesmo escopo global', () => {
+    // Como o `json-edit-xhr-request`, que declara `class JSONPath` e quebrou o YouTube.
+    const scriptlet = 'class JSONPath {} globalThis.ran = (globalThis.ran ?? 0) + 1;';
+    const scripts = [scriptlet, scriptlet, scriptlet].map(isolateScriptlet);
+    const page = { ran: 0 };
+    // Cada `executeJavaScript` é um script clássico separado no mesmo escopo global.
+    const context = vm.createContext(page);
+    for (const script of scripts) vm.runInContext(script, context);
+    expect(page.ran).toBe(3);
+    expect(() => {
+      vm.runInContext(isolateScriptlet('throw new Error("x")'), context);
+    }).not.toThrow();
   });
 
   it('não entrega scriptlets de um site a outro', () => {
