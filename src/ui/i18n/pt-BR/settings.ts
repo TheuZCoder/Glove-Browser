@@ -1,6 +1,7 @@
 import type { ClearDataPeriod } from '../../../contracts/clear-data';
 import type { PermissionKind } from '../../../contracts/permissions';
 import type { Appearance, ResourceProfile, UpdateStatus } from '../../../contracts/settings';
+import type { SettingsGroupId, SettingsSectionId } from '../../features/settings/settings-catalog';
 
 const momentFormat = new Intl.DateTimeFormat('pt-BR', {
   day: '2-digit',
@@ -24,6 +25,40 @@ export const settings = {
   settings: {
     title: 'Configurações',
     close: 'Fechar configurações',
+    subtitle: 'As mudanças valem na hora.',
+    searchLabel: 'Buscar nas configurações',
+    searchPlaceholder: 'Buscar configuração, por exemplo proxy, cookies ou tema',
+    searchResult: (count: number) =>
+      count === 1 ? '1 seção encontrada' : `${String(count)} seções encontradas`,
+    noResults: (query: string) => `Nenhuma configuração encontrada para "${query}".`,
+    navLabel: 'Seções das configurações',
+    groups: {
+      general: 'Geral',
+      privacy: 'Privacidade e segurança',
+      blocker: 'Bloqueador',
+      network: 'Rede',
+      performance: 'Desempenho',
+      about: 'Sobre',
+    } satisfies Record<SettingsGroupId, string>,
+    /** Palavras que a busca também acha em cada seção, além do título (FEAT-081). */
+    keywords: {
+      search: 'buscador pesquisa mecanismo padrão duckduckgo brave startpage mojeek google',
+      appearance: 'tema escuro claro modo noturno dark cores sistema escurecer sites',
+      startup: 'iniciar abrir restaurar sessão abas da última vez',
+      downloads: 'baixar arquivos pasta salvar onde',
+      privacy:
+        'cookies de terceiros rastreamento cofre fingerprinting impressão digital links externos quarentena',
+      clearData: 'apagar histórico cache cookies dados de sites limpar',
+      clearOnExit: 'fechar sair apagar cookies dados sites mantidos',
+      permissions: 'câmera microfone localização notificações sites permitida bloqueada',
+      diary: 'câmera microfone permissões uso registro quando duração',
+      blocker: 'anúncios propagandas adblock rastreadores listas filtros regras exceções',
+      proxy: 'proxy socks5 http endereço ip anonimato tor vpn',
+      secureDns: 'dns doh https quad9 mullvad cloudflare resolver nomes',
+      resources: 'memória ram cpu desempenho economia equilíbrio suspender abas limite',
+      updates: 'atualização automática versão nova',
+      about: 'versão licenças gerenciador de tarefas conexões rastreadores quem te segue',
+    } satisfies Record<SettingsSectionId, string>,
     search: { title: 'Buscador' },
     appearance: {
       title: 'Aparência',

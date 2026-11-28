@@ -14,7 +14,7 @@ export function SitePermissionsSection({
   const text = t.settings.permissions;
   return (
     <section aria-labelledby="settings-permissions">
-      <h2 id="settings-permissions">{text.title}</h2>
+      <h3 id="settings-permissions">{text.title}</h3>
       {settings.sitePermissions.length === 0 ? (
         <p className="settings-empty">{text.empty}</p>
       ) : (

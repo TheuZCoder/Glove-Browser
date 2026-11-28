@@ -14,7 +14,7 @@ export function AboutSection({
   const text = t.settings.about;
   return (
     <section aria-labelledby="settings-about">
-      <h2 id="settings-about">{text.title}</h2>
+      <h3 id="settings-about">{text.title}</h3>
       <ul className="settings-list">
         <li>
           <span>

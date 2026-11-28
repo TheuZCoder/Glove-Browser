@@ -246,6 +246,12 @@ Pedido do Matheus: propor e já implementar as recomendadas, um PR por feature.
 - [~] **P1** Silenciar aba: alto-falante na aba que toca som, clique ou Ctrl+M (RF-NAV-14) · [FEAT-077](docs/spec/features/077-silenciar-aba.md)
 - [~] **P1** Som só depois de um clique na página: nada de vídeo tocando sozinho com som (RF-RES-12) · [FEAT-078](docs/spec/features/078-som-so-apos-clique.md)
 
+## Fase 14 — Configurações fáceis de achar (2026-11-28)
+
+Pedido do Matheus: melhorar a usabilidade e o visual das configurações.
+
+- [~] **P1** Configurações em 6 grupos, navegação lateral, busca e opções com setas (RF-NAV-15) · [FEAT-081](docs/spec/features/081-configuracoes-organizadas.md)
+
 ---
 
 ## Fora de escopo (até nova decisão)

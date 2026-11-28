@@ -154,7 +154,7 @@ export function ProxySection({ proxy }: { proxy: ProxySettings }) {
 
   return (
     <section aria-labelledby="settings-proxy">
-      <h2 id="settings-proxy">{text.title}</h2>
+      <h3 id="settings-proxy">{text.title}</h3>
       <p className="settings-note">{text.intro}</p>
       <p className="settings-note">{text.limits}</p>
       <p className="settings-note" data-testid="proxy-current">

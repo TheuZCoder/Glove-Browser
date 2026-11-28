@@ -29,7 +29,7 @@ export function ClearOnExitSection({ clearOnExit }: { clearOnExit: ClearOnExitSe
 
   return (
     <section aria-labelledby="settings-clear-on-exit">
-      <h2 id="settings-clear-on-exit">{text.title}</h2>
+      <h3 id="settings-clear-on-exit">{text.title}</h3>
       <SwitchRow
         label={text.enabled}
         hint={<small>{text.enabledHint}</small>}
@@ -38,7 +38,7 @@ export function ClearOnExitSection({ clearOnExit }: { clearOnExit: ClearOnExitSe
           void send({ ...clearOnExit, enabled }, enabled ? text.savedOn : text.savedOff);
         }}
       />
-      <h3>{text.keepTitle}</h3>
+      <h4>{text.keepTitle}</h4>
       {clearOnExit.keepSites.length === 0 ? (
         <p className="settings-empty">{text.keepEmpty}</p>
       ) : (
