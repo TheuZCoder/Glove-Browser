@@ -115,6 +115,8 @@ export type TabView = {
    * página não deixou ler nada.
    */
   fossil(): Promise<TabFossil | null>;
+  /** O artigo da página para o modo leitura, ou `null` sem texto bastante (FEAT-086). */
+  article(): Promise<TabFossil | null>;
   /** Histórico de navegação agora, sem fechar a página; `null` se ela já fechou (FEAT-017). */
   historySnapshot(): TabHistory | null;
   /** Recarrega numa view nova o histórico guardado por `discard`. */

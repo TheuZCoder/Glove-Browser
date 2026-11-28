@@ -5,6 +5,8 @@ export type GloveErrorCode =
   | 'INVALID_ADDRESS'
   | 'TAB_LIMIT_REACHED'
   | 'PREFERENCES_WRITE_FAILED'
+  /** O modo leitura não achou artigo na página (FEAT-086). */
+  | 'NO_ARTICLE'
   | 'INTERNAL';
 
 export type GloveError = {

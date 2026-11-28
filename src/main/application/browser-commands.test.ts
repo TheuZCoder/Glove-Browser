@@ -15,6 +15,7 @@ function dependencies() {
     zoomActive: vi.fn(),
     toggleNetworkCut: vi.fn(),
     toggleMute: vi.fn(),
+    openReader: vi.fn(() => Promise.resolve(true)),
   };
   const window = {
     focusAddressBar: vi.fn(),
@@ -54,6 +55,7 @@ const CASES: [BrowserCommand, string, unknown[]][] = [
   ['toggle-network-cut', 'toggleNetworkCut', []],
   ['toggle-mute', 'toggleMute', []],
   ['toggle-presenting', 'togglePresenting', []],
+  ['open-reader', 'openReader', []],
 ];
 
 describe('executeBrowserCommand', () => {

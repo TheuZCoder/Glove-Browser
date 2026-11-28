@@ -65,6 +65,8 @@ export const chrome = {
     insecure: 'Conexão HTTP',
     zoomLabel: (percent: number) => `Zoom de ${String(percent)}%. Voltar para 100%`,
     resetZoom: 'Voltar o zoom para 100% (Ctrl+0)',
+    reader: 'Modo leitura',
+    readerShortcut: 'Modo leitura (Ctrl+Alt+R): mostra só o texto e tira a página da memória',
   },
   find: {
     label: 'Buscar na página',

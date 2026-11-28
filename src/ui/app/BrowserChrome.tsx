@@ -9,6 +9,7 @@ import { TabStrip } from '../features/tabs/TabStrip';
 import { Toolbar } from '../features/toolbar/Toolbar';
 import type { PageAction } from '../features/toolbar/PageStatusChips';
 import type { GloveAPI } from '../../contracts/glove-api';
+import { fail, type Result } from '../../contracts/result';
 import type { useCommand } from '../shared/use-command';
 import { useOverlayToggle, type OverlayReason } from '../shared/use-page-overlay';
 import type { useFindBar } from './use-find-bar';
@@ -39,6 +40,14 @@ const pageActions: Record<PageAction, () => ReturnType<GloveAPI['tabs']['release
 };
 
 const NO_DOWNLOADS: BrowserState['downloads'] = [];
+
+/** Modo leitura (FEAT-086): sem artigo na página, o aviso vem como os outros erros. */
+async function openReader(tabs: GloveAPI['tabs']): Promise<Result<boolean>> {
+  const result = await tabs.openReader();
+  return result.ok && !result.value
+    ? fail('NO_ARTICLE', 'A página não tem artigo para o modo leitura.')
+    : result;
+}
 
 /** Com a tela compartilhada, só a aba ativa mostra título e endereço (FEAT-061). */
 function maskedTabs(tabs: BrowserState['tabs'], activeTabId: number | null) {
@@ -122,6 +131,9 @@ export function BrowserChrome(props: BrowserChromeProps) {
         }}
         onResetZoom={() => {
           run(tabs.resetZoom());
+        }}
+        onOpenReader={() => {
+          run(openReader(tabs));
         }}
         onPageAction={(action) => {
           run(pageActions[action]());

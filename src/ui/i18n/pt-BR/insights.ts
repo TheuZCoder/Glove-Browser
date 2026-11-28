@@ -135,5 +135,8 @@ export const insights = {
     label: 'Cópia da aba suspensa',
     notice: 'Aba suspensa para economizar memória. Este é o texto dela, para ler sem recarregar.',
     wake: 'Recarregar a página',
+    readerLabel: 'Modo leitura',
+    readerNotice: 'Modo leitura: só o texto do artigo. A página saiu da memória.',
+    readerWake: 'Ver a página original',
   },
 } as const;

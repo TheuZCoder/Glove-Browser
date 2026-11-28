@@ -42,6 +42,7 @@ describe('commandForKey', () => {
     [key({ key: 'X', control: true, shift: true }), 'toggle-network-cut'],
     [key({ key: 'P', alt: true, shift: true }), 'toggle-presenting'],
     [key({ key: 'm', control: true }), 'toggle-mute'],
+    [key({ key: 'r', control: true, alt: true }), 'open-reader'],
   ] as const)('mapeia o atalho %o para %s', (input, command) => {
     expect(commandForKey(input)).toBe(command);
   });
@@ -51,6 +52,10 @@ describe('commandForKey', () => {
     expect(commandForKey(key({ key: 'ArrowLeft', control: true }))).toBeNull();
     // Tab sozinho continua mudando o foco.
     expect(commandForKey(key({ key: 'Tab' }))).toBeNull();
+  });
+
+  it('Ctrl+Alt não casa com o atalho só de Ctrl (FEAT-086)', () => {
+    expect(commandForKey(key({ key: 't', control: true, alt: true }))).toBeNull();
   });
 
   it('diferencia atalhos com e sem Shift', () => {

@@ -75,6 +75,11 @@ export class FakeTabView implements TabView {
   fossil(): Promise<TabFossil | null> {
     return Promise.resolve(this.fossilResult);
   }
+  /** O que `article()` devolve no modo leitura (FEAT-086). */
+  articleResult: TabFossil | null = null;
+  article(): Promise<TabFossil | null> {
+    return Promise.resolve(this.articleResult);
+  }
   historySnapshot(): TabHistory | null {
     return this.url === '' ? null : { kind: 'tab-history', state: this.url };
   }

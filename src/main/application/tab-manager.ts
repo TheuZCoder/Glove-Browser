@@ -102,6 +102,12 @@ export class TabManager {
     return tab.suspended !== null;
   }
 
+  /** Modo leitura da aba ativa (FEAT-086); ver `TabLoader.openReader`. */
+  openReader(): Promise<boolean> {
+    const tab = this.active();
+    return tab ? this.loader.openReader(tab) : Promise.resolve(false);
+  }
+
   /** Endereço e título da página da aba ativa; `null` na nova guia e na página de erro. */
   activePage(): { url: string; title: string } | null {
     const tab = this.active();

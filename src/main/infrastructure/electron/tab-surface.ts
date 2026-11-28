@@ -17,6 +17,7 @@ import type { KeyInput } from '../../domain/shortcuts';
 import { guardPage, type PopupWindowOptions } from './tab-guards';
 import { tabWebPreferences } from './web-preferences';
 import { capturePageFossil } from './page-fossil';
+import { readPageArticle } from './page-reader';
 import { requestGateOf } from './request-gate';
 import { pageBounds } from './page-bounds';
 
@@ -167,6 +168,9 @@ class ElectronTabView implements TabView {
 
   fossil(): Promise<TabFossil | null> {
     return capturePageFossil(this.contents);
+  }
+  article(): Promise<TabFossil | null> {
+    return readPageArticle(this.contents);
   }
 
   historySnapshot(): TabHistory | null {

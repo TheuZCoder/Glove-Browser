@@ -26,10 +26,8 @@ function tabHandlers(
   | 'tabs:open-blocked-popup'
   | 'ui:set-overlay'
   | 'protocols:answer'
-  | 'tabs:fossil'
 > {
   return {
-    'tabs:fossil': (_input, sender) => runtimeOf(sender).tabs.activeFossil(),
     'tabs:open': (address, sender) => {
       runtimeOf(sender).tabs.open(address);
     },
@@ -82,6 +80,16 @@ function tabHandlers(
     'protocols:answer': ({ promptId, open }, sender) => {
       runtimeOf(sender).tabs.answerExternalProtocol(promptId, open);
     },
+  };
+}
+
+/** A cópia da aba suspensa (FEAT-052) e o modo leitura (FEAT-086). */
+function readingHandlers(
+  runtimeOf: RuntimeOf,
+): Pick<IpcHandlers, 'tabs:fossil' | 'tabs:open-reader'> {
+  return {
+    'tabs:fossil': (_input, sender) => runtimeOf(sender).tabs.activeFossil(),
+    'tabs:open-reader': (_input, sender) => runtimeOf(sender).tabs.openReader(),
   };
 }
 
@@ -138,6 +146,7 @@ function newWindowHandlers(
 export function windowHandlers(runtimeOf: RuntimeOf, openPrivate: OpenPrivateWindow) {
   return {
     ...tabHandlers(runtimeOf),
+    ...readingHandlers(runtimeOf),
     ...downloadHandlers(runtimeOf),
     ...newWindowHandlers(openPrivate),
   };

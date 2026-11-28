@@ -1,4 +1,4 @@
-/* Cópia leve de uma aba suspensa (FEAT-052). */
+/* Cópia leve de uma aba suspensa (FEAT-052) e modo leitura (FEAT-086). */
 .fossil {
   display: flex;
   flex-direction: column;
@@ -48,4 +48,42 @@
   font-size: 24px;
   line-height: 1.3;
   white-space: normal;
+}
+
+/* Modo leitura (FEAT-086): blocos do artigo, com o tema do Glove. */
+.fossil.reader {
+  background: light-dark(#fbfaf7, #14171f);
+}
+.reader-article {
+  white-space: normal;
+  color: light-dark(#1b1e27, #dfe3ec);
+  font-size: 18px;
+  line-height: 1.7;
+}
+.reader-article h2 {
+  margin: 28px 0 10px;
+  font-size: 21px;
+  line-height: 1.35;
+}
+.reader-article p {
+  margin: 0 0 16px;
+}
+.reader-article blockquote {
+  margin: 0 0 16px;
+  padding-left: 16px;
+  border-left: 3px solid light-dark(#c5cad8, #47516a);
+  color: light-dark(#3a4152, #b9c0d0);
+}
+.reader-article ul {
+  margin: 0 0 16px;
+  padding-left: 24px;
+}
+.reader-article pre {
+  margin: 0 0 16px;
+  padding: 12px;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: light-dark(#eef0f4, #1f2433);
+  font-size: 14px;
+  white-space: pre;
 }

@@ -1,4 +1,5 @@
 import type { TabLoadError } from '../../contracts/browser-state';
+import type { TabFossil } from '../../contracts/fossil';
 import { EMPTY_BLOCK_COUNT } from '../domain/blocker/block-counter';
 import { HttpExceptions, httpsUpgradeOf } from '../domain/https-first';
 import { classifyLoadError, netErrorCode } from '../domain/load-errors';
@@ -79,12 +80,15 @@ export class TabLoader {
     return { url, description, kind };
   }
 
-  /** Tira a aba da memória e guarda o histórico dela (FEAT-007). A página pode recusar. */
-  async suspend(tab: TabRecord): Promise<void> {
+  /**
+   * Tira a aba da memória e guarda o histórico dela (FEAT-007). A página pode recusar. Com
+   * `article`, a cópia é o artigo do modo leitura (FEAT-086) em vez do texto da página.
+   */
+  async suspend(tab: TabRecord, article?: TabFossil): Promise<void> {
     const view = tab.view;
     if (!view) return;
     // Antes de fechar: depois, não há página para ler (FEAT-052). No cofre, nada fica (FEAT-060).
-    const fossil = this.host.options.isVault?.(tab.url) ? null : await view.fossil();
+    const fossil = this.host.options.isVault?.(tab.url) ? null : (article ?? (await view.fossil()));
     if (this.host.find(tab.id) !== tab || tab.view !== view) return;
     const history = await view.discard();
     if (this.host.find(tab.id) !== tab || tab.view !== view) return;
@@ -102,6 +106,21 @@ export class TabLoader {
     // O usuário pode ter voltado para a aba enquanto ela saía; com a cópia, ela já se lê.
     if (this.host.isActive(tab) && !fossil) void this.wake(tab);
     this.host.refresh();
+  }
+
+  /**
+   * Modo leitura (FEAT-086): lê o artigo da aba e suspende a página, que sai da memória. A aba
+   * mostra o artigo até o usuário pedir a página de volta. `false` sem artigo, no cofre (nada
+   * fica guardado, FEAT-060) ou se a página recusou sair.
+   */
+  async openReader(tab: TabRecord): Promise<boolean> {
+    const view = tab.view;
+    if (!view || view.isDestroyed() || tab.isNewTab || tab.error) return false;
+    if (this.host.options.isVault?.(tab.url)) return false;
+    const article = await view.article();
+    if (!article || tab.view !== view) return false;
+    await this.suspend(tab, article);
+    return tab.suspended !== null;
   }
 
   /** Recria a aba suspensa e recarrega a página em que ela estava. */

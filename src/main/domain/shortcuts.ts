@@ -22,7 +22,8 @@ export type BrowserCommand =
   | 'zoom-reset'
   | 'toggle-network-cut'
   | 'toggle-mute'
-  | 'toggle-presenting';
+  | 'toggle-presenting'
+  | 'open-reader';
 
 /** Subconjunto de `Electron.Input` de que a regra precisa; mantém o domínio sem Electron. */
 export type KeyInput = {
@@ -40,6 +41,8 @@ type Shortcut = {
   key: string;
   /** Exige Shift. Sem isto, o atalho só vale sem Shift. */
   shift?: true;
+  /** Com `primary`, exige Alt (Ctrl+Alt). Sem isto, Ctrl+Alt não casa com o atalho de Ctrl. */
+  alt?: true;
   command: BrowserCommand;
 };
 
@@ -79,6 +82,8 @@ export const SHORTCUTS: readonly Shortcut[] = [
   // Modo tela compartilhada (FEAT-061): "P" de apresentar, com Alt para não pegar o Ctrl+Shift+P
   // da janela privada dos outros navegadores.
   { modifier: 'alt', key: 'p', shift: true, command: 'toggle-presenting' },
+  // Modo leitura (FEAT-086): a mesma tecla do Firefox no Windows e no Linux.
+  { modifier: 'primary', key: 'r', alt: true, command: 'open-reader' },
 ];
 
 function hasModifier(input: KeyInput, modifier: Shortcut['modifier']): boolean {
@@ -94,7 +99,8 @@ export function commandForKey(input: KeyInput): BrowserCommand | null {
     (shortcut) =>
       shortcut.key === key &&
       hasModifier(input, shortcut.modifier) &&
-      (shortcut.shift ?? false) === input.shift,
+      (shortcut.shift ?? false) === input.shift &&
+      (shortcut.modifier !== 'primary' || (shortcut.alt ?? false) === input.alt),
   );
   return match?.command ?? null;
 }

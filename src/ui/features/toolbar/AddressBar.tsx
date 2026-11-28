@@ -1,4 +1,4 @@
-import { Globe2, LockKeyhole, Search, Star, X } from 'lucide-react';
+import { BookOpen, Globe2, LockKeyhole, Search, Star, X } from 'lucide-react';
 import { useEffect, useId, useRef, type SubmitEvent } from 'react';
 import type { TabState } from '../../../contracts/browser-state';
 import { t } from '../../i18n';
@@ -10,6 +10,8 @@ type AddressBarProps = {
   onNavigate: (address: string) => void;
   onToggleBookmark: () => void;
   onResetZoom: () => void;
+  /** Modo leitura da página (FEAT-086). */
+  onOpenReader: () => void;
   /** A lista de sugestões cobre a página: o principal precisa tirar a página da frente. */
   onSuggestionsOpenChange: (open: boolean) => void;
 };
@@ -54,6 +56,40 @@ function ZoomButton({ zoom, onReset }: { zoom: number; onReset: () => void }) {
   );
 }
 
+/** Modo leitura (FEAT-086): o artigo no lugar da página, que sai da memória. */
+function ReaderButton({ onOpen }: { onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      className="address-reader"
+      title={t.addressBar.readerShortcut}
+      aria-label={t.addressBar.reader}
+      onClick={onOpen}
+    >
+      <BookOpen size={16} aria-hidden="true" />
+    </button>
+  );
+}
+
+/** Modo leitura e favoritar, só numa página carregada. */
+function PageButtons({
+  tab,
+  onOpenReader,
+  onToggleBookmark,
+}: {
+  tab: TabState;
+  onOpenReader: () => void;
+  onToggleBookmark: () => void;
+}) {
+  if (tab.isNewTab || tab.error) return null;
+  return (
+    <>
+      {!tab.isSuspended && <ReaderButton onOpen={onOpenReader} />}
+      <BookmarkStar bookmarked={tab.isBookmarked} onToggle={onToggleBookmark} />
+    </>
+  );
+}
+
 /** A estrela de favoritar a página (FEAT-020). */
 function BookmarkStar({ bookmarked, onToggle }: { bookmarked: boolean; onToggle: () => void }) {
   return (
@@ -75,6 +111,7 @@ export function AddressBar({
   onNavigate,
   onToggleBookmark,
   onResetZoom,
+  onOpenReader,
   onSuggestionsOpenChange,
 }: AddressBarProps) {
   const input = useAddressInput(activeTab, onSuggestionsOpenChange);
@@ -147,9 +184,7 @@ export function AddressBar({
           onChoose={go}
         />
       )}
-      {activeTab && !activeTab.isNewTab && !activeTab.error && (
-        <BookmarkStar bookmarked={activeTab.isBookmarked} onToggle={onToggleBookmark} />
-      )}
+      {activeTab && <PageButtons tab={activeTab} {...{ onOpenReader, onToggleBookmark }} />}
     </form>
   );
 }

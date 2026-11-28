@@ -15,6 +15,7 @@ export type BrowserCommandDependencies = {
     | 'zoomActive'
     | 'toggleNetworkCut'
     | 'toggleMute'
+    | 'openReader'
   >;
   focusAddressBar: () => void;
   openPrivateWindow: () => void;
@@ -107,6 +108,10 @@ const ACTIONS: Record<BrowserCommand, Action> = {
   },
   'toggle-presenting': (d) => {
     d.togglePresenting();
+  },
+  // Pelo atalho, sem artigo nada acontece; o botão da barra avisa (FEAT-086).
+  'open-reader': ({ tabs }) => {
+    void tabs.openReader();
   },
 };
 
