@@ -29,6 +29,7 @@ import type {
 import { requestGateOf } from '../electron/request-gate';
 import { openCosmeticChannels, type CosmeticEngine } from './cosmetic-filters';
 import { BUNDLED_FILES, bundledEngine, cachedEngine, writeAtomically } from './engine-files';
+import { MAIN_FILTER_LISTS } from './filter-lists';
 import { loadEngine, type LoadedEngine } from './engine-source';
 import { diffRules } from '../../domain/blocker/custom-filters';
 
@@ -275,7 +276,7 @@ export class GhosteryBlocker implements ContentBlocker, CustomRuleEngine {
   }
 
   private async downloadEngine(): Promise<LoadedEngine<ElectronBlocker>> {
-    const engine = await ElectronBlocker.fromLists(fetchList, adsAndTrackingLists);
+    const engine = await ElectronBlocker.fromLists(fetchList, [...MAIN_FILTER_LISTS]);
     await writeAtomically(this.options.engineCachePath, engine.serialize());
     return { engine, updatedAt: Date.now() };
   }
