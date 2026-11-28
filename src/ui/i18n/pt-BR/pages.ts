@@ -108,6 +108,11 @@ export const pages = {
     searchPlaceholder: 'Explore a web ou digite uma URL...',
     searchButton: 'Pesquisar',
     quickLinks: 'ACESSO RÁPIDO',
+    topSites: {
+      label: 'MAIS VISITADOS',
+      listLabel: 'Sites mais visitados',
+      hide: (site: string) => `Tirar ${site} dos mais visitados`,
+    },
     footerEngine: 'Chromium + Ghostery',
     footerOpenSource: 'Open source',
     footerExperimental: 'Versão experimental',

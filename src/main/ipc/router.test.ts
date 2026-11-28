@@ -115,6 +115,8 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'history:search': vi.fn(() => ({ entries: [], hasMore: false })),
     'history:remove': vi.fn(),
     'history:clear': vi.fn(),
+    'history:top-sites': () => [],
+    'history:hide-top-site': vi.fn(),
     'data:clear': vi.fn(),
     'bookmarks:list': vi.fn(() => []),
     'suggestions:query': vi.fn(() => []),

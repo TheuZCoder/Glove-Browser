@@ -4,6 +4,7 @@ import {
   type ClearBrowsingDataDependencies,
 } from '../application/clear-browsing-data';
 import { suggestAddresses, type OpenTab } from '../application/address-suggestions';
+import { TOP_SITES_LIMIT, TOP_SITES_WINDOW_MS } from '../../contracts/history';
 import { siteOf } from '../domain/blocker/site';
 import { MAX_CLEAR_ORIGINS } from '../infrastructure/electron/browsing-data';
 import type { SqliteBookmarkRepository } from '../infrastructure/storage/sqlite-bookmark-repository';
@@ -37,7 +38,13 @@ export function dataHandlers({
   presenting,
 }: DataHandlerDependencies): Pick<
   IpcHandlers,
-  'history:search' | 'history:remove' | 'history:clear' | 'data:clear' | 'suggestions:query'
+  | 'history:search'
+  | 'history:remove'
+  | 'history:clear'
+  | 'history:top-sites'
+  | 'history:hide-top-site'
+  | 'data:clear'
+  | 'suggestions:query'
 > {
   return {
     'history:search': (input) =>
@@ -47,6 +54,14 @@ export function dataHandlers({
     },
     'history:clear': () => {
       history()?.clear();
+    },
+    // Só para a janela normal, e nada com a tela compartilhada (FEAT-096, FEAT-061).
+    'history:top-sites': (_input, sender) =>
+      presenting() || !isNormalWindow(sender.id, runtimes())
+        ? []
+        : (history()?.topSites(Date.now() - TOP_SITES_WINDOW_MS, TOP_SITES_LIMIT) ?? []),
+    'history:hide-top-site': (site) => {
+      history()?.hideTopSite(site);
     },
     'data:clear': (input) =>
       clearBrowsingData(input, {
@@ -70,6 +85,14 @@ export function dataHandlers({
             openTabs: otherTabsOf(sender.id, runtimes()),
           }),
   };
+}
+
+/** Quem pergunta é a UI de uma janela normal (nem privada, nem Tor). */
+function isNormalWindow(senderId: number, runtimes: Iterable<BrowserRuntime>): boolean {
+  for (const { window, scope } of runtimes) {
+    if (!window.isDestroyed() && window.webContents.id === senderId) return scope === 'normal';
+  }
+  return false;
 }
 
 /** As abas com página da janela que pergunta, menos a ativa (FEAT-088). */

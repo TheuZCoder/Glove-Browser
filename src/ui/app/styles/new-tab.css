@@ -189,6 +189,51 @@
 .quick-icon.reddit {
   background: #965439;
 }
+/* Mais visitados (FEAT-096): a letra do site no lugar do ícone e "tirar" ao passar o mouse. */
+.top-sites {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.top-site {
+  position: relative;
+  min-width: 0;
+  display: flex;
+}
+.top-site .quick-link {
+  flex: 1;
+}
+.top-site-icon {
+  background: light-dark(#4b5675, #3d4763);
+}
+.top-site-name {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.top-site-hide {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: light-dark(#4f5a72, #8d98b0);
+  opacity: 0;
+}
+.top-site:hover .top-site-hide,
+.top-site-hide:focus-visible {
+  opacity: 1;
+}
+.top-site-hide:hover {
+  background: light-dark(#e3e6ee, #363d50);
+  color: light-dark(#1a1a1a, white);
+}
 .shortcut-arrow {
   position: absolute;
   top: 13px;

@@ -2,9 +2,11 @@ import { ArrowRight, ArrowUpRight, Check, Hand, Search, Sparkles, Zap } from 'lu
 import { useState, type SubmitEvent } from 'react';
 import { t } from '../../i18n';
 import type { SearchEngineId } from '../../../contracts/settings';
+import type { GloveError } from '../../../contracts/result';
 import type { TorState } from '../../../contracts/tor';
 import { QUICK_LINKS } from './quick-links';
 import { SearchEngineChoice } from './SearchEngineChoice';
+import { TopSites, useTopSites } from './TopSites';
 
 type NewTabPageProps = {
   isPrivate: boolean;
@@ -15,6 +17,7 @@ type NewTabPageProps = {
   needsSearchEngine: boolean;
   onNavigate: (address: string) => void;
   onChooseSearchEngine: (id: SearchEngineId) => void;
+  onError: (error: GloveError) => void;
 };
 
 /** O estado da conexão à rede Tor, com "tentar de novo" se falhou (FEAT-035). */
@@ -94,6 +97,18 @@ function QuickLinks({ onNavigate }: { onNavigate: (address: string) => void }) {
   );
 }
 
+/** Os mais visitados do histórico (FEAT-096); sem eles, os atalhos fixos. */
+function HomeLinks({
+  isPrivate,
+  onNavigate,
+  onError,
+}: Pick<NewTabPageProps, 'isPrivate' | 'onNavigate' | 'onError'>) {
+  const { sites, hide } = useTopSites(isPrivate, onError);
+  if (sites === null) return null;
+  if (sites.length === 0) return <QuickLinks onNavigate={onNavigate} />;
+  return <TopSites sites={sites} onNavigate={onNavigate} onHide={(site) => void hide(site)} />;
+}
+
 function HomeFooter() {
   return (
     <div className="home-footer">
@@ -117,6 +132,7 @@ export function NewTabPage({
   needsSearchEngine,
   onNavigate,
   onChooseSearchEngine,
+  onError,
 }: NewTabPageProps) {
   const text = tor ? t.newTabPage.tor : isPrivate ? t.newTabPage.private : t.newTabPage;
 
@@ -145,7 +161,7 @@ export function NewTabPage({
         {tor && <TorStatus tor={tor} onRetry={onRetryTor} />}
         {needsSearchEngine && <SearchEngineChoice onChoose={onChooseSearchEngine} />}
         <HomeSearch onNavigate={onNavigate} />
-        <QuickLinks onNavigate={onNavigate} />
+        <HomeLinks isPrivate={isPrivate} onNavigate={onNavigate} onError={onError} />
       </div>
       <HomeFooter />
     </main>

@@ -283,6 +283,7 @@ As 16 propostas de [docs/PROPOSTAS-MELHORIAS.md](docs/PROPOSTAS-MELHORIAS.md). M
 - [~] **P2** Desligar o JavaScript por site pelo painel de proteção (RF-PRV-25) · [FEAT-093](docs/spec/features/093-javascript-por-site.md)
 - [~] **P2** Esconder um elemento pelo menu do botão direito, com regra pessoal (RF-ADB-10) · [FEAT-094](docs/spec/features/094-esconder-elemento.md)
 - [~] **P2** Congelar as abas de fundo antes de suspender: CPU 24% → 4% com 9 abas ocupadas (RF-RES-15) · [FEAT-095](docs/spec/features/095-congelar-abas.md)
+- [~] **P2** "Mais visitados" na nova guia, do histórico local (RF-DAT-08) · [FEAT-096](docs/spec/features/096-mais-visitados.md)
 
 ---
 
