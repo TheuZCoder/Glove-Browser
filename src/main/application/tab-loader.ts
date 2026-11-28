@@ -6,7 +6,7 @@ import { resolveNavigation } from '../domain/navigation';
 import { withoutTrackingParams } from '../domain/tracking-params';
 import type { TabViewEvents } from './ports';
 import type { TabHost } from './tab-host';
-import { endFind, restoreNetwork } from './tab-page';
+import { applyMuted, endFind, restoreNetwork } from './tab-page';
 import { isDownloading, type TabRecord } from './tab-record';
 
 /**
@@ -42,6 +42,7 @@ export class TabLoader {
     // Navegar pelo Glove devolve a rede cortada (FEAT-054); a página sozinha não navega.
     restoreNetwork(tab);
     const view = (tab.view ??= this.host.options.surface.createView(this.eventsFor(tab.id)));
+    applyMuted(tab, view);
     startLoading(tab, destination);
     this.host.refresh();
 
@@ -108,6 +109,7 @@ export class TabLoader {
     const history = tab.suspended;
     if (!history) return;
     const view = this.host.options.surface.createView(this.eventsFor(tab.id));
+    applyMuted(tab, view);
     tab.view = view;
     tab.suspended = null;
     tab.fossil = null;

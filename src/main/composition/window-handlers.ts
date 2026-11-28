@@ -19,6 +19,7 @@ function tabHandlers(
   | 'tabs:stop'
   | 'tabs:reset-zoom'
   | 'tabs:toggle-network-cut'
+  | 'tabs:toggle-mute'
   | 'tabs:continue-insecure'
   | 'tabs:find'
   | 'tabs:stop-find'
@@ -59,6 +60,9 @@ function tabHandlers(
     },
     'tabs:toggle-network-cut': (_input, sender) => {
       runtimeOf(sender).tabs.toggleNetworkCut();
+    },
+    'tabs:toggle-mute': (tabId, sender) => {
+      runtimeOf(sender).tabs.toggleMute(tabId);
     },
     'tabs:continue-insecure': (_input, sender) => {
       runtimeOf(sender).tabs.continueInsecure();

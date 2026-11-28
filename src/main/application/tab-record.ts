@@ -64,6 +64,10 @@ export type TabRecord = {
   fingerprinters: readonly string[];
   /** Aberta a partir de outro aplicativo, numa janela privada (FEAT-058). */
   quarantined: boolean;
+  /** A página está tocando som, pelo último aviso do Chromium (FEAT-077). */
+  audible: boolean;
+  /** O usuário silenciou a aba; vale para as próximas páginas dela, até ele devolver o som. */
+  muted: boolean;
 };
 
 /** Avisos por site que a aba guarda até trocar de documento. */
@@ -104,6 +108,8 @@ export function newTabRecord(id: number, now: number): TabRecord {
     receipt: [],
     fingerprinters: [],
     quarantined: false,
+    audible: false,
+    muted: false,
   };
 }
 
@@ -177,6 +183,9 @@ export function tabStateOf(tab: TabRecord, extras: TabStateExtras): TabState {
     isBookmarked: extras.isBookmarked,
     zoom: tab.zoom,
     pageStatus: extras.pageStatus,
+    // A aba suspensa não toca nada, mesmo que o último aviso tenha sido "tocando".
+    audible: tab.audible && liveView(tab) !== null,
+    muted: tab.muted,
   };
 }
 

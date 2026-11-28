@@ -121,6 +121,7 @@ export const InvokeChannel = {
   getFossil: 'tabs:fossil',
   releaseCpu: 'tabs:release-cpu',
   toggleNetworkCut: 'tabs:toggle-network-cut',
+  toggleMute: 'tabs:toggle-mute',
   openNormally: 'tabs:open-normally',
   releaseDiet: 'tabs:release-diet',
   toggleVault: 'blocker:toggle-vault',
@@ -235,6 +236,7 @@ export type InvokeContract = {
   /** Libera do orçamento de CPU o site da aba ativa, de vez (FEAT-053). */
   'tabs:release-cpu': { input: undefined; output: void };
   'tabs:toggle-network-cut': { input: undefined; output: void };
+  'tabs:toggle-mute': { input: number; output: void };
   'tabs:open-normally': { input: undefined; output: void };
   'tabs:release-diet': { input: undefined; output: void };
   'blocker:toggle-vault': { input: undefined; output: void };

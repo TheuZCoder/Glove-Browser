@@ -130,6 +130,25 @@
   border-radius: 6px;
   opacity: 0.7;
 }
+/* Alto-falante da aba que toca som (FEAT-077), do tamanho do botão de fechar. */
+.tab-audio {
+  border: 0;
+  background: transparent;
+  padding: 4px;
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: light-dark(#273041, #bec7d8);
+  border-radius: 6px;
+}
+.tab-audio.muted {
+  color: light-dark(#a11717, #ff6b6b);
+}
+.tab-audio:hover {
+  background: light-dark(#caced7, #494f60);
+}
 .close-tab:hover {
   background: light-dark(#caced7, #494f60);
   color: light-dark(#1a1a1a, white);

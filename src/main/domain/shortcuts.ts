@@ -21,6 +21,7 @@ export type BrowserCommand =
   | 'zoom-out'
   | 'zoom-reset'
   | 'toggle-network-cut'
+  | 'toggle-mute'
   | 'toggle-presenting';
 
 /** Subconjunto de `Electron.Input` de que a regra precisa; mantém o domínio sem Electron. */
@@ -73,6 +74,8 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { modifier: 'primary', key: '0', command: 'zoom-reset' },
   // Cortar a rede da aba (FEAT-054): "X" de cortar; nenhum outro navegador usa a tecla.
   { modifier: 'primary', key: 'x', shift: true, command: 'toggle-network-cut' },
+  // Silenciar a aba (FEAT-077): a mesma tecla do Firefox.
+  { modifier: 'primary', key: 'm', command: 'toggle-mute' },
   // Modo tela compartilhada (FEAT-061): "P" de apresentar, com Alt para não pegar o Ctrl+Shift+P
   // da janela privada dos outros navegadores.
   { modifier: 'alt', key: 'p', shift: true, command: 'toggle-presenting' },

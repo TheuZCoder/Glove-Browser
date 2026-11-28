@@ -41,6 +41,7 @@ describe('commandForKey', () => {
     [key({ key: '0', control: true }), 'zoom-reset'],
     [key({ key: 'X', control: true, shift: true }), 'toggle-network-cut'],
     [key({ key: 'P', alt: true, shift: true }), 'toggle-presenting'],
+    [key({ key: 'm', control: true }), 'toggle-mute'],
   ] as const)('mapeia o atalho %o para %s', (input, command) => {
     expect(commandForKey(input)).toBe(command);
   });

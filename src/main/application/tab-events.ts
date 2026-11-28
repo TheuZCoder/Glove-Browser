@@ -158,7 +158,7 @@ function pageRequestEvents(
 function processEvents(
   { host }: TabEventsDeps,
   withTab: WithTab,
-): Pick<TabViewEvents, 'onPageGone' | 'onUnresponsive' | 'onResponsive'> {
+): Pick<TabViewEvents, 'onPageGone' | 'onUnresponsive' | 'onResponsive' | 'onAudioStateChanged'> {
   return {
     onPageGone: (reason) => {
       const kind = pageGoneKind(reason);
@@ -181,5 +181,10 @@ function processEvents(
     onResponsive: withTab((tab) => {
       if (tab.error?.kind === 'unresponsive') tab.error = null;
     }),
+    onAudioStateChanged: (audible) => {
+      withTab((tab) => {
+        tab.audible = audible;
+      })();
+    },
   };
 }

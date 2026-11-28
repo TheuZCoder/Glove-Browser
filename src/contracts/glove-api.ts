@@ -69,6 +69,8 @@ export type GloveAPI = {
     releaseCpu: Command;
     /** Corta ou devolve a rede da aba ativa (FEAT-054). */
     toggleNetworkCut: Command;
+    /** Silencia ou devolve o som da aba (FEAT-077). */
+    toggleMute(tabId: number): Promise<Result<void>>;
     /** Leva a aba em quarentena para uma janela normal (FEAT-058). */
     openNormally: Command;
     /** Libera o site da aba ativa da dieta de página e recarrega (FEAT-059). */

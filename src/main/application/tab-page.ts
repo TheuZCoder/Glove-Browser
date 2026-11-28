@@ -4,7 +4,7 @@ import { historyTitle, historyUrl } from '../domain/history';
 import { isSafeWebUrl } from '../domain/navigation';
 import { isPageFailure } from '../domain/page-failure';
 import { DEFAULT_ZOOM, stepZoom, type SiteZoomStore } from '../domain/zoom/site-zoom';
-import type { HistoryRepository } from './ports';
+import type { HistoryRepository, TabView } from './ports';
 import { liveView, type TabRecord } from './tab-record';
 
 /** Onde as visitas da janela são registradas; as janelas privadas não têm. */
@@ -99,6 +99,22 @@ export function setNetworkCut(tab: TabRecord, cut: boolean): boolean {
   tab.networkCut = cut;
   view.setNetworkCut(cut);
   return true;
+}
+
+/**
+ * Silencia ou devolve o som da aba (FEAT-077); vale também para as próximas páginas dela. Devolve
+ * `false` se a aba não existe.
+ */
+export function toggleMuted(tab: TabRecord | undefined): boolean {
+  if (!tab) return false;
+  tab.muted = !tab.muted;
+  liveView(tab)?.setAudioMuted(tab.muted);
+  return true;
+}
+
+/** A view nova da aba (primeira página, aba acordada) nasce silenciada se a aba estava. */
+export function applyMuted(tab: TabRecord, view: TabView): void {
+  if (tab.muted) view.setAudioMuted(true);
 }
 
 /** Antes de uma navegação pedida pelo usuário pelo Glove, a rede volta (FEAT-054). */

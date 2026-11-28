@@ -130,6 +130,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'tabs:fossil': () => null,
     'tabs:release-cpu': noop,
     'tabs:toggle-network-cut': noop,
+    'tabs:toggle-mute': noop,
     'tabs:open-normally': noop,
     'tabs:release-diet': noop,
     'blocker:toggle-vault': noop,
