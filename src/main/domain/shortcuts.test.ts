@@ -43,6 +43,16 @@ describe('commandForKey', () => {
     [key({ key: 'P', alt: true, shift: true }), 'toggle-presenting'],
     [key({ key: 'm', control: true }), 'toggle-mute'],
     [key({ key: 'r', control: true, alt: true }), 'open-reader'],
+    [key({ key: 'R', control: true, shift: true }), 'reload-ignoring-cache'],
+    [key({ key: 'F5' }), 'reload'],
+    [key({ key: 'F5', control: true }), 'reload-ignoring-cache'],
+    [key({ key: 'F5', shift: true }), 'reload-ignoring-cache'],
+    [key({ key: 'Escape' }), 'stop-loading'],
+    [key({ key: 'Escape', shift: true }), 'open-task-manager'],
+    [key({ key: 'F11' }), 'toggle-fullscreen'],
+    [key({ key: '1', control: true }), 'select-tab-1'],
+    [key({ key: '8', meta: true }), 'select-tab-8'],
+    [key({ key: '9', control: true }), 'select-last-tab'],
   ] as const)('mapeia o atalho %o para %s', (input, command) => {
     expect(commandForKey(input)).toBe(command);
   });
