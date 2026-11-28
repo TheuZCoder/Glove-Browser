@@ -47,6 +47,7 @@ O Glove nasceu de quatro pilares. Cada decisão do projeto passa por eles.
 **Proteção**
 - Bloqueio de anúncios e rastreadores com listas embutidas no instalador e atualização diária que pode ser desligada.
 - Contador de bloqueios por aba, separado em anúncios e rastreadores, e exceções por site.
+- Avisos de cookies escondidos sem clicar em "aceitar" nos sites cobertos pela lista do uBlock Origin.
 - Listas e regras de filtro personalizadas.
 - Bloqueio de cookies de terceiros, remoção de parâmetros de rastreio dos links, Referer só com a origem entre sites e o sinal Global Privacy Control ("não venda meus dados") em todo pedido.
 - HTTPS por padrão, com aviso antes de abrir uma página HTTP.
