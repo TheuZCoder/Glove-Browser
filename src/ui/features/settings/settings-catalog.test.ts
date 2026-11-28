@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../../i18n';
 import {
+  groupOf,
   groupsWith,
+  navSectionsOf,
   normalizeForSearch,
   SETTINGS_GROUP_IDS,
   SETTINGS_GROUPS,
@@ -70,5 +72,40 @@ describe('busca nas configurações (FEAT-081)', () => {
 
   it('só ficam os grupos com alguma seção achada, na ordem', () => {
     expect(groupsWith(new Set(['about', 'search'] as const))).toEqual(['general', 'about']);
+  });
+});
+
+describe('navegação por seção (FEAT-083)', () => {
+  const all = new Set(SETTINGS_SECTION_IDS);
+
+  it('cada seção sabe o seu grupo', () => {
+    expect(groupOf('proxy')).toBe('network');
+    expect(groupOf('clearData')).toBe('privacy');
+    for (const group of SETTINGS_GROUP_IDS) {
+      for (const section of SETTINGS_GROUPS[group]) expect(groupOf(section)).toBe(group);
+    }
+  });
+
+  it('CA-01: o grupo aberto lista as suas seções, na ordem da página', () => {
+    expect(navSectionsOf('general', all, true)).toEqual([
+      'search',
+      'appearance',
+      'startup',
+      'downloads',
+    ]);
+  });
+
+  it('grupo fechado não lista nada', () => {
+    expect(navSectionsOf('general', all, false)).toEqual([]);
+  });
+
+  it('grupo com uma seção só não repete o próprio nome', () => {
+    expect(navSectionsOf('blocker', all, true)).toEqual([]);
+    expect(navSectionsOf('network', new Set(['proxy'] as const), true)).toEqual([]);
+  });
+
+  it('CA-04: com busca, só as seções achadas', () => {
+    const found = new Set(['privacy', 'clearOnExit', 'proxy'] as const);
+    expect(navSectionsOf('privacy', found, true)).toEqual(['privacy', 'clearOnExit']);
   });
 });
