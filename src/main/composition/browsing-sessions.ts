@@ -7,7 +7,7 @@ import type { GhosteryBlocker } from '../infrastructure/blocker/ghostery-blocker
 import { trackDownloads } from '../infrastructure/electron/download-tracker';
 import { installFormShieldScript } from '../infrastructure/electron/form-shield';
 import { installPermissionGate } from '../infrastructure/electron/permission-gate';
-import { hardenSession } from '../infrastructure/electron/session-hardening';
+import { applySpellcheck, hardenSession } from '../infrastructure/electron/session-hardening';
 import { applySessionProxy, defaultProxyConfig } from '../infrastructure/electron/session-proxy';
 import { proxyRulesFor } from '../domain/proxy';
 import type { Preferences } from '../domain/preferences';
@@ -27,6 +27,8 @@ export type BrowsingSessionsOptions = {
   /** O proxy de quando o Glove não aplica nenhum (linha de comando ou sistema). */
   fallbackProxy: () => Parameters<typeof applySessionProxy>[2];
   logger: Logger;
+  /** O corretor ortográfico está ligado nas preferências (FEAT-099). */
+  spellcheck?: () => boolean;
   /** Quem precisa de cada sessão de página preparada: dieta (FEAT-059), cofre (FEAT-060). */
   onPrepared?: readonly ((target: Session) => void)[];
   /** As opções de download que valem em todas as sessões (FEAT-016). */
@@ -73,6 +75,7 @@ export class BrowsingSessions {
     const target = session.fromPartition(partition);
     // A sessão normal é a mesma para todas as janelas normais; prepará-la de novo é inofensivo.
     hardenSession(target, { appNames: [this.options.appName] });
+    this.applySpellcheck(target);
     this.options.contentBlocker.addSession(target, scope);
     // Escudo de formulário (FEAT-055): o script vale nas sessões privadas e Tor também.
     installFormShieldScript(target);
@@ -83,6 +86,18 @@ export class BrowsingSessions {
     else void this.applyProxy(target, scope);
     for (const prepared of this.options.onPrepared ?? []) prepared(target);
     return { partition, target, downloads: this.downloadListFor(target) };
+  }
+
+  /** Liga ou desliga o corretor em toda sessão aberta, pela preferência atual (FEAT-099). */
+  reapplySpellcheck(): void {
+    for (const target of this.open.keys()) this.applySpellcheck(target);
+  }
+
+  private applySpellcheck(target: Session): void {
+    applySpellcheck(target, this.options.spellcheck?.() ?? false, {
+      platform: process.platform,
+      preferredLanguages: () => app.getPreferredSystemLanguages(),
+    });
   }
 
   /** As sessões de página abertas agora. */
@@ -194,6 +209,7 @@ export function createBrowsingSessions(sources: {
     fallbackProxy: () => defaultProxyConfig(app.commandLine),
     logger: sources.logger,
     onPrepared: sources.onPrepared,
+    spellcheck: () => sources.preferences().spellcheck,
     downloads: {
       publish: sources.publish,
       askWhereToSave: () => sources.preferences().askDownloadLocation,

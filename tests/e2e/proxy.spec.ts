@@ -170,7 +170,8 @@ test('CA-02: proxy HTTP', async ({ glove: { ui } }) => {
     ).toBe(true);
     await navigate(ui, 'http://pelo-http/pagina');
     await expect(ui.getByRole('tab', { name: 'Pagina via proxy HTTP' })).toBeVisible();
-    expect(proxy.hosts).toEqual(['pelo-http']);
+    // A página e o ícone dela (FEAT-089) vão pelo proxy, ao mesmo host e a nenhum outro.
+    expect(new Set(proxy.hosts)).toEqual(new Set(['pelo-http']));
   } finally {
     await proxy.close();
   }
@@ -192,7 +193,8 @@ test('CA-03: proxy só nas janelas privadas', async ({ glove: { app, ui }, serve
     await expect(privateUi.getByTestId('proxy-indicator')).toBeVisible();
     await navigate(privateUi, 'http://na-privada/pagina');
     await expect(privateUi.getByRole('tab', { name: 'Pagina via proxy' })).toBeVisible();
-    expect(proxy.hosts).toEqual(['na-privada']);
+    // A página e o ícone dela (FEAT-089) vão pelo proxy, ao mesmo host e a nenhum outro.
+    expect(new Set(proxy.hosts)).toEqual(new Set(['na-privada']));
   } finally {
     await proxy.close();
   }

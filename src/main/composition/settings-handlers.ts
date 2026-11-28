@@ -16,6 +16,7 @@ import {
   setRestoreSession,
   setSearchEngine,
   setSecureDns,
+  setSpellcheck,
   setThirdPartyCookies,
   type SettingsDependencies,
 } from '../application/settings-commands';
@@ -27,8 +28,8 @@ export type SettingsHandlerDependencies = {
   settings: () => SettingsDependencies;
   session: Pick<SessionSaver, 'flush' | 'forget'>;
   updates: Pick<UpdateService, 'reschedule'>;
-  /** Reaplica o proxy em toda sessão aberta (FEAT-033). */
-  reapplyProxy: () => Promise<void>;
+  /** Reaplicam o proxy (FEAT-033) e o corretor ortográfico (FEAT-099) em toda sessão aberta. */
+  sessions: { reapplyProxy(): Promise<void>; reapplySpellcheck(): void };
   /** Aplica o DNS sobre HTTPS no processo inteiro (FEAT-040). */
   applySecureDns: (settings: SecureDnsSettings) => void;
   /** Troca o tema da interface e o que os sites veem (FEAT-065). */
@@ -40,7 +41,7 @@ export function settingsHandlers({
   settings,
   session,
   updates,
-  reapplyProxy,
+  sessions,
   applySecureDns,
   applyAppearance,
 }: SettingsHandlerDependencies): Pick<
@@ -53,6 +54,7 @@ export function settingsHandlers({
   | 'settings:set-third-party-cookies'
   | 'settings:set-ask-download-location'
   | 'settings:set-quarantine-external-links'
+  | 'settings:set-spellcheck'
   | 'settings:set-restore-session'
   | 'settings:set-auto-update'
   | 'settings:set-proxy'
@@ -73,7 +75,14 @@ export function settingsHandlers({
       setQuarantineExternalLinks(settings(), quarantine),
     'settings:set-restore-session': (restore) => setRestoreSession(settings(), restore, session),
     'settings:set-auto-update': (enabled) => setAutoUpdate(settings(), enabled, updates),
-    'settings:set-proxy': (proxy) => setProxy(settings(), proxy, { applyProxy: reapplyProxy }),
+    'settings:set-spellcheck': (enabled) =>
+      setSpellcheck(settings(), enabled, {
+        apply: () => {
+          sessions.reapplySpellcheck();
+        },
+      }),
+    'settings:set-proxy': (proxy) =>
+      setProxy(settings(), proxy, { applyProxy: () => sessions.reapplyProxy() }),
     'settings:set-secure-dns': (secureDns) =>
       setSecureDns(settings(), secureDns, { apply: applySecureDns }),
     'settings:set-clear-on-exit': (clearOnExit) => setClearOnExit(settings(), clearOnExit),

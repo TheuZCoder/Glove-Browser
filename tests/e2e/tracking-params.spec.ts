@@ -11,6 +11,12 @@ const received: string[] = [];
 test.beforeAll(async () => {
   site = createServer((request, response) => {
     const path = request.url ?? '/';
+    // O ícone da aba (FEAT-089) é outro pedido, sem parâmetros; o teste olha só as páginas.
+    if (path === '/favicon.ico') {
+      response.statusCode = 404;
+      response.end();
+      return;
+    }
     received.push(path);
     if (path.startsWith('/r')) {
       response.statusCode = 302;

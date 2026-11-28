@@ -19,6 +19,8 @@ function fakePage() {
     print: vi.fn(),
     getURL: () => 'https://a.test/artigo',
     isDestroyed: () => false,
+    replaceMisspelling: vi.fn(),
+    session: { addWordToSpellCheckerDictionary: vi.fn() },
   };
 }
 
@@ -30,6 +32,7 @@ const CLICK = {
   mediaType: 'image',
   selectionText: '  glove  ',
   isEditable: false,
+  misspelledWord: 'navgador',
   editFlags: {
     canUndo: true,
     canRedo: true,
@@ -40,7 +43,7 @@ const CLICK = {
   },
 };
 
-function run(command: PageMenuCommand) {
+function run(command: PageMenuCommand, value?: string) {
   const page = fakePage();
   const actions = {
     openInBackground: vi.fn(),
@@ -49,7 +52,15 @@ function run(command: PageMenuCommand) {
     hideElementAt: vi.fn(),
   };
   const writeText = vi.fn();
-  runPageMenuCommand(command, CLICK, page as unknown as MenuPage, { ...actions, writeText });
+  runPageMenuCommand(
+    value === undefined ? { command } : { command, value },
+    CLICK,
+    page as unknown as MenuPage,
+    {
+      ...actions,
+      writeText,
+    },
+  );
   return { page, actions, writeText };
 }
 
@@ -104,5 +115,15 @@ describe('runPageMenuCommand', () => {
 
   it('esconde o elemento no ponto clicado (FEAT-094)', () => {
     expect(run('hide-element').actions.hideElementAt).toHaveBeenCalledWith(10, 20);
+  });
+
+  it('troca a palavra errada pela sugestão e guarda a palavra no dicionário (FEAT-099)', () => {
+    expect(run('replace-misspelling', 'navegador').page.replaceMisspelling).toHaveBeenCalledWith(
+      'navegador',
+    );
+    expect(run('replace-misspelling').page.replaceMisspelling).not.toHaveBeenCalled();
+    expect(
+      run('add-to-dictionary').page.session.addWordToSpellCheckerDictionary,
+    ).toHaveBeenCalledWith('navgador');
   });
 });

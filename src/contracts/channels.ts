@@ -82,6 +82,7 @@ export const InvokeChannel = {
   setThirdPartyCookies: 'settings:set-third-party-cookies',
   setAskDownloadLocation: 'settings:set-ask-download-location',
   setQuarantineExternalLinks: 'settings:set-quarantine-external-links',
+  setSpellcheck: 'settings:set-spellcheck',
   setBatterySaver: 'settings:set-battery-saver',
   setRestoreSession: 'settings:set-restore-session',
   setAutoUpdate: 'settings:set-auto-update',
@@ -184,6 +185,7 @@ export type InvokeContract = {
   'settings:set-third-party-cookies': { input: boolean; output: void };
   'settings:set-ask-download-location': { input: boolean; output: void };
   'settings:set-quarantine-external-links': { input: boolean; output: void };
+  'settings:set-spellcheck': { input: boolean; output: void };
   'settings:set-battery-saver': { input: boolean; output: void };
   'settings:set-restore-session': { input: boolean; output: void };
   'settings:set-auto-update': { input: boolean; output: void };

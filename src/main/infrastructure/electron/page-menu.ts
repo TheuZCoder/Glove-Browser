@@ -9,6 +9,7 @@ import {
   pageMenuEntries,
   type PageMenuCommand,
   type PageMenuContext,
+  type PageMenuItem,
   type PageMenuTarget,
 } from '../../domain/page-menu/page-menu';
 import { withoutTracking } from '../../domain/tracking-redirects';
@@ -39,14 +40,15 @@ export type MenuPage = Pick<
   | 'print'
   | 'getURL'
   | 'isDestroyed'
->;
+  | 'replaceMisspelling'
+> & { session: Pick<WebContents['session'], 'addWordToSpellCheckerDictionary'> };
 
 type MenuClick = Pick<ContextMenuParams, 'x' | 'y'> & PageMenuTarget;
 
 /** As ações do navegador e a área de transferência (trocável no teste). */
 export type PageMenuDeps = PageMenuActions & { writeText: (text: string) => void };
 
-type Handler = (click: MenuClick, page: MenuPage, deps: PageMenuDeps) => void;
+type Handler = (click: MenuClick, page: MenuPage, deps: PageMenuDeps, value?: string) => void;
 
 const HANDLERS: Record<PageMenuCommand, Handler> = {
   'open-link-in-background': (click, _page, deps) => {
@@ -111,16 +113,23 @@ const HANDLERS: Record<PageMenuCommand, Handler> = {
   'hide-element': (click, _page, deps) => {
     deps.hideElementAt(click.x, click.y);
   },
+  // O corretor do sistema (FEAT-099); a palavra guardada fica no dicionário do perfil.
+  'replace-misspelling': (_click, page, _deps, value) => {
+    if (value !== undefined) page.replaceMisspelling(value);
+  },
+  'add-to-dictionary': (click, page) => {
+    if (click.misspelledWord) page.session.addWordToSpellCheckerDictionary(click.misspelledWord);
+  },
 };
 
 /** Executa o item escolhido no menu. */
 export function runPageMenuCommand(
-  command: PageMenuCommand,
+  { command, value }: Pick<PageMenuItem, 'command' | 'value'>,
   click: MenuClick,
   page: MenuPage,
   deps: PageMenuDeps,
 ): void {
-  HANDLERS[command](click, page, deps);
+  HANDLERS[command](click, page, deps, value);
 }
 
 export type PageMenuOptions = {
@@ -152,7 +161,7 @@ export function showPageMenu(
           enabled: entry.enabled,
           click: () => {
             if (page.isDestroyed()) return;
-            runPageMenuCommand(entry.command, click, page, {
+            runPageMenuCommand(entry, click, page, {
               ...actions,
               writeText: (text) => {
                 void clipboard.writeText(text);

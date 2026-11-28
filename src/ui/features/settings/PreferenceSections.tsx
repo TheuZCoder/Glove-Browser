@@ -142,6 +142,7 @@ export function PrivacySection({
   onSetThirdPartyCookies,
   onForgetFingerprinter,
   onSetQuarantineExternalLinks,
+  onSetSpellcheck,
   onRemoveVaultSite,
   onRemoveScriptsOffSite,
 }: SectionProps) {
@@ -170,6 +171,14 @@ export function PrivacySection({
         checked={settings.quarantineExternalLinks}
         onChange={onSetQuarantineExternalLinks}
       />
+      {settings.spellcheckAvailable && (
+        <SwitchRow
+          label={text.spellcheck}
+          hint={<small>{text.spellcheckHint}</small>}
+          checked={settings.spellcheck}
+          onChange={onSetSpellcheck}
+        />
+      )}
       <h4>{t.vault.listTitle}</h4>
       <p className="settings-hint">{t.vault.listHint}</p>
       <SiteList

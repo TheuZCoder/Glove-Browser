@@ -37,6 +37,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-NAV-19 | Ícone do site nas abas | S | 17 | A aba mostra o ícone da página, baixado só do mesmo site (ou `/favicon.ico`), sem cookies, reduzido a 32 px e só na memória; sem ícone, o globo (FEAT-089) |
 | RF-NAV-20 | Fixar aba e menu da aba | S | 17 | Botão direito na aba: recarregar, duplicar, fixar, silenciar, fechar, fechar outras, fechar à direita, reabrir fechada. A fixada fica à esquerda só com o ícone, não fecha com Ctrl+W, Delete nem clique do meio, não suspende sozinha (RF-RES-02) e volta fixada na sessão (FEAT-090) |
 | RF-NAV-21 | Imprimir e salvar a página | S | 17 | Ctrl+P abre o diálogo de impressão do sistema (com salvar como PDF); Ctrl+S baixa a página pelo gerenciador de downloads; os dois também no menu do botão direito (FEAT-091) |
+| RF-NAV-22 | Corrigir ortografia com o corretor do sistema | C | 17 | Opção desligada por padrão, só no Windows e no macOS, onde o corretor é do próprio sistema; sugestões e "adicionar ao dicionário" no botão direito; nunca baixa dicionários (RF-PRV-08); no Linux não existe (FEAT-099) |
 
 ### ADB — Bloqueador de anúncios e rastreadores
 

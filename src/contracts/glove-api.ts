@@ -123,6 +123,8 @@ export type GloveAPI = {
     /** Perguntar onde salvar cada download (FEAT-016). */
     setAskDownloadLocation(ask: boolean): Promise<Result<void>>;
     setQuarantineExternalLinks(quarantine: boolean): Promise<Result<void>>;
+    /** Corretor ortográfico do sistema, só no Windows e no macOS (FEAT-099). */
+    setSpellcheck(enabled: boolean): Promise<Result<void>>;
     /** Na bateria, o Equilíbrio usa as regras do Economia (FEAT-080). */
     setBatterySaver(saver: boolean): Promise<Result<void>>;
     setRestoreSession(restore: boolean): Promise<Result<void>>;

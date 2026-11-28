@@ -108,6 +108,18 @@ export async function setQuarantineExternalLinks(
   await saving;
 }
 
+/** Liga ou desliga o corretor em toda sessão aberta, na hora (FEAT-099). */
+export async function setSpellcheck(
+  deps: SettingsDependencies,
+  spellcheck: boolean,
+  { apply }: { apply: () => void },
+): Promise<void> {
+  const saving = savePreferences(deps, { spellcheck });
+  apply();
+  deps.publish();
+  await saving;
+}
+
 /**
  * Restaurar abas ao iniciar (FEAT-024). Ligar grava as abas de agora; desligar apaga o arquivo
  * na hora, para não ficar lista de sites no disco.

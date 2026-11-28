@@ -1,4 +1,9 @@
 import type { Session } from 'electron';
+import {
+  NO_DICTIONARY_DOWNLOADS_URL,
+  spellcheckAvailable,
+  spellcheckLanguages,
+} from '../../domain/spellcheck/spellcheck';
 import { withGlobalPrivacyControl } from '../../domain/global-privacy-control';
 import { withCrossSiteReferrer } from '../../domain/referrer';
 import { toNeutralUserAgent } from '../../domain/user-agent';
@@ -37,4 +42,35 @@ export function hardenSession(session: Session, { appNames }: SessionHardeningOp
     const headers = withCrossSiteReferrer(details.requestHeaders, details.url);
     callback({ requestHeaders: withGlobalPrivacyControl(headers) });
   });
+}
+
+export type SpellcheckEnvironment = {
+  platform: string;
+  /** Idiomas do sistema, na ordem do usuário (`app.getPreferredSystemLanguages()`). */
+  preferredLanguages: () => readonly string[];
+};
+
+/**
+ * Liga ou desliga o corretor ortográfico da sessão (FEAT-099). Só liga onde o sistema tem
+ * corretor próprio; o que o sistema não tiver, o Chromium pediria a uma porta fechada da
+ * própria máquina, nunca ao Google (RF-PRV-08).
+ */
+export function applySpellcheck(
+  session: Session,
+  enabled: boolean,
+  { platform, preferredLanguages }: SpellcheckEnvironment,
+): void {
+  if (!enabled || !spellcheckAvailable(platform)) {
+    session.setSpellCheckerEnabled(false);
+    session.setSpellCheckerLanguages([]);
+    return;
+  }
+  session.setSpellCheckerDictionaryDownloadURL(NO_DICTIONARY_DOWNLOADS_URL);
+  // No macOS o próprio sistema escolhe o idioma, e o Electron ignora a lista.
+  if (platform === 'win32') {
+    session.setSpellCheckerLanguages(
+      spellcheckLanguages(preferredLanguages(), session.availableSpellCheckerLanguages),
+    );
+  }
+  session.setSpellCheckerEnabled(true);
 }

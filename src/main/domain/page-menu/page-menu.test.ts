@@ -148,4 +148,36 @@ describe('selectionPreview', () => {
     );
     expect(commands(pageMenuEntries(target(), CONTEXT))).not.toContain('hide-element');
   });
+
+  it('no campo com palavra errada, as sugestões vêm primeiro (FEAT-099)', () => {
+    const entries = pageMenuEntries(
+      target({
+        isEditable: true,
+        misspelledWord: 'navgador',
+        dictionarySuggestions: ['navegador', 'navegadora', 'a', 'b', 'c', 'd'],
+      }),
+      CONTEXT,
+    );
+    expect(entries.slice(0, 7).map((entry) => entry?.label ?? null)).toEqual([
+      'navegador',
+      'navegadora',
+      'a',
+      'b',
+      'c',
+      'Adicionar "navgador" ao dicionário',
+      null,
+    ]);
+    expect(entries[0]).toMatchObject({ command: 'replace-misspelling', value: 'navegador' });
+  });
+
+  it('sem sugestões, avisa; fora de campo ou sem palavra errada, nada do corretor', () => {
+    const none = pageMenuEntries(target({ isEditable: true, misspelledWord: 'xkq' }), CONTEXT);
+    expect(none[0]).toMatchObject({ label: 'Sem sugestões', enabled: false });
+    for (const clicked of [
+      target({ misspelledWord: 'xkq' }),
+      target({ isEditable: true, misspelledWord: '' }),
+    ]) {
+      expect(commands(pageMenuEntries(clicked, CONTEXT))).not.toContain('add-to-dictionary');
+    }
+  });
 });

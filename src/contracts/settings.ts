@@ -88,6 +88,10 @@ export type SettingsState = {
   vaultSites: readonly string[];
   /** Sites com JavaScript desligado, em ordem alfabética (FEAT-093). */
   scriptsOffSites: readonly string[];
+  /** Corretor ortográfico do sistema ligado (FEAT-099). */
+  spellcheck: boolean;
+  /** O sistema tem corretor próprio (Windows, macOS); no Linux a opção nem aparece. */
+  spellcheckAvailable: boolean;
   /** Tema da interface e dos sites (FEAT-065). */
   appearance: Appearance;
   /** Preferência salva: escurecer sites que não têm modo escuro (FEAT-065). */

@@ -21,7 +21,7 @@ import { normalizeSecureDnsSettings } from './secure-dns';
 import { CLEAR_ON_EXIT_OFF, type ClearOnExitSettings } from '../../contracts/clear-on-exit';
 import { normalizeClearOnExit } from './clear-on-exit';
 
-export const PREFERENCES_VERSION = 21;
+export const PREFERENCES_VERSION = 22;
 
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
@@ -68,6 +68,8 @@ export type Preferences = {
   batterySaver: boolean;
   /** Sites com JavaScript desligado (FEAT-093). Desde a versão 21. */
   scriptsOffSites: SiteExceptions;
+  /** Corretor ortográfico do sistema, só no Windows e no macOS (FEAT-099). Desde a versão 22. */
+  spellcheck: boolean;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -94,6 +96,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   forceDarkPages: false,
   batterySaver: true,
   scriptsOffSites: [],
+  spellcheck: false,
 };
 
 export type ParsedPreferences =
@@ -171,6 +174,7 @@ const FIELDS: { [K in FieldKey]: Field<Preferences[K]> } = {
     since: 21,
     read: (value) => (Array.isArray(value) ? normalizeExceptions(value) : REJECT),
   },
+  spellcheck: flagSince(22),
 };
 
 const FIELD_KEYS = Object.keys(FIELDS) as FieldKey[];
