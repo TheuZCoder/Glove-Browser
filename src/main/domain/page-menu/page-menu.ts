@@ -48,7 +48,9 @@ export type PageMenuCommand =
   | 'search-selection'
   | 'go-back'
   | 'go-forward'
-  | 'reload';
+  | 'reload'
+  | 'save-page'
+  | 'print-page';
 
 export type PageMenuItem = { command: PageMenuCommand; label: string; enabled: boolean };
 /** `null` é um separador entre grupos. */
@@ -136,6 +138,12 @@ export function pageMenuEntries(target: PageMenuTarget, context: PageMenuContext
     editItems(target),
     selectionItems(target, context),
   ].filter((group) => group.length > 0);
-  if (groups.length === 0) groups.push(pageItems(context));
+  if (groups.length === 0) {
+    // Salvar e imprimir (FEAT-091), como nos outros navegadores.
+    groups.push(pageItems(context), [
+      item('save-page', 'Salvar página como…'),
+      item('print-page', 'Imprimir…'),
+    ]);
+  }
   return groups.flatMap((group, index) => (index === 0 ? group : [null, ...group]));
 }

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PageMenuCommand } from '../../domain/page-menu/page-menu';
 import { runPageMenuCommand, type MenuPage } from './page-menu';
 
-vi.mock('electron', () => ({ clipboard: { writeText: vi.fn() }, Menu: {} }));
+vi.mock('electron', () => ({ clipboard: { writeText: vi.fn() }, Menu: {}, webContents: {} }));
 
 function fakePage() {
   return {
@@ -16,6 +16,9 @@ function fakePage() {
     downloadURL: vi.fn(),
     copyImageAt: vi.fn(),
     navigationHistory: { goBack: vi.fn(), goForward: vi.fn() },
+    print: vi.fn(),
+    getURL: () => 'https://a.test/artigo',
+    isDestroyed: () => false,
   };
 }
 
@@ -87,5 +90,10 @@ describe('runPageMenuCommand', () => {
   it('volta e avança no histórico da aba', () => {
     expect(run('go-back').page.navigationHistory.goBack).toHaveBeenCalled();
     expect(run('go-forward').page.navigationHistory.goForward).toHaveBeenCalled();
+  });
+
+  it('salva a página pelos downloads e abre a impressão (FEAT-091)', () => {
+    expect(run('save-page').page.downloadURL).toHaveBeenCalledWith('https://a.test/artigo');
+    expect(run('print-page').page.print).toHaveBeenCalled();
   });
 });

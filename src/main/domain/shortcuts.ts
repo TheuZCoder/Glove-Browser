@@ -35,7 +35,9 @@ export type BrowserCommand =
   | 'select-tab-6'
   | 'select-tab-7'
   | 'select-tab-8'
-  | 'select-last-tab';
+  | 'select-last-tab'
+  | 'print-page'
+  | 'save-page';
 
 /** Subconjunto de `Electron.Input` de que a regra precisa; mantém o domínio sem Electron. */
 export type KeyInput = {
@@ -110,6 +112,9 @@ export const SHORTCUTS: readonly Shortcut[] = [
     command: `select-tab-${digit}`,
   })),
   { modifier: 'primary', key: '9', command: 'select-last-tab' },
+  // Imprimir e salvar a página (FEAT-091).
+  { modifier: 'primary', key: 'p', command: 'print-page' },
+  { modifier: 'primary', key: 's', command: 'save-page' },
 ];
 
 function hasModifier(input: KeyInput, modifier: Shortcut['modifier']): boolean {

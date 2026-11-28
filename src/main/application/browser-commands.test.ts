@@ -29,6 +29,8 @@ function dependencies() {
     openTaskManager: vi.fn(),
     togglePresenting: vi.fn(),
     toggleFullScreen: vi.fn(),
+    printPage: vi.fn(),
+    savePage: vi.fn(),
   };
   const all: BrowserCommandDependencies = { tabs, ...window };
   return { all, calls: { ...tabs, ...window } };
@@ -65,6 +67,8 @@ const CASES: [BrowserCommand, string, unknown[]][] = [
   ['select-tab-1', 'activateAt', [1]],
   ['select-tab-8', 'activateAt', [8]],
   ['select-last-tab', 'activateAt', [9]],
+  ['print-page', 'printPage', []],
+  ['save-page', 'savePage', []],
 ];
 
 describe('executeBrowserCommand', () => {

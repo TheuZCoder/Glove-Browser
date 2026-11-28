@@ -12,6 +12,7 @@ import {
   type PageMenuTarget,
 } from '../../domain/page-menu/page-menu';
 import { withoutTrackingParams } from '../../domain/tracking-params';
+import { printPage, savePage } from './page-output';
 
 /** O que o menu pede ao navegador; o resto ele faz direto na página. */
 export type PageMenuActions = {
@@ -33,6 +34,9 @@ export type MenuPage = Pick<
   | 'downloadURL'
   | 'copyImageAt'
   | 'navigationHistory'
+  | 'print'
+  | 'getURL'
+  | 'isDestroyed'
 >;
 
 type MenuClick = Pick<ContextMenuParams, 'x' | 'y'> & PageMenuTarget;
@@ -95,6 +99,12 @@ const HANDLERS: Record<PageMenuCommand, Handler> = {
   },
   'go-forward': (_click, page) => {
     page.navigationHistory.goForward();
+  },
+  'save-page': (_click, page) => {
+    savePage(page);
+  },
+  'print-page': (_click, page) => {
+    printPage(page);
   },
 };
 

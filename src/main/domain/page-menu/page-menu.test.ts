@@ -40,10 +40,17 @@ function commands(entries: PageMenuEntry[]): (string | null)[] {
 }
 
 describe('pageMenuEntries', () => {
-  it('num lugar vazio, oferece voltar, avançar e recarregar com o estado da aba', () => {
+  it('num lugar vazio, oferece voltar, avançar e recarregar, e depois salvar e imprimir', () => {
     const entries = pageMenuEntries(target(), CONTEXT);
-    expect(commands(entries)).toEqual(['go-back', 'go-forward', 'reload']);
-    expect(entries.map((entry) => entry?.enabled)).toEqual([true, false, true]);
+    expect(entries.map((entry) => entry?.command ?? null)).toEqual([
+      'go-back',
+      'go-forward',
+      'reload',
+      null,
+      'save-page',
+      'print-page',
+    ]);
+    expect(entries.slice(0, 3).map((entry) => entry?.enabled)).toEqual([true, false, true]);
   });
 
   it('num link da web, abre em nova aba, em janela privada ou copia', () => {

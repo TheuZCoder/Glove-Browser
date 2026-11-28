@@ -53,6 +53,8 @@ describe('commandForKey', () => {
     [key({ key: '1', control: true }), 'select-tab-1'],
     [key({ key: '8', meta: true }), 'select-tab-8'],
     [key({ key: '9', control: true }), 'select-last-tab'],
+    [key({ key: 'p', control: true }), 'print-page'],
+    [key({ key: 's', control: true }), 'save-page'],
   ] as const)('mapeia o atalho %o para %s', (input, command) => {
     expect(commandForKey(input)).toBe(command);
   });
