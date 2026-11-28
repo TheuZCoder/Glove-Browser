@@ -36,7 +36,8 @@
   flex: 0 0 auto;
 }
 .address-security.secure {
-  color: #84d6ad;
+  /* FEAT-084: o verde do escuro dava 1,7:1 no fundo branco; ícone pede 3:1 (WCAG 1.4.11). */
+  color: light-dark(#18794e, #84d6ad);
 }
 .address-bar input {
   background: transparent;

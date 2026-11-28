@@ -261,6 +261,12 @@ Uma melhoria pequena por manhã, medida com o benchmark antes e depois. O que n�
 
 - [~] **P1** Sonda de fingerprinting só olha o WebGL quando a página cria um contexto: −22 MB com 30 abas, ~0,75 MB por aba (RNF-PERF-01) · [FEAT-082](docs/spec/features/082-sonda-webgl-sob-demanda.md)
 
+## Fase 16 — Rotina diária de aparência e acessibilidade (2026-11-28)
+
+Uma melhoria pequena por tarde, com teste que trava a acessibilidade.
+
+- [~] **P1** Contraste do tema claro: texto digitado na busca da nova guia (era branco no branco) e cadeado HTTPS (1,7:1 → 5,4:1) (RNF-A11Y-03) · [FEAT-084](docs/spec/features/084-contraste-tema-claro.md)
+
 ---
 
 ## Fora de escopo (até nova decisão)
