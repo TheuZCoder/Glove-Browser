@@ -1,14 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <rect width="1024" height="1024" rx="230" fill="#111113"/>
-  <g transform="translate(18 -20)">
-    <g fill="#f5f5f5" stroke="#f5f5f5" stroke-linecap="round">
-      <rect x="338" y="470" width="366" height="290" rx="84" stroke="none"/>
-      <line x1="384" y1="560" x2="384" y2="330" stroke-width="84"/>
-      <line x1="482" y1="560" x2="482" y2="270" stroke-width="84"/>
-      <line x1="580" y1="560" x2="580" y2="292" stroke-width="84"/>
-      <line x1="668" y1="580" x2="668" y2="366" stroke-width="72"/>
-      <line x1="392" y1="704" x2="250" y2="520" stroke-width="90"/>
-    </g>
-    <rect x="348" y="784" width="346" height="72" rx="36" fill="#8e8e93"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><rect width="1024" height="1024" fill="#111113" rx="230"/><g transform="translate(18 -20)"><g fill="#f5f5f5" stroke="#f5f5f5" stroke-linecap="round"><rect width="366" height="290" x="338" y="470" stroke="none" rx="84"/><line x1="384" x2="384" y1="560" y2="330" stroke-width="84"/><line x1="482" x2="482" y1="560" y2="270" stroke-width="84"/><line x1="580" x2="580" y1="560" y2="292" stroke-width="84"/><line x1="668" x2="668" y1="580" y2="366" stroke-width="72"/><line x1="392" x2="250" y1="704" y2="520" stroke-width="90"/></g><rect width="346" height="72" x="348" y="784" fill="#8e8e93" rx="36"/></g></svg>
