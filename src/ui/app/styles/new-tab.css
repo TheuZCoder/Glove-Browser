@@ -11,25 +11,34 @@
   flex-direction: column;
 }
 .ambient {
+  /*
+   * Manchas de luz do fundo: um gradiente radial já desfocado, em vez de `filter: blur(90px)`
+   * sobre um retângulo, que a GPU recalculava a cada redimensionamento (FEAT-097). O tamanho
+   * inclui a borda que o desfoque espalhava (2 × 180 px); a camada corta o que passa da página.
+   */
   position: absolute;
-  z-index: -1;
-  filter: blur(90px);
   opacity: 0.13;
+}
+.ambient-layer {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
   pointer-events: none;
 }
 .ambient-one {
-  width: 400px;
-  height: 280px;
-  left: 10%;
-  top: 14%;
-  background: #3658de;
+  width: 760px;
+  height: 640px;
+  left: calc(10% - 180px);
+  top: calc(14% - 180px);
+  background: radial-gradient(closest-side, #3658de 25%, transparent);
 }
 .ambient-two {
-  width: 360px;
-  height: 300px;
-  right: 8%;
-  top: 24%;
-  background: #7844dd;
+  width: 720px;
+  height: 660px;
+  right: calc(8% - 180px);
+  top: calc(24% - 180px);
+  background: radial-gradient(closest-side, #7844dd 25%, transparent);
 }
 .home-content {
   width: min(740px, calc(100% - 70px));
