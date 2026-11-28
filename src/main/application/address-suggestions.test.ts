@@ -34,4 +34,22 @@ describe('suggestAddresses', () => {
   it('funciona sem histórico nem favoritos (arquivos que não abriram)', () => {
     expect(suggestAddresses('p', { bookmarks: null, history: null })).toEqual([]);
   });
+
+  it('FEAT-088: a aba aberta com o site vem primeiro e tira a repetição do histórico', () => {
+    const history = { suggest: vi.fn(() => [page(1), page(2)]) };
+    const openTabs = [
+      { id: 7, ...page(1) },
+      { id: 8, url: 'https://outro.example/', title: 'Outro' },
+    ];
+    expect(suggestAddresses('P1', { bookmarks: null, history, openTabs })).toEqual([
+      { ...page(1), source: 'tab', tabId: 7 },
+      { ...page(2), source: 'history' },
+    ]);
+  });
+
+  it('FEAT-088: no máximo duas abas, achadas pelo título ou endereço, sem caixa', () => {
+    const openTabs = [1, 2, 3].map((n) => ({ id: n, ...page(n) }));
+    const result = suggestAddresses('EXAMPLE', { bookmarks: null, history: null, openTabs });
+    expect(result.map((suggestion) => suggestion.source)).toEqual(['tab', 'tab']);
+  });
 });
