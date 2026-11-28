@@ -285,6 +285,14 @@ As 16 propostas de [docs/PROPOSTAS-MELHORIAS.md](docs/PROPOSTAS-MELHORIAS.md). M
 - [~] **P2** Congelar as abas de fundo antes de suspender: CPU 24% → 4% com 9 abas ocupadas (RF-RES-15) · [FEAT-095](docs/spec/features/095-congelar-abas.md)
 - [~] **P2** "Mais visitados" na nova guia, do histórico local (RF-DAT-08) · [FEAT-096](docs/spec/features/096-mais-visitados.md)
 
+## Fase 18 — Rotina diária de novas funções (2026-11-28)
+
+Uma função nova e pequena por noite, pela rotina das 18:43. Numeração: FEAT-097 a 099 ficaram para os itens 14 a 16 da Fase 17.
+
+- [~] **P1** Aviso de endereço disfarçado: domínio com letras cirílicas ou gregas que imitam as latinas troca o cadeado pelo aviso "Disfarçado" (RF-PRV-26) · [FEAT-100](docs/spec/features/100-endereco-disfarcado.md)
+- [ ] **P2** Mostrar em Unicode, na barra, os domínios internacionais legítimos (hoje em Punycode) · FEAT-100 §2
+- [ ] **P2** Aviso de endereço disfarçado também nas sugestões, no histórico e nos favoritos · FEAT-100 §2
+
 ---
 
 ## Fora de escopo (até nova decisão)

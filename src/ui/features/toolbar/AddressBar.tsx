@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, type SubmitEvent } from 'react';
 import type { TabState } from '../../../contracts/browser-state';
 import type { AddressSuggestion } from '../../../contracts/suggestions';
 import { t } from '../../i18n';
+import { LookalikeWarning } from './LookalikeWarning';
 import { SuggestionList } from './SuggestionList';
 import { useAddressInput } from './use-address-input';
 
@@ -19,7 +20,9 @@ type AddressBarProps = {
   onSuggestionsOpenChange: (open: boolean) => void;
 };
 
-function SecurityIcon({ url }: { url: string }) {
+function SecurityIcon({ tab }: { tab: TabState | undefined }) {
+  const url = tab?.url ?? '';
+  if (tab?.lookalike) return <LookalikeWarning lookalike={tab.lookalike} />;
   if (!url) return <Search size={17} className="address-security" />;
   if (url.startsWith('https://')) {
     return (
@@ -157,7 +160,7 @@ export function AddressBar({
 
   return (
     <form className="address-bar" onSubmit={submit}>
-      <SecurityIcon url={activeTab?.url ?? ''} />
+      <SecurityIcon tab={activeTab} />
       <input
         ref={inputRef}
         value={input.address}

@@ -69,6 +69,13 @@ export const chrome = {
     resetZoom: 'Voltar o zoom para 100% (Ctrl+0)',
     reader: 'Modo leitura',
     readerShortcut: 'Modo leitura (Ctrl+Alt+R): mostra só o texto e tira a página da memória',
+    lookalike: {
+      chip: 'Disfarçado',
+      explanation: (shown: string, looksLike: string | null) =>
+        looksLike === null
+          ? `Endereço disfarçado: ${shown} mistura letras de outro alfabeto com as latinas. Não digite senha nem dados de pagamento sem ter certeza do site.`
+          : `Endereço disfarçado: ${shown} usa letras de outro alfabeto e se parece com ${looksLike}, mas não é. Não digite senha nem dados de pagamento.`,
+    },
   },
   find: {
     label: 'Buscar na página',
