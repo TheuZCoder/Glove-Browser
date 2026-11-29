@@ -39,6 +39,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-NAV-21 | Imprimir e salvar a página | S | 17 | Ctrl+P abre o diálogo de impressão do sistema (com salvar como PDF); Ctrl+S baixa a página pelo gerenciador de downloads; os dois também no menu do botão direito (FEAT-091) |
 | RF-NAV-22 | Corrigir ortografia com o corretor do sistema | C | 17 | Opção desligada por padrão, só no Windows e no macOS, onde o corretor é do próprio sistema; sugestões e "adicionar ao dicionário" no botão direito; nunca baixa dicionários (RF-PRV-08); no Linux não existe (FEAT-099) |
 | RF-NAV-23 | Buscar nas abas abertas | S | 19 | Ctrl+Shift+A ou o botão da barra abrem uma lista das abas da janela, inclusive suspensas, filtrada pelo título e pelo endereço sem ligar para acento; setas escolhem, Enter vai para a aba e cada linha fecha a sua (FEAT-106) |
+| RF-NAV-24 | PDF abre na aba | S | 19 | Link para PDF abre o leitor do Chromium na própria aba, sem download; os processos do leitor fecham quando a aba sai do PDF (FEAT-109) |
 
 ### ADB — Bloqueador de anúncios e rastreadores
 
