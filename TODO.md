@@ -295,7 +295,8 @@ As 16 propostas de [docs/PROPOSTAS-MELHORIAS.md](docs/PROPOSTAS-MELHORIAS.md). M
 Uma função nova e pequena por noite, pela rotina das 18:43. Numeração: FEAT-097 a 099 ficaram para os itens 14 a 16 da Fase 17.
 
 - [~] **P1** Aviso de endereço disfarçado: domínio com letras cirílicas ou gregas que imitam as latinas troca o cadeado pelo aviso "Disfarçado" (RF-PRV-26) · [FEAT-100](docs/spec/features/100-endereco-disfarcado.md)
-- [ ] **P2** Mostrar em Unicode, na barra, os domínios internacionais legítimos (hoje em Punycode) · FEAT-100 §2
+- [~] **P2** Mostrar em Unicode, na barra, os domínios internacionais legítimos (hoje em Punycode): latino com acento e um alfabeto só (cirílico, grego, árabe, hebraico, tailandês, devanágari, coreano, chinês/japonês); o resto fica em Punycode · [FEAT-100](docs/spec/features/100-endereco-disfarcado.md) §5.1
+- [ ] **P3** Aceitar nome internacional digitado sem `https://` (`münchen.de` hoje vira busca) · FEAT-100 §2
 - [ ] **P2** Aviso de endereço disfarçado também nas sugestões, no histórico e nos favoritos · FEAT-100 §2
 
 ---
