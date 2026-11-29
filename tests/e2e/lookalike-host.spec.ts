@@ -33,3 +33,26 @@ test('CA-01/CA-02/CA-04: domínio que imita outro troca o cadeado pelo aviso; o 
   await expect(ui.getByRole('tab', { name: 'Entrar' })).toBeVisible();
   await expect(ui.getByRole('img', { name: /Endereço disfarçado/ })).toBeHidden();
 });
+
+test('CA-06/CA-07: a barra mostra o nome internacional legítimo em Unicode; o disfarce não', async ({
+  glove: { ui },
+  server,
+}) => {
+  const bar = ui.getByLabel('Barra de endereço');
+  const punycodeUrl = server.url('/', 'xn--mnchen-3ya.test'); // münchen.test
+  await navigate(ui, punycodeUrl);
+  await expect(ui.getByRole('tab', { name: 'Entrar' })).toBeVisible();
+  const readable = punycodeUrl.replace('xn--mnchen-3ya.test', 'münchen.test');
+  await expect(bar).toHaveValue(readable);
+
+  // Enter no nome legível abre o mesmo site, e a barra continua legível.
+  await navigate(ui, readable);
+  await expect(bar).toHaveValue(readable);
+  await expect(ui.getByRole('img', { name: /Endereço disfarçado/ })).toBeHidden();
+
+  // O disfarce fica em Punycode na barra, com o aviso no lugar do cadeado.
+  const disguised = server.url('/', CYRILLIC_APPLE);
+  await navigate(ui, disguised);
+  await expect(ui.getByRole('img', { name: /^Endereço disfarçado/ })).toBeVisible();
+  await expect(bar).toHaveValue(disguised);
+});

@@ -295,7 +295,8 @@ As 16 propostas de [docs/PROPOSTAS-MELHORIAS.md](docs/PROPOSTAS-MELHORIAS.md). M
 Uma função nova e pequena por noite, pela rotina das 18:43. Numeração: FEAT-097 a 099 ficaram para os itens 14 a 16 da Fase 17.
 
 - [~] **P1** Aviso de endereço disfarçado: domínio com letras cirílicas ou gregas que imitam as latinas troca o cadeado pelo aviso "Disfarçado" (RF-PRV-26) · [FEAT-100](docs/spec/features/100-endereco-disfarcado.md)
-- [ ] **P2** Mostrar em Unicode, na barra, os domínios internacionais legítimos (hoje em Punycode) · FEAT-100 §2
+- [~] **P2** Mostrar em Unicode, na barra, os domínios internacionais legítimos (hoje em Punycode): latino com acento e um alfabeto só (cirílico, grego, árabe, hebraico, tailandês, devanágari, coreano, chinês/japonês); o resto fica em Punycode · [FEAT-100](docs/spec/features/100-endereco-disfarcado.md) §5.1
+- [ ] **P3** Aceitar nome internacional digitado sem `https://` (`münchen.de` hoje vira busca) · FEAT-100 §2
 - [ ] **P2** Aviso de endereço disfarçado também nas sugestões, no histórico e nos favoritos · FEAT-100 §2
 
 ---
@@ -306,6 +307,8 @@ Os 12 itens de [docs/PROPOSTAS-RODADA-3.md](docs/PROPOSTAS-RODADA-3.md), todos p
 
 - [~] **P1** Abas abertas em segundo plano só carregam quando o usuário vai para elas: −51 MB com 5 abas do mesmo site (RF-RES-16) · [FEAT-102](docs/spec/features/102-abas-de-fundo-sob-demanda.md)
 - [~] **P1** Janela minimizada, escondida ou com a tela bloqueada congela todas as abas, inclusive a ativa (RF-RES-17) · [FEAT-103](docs/spec/features/103-janela-escondida-congela.md)
+- [~] **P1** Sem `<a ping>`, e sem beacon, `ping` ou relatório de CSP para outro site (RF-PRV-27) · [FEAT-104](docs/spec/features/104-sem-avisos-para-outros-sites.md)
+- [~] **P1** Aviso de download disfarçado: `fatura.pdf.exe`, nome com texto invertido ou programa por HTTP pausa e pergunta (RF-DAT-09) · [FEAT-105](docs/spec/features/105-download-disfarcado.md)
 - [~] **P2** Buscar nas abas abertas com Ctrl+Shift+A ou pelo botão da barra (RF-NAV-23) · [FEAT-106](docs/spec/features/106-buscar-nas-abas.md)
 
 ## Fora de escopo (até nova decisão)

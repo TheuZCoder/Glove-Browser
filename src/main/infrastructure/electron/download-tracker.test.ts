@@ -19,10 +19,12 @@ class FakeItem extends EventEmitter {
   constructor(
     private readonly name: string,
     private readonly total = 100,
+    private readonly url = 'https://example.com/arquivo',
   ) {
     super();
   }
   getFilename = () => this.name;
+  getURL = () => this.url;
   getTotalBytes = () => this.total;
   getReceivedBytes = () => this.received;
   getSavePath = () => this.savePath;
@@ -48,7 +50,7 @@ afterEach(() => {
   rmSync(directory, { recursive: true, force: true });
 });
 
-function setup(askWhereToSave = false) {
+function setup(askWhereToSave = false, confirmRisky = vi.fn(() => Promise.resolve(false))) {
   const session = new EventEmitter();
   const list = new DownloadList(() => undefined);
   const onDownloadFromPage = vi.fn();
@@ -57,11 +59,12 @@ function setup(askWhereToSave = false) {
     askWhereToSave: () => askWhereToSave,
     downloadsDirectory: () => directory,
     onDownloadFromPage,
+    confirmRisky,
   });
   const start = (item: FakeItem, contentsId = 7) => {
     session.emit('will-download', {}, item, { id: contentsId });
   };
-  return { list, start, onDownloadFromPage };
+  return { list, start, onDownloadFromPage, confirmRisky };
 }
 
 describe('trackDownloads (RF-DAT-03)', () => {
@@ -147,5 +150,50 @@ describe('trackDownloads (RF-DAT-03)', () => {
     list.showInFolder(entry.id);
     expect(shell.showItemInFolder).toHaveBeenCalledWith(join(directory, 'programa.exe'));
     expect(shell.openPath).not.toHaveBeenCalled();
+  });
+});
+
+describe('download disfarçado (FEAT-105)', () => {
+  it('CA-05: pausa, pergunta com o nome real e cancela se o usuário não confirmar', async () => {
+    const { start, confirmRisky, list } = setup();
+    const item = new FakeItem('fatura.pdf.exe');
+    start(item);
+    expect(item.pause).toHaveBeenCalled();
+    expect(confirmRisky).toHaveBeenCalledWith('double-extension', 'fatura.pdf.exe', { id: 7 });
+    await vi.waitFor(() => {
+      expect(item.cancel).toHaveBeenCalled();
+    });
+    expect(item.resume).not.toHaveBeenCalled();
+    expect(list.snapshot()).toHaveLength(1);
+  });
+
+  it('CA-05: confirmado, o download continua', async () => {
+    const { start } = setup(
+      false,
+      vi.fn(() => Promise.resolve(true)),
+    );
+    const item = new FakeItem('instalador.exe', 100, 'http://example.com/instalador.exe');
+    start(item);
+    await vi.waitFor(() => {
+      expect(item.resume).toHaveBeenCalled();
+    });
+    expect(item.cancel).not.toHaveBeenCalled();
+  });
+
+  it('CA-02: o caractere que inverte o texto sai do nome salvo, e o download pergunta', () => {
+    const { start, confirmRisky, list } = setup();
+    const item = new FakeItem('fatura\u202Efdp.exe');
+    start(item);
+    expect(item.savePath).toBe(join(directory, 'faturafdp.exe'));
+    expect(list.snapshot()[0]?.fileName).toBe('faturafdp.exe');
+    expect(confirmRisky).toHaveBeenCalledWith('hidden-direction', 'faturafdp.exe', { id: 7 });
+  });
+
+  it('o download comum não pergunta nem pausa', () => {
+    const { start, confirmRisky } = setup();
+    const item = new FakeItem('relatorio.pdf');
+    start(item);
+    expect(item.pause).not.toHaveBeenCalled();
+    expect(confirmRisky).not.toHaveBeenCalled();
   });
 });

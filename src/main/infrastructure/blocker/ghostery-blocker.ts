@@ -32,6 +32,7 @@ import { BUNDLED_FILES, bundledEngine, cachedEngine, writeAtomically } from './e
 import { MAIN_FILTER_LISTS } from './filter-lists';
 import { loadEngine, type LoadedEngine } from './engine-source';
 import { diffRules } from '../../domain/blocker/custom-filters';
+import { isCrossSiteReport } from '../../domain/blocker/cross-site-reports';
 
 /**
  * Listas de privacidade usadas só para classificar um bloqueio como "rastreador" (FEAT-001).
@@ -233,6 +234,7 @@ export class GhosteryBlocker implements ContentBlocker, CustomRuleEngine {
   ): void {
     if (details.resourceType === 'mainFrame') this.trackNavigation(details);
     if (!this.engine || this.isExemptRequest(scope, details)) callback({});
+    else if (this.isCrossSiteReport(details)) callback({ cancel: true });
     else this.engine.onBeforeRequest(details, callback);
   }
 
@@ -321,6 +323,26 @@ export class GhosteryBlocker implements ContentBlocker, CustomRuleEngine {
       webContents?.once('destroyed', () => this.navigations.delete(webContentsId));
     }
     this.navigations.set(webContentsId, details.url);
+  }
+
+  /**
+   * Beacon, `ping` ou relatório de CSP para outro site (FEAT-104): sai sem lista nenhuma, porque
+   * só serve para contar o que o usuário fez. Conta como rastreador barrado.
+   */
+  private isCrossSiteReport(details: OnBeforeRequestListenerDetails): boolean {
+    const contentsId = details.webContentsId;
+    const pageUrl =
+      topFrameUrl(details.frame) ??
+      (contentsId === undefined ? undefined : this.navigations.get(contentsId));
+    if (!isCrossSiteReport(details.resourceType, details.url, pageUrl ?? null)) return false;
+    const event: BlockedRequest = {
+      contentsId: contentsId ?? null,
+      category: 'trackers',
+      requestUrl: details.url,
+      pageUrl: pageUrl ?? null,
+    };
+    for (const listener of this.listeners) listener(event);
+    return true;
   }
 
   private emit(request: Request): void {

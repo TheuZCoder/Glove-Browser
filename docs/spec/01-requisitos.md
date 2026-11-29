@@ -84,7 +84,8 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-PRV-23 | Sinal "não venda meus dados" (Global Privacy Control) | S | 13 | Todo pedido leva `Sec-GPC: 1` e a página lê `navigator.globalPrivacyControl === true`, também nas janelas privada e Tor (FEAT-076) |
 | RF-PRV-24 | Pular redirecionamentos de rastreio | S | 17 | Links por `google.*/url`, `l.facebook.com/l.php`, `l.instagram.com`, `out.reddit.com`, `youtube.com/redirect` e `steamcommunity.com/linkfilter` vão direto ao destino http(s), sem os parâmetros de rastreio; vale com a proteção do site, como o RF-PRV-09 (FEAT-092) |
 | RF-PRV-25 | JavaScript por site | S | 17 | No painel de proteção, desligar o JavaScript do site: nenhum script sai e o HTML ganha `script-src 'none'`; aviso "JS desligado" liga de novo; lista nas configurações, só muda na janela normal (FEAT-093) |
-| RF-PRV-26 | Aviso de endereço disfarçado | S | 18 | Domínio que mistura latino com cirílico ou grego, ou todo em cirílico ou grego feito só de letras gêmeas das latinas num topo latino, troca o cadeado da barra pelo aviso "Disfarçado", que diz qual domínio ele imita; nomes internacionais comuns não avisam (FEAT-100) |
+| RF-PRV-26 | Aviso de endereço disfarçado | S | 18 | Domínio que mistura latino com cirílico ou grego, ou todo em cirílico ou grego feito só de letras gêmeas das latinas num topo latino, troca o cadeado da barra pelo aviso "Disfarçado", que diz qual domínio ele imita; nomes internacionais comuns não avisam e aparecem em Unicode na barra; o que pode enganar fica em Punycode (FEAT-100) |
+| RF-PRV-27 | Sem avisos para outros sites | S | 19 | `<a ping>` desligado em todo site; beacon (`sendBeacon`), `ping` e relatório de CSP ou da Reporting API para outro site que não o da página são cancelados e contam como rastreador barrado; os do próprio site passam; na exceção por site, tudo passa (FEAT-104) |
 
 ### PRM — Permissões
 
@@ -130,6 +131,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-DAT-06 | Importar dados de outro navegador | C | 5 | Favoritos via HTML; demais itens fora do escopo inicial |
 | RF-DAT-07 | "Ir para a aba" nas sugestões | S | 17 | Até 2 abas desta janela com o texto no endereço ou título aparecem primeiro; escolher vai para a aba em vez de abrir outra (FEAT-088) |
 | RF-DAT-08 | "Mais visitados" na nova guia | S | 17 | Até 8 sites com mais visitas nos últimos 30 dias, do histórico local, com "tirar daqui"; sem histórico, os atalhos fixos; nunca nas janelas privada e Tor (FEAT-096) |
+| RF-DAT-09 | Aviso de download disfarçado | S | 19 | Programa com extensão de documento antes (`fatura.pdf.exe`), nome com caractere que inverte a direção do texto ou programa vindo por HTTP pausa o download e pergunta, com o nome real; "Cancelar" é o padrão; o caractere de direção sai do nome salvo (FEAT-105) |
 
 ### UPD — Atualização e distribuição
 
