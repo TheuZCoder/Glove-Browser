@@ -1,5 +1,6 @@
 import type { ClearDataPeriod } from '../../../contracts/clear-data';
 import type { PermissionKind } from '../../../contracts/permissions';
+import type { SyncProblem } from '../../../contracts/sync';
 import type { Appearance, ResourceProfile, UpdateStatus } from '../../../contracts/settings';
 import type { SettingsGroupId, SettingsSectionId } from '../../features/settings/settings-catalog';
 
@@ -47,6 +48,7 @@ export const settings = {
         'tema escuro claro modo noturno dark cores sistema escurecer sites animações movimento gif acessibilidade',
       startup: 'iniciar abrir restaurar sessão abas da última vez',
       downloads: 'baixar arquivos pasta salvar onde',
+      sync: 'sincronizar sincronização pasta syncthing onedrive google drive dois computadores favoritos',
       backup:
         'backup cópia exportar importar restaurar senha trocar de computador favoritos configurações',
       privacy:
@@ -246,6 +248,25 @@ export const settings = {
       exported: 'Backup salvo.',
       restored: (bookmarks: number, rules: number) =>
         `Backup restaurado: ${String(bookmarks)} favoritos e pastas em "Do backup", ${String(rules)} regras e listas. Reinicie o Glove para todas as configurações valerem.`,
+    },
+    sync: {
+      title: 'Pasta de sincronização',
+      note: 'Escolha uma pasta que você já sincroniza com o outro computador (Syncthing, OneDrive, Google Drive, pendrive). O Glove grava nela o mesmo arquivo cifrado do backup e junta os favoritos dos dois lados; configurações e regras vão inteiras. Nenhum servidor do Glove, nenhuma conta.',
+      password: 'Senha do arquivo da pasta',
+      hint: 'Use a mesma senha nos dois computadores. Ela fica guardada no cofre de senhas do sistema, não no Glove.',
+      choose: 'Escolher pasta…',
+      busy: 'Sincronizando…',
+      now: 'Sincronizar agora',
+      stop: 'Parar de sincronizar',
+      folder: (folder: string) => `Pasta: ${folder}`,
+      lastSync: (when: string) => `Última sincronização: ${when}.`,
+      never: 'Ainda não sincronizou.',
+      problems: {
+        locked: 'O cofre de senhas do sistema não abriu a chave. Pare e escolha a pasta de novo.',
+        'password-changed':
+          'O arquivo da pasta foi cifrado com outra senha. Pare e escolha a pasta de novo com a senha nova.',
+        unreadable: 'Não deu para ler a pasta. Confira se ela ainda existe.',
+      } satisfies Record<SyncProblem, string>,
     },
     clearData: {
       title: 'Limpar dados de navegação',

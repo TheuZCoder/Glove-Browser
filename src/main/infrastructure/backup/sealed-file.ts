@@ -20,7 +20,8 @@ const SALT_BYTES = 16;
 const NONCE_BYTES = 12;
 const TAG_BYTES = 16;
 const KEY_BYTES = 32;
-const HEADER_BYTES = MAGIC.length + 4 + SALT_BYTES + NONCE_BYTES;
+const SALT_START = MAGIC.length + 4;
+const HEADER_BYTES = SALT_START + SALT_BYTES + NONCE_BYTES;
 
 /** Custo do scrypt ao gravar: o recomendado pelo OWASP (128 MB por um instante). */
 const WRITE_COST = { log2N: 17, r: 8, p: 1 };
@@ -31,7 +32,13 @@ const MAX_P = 4;
 
 export type SealCost = { log2N: number; r: number; p: number };
 
-function deriveKey(password: string, salt: Buffer, { log2N, r, p }: SealCost) {
+/**
+ * A chave já derivada, com o sal e o custo dela. A pasta de sincronização (FEAT-112) guarda isto
+ * para não pedir a senha nem rodar o scrypt a cada gravação.
+ */
+export type SealKey = { key: Buffer; salt: Buffer; cost: SealCost };
+
+function scryptKey(password: string, salt: Buffer, { log2N, r, p }: SealCost) {
   const N = 2 ** log2N;
   const options: ScryptOptions = { N, r, p, maxmem: 128 * N * r * p + 16 * 1024 * 1024 };
   return new Promise<Buffer>((done, fail) => {
@@ -43,13 +50,21 @@ function deriveKey(password: string, salt: Buffer, { log2N, r, p }: SealCost) {
   });
 }
 
-/** Cifra `plain` com a senha. `cost` existe para os testes rodarem rápido. */
-export async function seal(
-  plain: Buffer,
-  password: string,
-  cost: SealCost = WRITE_COST,
-): Promise<Buffer> {
+/** Deriva uma chave nova, com sal aleatório. `cost` existe para os testes rodarem rápido. */
+export async function newSealKey(password: string, cost: SealCost = WRITE_COST): Promise<SealKey> {
   const salt = randomBytes(SALT_BYTES);
+  return { key: await scryptKey(password, salt, cost), salt, cost };
+}
+
+/** Deriva a chave de um arquivo existente: mesmo sal e custo do cabeçalho dele. */
+export async function sealKeyOf(file: Buffer, password: string): Promise<SealKey> {
+  const cost = readCost(file);
+  const salt = Buffer.from(file.subarray(SALT_START, SALT_START + SALT_BYTES));
+  return { key: await scryptKey(password, salt, cost), salt, cost };
+}
+
+/** Cifra com uma chave já derivada; o nonce é sempre novo. */
+export function sealWith(plain: Buffer, { key, salt, cost }: SealKey): Buffer {
   const nonce = randomBytes(NONCE_BYTES);
   const header = Buffer.concat([
     MAGIC,
@@ -57,11 +72,19 @@ export async function seal(
     salt,
     nonce,
   ]);
-  const key = await deriveKey(password, salt, cost);
   const cipher = createCipheriv('aes-256-gcm', key, nonce);
   cipher.setAAD(header);
   const body = Buffer.concat([cipher.update(plain), cipher.final()]);
   return Buffer.concat([header, body, cipher.getAuthTag()]);
+}
+
+/** Cifra `plain` com a senha. */
+export async function seal(
+  plain: Buffer,
+  password: string,
+  cost: SealCost = WRITE_COST,
+): Promise<Buffer> {
+  return sealWith(plain, await newSealKey(password, cost));
 }
 
 const NOT_A_BACKUP = 'Esse arquivo não é um backup do Glove.';
@@ -71,7 +94,7 @@ function readCost(file: Buffer): SealCost {
   if (file.length < HEADER_BYTES + TAG_BYTES || !file.subarray(0, MAGIC.length).equals(MAGIC)) {
     throw new GloveFailure('INVALID_INPUT', NOT_A_BACKUP);
   }
-  const [version = 0, log2N = 0, r = 0, p = 0] = file.subarray(MAGIC.length, MAGIC.length + 4);
+  const [version = 0, log2N = 0, r = 0, p = 0] = file.subarray(MAGIC.length, SALT_START);
   if (version !== FILE_VERSION) {
     throw new GloveFailure('INVALID_INPUT', 'Esse backup é de uma versão mais nova do Glove.');
   }
@@ -82,14 +105,21 @@ function readCost(file: Buffer): SealCost {
   return { log2N, r, p };
 }
 
-/** Decifra um arquivo de `seal`. Senha errada ou arquivo mexido dão `WRONG_PASSWORD`. */
-export async function unseal(file: Buffer, password: string): Promise<Buffer> {
-  const cost = readCost(file);
+/**
+ * Decifra com uma chave já derivada. Um arquivo de outro sal (a senha da pasta mudou), mexido
+ * ou de outra chave dá `WRONG_PASSWORD`.
+ */
+export function unsealWith(file: Buffer, { key, salt }: SealKey): Buffer {
+  readCost(file);
   const header = file.subarray(0, HEADER_BYTES);
-  const salt = header.subarray(MAGIC.length + 4, MAGIC.length + 4 + SALT_BYTES);
-  const nonce = header.subarray(HEADER_BYTES - NONCE_BYTES);
-  const key = await deriveKey(password, salt, cost);
-  const decipher = createDecipheriv('aes-256-gcm', key, nonce);
+  if (!header.subarray(SALT_START, SALT_START + SALT_BYTES).equals(salt)) {
+    throw new GloveFailure('WRONG_PASSWORD', 'O arquivo foi cifrado com outra senha.');
+  }
+  const decipher = createDecipheriv(
+    'aes-256-gcm',
+    key,
+    header.subarray(HEADER_BYTES - NONCE_BYTES),
+  );
   decipher.setAAD(header);
   decipher.setAuthTag(file.subarray(file.length - TAG_BYTES));
   try {
@@ -100,4 +130,9 @@ export async function unseal(file: Buffer, password: string): Promise<Buffer> {
   } catch {
     throw new GloveFailure('WRONG_PASSWORD', 'Senha errada ou backup danificado.');
   }
+}
+
+/** Decifra um arquivo de `seal`. Senha errada ou arquivo mexido dão `WRONG_PASSWORD`. */
+export async function unseal(file: Buffer, password: string): Promise<Buffer> {
+  return unsealWith(file, await sealKeyOf(file, password));
 }

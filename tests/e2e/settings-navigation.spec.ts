@@ -102,6 +102,7 @@ test('FEAT-083 CA-01: o grupo na tela abre as suas seções na navegação', asy
     'Ao abrir o Glove',
     'Downloads',
     'Backup',
+    'Pasta de sincronização',
   ]);
 
   await groupButtons(ui).filter({ hasText: 'Rede' }).click();

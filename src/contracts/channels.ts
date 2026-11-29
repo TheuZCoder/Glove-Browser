@@ -12,6 +12,7 @@ import type { AboutInfo } from './about';
 import type { CustomFilters } from './custom-filters';
 import type { ConnectionsState } from './connections';
 import type { TrackerReport } from './trackers';
+import type { SyncStatus } from './sync';
 import type { BackupExportResult, BackupImportResult } from './backup';
 import type { ForgetSitesAfter, ForgottenSitesReport } from './forgotten-sites';
 import type { PermissionDiary } from './permission-diary';
@@ -117,6 +118,10 @@ export const InvokeChannel = {
   exportBookmarks: 'bookmarks:export',
   exportBackup: 'backup:export',
   importBackup: 'backup:import',
+  syncStatus: 'sync:status',
+  enableSync: 'sync:enable',
+  disableSync: 'sync:disable',
+  syncNow: 'sync:now',
   bookmarkSources: 'bookmarks:sources',
   importBookmarksFrom: 'bookmarks:import-from',
   suggestAddresses: 'suggestions:query',
@@ -236,6 +241,10 @@ export type InvokeContract = {
   'bookmarks:export': { input: undefined; output: BookmarkExportResult };
   'backup:export': { input: { password: string }; output: BackupExportResult };
   'backup:import': { input: { password: string }; output: BackupImportResult };
+  'sync:status': { input: undefined; output: SyncStatus };
+  'sync:enable': { input: { password: string }; output: SyncStatus };
+  'sync:disable': { input: undefined; output: SyncStatus };
+  'sync:now': { input: undefined; output: SyncStatus };
   /** Navegadores instalados com favoritos para importar (FEAT-036). */
   'bookmarks:sources': { input: undefined; output: BookmarkSource[] };
   /** Importa os favoritos do navegador escolhido, sem arquivo HTML. */

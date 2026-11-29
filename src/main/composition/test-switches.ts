@@ -24,6 +24,9 @@ const TEST_FORGOTTEN_DELAY_SWITCH = 'glove-test-forgotten-sites-ms';
 /** A faxina conta os dias como se fosse N dias depois de hoje (FEAT-108). */
 const TEST_DAYS_AHEAD_SWITCH = 'glove-test-days-ahead';
 
+/** Guarda a chave da pasta de sincronização sem o cofre do sistema, que o Xvfb não tem (FEAT-112). */
+const TEST_PLAIN_SYNC_KEY_SWITCH = 'glove-test-plain-sync-key';
+
 function testSwitch(name: string): string | null {
   if (app.isPackaged || !app.commandLine.hasSwitch(name)) return null;
   return app.commandLine.getSwitchValue(name);
@@ -84,4 +87,9 @@ export function testForgottenSitesDelayMs(): number | null {
 /** Quantos dias a faxina adianta o relógio no E2E (FEAT-108); 0 fora dele. */
 export function testDaysAhead(): number {
   return positiveIntegerSwitch(TEST_DAYS_AHEAD_SWITCH) ?? 0;
+}
+
+/** No E2E, a chave da sincronização fica guardada sem o cofre de senhas (FEAT-112). */
+export function testPlainSyncKey(): boolean {
+  return testSwitch(TEST_PLAIN_SYNC_KEY_SWITCH) !== null;
 }

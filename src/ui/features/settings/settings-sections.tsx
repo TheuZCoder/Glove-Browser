@@ -19,6 +19,7 @@ import { SecureDnsSection } from './SecureDnsSection';
 import type { SettingsSectionId } from './settings-catalog';
 import type { SettingsPageProps } from './SettingsPage';
 import { SitePermissionsSection } from './SitePermissionsSection';
+import { SyncSection } from './SyncSection';
 
 /** O componente de cada seção do catálogo (FEAT-081); a ordem e os grupos vêm do catálogo. */
 export const SECTION_VIEWS: Readonly<
@@ -29,6 +30,7 @@ export const SECTION_VIEWS: Readonly<
   startup: (props) => <StartupSection {...props} />,
   downloads: (props) => <DownloadsSection {...props} />,
   backup: () => <BackupSection />,
+  sync: () => <SyncSection />,
   privacy: (props) => <PrivacySection {...props} />,
   clearData: () => <ClearDataSection />,
   clearOnExit: ({ settings }) => (

@@ -161,6 +161,16 @@ export const invokeInputSchemas = {
       v.maxLength(MAX_BACKUP_PASSWORD_LENGTH),
     ),
   }),
+  'sync:status': noInput,
+  'sync:enable': v.strictObject({
+    password: v.pipe(
+      v.string(),
+      v.minLength(MIN_BACKUP_PASSWORD_LENGTH),
+      v.maxLength(MAX_BACKUP_PASSWORD_LENGTH),
+    ),
+  }),
+  'sync:disable': noInput,
+  'sync:now': noInput,
   'backup:import': v.strictObject({
     password: v.pipe(v.string(), v.minLength(1), v.maxLength(MAX_BACKUP_PASSWORD_LENGTH)),
   }),
