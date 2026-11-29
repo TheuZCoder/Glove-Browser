@@ -11,7 +11,7 @@ import { decodePunycode } from './punycode';
 
 type Script = 'latin' | 'cyrillic' | 'greek' | 'other';
 
-const PUNYCODE_PREFIX = 'xn--';
+export const PUNYCODE_PREFIX = 'xn--';
 
 /**
  * Letras cirílicas e gregas que, em minúscula, não se distinguem de uma latina na barra de
@@ -102,7 +102,7 @@ function latinSkeletonOf(host: string): string | null {
 }
 
 /** Os rótulos em Unicode; `null` se algum Punycode for inválido (o Chromium não chegaria aqui). */
-function decodedLabelsOf(host: string): string[] | null {
+export function decodedLabelsOf(host: string): string[] | null {
   const labels: string[] = [];
   for (const label of host.split('.')) {
     if (!label.startsWith(PUNYCODE_PREFIX)) {
@@ -121,7 +121,7 @@ function decodedLabelsOf(host: string): string[] | null {
  * (`.com`, `.br`), é todo feito de letras gêmeas das latinas. Num topo do mesmo alfabeto
  * (`.рф`), o rótulo todo cirílico é um nome legítimo.
  */
-function isDisguised(labels: readonly string[]): boolean {
+export function isDisguised(labels: readonly string[]): boolean {
   const topLevelIsAscii = isAscii(labels.at(-1) ?? '');
   return labels.some((label) => {
     const scripts = scriptsOf(label);
@@ -130,7 +130,8 @@ function isDisguised(labels: readonly string[]): boolean {
   });
 }
 
-function hostOf(url: string): string | null {
+/** O domínio de um endereço HTTP ou HTTPS; `null` nos outros. */
+export function webHostOf(url: string): string | null {
   try {
     const parsed = new URL(url);
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
@@ -143,7 +144,7 @@ function hostOf(url: string): string | null {
 /** O disfarce do endereço, ou `null` se o domínio não tem letras de outro alfabeto que enganem. */
 export function lookalikeHostOf(url: string): LookalikeHost | null {
   if (!url.includes(PUNYCODE_PREFIX) && isAscii(url)) return null;
-  const host = hostOf(url);
+  const host = webHostOf(url);
   if (!host?.includes(PUNYCODE_PREFIX)) return null;
   const labels = decodedLabelsOf(host);
   if (!labels || !isDisguised(labels)) return null;

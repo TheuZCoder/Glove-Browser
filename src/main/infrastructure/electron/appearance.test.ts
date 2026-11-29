@@ -18,9 +18,11 @@ describe('aparência (FEAT-065)', () => {
   });
 
   it('CA-05: o escuro forçado vai na mesma opção que já desliga o prefetch de DNS', () => {
-    expect(blinkSettings({ forceDarkPages: false })).toBe('dnsPrefetchingEnabled=false');
+    expect(blinkSettings({ forceDarkPages: false })).toBe(
+      'dnsPrefetchingEnabled=false,hyperlinkAuditingEnabled=false',
+    );
     expect(blinkSettings({ forceDarkPages: true })).toBe(
-      'dnsPrefetchingEnabled=false,forceDarkModeEnabled=true',
+      'dnsPrefetchingEnabled=false,hyperlinkAuditingEnabled=false,forceDarkModeEnabled=true',
     );
   });
 });

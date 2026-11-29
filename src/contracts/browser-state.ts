@@ -109,6 +109,11 @@ export type TabState = {
    * (FEAT-100). `null` no endereço comum, na nova guia e nas páginas internas.
    */
   lookalike: LookalikeHost | null;
+  /**
+   * O endereço como a barra mostra: igual a `url`, com o domínio internacional legítimo em
+   * Unicode (`münchen.de` no lugar de `xn--mnchen-3ya.de`). O que pode enganar fica em Punycode.
+   */
+  displayUrl: string;
 };
 
 /** Listas de filtros em uso (FEAT-003). */

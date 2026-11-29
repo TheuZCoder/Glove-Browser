@@ -31,7 +31,8 @@ export function applyAppearance(
  */
 export function blinkSettings({ forceDarkPages }: { forceDarkPages: boolean }): string {
   // RF-PRV-08 / ADR-0005 (FEAT-039): sem prefetch de DNS pedido pela página.
-  const settings = ['dnsPrefetchingEnabled=false'];
+  // FEAT-104: sem `<a ping>`, o aviso de clique que o Firefox e o Safari também não mandam.
+  const settings = ['dnsPrefetchingEnabled=false', 'hyperlinkAuditingEnabled=false'];
   if (forceDarkPages) settings.push('forceDarkModeEnabled=true');
   return settings.join(',');
 }
