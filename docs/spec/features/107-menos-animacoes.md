@@ -48,7 +48,9 @@ Carrosséis, fundos que se mexem e GIFs em laço gastam CPU o tempo todo e incom
 |---|---|---|
 | Unitário | CA-04 | `domain/preferences.test.ts`, `infrastructure/storage/migrations.test.ts` |
 | Unitário | Só grava e publica | `application/settings-commands.test.ts` |
-| E2E | CA-01, CA-02 | `tests/e2e/less-motion.spec.ts` |
+| E2E | CA-02 e a opção do Chromium ligada só depois de reiniciar | `tests/e2e/less-motion.spec.ts` |
+
+O Playwright emula `prefers-reduced-motion` em toda página que ele controla, então o E2E não consegue ler o `matchMedia` de verdade. O CA-01 foi conferido num Electron sem Playwright: com a opção, `matchMedia('(prefers-reduced-motion: reduce)')` dá `true`.
 
 ## 11. Homologação
 
