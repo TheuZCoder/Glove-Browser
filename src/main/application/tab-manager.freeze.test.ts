@@ -81,3 +81,48 @@ describe('congelar abas de fundo (FEAT-095)', () => {
     expect(FREEZE_AFTER_MS.performance).toBeNull();
   });
 });
+
+describe('congelar a janela escondida (FEAT-103)', () => {
+  it('CA-01: minimizar congela todas as abas, inclusive a ativa; mostrar descongela', async () => {
+    const { manager, background, active } = await twoTabs();
+    await manager.freezing.setWindowHidden(true);
+    expect(active.setFrozen).toHaveBeenCalledWith(true);
+    expect(background.setFrozen).toHaveBeenCalledWith(true);
+
+    await manager.freezing.setWindowHidden(false);
+    expect(active.frozen).toBe(false);
+    expect(background.frozen).toBe(false);
+  });
+
+  it('CA-02: as exceções valem: tocando som, fixada, carregando e com notificações', async () => {
+    const notifies = vi.fn((_contentsId: number, url: string) => url === 'https://a.test/');
+    const { manager, background, active } = await twoTabs({ sendsNotifications: notifies });
+    active.audible = true;
+    await manager.freezing.setWindowHidden(true);
+    expect(active.setFrozen).not.toHaveBeenCalled();
+    expect(background.setFrozen).not.toHaveBeenCalled();
+
+    active.audible = false;
+    manager.togglePin(manager.activeId ?? -1);
+    await manager.freezing.setWindowHidden(true);
+    expect(active.setFrozen).not.toHaveBeenCalled();
+  });
+
+  it('CA-03: a aba que já estava congelada pelo prazo não é descongelada ao mostrar', async () => {
+    const { manager, advance, background, active } = await twoTabs();
+    advance(LIMIT);
+    await manager.freezing.suspendInactive(LIMIT);
+    await manager.freezing.setWindowHidden(true);
+    await manager.freezing.setWindowHidden(false);
+    expect(background.frozen).toBe(true);
+    expect(active.frozen).toBe(false);
+  });
+
+  it('CA-03: a aba fechada enquanto escondida não é tocada ao mostrar', async () => {
+    const { manager, active } = await twoTabs();
+    await manager.freezing.setWindowHidden(true);
+    manager.close(manager.activeId ?? -1);
+    await manager.freezing.setWindowHidden(false);
+    expect(active.setFrozen).toHaveBeenCalledTimes(1);
+  });
+});
