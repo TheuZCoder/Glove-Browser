@@ -8,7 +8,7 @@ import { withoutTracking } from '../domain/tracking-redirects';
 import type { TabViewEvents } from './ports';
 import type { TabHost } from './tab-host';
 import { applyMuted, endFind, restoreNetwork } from './tab-page';
-import { isDownloading, type TabRecord } from './tab-record';
+import { isDownloading, showWaiting, type TabRecord } from './tab-record';
 
 /**
  * Carregar, suspender e acordar abas. Aqui moram as regras que mudam o endereço antes de ele
@@ -62,6 +62,25 @@ export class TabLoader {
       tab.isLoading = false;
       this.host.refresh();
     }
+  }
+
+  /** A aba de fundo carrega na hora, em vez de esperar o usuário ir para ela (FEAT-102)? */
+  loadsBackgroundTabsAtOnce(): boolean {
+    return this.host.options.loadsBackgroundTabsAtOnce?.() ?? false;
+  }
+
+  /** Carrega a aba de fundo na hora ou deixa esperando o usuário ir para ela (FEAT-102). */
+  openInBackground(tab: TabRecord, url: string): void {
+    if (this.loadsBackgroundTabsAtOnce()) void this.load(tab, url);
+    else showWaiting(tab, url);
+  }
+
+  /** A aba que esperava (FEAT-102) carrega agora, pelas mesmas regras de toda navegação. */
+  loadWaiting(tab: TabRecord): void {
+    const url = tab.waitingUrl;
+    if (url === null) return;
+    tab.waitingUrl = null;
+    void this.load(tab, url);
   }
 
   /** O link da página precisa de outro endereço: sem rastreio ou em HTTPS. */
@@ -125,6 +144,10 @@ export class TabLoader {
 
   /** Recria a aba suspensa e recarrega a página em que ela estava. */
   async wake(tab: TabRecord): Promise<void> {
+    if (tab.waitingUrl !== null) {
+      this.loadWaiting(tab);
+      return;
+    }
     const history = tab.suspended;
     if (!history) return;
     const view = this.host.options.surface.createView(this.eventsFor(tab.id));

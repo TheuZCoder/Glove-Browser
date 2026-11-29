@@ -144,14 +144,14 @@ export class TabManager {
   }
 
   /**
-   * Abre o endereço numa aba nova ao lado da ativa, sem trocar de aba: o link aberto pelo menu
-   * do botão direito (FEAT-085).
+   * Abre o endereço numa aba nova ao lado da ativa, sem trocar de aba (FEAT-085). Fora do perfil
+   * Desempenho, só carrega quando o usuário for para a aba (FEAT-102).
    */
   openInBackground(address: string): void {
     const destination = this.loader.resolve(address);
     ensureRoomForTab(this.tabs.length, this.options.maxTabs);
     const tab = this.addBackgroundTab();
-    void this.loader.load(tab, destination);
+    this.loader.openInBackground(tab, destination);
     this.options.onChange();
   }
 
@@ -179,8 +179,8 @@ export class TabManager {
       endFind(previous);
     }
     this.activeTabId = id;
-    // Com a cópia guardada, a aba se lê sem recarregar; acorda quando o usuário pedir (FEAT-052).
-    if (target.suspended && !target.fossil) void this.loader.wake(target);
+    // Com a cópia, a aba se lê sem recarregar (FEAT-052); sem ela, acorda ou carrega (FEAT-102).
+    if (!target.fossil) void this.loader.wake(target);
     this.syncVisibility();
     this.options.onChange();
   }
@@ -286,10 +286,7 @@ export class TabManager {
    */
   downloadStarted(contentsId: number): void {
     const tab = tabOfContents(this.tabs, contentsId);
-    const view = tab?.view;
-    if (!tab || !view || view.isDestroyed()) return;
-    backFromDownload(tab, view.currentUrl());
-    this.host.refresh();
+    if (tab && backFromDownload(tab)) this.host.refresh();
   }
 
   close(id: number): void {
@@ -504,6 +501,11 @@ export class TabManager {
     if (this.tabs.length >= this.options.maxTabs) {
       // Um site não deve conseguir derrubar o principal abrindo janelas demais.
       this.options.logger.warn('Glove: pedido de nova aba recusado: limite de abas atingido.');
+      return null;
+    }
+    // Ctrl+clique e clique do meio (FEAT-102): recusa o pop-up, que já nasceria carregando.
+    if (inBackground && !this.loader.loadsBackgroundTabsAtOnce()) {
+      this.openInBackground(url);
       return null;
     }
     return (popup) => this.openPopup(url, popup, inBackground);

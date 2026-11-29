@@ -45,6 +45,11 @@ export type TabManagerOptions = {
   pageStatusOf?: (contentsId: number) => ExternalPageStatus;
   /** O site do endereço está em modo cofre: a aba suspensa não guarda cópia (FEAT-060). */
   isVault?: (url: string) => boolean;
+  /**
+   * Carregar na hora a aba aberta em segundo plano, em vez de esperar o usuário ir para ela
+   * (FEAT-102). Só no perfil Desempenho; sem a opção, espera.
+   */
+  loadsBackgroundTabsAtOnce?: () => boolean;
   /** O site do endereço está com o JavaScript desligado (FEAT-093). */
   isScriptsOff?: (url: string) => boolean;
 };

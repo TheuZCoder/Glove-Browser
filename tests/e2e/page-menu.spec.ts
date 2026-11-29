@@ -24,11 +24,24 @@ test('clique do meio num link abre a aba em segundo plano, ao lado', async ({
   await expect(ui.getByRole('tab', { name: /Origem/ })).toBeVisible();
   await expect.poll(() => visiblePageViews(app)).toBe(1);
 
+  const contentsBefore = await allContents(app);
+
   await middleClickLink(app);
 
-  await expect(ui.getByRole('tab', { name: /Destino/ })).toBeVisible();
+  // FEAT-102: a aba nova espera, com o nome do site, sem página na memória.
+  const waiting = ui.getByRole('tab', { name: /127\.0\.0\.1/ });
+  await expect(waiting).toBeVisible();
   await expect(ui.getByRole('tab', { name: /Origem/, selected: true })).toBeVisible();
+  expect(await allContents(app)).toBe(contentsBefore);
+
+  await waiting.click();
+  await expect(ui.getByRole('tab', { name: /Destino/, selected: true })).toBeVisible();
+  expect(await allContents(app)).toBe(contentsBefore + 1);
 });
+
+function allContents(app: ElectronApplication): Promise<number> {
+  return app.evaluate(({ webContents }) => webContents.getAllWebContents().length);
+}
 
 function pageListeners(app: ElectronApplication, event: string): Promise<number> {
   return app.evaluate(({ BrowserWindow }, name) => {
