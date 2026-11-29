@@ -34,6 +34,11 @@ export type TabRecord = {
   blocked: BlockCount;
   /** Histórico da aba suspensa; com ele, `view` é `null` e o processo da página foi liberado. */
   suspended: TabHistory | null;
+  /**
+   * Endereço da aba aberta em segundo plano que ainda não carregou (FEAT-102): a página só
+   * carrega quando o usuário vai para a aba. Enquanto isso, `view` é `null`.
+   */
+  waitingUrl: string | null;
   /** Foto e texto da aba suspensa, lidos sem recarregar (FEAT-052); some ao acordar. */
   fossil: TabFossil | null;
   /** Quando a aba deixou de ser a ativa (ms desde 1970). */
@@ -77,6 +82,15 @@ export type TabRecord = {
   pinned: boolean;
 };
 
+/** A aba aberta em segundo plano mostra o endereço e espera o usuário para carregar (FEAT-102). */
+export function showWaiting(tab: TabRecord, url: string): void {
+  tab.isNewTab = false;
+  tab.url = url;
+  // Até a página carregar, o título é o nome do site.
+  tab.title = URL.parse(url)?.hostname ?? '';
+  tab.waitingUrl = url;
+}
+
 /** Avisos por site que a aba guarda até trocar de documento. */
 export type PageFinding = 'formLeaks' | 'fingerprinters';
 
@@ -99,6 +113,7 @@ export function newTabRecord(id: number, now: number): TabRecord {
     error: null,
     blocked: EMPTY_BLOCK_COUNT,
     suspended: null,
+    waitingUrl: null,
     fossil: null,
     inactiveSince: now,
     refusedSuspension: false,
@@ -182,7 +197,8 @@ export function tabStateOf(tab: TabRecord, extras: TabStateExtras): TabState {
     error: tab.error,
     blocked: tab.blocked,
     site: extras.site,
-    isSuspended: tab.suspended !== null,
+    // A aba que espera carregar (FEAT-102) aparece como suspensa: não há página na memória.
+    isSuspended: tab.suspended !== null || tab.waitingUrl !== null,
     hasFossil: tab.suspended !== null && tab.fossil !== null,
     find: tab.find,
     blockedPopups: tab.blockedPopups,
@@ -206,7 +222,7 @@ export function tabStateOf(tab: TabRecord, extras: TabStateExtras): TabState {
 export function taskTabOf(tab: TabRecord, isActive: boolean): TaskTab {
   const view = liveView(tab);
   let state: TaskState = 'running';
-  if (tab.suspended) state = 'suspended';
+  if (tab.suspended || tab.waitingUrl !== null) state = 'suspended';
   else if (tab.isNewTab || !view) state = 'new';
   return {
     id: tab.id,

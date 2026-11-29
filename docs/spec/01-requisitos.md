@@ -114,6 +114,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-RES-13 | Economia na bateria | S | 13 | Opção ligada por padrão: fora da tomada, o perfil Equilíbrio usa as regras do Economia (suspensão, CPU e dieta) e volta ao ligar na tomada, pelos eventos do sistema; Economia e Desempenho não mudam (FEAT-080) |
 | RF-RES-14 | Modo leitura que libera a página | S | 17 | Botão e Ctrl+Alt+R mostram só o texto do artigo e suspendem a página; sem artigo, avisa e não mexe; "Ver a página original" recarrega (FEAT-086) |
 | RF-RES-15 | Congelar as abas de fundo | M | 17 | Depois de 1 min (Economia) ou 5 min (Equilíbrio) no fundo, a página para de rodar e volta na hora ao ser aberta, sem recarregar; as exceções da suspensão valem, e a página com notificações também fica de fora; nunca no Desempenho (FEAT-095) |
+| RF-RES-16 | Abas de fundo sob demanda | M | 19 | A aba aberta em segundo plano (menu do botão direito, Ctrl+clique, clique do meio) mostra o nome do site e só carrega a página quando o usuário vai para ela; no perfil Desempenho, carrega na hora (FEAT-102) |
 
 ### DAT — Dados do usuário
 
