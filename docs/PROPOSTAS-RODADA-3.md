@@ -189,6 +189,8 @@ O histórico e os cookies ficam de fora (grandes e sensíveis demais).
 
 **Esforço.** M (spike num ramo; só vira PR se ganhar).
 
+**Resultado (2026-11-29).** Medido e descartado: o heap de JavaScript da interface caiu 0,9 MB e o processo dela ficou no ruído, abaixo dos 2 MB combinados. Detalhes em `docs/benchmarks/README.md`.
+
 ## 12. Partida mais rápida: medir e adiar o que não precisa (spike)
 
 **O que é.** Medir, com marcas de tempo no processo principal, o que acontece entre abrir o Glove e a primeira página aparecer (carregar o motor do bloqueador, abrir o SQLite, ler preferências, montar a UI, conferir atualização de listas). O que não é preciso para a primeira página passa para depois dela, sem perder proteção: **o bloqueador continua pronto antes do primeiro pedido**.

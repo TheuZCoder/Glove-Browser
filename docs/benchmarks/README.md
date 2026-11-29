@@ -147,6 +147,16 @@ O que a medição mostrou, para não procurar de novo no mesmo lugar:
 - Um perfil de CPU do JavaScript do processo principal durante as cargas (`node:inspector`) deu só ~45 ms de JavaScript por carga de 300 pedidos, ~0,15 ms por pedido, somando bloqueador (`onBeforeRequest` do Ghostery, ~11 ms), cabeçalhos (`Referer` e GPC, ~4 ms) e respostas (~4 ms). O resto dos ~340 ms é código nativo do Chromium no processo principal (navegação e carga dos recursos), que o Glove não controla.
 - A CPU do processo principal sobe um pouco a cada carga na mesma aba (290 → 410 ms em 5 cargas), mas o JavaScript do Glove não acompanha: é do próprio Chromium.
 
+## Medido em 2026-11-29 (3ª rodada de propostas)
+
+Item 11 de [PROPOSTAS-RODADA-3.md](../PROPOSTAS-RODADA-3.md): a interface em Preact (`preact/compat` 11.2.0, por apelido no `electron.vite.config.ts`, sem mudar nenhum componente) contra o React 19 de sempre. O Glove abriu 7 vezes de cada jeito, num perfil novo e sem ferramenta conectada (`UnattachedGlove`). Em cada abertura, a medição esperou 5 s depois da interface aparecer e leu a memória de trabalho do processo da interface e o heap de JavaScript dela (`performance.memory`).
+
+| Ideia | Resultado (medianas) | Decisão |
+|---|---|---|
+| Interface em Preact | Pacote da UI 364 → 154 KB; heap de JavaScript 2,7 → 1,8 MB; processo da interface 129 → 134 MB (as 7 aberturas de cada lado ficaram entre 124 e 135 MB); partida até a interface no ruído (as aberturas variaram de 420 a 1.500 ms) | Descartado: o ganho de memória fica abaixo dos 2 MB combinados, e o processo inteiro não mudou além do ruído. Uma dependência nova não se paga |
+
+O processo da interface é quase todo o próprio Chromium (Blink, V8, GPU): o código do React é menos de 1 MB do heap.
+
 ## Limites conhecidos
 
 - Ainda não roda na CI: os números dependem da máquina, e o GitHub Actions do repositório não está iniciando os jobs (2026-11-24). A comparação com `GLOVE_BENCHMARK_BASELINE` já falha com regressão acima de 10% quando for ligada.
