@@ -99,7 +99,9 @@ test('CA-04/CA-05: escurecer sites sem tema escuro vale depois de reiniciar', as
     await expect.poll(() => pagePixel(app)).toBeGreaterThan(240);
 
     await openSettings(ui);
-    await section(ui).getByRole('switch').click();
+    await section(ui)
+      .getByRole('switch', { name: /^Escurecer/ })
+      .click();
     await expect(ui.getByTestId('force-dark-restart-notice')).toBeVisible();
     await app.close();
 
@@ -108,7 +110,7 @@ test('CA-04/CA-05: escurecer sites sem tema escuro vale depois de reiniciar', as
     await expect(ui.getByRole('tab', { name: 'escuro' })).toBeVisible();
     await expect.poll(() => pagePixel(app)).toBeLessThan(80);
     await openSettings(ui);
-    await expect(section(ui).getByRole('switch')).toBeChecked();
+    await expect(section(ui).getByRole('switch', { name: /^Escurecer/ })).toBeChecked();
     await expect(ui.getByTestId('force-dark-restart-notice')).toHaveCount(0);
     await app.close();
   } finally {

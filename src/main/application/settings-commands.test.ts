@@ -9,6 +9,7 @@ import {
   revokePermission,
   setAppearance,
   setForceDarkPages,
+  setLessMotion,
   setResourceProfile,
   setRestoreSession,
   setAutoUpdate,
@@ -134,6 +135,13 @@ describe('aparência (FEAT-065)', () => {
     const { deps, current, publish } = setup();
     await setForceDarkPages(deps, true);
     expect(current().forceDarkPages).toBe(true);
+    expect(publish).toHaveBeenCalledOnce();
+  });
+
+  it('FEAT-107: menos animações só grava; vale ao reiniciar', async () => {
+    const { deps, current, publish } = setup();
+    await setLessMotion(deps, true);
+    expect(current().lessMotion).toBe(true);
     expect(publish).toHaveBeenCalledOnce();
   });
 });

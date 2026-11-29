@@ -124,6 +124,7 @@ const api: GloveAPI = {
     setClearOnExit: (settings) => invoke(InvokeChannel.setClearOnExit, settings),
     setAppearance: (appearance) => invoke(InvokeChannel.setAppearance, appearance),
     setForceDarkPages: (force) => invoke(InvokeChannel.setForceDarkPages, force),
+    setLessMotion: (less) => invoke(InvokeChannel.setLessMotion, less),
     removeCpuException: (site) => invoke(InvokeChannel.removeCpuException, site),
     forgetFingerprinter: (site) => invoke(InvokeChannel.forgetFingerprinter, site),
     removeVaultSite: (site) => invoke(InvokeChannel.removeVaultSite, site),
