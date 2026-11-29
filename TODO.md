@@ -305,6 +305,7 @@ Uma função nova e pequena por noite, pela rotina das 18:43. Numeração: FEAT-
 Os 12 itens de [docs/PROPOSTAS-RODADA-3.md](docs/PROPOSTAS-RODADA-3.md), todos pedidos pelo Matheus; um PR por item.
 
 - [~] **P1** Abas abertas em segundo plano só carregam quando o usuário vai para elas: −51 MB com 5 abas do mesmo site (RF-RES-16) · [FEAT-102](docs/spec/features/102-abas-de-fundo-sob-demanda.md)
+- [~] **P1** Janela minimizada, escondida ou com a tela bloqueada congela todas as abas, inclusive a ativa (RF-RES-17) · [FEAT-103](docs/spec/features/103-janela-escondida-congela.md)
 - [~] **P1** Sem `<a ping>`, e sem beacon, `ping` ou relatório de CSP para outro site (RF-PRV-27) · [FEAT-104](docs/spec/features/104-sem-avisos-para-outros-sites.md)
 
 ## Fora de escopo (até nova decisão)
