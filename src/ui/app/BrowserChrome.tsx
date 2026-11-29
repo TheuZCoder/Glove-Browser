@@ -5,6 +5,7 @@ import { FindBar } from '../features/find-bar/FindBar';
 import { BlockedPopups } from '../features/blocked-popups/BlockedPopups';
 import { Downloads } from '../features/downloads/Downloads';
 import { ProtectionPanel } from '../features/protection-panel/ProtectionPanel';
+import { TabSearch } from '../features/tab-search/TabSearch';
 import { TabStrip } from '../features/tabs/TabStrip';
 import { Toolbar } from '../features/toolbar/Toolbar';
 import type { PageAction } from '../features/toolbar/PageStatusChips';
@@ -162,8 +163,19 @@ function ToolbarPanels(props: BrowserChromeProps) {
   const { tabs, downloads } = window.glove;
   const onDownloadsOpenChange = useOverlayToggle(setOverlay, 'downloads');
   const onPopupsOpenChange = useOverlayToggle(setOverlay, 'popups');
+  const onTabSearchOpenChange = useOverlayToggle(setOverlay, 'tab-search');
   return (
     <>
+      <TabSearch
+        tabs={state.presenting ? maskedTabs(state.tabs, state.activeTabId) : state.tabs}
+        onActivate={(tabId) => {
+          run(tabs.activate(tabId));
+        }}
+        onClose={(tabId) => {
+          run(tabs.close(tabId));
+        }}
+        onOpenChange={onTabSearchOpenChange}
+      />
       <Downloads
         downloads={state.presenting ? NO_DOWNLOADS : state.downloads}
         onPause={(id) => {

@@ -13,6 +13,17 @@ const APP_NAMES: Partial<Record<string, string>> = {
 
 /** Os painéis e pedidos da barra: downloads, pop-ups, proteção e permissões. */
 export const panels = {
+  tabSearch: {
+    title: 'Buscar nas abas',
+    subtitle: 'As abas desta janela, inclusive as suspensas. Enter vai para a aba.',
+    button: 'Buscar nas abas (Ctrl+Shift+A)',
+    close: 'Fechar a busca nas abas',
+    input: 'Título ou endereço da aba',
+    results: 'Abas encontradas',
+    none: 'Nenhuma aba com esse texto.',
+    closeTab: (title: string) => `Fechar a aba ${title}`,
+    suspended: 'suspensa',
+  },
   downloads: {
     title: 'Downloads',
     subtitle: 'Desta sessão. Os arquivos ficam na pasta mesmo depois de limpar a lista.',

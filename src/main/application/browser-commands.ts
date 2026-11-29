@@ -36,6 +36,8 @@ export type BrowserCommandDependencies = {
   openBookmarks: () => void;
   /** Abre o gerenciador de tarefas (FEAT-031). */
   openTaskManager: () => void;
+  /** Abre a busca nas abas abertas (FEAT-106). */
+  openTabSearch: () => void;
   /** Liga ou desliga o modo tela compartilhada, em todas as janelas (FEAT-061). */
   togglePresenting: () => void;
 };
@@ -116,6 +118,9 @@ const ACTIONS: Record<BrowserCommand, Action> = {
   },
   'open-task-manager': (d) => {
     d.openTaskManager();
+  },
+  'open-tab-search': (d) => {
+    d.openTabSearch();
   },
   'zoom-in': ({ tabs }) => {
     tabs.zoomActive(1);

@@ -37,7 +37,8 @@ export type BrowserCommand =
   | 'select-tab-8'
   | 'select-last-tab'
   | 'print-page'
-  | 'save-page';
+  | 'save-page'
+  | 'open-tab-search';
 
 /** Subconjunto de `Electron.Input` de que a regra precisa; mantém o domínio sem Electron. */
 export type KeyInput = {
@@ -115,6 +116,8 @@ export const SHORTCUTS: readonly Shortcut[] = [
   // Imprimir e salvar a página (FEAT-091).
   { modifier: 'primary', key: 'p', command: 'print-page' },
   { modifier: 'primary', key: 's', command: 'save-page' },
+  // Buscar nas abas abertas (FEAT-106): "A" de abas, a mesma tecla do Chrome.
+  { modifier: 'primary', key: 'a', shift: true, command: 'open-tab-search' },
 ];
 
 function hasModifier(input: KeyInput, modifier: Shortcut['modifier']): boolean {
