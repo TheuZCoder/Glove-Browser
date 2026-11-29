@@ -28,7 +28,8 @@ test('CA-01..CA-03: acha a aba pelo título, sem acento, e Enter vai para ela', 
 }) => {
   await navigate(ui, server.url('/receita'));
   await expect(ui.getByRole('tab', { name: /Receita/ })).toBeVisible();
-  await ui.getByRole('button', { name: 'Nova guia' }).click();
+  await ui.getByRole('button', { name: 'Nova guia', exact: true }).click();
+  await expect(ui.getByRole('tab', { name: /^Nova guia/, selected: true })).toBeVisible();
   await navigate(ui, server.url('/noticia'));
   await expect(ui.getByRole('tab', { name: /Notícias/, selected: true })).toBeVisible();
 
@@ -54,7 +55,8 @@ test('CA-04: o botão da barra abre a busca, e fechar uma aba pela lista a tira 
 }) => {
   await navigate(ui, server.url('/receita'));
   await expect(ui.getByRole('tab', { name: /Receita/ })).toBeVisible();
-  await ui.getByRole('button', { name: 'Nova guia' }).click();
+  await ui.getByRole('button', { name: 'Nova guia', exact: true }).click();
+  await expect(ui.getByRole('tab', { name: /^Nova guia/, selected: true })).toBeVisible();
   await navigate(ui, server.url('/noticia'));
   await expect(ui.getByRole('tab', { name: /Notícias/ })).toBeVisible();
 
