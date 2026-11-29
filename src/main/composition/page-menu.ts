@@ -4,6 +4,7 @@ import { searchFor } from '../domain/navigation';
 import type { Preferences } from '../domain/preferences';
 import { showPageMenu } from '../infrastructure/electron/page-menu';
 import { hideElement, type HideElementDeps } from './hide-element';
+import { capturable } from './page-capture';
 import type { BrowserRuntime } from './runtime';
 
 export type PageMenuSources = {
@@ -39,6 +40,7 @@ export function pageMenuOf(
         offersPrivateWindow: scope === 'normal' && !tor,
         searchEngineName: engine.name,
         canHideElements: scope === 'normal' && !tor && /^https?:\/\//i.test(page.getURL()),
+        canCapture: capturable(runtime(), page.getURL()),
       },
       actions: {
         openInBackground,

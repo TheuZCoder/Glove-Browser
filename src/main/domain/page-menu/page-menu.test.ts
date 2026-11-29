@@ -33,6 +33,7 @@ const CONTEXT: PageMenuContext = {
   canGoForward: false,
   offersPrivateWindow: true,
   canHideElements: false,
+  canCapture: false,
   searchEngineName: 'DuckDuckGo',
 };
 
@@ -52,6 +53,16 @@ describe('pageMenuEntries', () => {
       'print-page',
     ]);
     expect(entries.slice(0, 3).map((entry) => entry?.enabled)).toEqual([true, false, true]);
+  });
+
+  it('numa página da web fora do cofre, oferece as duas capturas junto de salvar e imprimir', () => {
+    const entries = pageMenuEntries(target(), { ...CONTEXT, canCapture: true });
+    expect(commands(entries).slice(4)).toEqual([
+      'save-page',
+      'print-page',
+      'capture-visible',
+      'capture-full',
+    ]);
   });
 
   it('num link da web, abre em nova aba, em janela privada ou copia', () => {

@@ -38,6 +38,7 @@ export type BrowserCommand =
   | 'select-last-tab'
   | 'print-page'
   | 'save-page'
+  | 'capture-page'
   | 'open-tab-search';
 
 /** Subconjunto de `Electron.Input` de que a regra precisa; mantém o domínio sem Electron. */
@@ -116,6 +117,8 @@ export const SHORTCUTS: readonly Shortcut[] = [
   // Imprimir e salvar a página (FEAT-091).
   { modifier: 'primary', key: 'p', command: 'print-page' },
   { modifier: 'primary', key: 's', command: 'save-page' },
+  // Capturar a área visível da página (FEAT-110), como no Firefox.
+  { modifier: 'primary', key: 's', shift: true, command: 'capture-page' },
   // Buscar nas abas abertas (FEAT-106): "A" de abas, a mesma tecla do Chrome.
   { modifier: 'primary', key: 'a', shift: true, command: 'open-tab-search' },
 ];

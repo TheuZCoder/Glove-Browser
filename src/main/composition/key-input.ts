@@ -2,6 +2,7 @@ import { EventChannel } from '../../contracts/channels';
 import { executeBrowserCommand } from '../application/browser-commands';
 import { commandForKey, type KeyInput } from '../domain/shortcuts';
 import { outputPageOf, printPage, savePage } from '../infrastructure/electron/page-output';
+import { capturePage, capturable } from './page-capture';
 import { showInUi, type BrowserRuntime } from './runtime';
 
 /** O que um atalho pode pedir fora da janela em que foi apertado. */
@@ -44,6 +45,10 @@ export function handleKeyInput(
     savePage: () => {
       const page = outputPageOf(runtime.tabs.activeContentsId());
       if (page) savePage(page);
+    },
+    capturePage: () => {
+      const page = outputPageOf(runtime.tabs.activeContentsId());
+      if (page && capturable(runtime, page.getURL())) void capturePage(page, 'visible');
     },
     toggleFullScreen: () => {
       const { window } = runtime;

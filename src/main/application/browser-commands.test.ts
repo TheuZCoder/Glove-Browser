@@ -32,6 +32,7 @@ function dependencies() {
     toggleFullScreen: vi.fn(),
     printPage: vi.fn(),
     savePage: vi.fn(),
+    capturePage: vi.fn(),
   };
   const all: BrowserCommandDependencies = { tabs, ...window };
   return { all, calls: { ...tabs, ...window } };

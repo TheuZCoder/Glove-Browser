@@ -6,6 +6,7 @@ import { downloadWarningOf, type DownloadWarning } from '../../domain/downloads/
 import { safeFileName } from '../../domain/downloads/safe-file-name';
 import { uniqueFileName } from '../../domain/downloads/unique-file-name';
 import { confirmRiskyDownload } from './download-warning-dialog';
+import { captureNameOf } from './page-capture';
 
 export type DownloadTrackerOptions = {
   list: DownloadList;
@@ -33,10 +34,12 @@ export function trackDownloads(target: Session, options: DownloadTrackerOptions)
 
   target.on('will-download', (_event, item, contents) => {
     options.onDownloadFromPage(contents.id);
-    const warning = downloadWarningOf(item.getFilename(), item.getURL());
+    // A captura da página (FEAT-110) chega com o nome que o Glove deu a ela.
+    const fileName = captureNameOf(item.getURL()) ?? item.getFilename();
+    const warning = downloadWarningOf(fileName, item.getURL());
     const directory = options.downloadsDirectory();
     // O nome nunca leva pasta: o arquivo fica na pasta de downloads (FEAT-067).
-    const suggested = safeFileName(item.getFilename());
+    const suggested = safeFileName(fileName);
     let savePath: string | null = null;
     if (options.askWhereToSave()) {
       item.setSaveDialogOptions({ defaultPath: join(directory, suggested) });
