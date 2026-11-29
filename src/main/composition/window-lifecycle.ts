@@ -1,8 +1,9 @@
 import type { Session } from 'electron';
 import type { SessionSaver } from '../application/session-saver';
-import type { SuspensionScheduler } from '../application/suspension-scheduler';
 import type { TorService } from '../application/tor-service';
 import type { KeyInput } from '../domain/shortcuts';
+import { watchWindowVisibility } from '../infrastructure/electron/window-visibility';
+import type { TabSuspension } from './tab-suspension';
 import type { BrowserRuntime } from './runtime';
 
 /** O que a janela avisa quando recebe tecla, carrega ou fecha. */
@@ -10,7 +11,7 @@ export type WindowWatchers = {
   runtimes: Map<number, BrowserRuntime>;
   handleKeyInput: (runtime: BrowserRuntime, input: KeyInput) => boolean;
   sessionSaver: Pick<SessionSaver, 'freeze'>;
-  tabSuspension: Pick<SuspensionScheduler, 'reschedule'>;
+  tabSuspension: TabSuspension;
   torService: Pick<TorService, 'release'>;
   /** Esquece o que as janelas privadas deixaram (RF-PRV-02). */
   discardPrivateSession: (target: Session) => void;
@@ -29,6 +30,10 @@ export function watchWindow(
     // Na interface, o Esc fecha painéis e sugestões: ele não para a página (FEAT-087).
     if (input.key === 'Escape' && !input.shift) return;
     if (watchers.handleKeyInput(runtime, input)) event.preventDefault();
+  });
+  // Janela minimizada ou tela bloqueada: as abas dela param de rodar (FEAT-103).
+  watchWindowVisibility(window, (hidden) => {
+    watchers.tabSuspension.windowHidden(tabs, hidden);
   });
   window.webContents.on('did-finish-load', () => {
     publisher.flush();

@@ -16,8 +16,15 @@ export type TabSuspensionOptions = {
   logger: Logger;
 };
 
-/** O que o resto do principal vê: as abas ou o perfil mudaram. */
-export type TabSuspension = { reschedule(): void };
+/** O que o resto do principal vê: as abas ou o perfil mudaram, ou a janela sumiu. */
+export type TabSuspension = {
+  reschedule(): void;
+  /**
+   * A janela foi minimizada ou a tela bloqueou (FEAT-103), ou ela voltou. Congela todas as
+   * abas dela, inclusive a ativa, fora do perfil Desempenho.
+   */
+  windowHidden(tabs: TabManager, hidden: boolean): void;
+};
 
 /** A memória do sistema como o Electron informa (KiB). */
 function systemMemory(): SystemMemory {
@@ -72,11 +79,21 @@ export function createTabSuspension({
       },
     }),
   });
+  const reschedule = () => {
+    byTime.reschedule();
+    frozen.reschedule();
+    byMemory.reschedule();
+  };
   return {
-    reschedule: () => {
-      byTime.reschedule();
-      frozen.reschedule();
-      byMemory.reschedule();
+    reschedule,
+    windowHidden: (manager, hidden) => {
+      if (hidden && FREEZE_AFTER_MS[resourceProfile()] === null) return;
+      manager.freezing
+        .setWindowHidden(hidden)
+        .catch((error: unknown) => {
+          logger.error('Glove: falha ao congelar a janela escondida.', error);
+        })
+        .finally(reschedule);
     },
   };
 }
