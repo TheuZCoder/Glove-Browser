@@ -1,4 +1,3 @@
-import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { app, ipcMain, Menu, nativeTheme, session, type Session } from 'electron';
 import type { BrowserState } from '../contracts/browser-state';
@@ -25,7 +24,8 @@ import { registerUiScheme, serveUi } from './infrastructure/electron/ui-protocol
 import type { SavedWindow } from './domain/session/saved-session';
 import { createSiteData } from './composition/site-data';
 import { openStorage } from './composition/storage';
-import { backupHandlers } from './composition/backup-handlers';
+import { createSync } from './composition/sync';
+import { appHandlers } from './composition/app-handlers';
 import { registerIpcRouter, type IpcSender } from './ipc/router';
 import { bookmarkHandlers, toggleActiveBookmark } from './composition/bookmark-handlers';
 import { createBrowsingSessions } from './composition/browsing-sessions';
@@ -340,7 +340,14 @@ const tabManagerSources: TabManagerSources = {
   ...vault.tabSources,
 };
 
-const backupSources = { store: preferencesStore, customFilters, now: () => new Date() };
+const sync = createSync({
+  store: preferencesStore,
+  customFilters,
+  bookmarks: () => bookmarks,
+  runtimeOf,
+  publishState,
+  logger,
+});
 
 const settingsDeps = (): SettingsDependencies => ({
   ...preferencesStore,
@@ -364,7 +371,7 @@ function registerIpc(): void {
         openBrowserWindow('private', undefined, { tor });
       }),
       ...bookmarkHandlers({ bookmarks: () => bookmarks, runtimeOf, publishState, importHome }),
-      ...backupHandlers({ ...backupSources, bookmarks: () => bookmarks, runtimeOf, publishState }),
+      ...sync.handlers(),
       ...settingsHandlers({
         settings: settingsDeps,
         session: sessionSaver,
@@ -392,17 +399,7 @@ function registerIpc(): void {
       ...vault.handlers(),
       ...siteData.handlers(),
       ...presenting.handlers(),
-      'tor:retry': () => torService.retry(),
-      'permissions:answer': ({ promptId, answer }, sender) => {
-        // Uma janela só responde ao pedido que ela mesma está mostrando.
-        const shown = permissions.promptFor(runtimeOf(sender).tabs.activeContentsId());
-        return shown?.id === promptId ? permissions.answer(promptId, answer) : undefined;
-      },
-      // Fica aqui: o arquivo de avisos é achado por `__dirname`, que só vale neste arquivo.
-      'app:about': async () => ({
-        version: app.getVersion(),
-        notices: await readFile(join(__dirname, 'third-party-notices.txt'), 'utf8'),
-      }),
+      ...appHandlers({ noticesDir: __dirname, torService, permissions, runtimeOf }),
     },
   });
 }
@@ -427,6 +424,7 @@ async function start(): Promise<void> {
   ({ history, bookmarks } = openStorage(app.getPath('userData'), logger));
   insights.open(app.getPath('userData'));
   siteData.start(app.getPath('userData'));
+  sync.start(app.getPath('userData'));
   registerIpc();
   // Antes do motor carregar: as regras ficam guardadas e entram quando ele chega.
   customFilters.load();

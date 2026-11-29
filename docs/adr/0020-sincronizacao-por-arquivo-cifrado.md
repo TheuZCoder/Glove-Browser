@@ -17,7 +17,7 @@
 Opção 3, em duas etapas:
 
 1. **Backup** (FEAT-111): exportar e importar um arquivo `.glove`. Ele leva os favoritos, todas as preferências e as regras pessoais (com o texto das listas baixadas). Histórico, cookies e dados de sites ficam de fora.
-2. **Pasta de sincronização** (etapa seguinte): o usuário escolhe uma pasta que ele mesmo já sincroniza. O Glove grava o arquivo cifrado lá e lê de volta, sem servidor.
+2. **Pasta de sincronização** (FEAT-112): o usuário escolhe uma pasta que ele mesmo já sincroniza. O Glove grava o arquivo cifrado lá e lê de volta, sem servidor. A chave derivada fica fechada pelo cofre de senhas do sistema; no Linux sem chaveiro, a sincronização não liga.
 
 **Cifra:**
 - A chave é derivada com scrypt (N = 2¹⁷, r = 8, p = 1), com um sal aleatório por arquivo.

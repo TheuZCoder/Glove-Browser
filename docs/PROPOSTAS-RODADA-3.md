@@ -153,6 +153,8 @@ O histórico e os cookies ficam de fora (grandes e sensíveis demais).
 
 **Esforço.** M: a etapa 1 é um PR; a etapa 2, outro.
 
+**Resultado (2026-11-29).** Feito em dois PRs: backup cifrado (FEAT-111) e pasta de sincronização (FEAT-112), com o ADR-0020. Favoritos são juntados item por item, com a última sincronização como base. Configurações e regras vão inteiras; se os dois lados mudaram, vale a do computador em uso.
+
 ## 9. Capturar a página
 
 **O que é.** No menu do botão direito da página e por Ctrl+Shift+S: "Capturar área visível" (`webContents.capturePage`, já usado pelo Glove) e "Capturar página inteira". O PNG vai para a pasta de downloads e aparece no gerenciador de downloads. Nada vai à rede.

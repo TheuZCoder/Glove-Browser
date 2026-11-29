@@ -2,6 +2,7 @@ import type { AboutInfo } from './about';
 import type { CustomFilters } from './custom-filters';
 import type { ConnectionsState } from './connections';
 import type { TrackerReport } from './trackers';
+import type { SyncStatus } from './sync';
 import type { BackupExportResult, BackupImportResult } from './backup';
 import type { ForgetSitesAfter, ForgottenSitesReport } from './forgotten-sites';
 import type { PermissionDiary } from './permission-diary';
@@ -192,6 +193,14 @@ export type GloveAPI = {
   backup: {
     export(password: string): Promise<Result<BackupExportResult>>;
     import(password: string): Promise<Result<BackupImportResult>>;
+  };
+  /** Pasta de sincronização com o mesmo arquivo cifrado (FEAT-112). */
+  sync: {
+    status(): Promise<Result<SyncStatus>>;
+    /** Abre o seletor de pasta; cancelado, devolve o estado de antes. */
+    enable(password: string): Promise<Result<SyncStatus>>;
+    disable(): Promise<Result<SyncStatus>>;
+    now(): Promise<Result<SyncStatus>>;
   };
   suggestions: {
     /** Sugestões para o texto da barra de endereço, do histórico e dos favoritos (FEAT-021). */

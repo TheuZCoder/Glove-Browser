@@ -18,6 +18,7 @@ export type SettingsSectionId =
   | 'startup'
   | 'downloads'
   | 'backup'
+  | 'sync'
   | 'privacy'
   | 'clearData'
   | 'clearOnExit'
@@ -31,7 +32,7 @@ export type SettingsSectionId =
   | 'about';
 
 export const SETTINGS_GROUPS: Readonly<Record<SettingsGroupId, readonly SettingsSectionId[]>> = {
-  general: ['search', 'appearance', 'startup', 'downloads', 'backup'],
+  general: ['search', 'appearance', 'startup', 'downloads', 'backup', 'sync'],
   privacy: ['privacy', 'clearData', 'clearOnExit', 'permissions', 'diary'],
   blocker: ['blocker'],
   network: ['proxy', 'secureDns'],

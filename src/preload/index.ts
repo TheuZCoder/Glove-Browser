@@ -170,6 +170,12 @@ const api: GloveAPI = {
     export: (password) => invoke(InvokeChannel.exportBackup, { password }),
     import: (password) => invoke(InvokeChannel.importBackup, { password }),
   },
+  sync: {
+    status: () => invoke(InvokeChannel.syncStatus),
+    enable: (password) => invoke(InvokeChannel.enableSync, { password }),
+    disable: () => invoke(InvokeChannel.disableSync),
+    now: () => invoke(InvokeChannel.syncNow),
+  },
   suggestions: {
     query: (text) => invoke(InvokeChannel.suggestAddresses, text),
   },
