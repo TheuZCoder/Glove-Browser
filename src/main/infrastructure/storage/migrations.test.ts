@@ -52,6 +52,7 @@ const SAVED: Omit<Preferences, 'version'> = {
   scriptsOffSites: [],
   spellcheck: false,
   lessMotion: false,
+  forgetSitesAfter: 7,
 };
 
 /**
@@ -83,6 +84,7 @@ const ADDED_IN: Record<keyof typeof SAVED, number> = {
   scriptsOffSites: 21,
   spellcheck: 22,
   lessMotion: 23,
+  forgetSitesAfter: 24,
 };
 
 function expectedFor(version: number): Preferences {

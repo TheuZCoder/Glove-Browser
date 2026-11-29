@@ -2,6 +2,7 @@ import type { AboutInfo } from './about';
 import type { CustomFilters } from './custom-filters';
 import type { ConnectionsState } from './connections';
 import type { TrackerReport } from './trackers';
+import type { ForgetSitesAfter, ForgottenSitesReport } from './forgotten-sites';
 import type { PermissionDiary } from './permission-diary';
 import type { TabFossil } from './fossil';
 import type { TaskList, TaskTarget } from './tasks';
@@ -135,6 +136,9 @@ export type GloveAPI = {
     setSecureDns(secureDns: SecureDnsSettings): Promise<Result<void>>;
     /** Limpar ao sair; o principal confere os sites (FEAT-046). */
     setClearOnExit(settings: ClearOnExitSettings): Promise<Result<void>>;
+    /** Faxina dos sites esquecidos (FEAT-108); `null` desliga. */
+    setForgetSitesAfter(days: ForgetSitesAfter): Promise<Result<void>>;
+    forgottenSites(): Promise<Result<ForgottenSitesReport>>;
     /** Tema da interface e dos sites; vale na hora (FEAT-065). */
     setAppearance(appearance: Appearance): Promise<Result<void>>;
     /** Escurecer sites sem modo escuro; vale depois de reiniciar (FEAT-065). */

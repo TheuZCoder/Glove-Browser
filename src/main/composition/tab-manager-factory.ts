@@ -37,18 +37,27 @@ export type TabManagerSources = {
   isVault: (url: string) => boolean;
   /** O site do endereço está com o JavaScript desligado (FEAT-093). */
   isScriptsOff: (url: string) => boolean;
+  /** O dia da visita, para a faxina dos sites esquecidos (FEAT-108). */
+  recordSiteVisit: (url: string, visitedAt: number) => void;
 };
 
 type History = Pick<HistoryRepository, 'recordVisit' | 'updateTitle'>;
 
-/** O histórico sem os sites em modo cofre (FEAT-060). */
-function withoutVault(history: History, isVault: (url: string) => boolean): History {
+/**
+ * As visitas das janelas normais: o histórico, sem os sites em modo cofre (FEAT-060), e o dia
+ * da visita para a faxina (FEAT-108), que vale mesmo se o histórico não abriu.
+ */
+function normalVisits(
+  history: History | null,
+  { isVault, recordSiteVisit }: Pick<TabManagerSources, 'isVault' | 'recordSiteVisit'>,
+): History {
   return {
     recordVisit: (url, visitedAt) => {
-      if (!isVault(url)) history.recordVisit(url, visitedAt);
+      recordSiteVisit(url, visitedAt);
+      if (!isVault(url)) history?.recordVisit(url, visitedAt);
     },
     updateTitle: (url, title) => {
-      if (!isVault(url)) history.updateTitle(url, title);
+      if (!isVault(url)) history?.updateTitle(url, title);
     },
   };
 }
@@ -97,7 +106,7 @@ export function createTabManager(
       permissions.isGranted({ contentsId, url, kinds: ['notifications'], scope }),
     mediaCaptureOf: (contentsId) => permissions.mediaCaptureOf(contentsId),
     // Janela privada não grava histórico (RF-PRV-02).
-    ...(scope === 'normal' && history && { history: withoutVault(history, sources.isVault) }),
+    ...(scope === 'normal' && { history: normalVisits(history, sources) }),
     isBookmarked: (url) => sources.bookmarks()?.isBookmarked(url) ?? false,
     siteZoom: scope === 'private' ? memorySiteZoom() : sources.normalSiteZoom,
     pageStatusOf: sources.pageStatusOf,

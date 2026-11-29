@@ -11,6 +11,7 @@ import {
   setQuarantineExternalLinks,
   setAutoUpdate,
   setClearOnExit,
+  setForgetSitesAfter,
   setProxy,
   setResourceProfile,
   setBatterySaver,
@@ -61,6 +62,7 @@ export function settingsHandlers({
   | 'settings:set-proxy'
   | 'settings:set-secure-dns'
   | 'settings:set-clear-on-exit'
+  | 'settings:set-forget-sites-after'
   | 'settings:set-appearance'
   | 'settings:set-force-dark-pages'
   | 'settings:set-less-motion'
@@ -88,6 +90,7 @@ export function settingsHandlers({
     'settings:set-secure-dns': (secureDns) =>
       setSecureDns(settings(), secureDns, { apply: applySecureDns }),
     'settings:set-clear-on-exit': (clearOnExit) => setClearOnExit(settings(), clearOnExit),
+    'settings:set-forget-sites-after': (days) => setForgetSitesAfter(settings(), days),
     'settings:set-appearance': (appearance) =>
       setAppearance(settings(), appearance, { apply: applyAppearance }),
     'settings:set-force-dark-pages': (force) => setForceDarkPages(settings(), force),

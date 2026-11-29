@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
 
 const CURRENT = {
-  version: 23,
+  version: 24,
   adblockEnabled: false,
   protectionExceptions: ['a.com'],
   filterUpdatesEnabled: false,
@@ -27,6 +27,7 @@ const CURRENT = {
   scriptsOffSites: [],
   spellcheck: false,
   lessMotion: false,
+  forgetSitesAfter: 90,
 };
 
 /** Arquivo antigo migrado: o que veio dele, mais o padrão dos campos novos. */
@@ -66,6 +67,17 @@ describe('parsePreferences', () => {
       preferences: CURRENT,
     });
     expect(parsePreferences({ ...CURRENT, lessMotion: 'sim' }).status).toBe('invalid');
+  });
+
+  it('guarda o prazo da faxina e migra a versão 23 com 90 dias (FEAT-108)', () => {
+    expect(
+      parsePreferences({ ...CURRENT, forgetSitesAfter: null }).preferences.forgetSitesAfter,
+    ).toBe(null);
+    expect(parsePreferences({ ...CURRENT, version: 23, forgetSitesAfter: 7 })).toEqual({
+      status: 'migrated',
+      preferences: CURRENT,
+    });
+    expect(parsePreferences({ ...CURRENT, forgetSitesAfter: 15 }).status).toBe('invalid');
   });
 
   it('guarda o corretor ortográfico e migra a versão 21 com ele desligado (FEAT-099)', () => {

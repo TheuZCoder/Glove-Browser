@@ -2,6 +2,7 @@ import type { PermissionKind } from '../../contracts/permissions';
 import type { ProxySettings } from '../../contracts/proxy';
 import type { SecureDnsSettings } from '../../contracts/secure-dns';
 import type { ClearOnExitSettings } from '../../contracts/clear-on-exit';
+import type { ForgetSitesAfter } from '../../contracts/forgotten-sites';
 import { keepSitesOf } from '../domain/clear-on-exit';
 import type { Appearance, ResourceProfile, SearchEngineId } from '../../contracts/settings';
 import { GloveFailure } from '../domain/glove-failure';
@@ -244,4 +245,14 @@ export async function revokePermission(
   kind: PermissionKind,
 ): Promise<void> {
   await deps.permissions.revoke(site, kind);
+}
+
+/** A faxina lê o prazo a cada volta, uma vez por dia (FEAT-108). */
+export async function setForgetSitesAfter(
+  deps: SettingsDependencies,
+  forgetSitesAfter: ForgetSitesAfter,
+): Promise<void> {
+  const saving = savePreferences(deps, { forgetSitesAfter });
+  deps.publish();
+  await saving;
 }
