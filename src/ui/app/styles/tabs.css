@@ -109,7 +109,7 @@
   border-radius: 8px;
 }
 .tab-main:focus-visible {
-  outline: 2px solid light-dark(#1740a1, #7aa2ff);
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
 .tab-label {

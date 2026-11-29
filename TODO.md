@@ -267,6 +267,7 @@ Uma melhoria pequena por manhã, medida com o benchmark antes e depois. O que n�
 Uma melhoria pequena por tarde, com teste que trava a acessibilidade.
 
 - [~] **P1** Contraste do tema claro: texto digitado na busca da nova guia (era branco no branco) e cadeado HTTPS (1,7:1 → 5,4:1) (RNF-A11Y-03) · [FEAT-084](docs/spec/features/084-contraste-tema-claro.md)
+- [~] **P2** Anel de foco do teclado igual em todo controle: listas de escolha e áreas de texto ganham o anel azul da UI (RNF-A11Y-01) · [FEAT-101](docs/spec/features/101-foco-visivel.md)
 
 ## Fase 17 — Propostas de melhorias (2026-11-28)
 

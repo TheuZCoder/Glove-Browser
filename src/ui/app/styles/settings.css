@@ -250,7 +250,7 @@
   border-left-color: light-dark(#5452d6, #8f8eff);
 }
 .settings-nav button:focus-visible {
-  outline: 2px solid light-dark(#1732a1, #758ffb);
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
 .preferences-sections {
@@ -280,7 +280,7 @@
   outline: none;
 }
 .settings-group h2:focus-visible {
-  outline: 2px solid light-dark(#1732a1, #758ffb);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 4px;
   border-radius: 4px;
 }
@@ -296,7 +296,7 @@
   outline: none;
 }
 .preferences-page h3:focus-visible {
-  outline: 2px solid light-dark(#1732a1, #758ffb);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 4px;
   border-radius: 4px;
 }

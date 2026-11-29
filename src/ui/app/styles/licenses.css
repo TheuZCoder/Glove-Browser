@@ -14,7 +14,3 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.licenses-text:focus-visible {
-  outline: 2px solid light-dark(#1740a1, #7aa2ff);
-  outline-offset: 2px;
-}
