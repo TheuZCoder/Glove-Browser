@@ -282,4 +282,5 @@ export const EventChannel = {
   openHistory: 'browser:open-history',
   openBookmarks: 'browser:open-bookmarks',
   openTaskManager: 'browser:open-task-manager',
+  openTabSearch: 'browser:open-tab-search',
 } as const;

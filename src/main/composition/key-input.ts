@@ -35,6 +35,7 @@ export function handleKeyInput(
     },
     openBookmarks: show(EventChannel.openBookmarks),
     openTaskManager: show(EventChannel.openTaskManager),
+    openTabSearch: show(EventChannel.openTabSearch),
     togglePresenting: actions.togglePresenting,
     printPage: () => {
       const page = outputPageOf(runtime.tabs.activeContentsId());

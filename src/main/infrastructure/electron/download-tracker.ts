@@ -1,9 +1,11 @@
 import { existsSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { shell, type DownloadItem, type Session } from 'electron';
+import { shell, type DownloadItem, type Session, type WebContents } from 'electron';
 import type { DownloadList } from '../../application/download-list';
+import { downloadWarningOf, type DownloadWarning } from '../../domain/downloads/disguised-download';
 import { safeFileName } from '../../domain/downloads/safe-file-name';
 import { uniqueFileName } from '../../domain/downloads/unique-file-name';
+import { confirmRiskyDownload } from './download-warning-dialog';
 
 export type DownloadTrackerOptions = {
   list: DownloadList;
@@ -12,6 +14,12 @@ export type DownloadTrackerOptions = {
   downloadsDirectory: () => string;
   /** A navegação de uma aba virou este download: a aba volta para onde estava. */
   onDownloadFromPage: (contentsId: number) => void;
+  /** Pergunta se continua o download disfarçado (FEAT-105); o diálogo do sistema, se faltar. */
+  confirmRisky?: (
+    warning: DownloadWarning,
+    fileName: string,
+    contents: WebContents,
+  ) => Promise<boolean>;
 };
 
 /**
@@ -25,6 +33,7 @@ export function trackDownloads(target: Session, options: DownloadTrackerOptions)
 
   target.on('will-download', (_event, item, contents) => {
     options.onDownloadFromPage(contents.id);
+    const warning = downloadWarningOf(item.getFilename(), item.getURL());
     const directory = options.downloadsDirectory();
     // O nome nunca leva pasta: o arquivo fica na pasta de downloads (FEAT-067).
     const suggested = safeFileName(item.getFilename());
@@ -46,6 +55,9 @@ export function trackDownloads(target: Session, options: DownloadTrackerOptions)
 
     const { list } = options;
     const id = list.add(handleFor(item), suggested, item.getTotalBytes());
+    if (warning !== null) {
+      holdForConfirmation(item, { warning, fileName: suggested, contents }, options.confirmRisky);
+    }
     item.on('updated', (_updated, state) => {
       const chosen = item.getSavePath();
       list.progress(id, {
@@ -66,6 +78,29 @@ export function trackDownloads(target: Session, options: DownloadTrackerOptions)
       list.finish(id, state, item.getReceivedBytes());
     });
   });
+}
+
+/**
+ * O download disfarçado espera o usuário (FEAT-105): fica pausado até a resposta e é cancelado
+ * se ele não confirmar. Na dúvida (o diálogo falhou), cancela.
+ */
+function holdForConfirmation(
+  item: DownloadItem,
+  {
+    warning,
+    fileName,
+    contents,
+  }: { warning: DownloadWarning; fileName: string; contents: WebContents },
+  confirmRisky = confirmRiskyDownload,
+): void {
+  item.pause();
+  confirmRisky(warning, fileName, contents)
+    .catch(() => false)
+    .then((confirmed) => {
+      if (confirmed) item.resume();
+      else item.cancel();
+    })
+    .catch(() => undefined);
 }
 
 function handleFor(item: DownloadItem) {
