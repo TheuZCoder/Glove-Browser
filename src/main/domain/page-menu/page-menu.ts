@@ -37,6 +37,8 @@ export type PageMenuContext = {
    * a regra fica gravada com o site.
    */
   canHideElements: boolean;
+  /** Oferece capturar a página (FEAT-110): numa página da web fora do modo cofre. */
+  canCapture: boolean;
 };
 
 export type PageMenuCommand =
@@ -59,6 +61,8 @@ export type PageMenuCommand =
   | 'reload'
   | 'save-page'
   | 'print-page'
+  | 'capture-visible'
+  | 'capture-full'
   | 'hide-element'
   | 'replace-misspelling'
   | 'add-to-dictionary';
@@ -180,6 +184,12 @@ export function pageMenuEntries(target: PageMenuTarget, context: PageMenuContext
     groups.push(pageItems(context), [
       item('save-page', 'Salvar página como…'),
       item('print-page', 'Imprimir…'),
+      ...(context.canCapture
+        ? [
+            item('capture-visible', 'Capturar área visível'),
+            item('capture-full', 'Capturar página inteira'),
+          ]
+        : []),
     ]);
   }
   if (context.canHideElements && !target.isEditable) {

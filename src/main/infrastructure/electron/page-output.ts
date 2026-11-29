@@ -22,6 +22,6 @@ export function savePage(page: OutputPage): void {
 }
 
 /** A página da aba ativa pelo id do conteúdo; `null` na nova guia ou na aba suspensa. */
-export function outputPageOf(contentsId: number | null): OutputPage | null {
+export function outputPageOf(contentsId: number | null): WebContents | null {
   return contentsId === null ? null : (webContents.fromId(contentsId) ?? null);
 }

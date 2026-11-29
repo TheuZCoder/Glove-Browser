@@ -14,6 +14,7 @@ import {
 } from '../../domain/page-menu/page-menu';
 import { withoutTracking } from '../../domain/tracking-redirects';
 import { printPage, savePage } from './page-output';
+import { capturePage, type CapturePage } from './page-capture';
 
 /** O que o menu pede ao navegador; o resto ele faz direto na página. */
 export type PageMenuActions = {
@@ -25,23 +26,24 @@ export type PageMenuActions = {
 };
 
 /** A parte da página que o menu usa; um teste troca por uma falsa. */
-export type MenuPage = Pick<
-  WebContents,
-  | 'undo'
-  | 'redo'
-  | 'cut'
-  | 'copy'
-  | 'paste'
-  | 'selectAll'
-  | 'reload'
-  | 'downloadURL'
-  | 'copyImageAt'
-  | 'navigationHistory'
-  | 'print'
-  | 'getURL'
-  | 'isDestroyed'
-  | 'replaceMisspelling'
-> & { session: Pick<WebContents['session'], 'addWordToSpellCheckerDictionary'> };
+export type MenuPage = CapturePage &
+  Pick<
+    WebContents,
+    | 'undo'
+    | 'redo'
+    | 'cut'
+    | 'copy'
+    | 'paste'
+    | 'selectAll'
+    | 'reload'
+    | 'downloadURL'
+    | 'copyImageAt'
+    | 'navigationHistory'
+    | 'print'
+    | 'getURL'
+    | 'isDestroyed'
+    | 'replaceMisspelling'
+  > & { session: Pick<WebContents['session'], 'addWordToSpellCheckerDictionary'> };
 
 type MenuClick = Pick<ContextMenuParams, 'x' | 'y'> & PageMenuTarget;
 
@@ -109,6 +111,12 @@ const HANDLERS: Record<PageMenuCommand, Handler> = {
   },
   'print-page': (_click, page) => {
     printPage(page);
+  },
+  'capture-visible': (_click, page) => {
+    void capturePage(page, 'visible');
+  },
+  'capture-full': (_click, page) => {
+    void capturePage(page, 'full');
   },
   'hide-element': (click, _page, deps) => {
     deps.hideElementAt(click.x, click.y);

@@ -22,6 +22,8 @@ export type BrowserCommandDependencies = {
   /** Ctrl+P e Ctrl+S na página da aba ativa (FEAT-091). */
   printPage: () => void;
   savePage: () => void;
+  /** Ctrl+Shift+S: captura a área visível da página da aba ativa (FEAT-110). */
+  capturePage: () => void;
   /** F11: a janela em tela cheia, com a barra do navegador (FEAT-087). */
   toggleFullScreen: () => void;
   focusAddressBar: () => void;
@@ -67,6 +69,9 @@ const ACTIONS: Record<BrowserCommand, Action> = {
   },
   'save-page': (d) => {
     d.savePage();
+  },
+  'capture-page': (d) => {
+    d.capturePage();
   },
   'focus-address': (d) => {
     d.focusAddressBar();
