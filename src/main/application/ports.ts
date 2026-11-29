@@ -300,4 +300,6 @@ export type StoredCustomFilters = { rules: string; lists: StoredCustomList[] };
 export type CustomFiltersRepository = {
   load(): StoredCustomFilters;
   save(filters: StoredCustomFilters): Promise<void>;
+  /** Confere regras vindas de fora (um backup, FEAT-111); `null` se não valem. */
+  parse(raw: unknown): StoredCustomFilters | null;
 };

@@ -4,6 +4,7 @@ import { BOOKMARK_SOURCE_IDS, MAX_BOOKMARK_TITLE_LENGTH } from './bookmarks';
 import { CLEAR_DATA_PERIODS, MAX_CLEAR_SITE_LENGTH } from './clear-data';
 import { MAX_KEEP_SITE_INPUT_LENGTH, MAX_KEEP_SITES } from './clear-on-exit';
 import { MAX_HISTORY_QUERY_LENGTH } from './history';
+import { MAX_BACKUP_PASSWORD_LENGTH, MIN_BACKUP_PASSWORD_LENGTH } from './backup';
 import { FORGET_SITES_CHOICES } from './forgotten-sites';
 import { MAX_SUGGESTION_QUERY_LENGTH } from './suggestions';
 import { MAX_ADDRESS_LENGTH, MAX_FIND_TEXT_LENGTH } from './limits';
@@ -152,6 +153,17 @@ export const invokeInputSchemas = {
   'bookmarks:remove': bookmarkId,
   'bookmarks:import': noInput,
   'bookmarks:export': noInput,
+  // O tamanho mínimo é da UI; aqui só o limite que protege o scrypt (FEAT-111).
+  'backup:export': v.strictObject({
+    password: v.pipe(
+      v.string(),
+      v.minLength(MIN_BACKUP_PASSWORD_LENGTH),
+      v.maxLength(MAX_BACKUP_PASSWORD_LENGTH),
+    ),
+  }),
+  'backup:import': v.strictObject({
+    password: v.pipe(v.string(), v.minLength(1), v.maxLength(MAX_BACKUP_PASSWORD_LENGTH)),
+  }),
   'bookmarks:sources': noInput,
   'bookmarks:import-from': v.picklist(BOOKMARK_SOURCE_IDS),
   'suggestions:query': v.pipe(v.string(), v.maxLength(MAX_SUGGESTION_QUERY_LENGTH)),

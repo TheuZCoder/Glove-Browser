@@ -96,7 +96,13 @@ test('FEAT-083 CA-01: o grupo na tela abre as suas seções na navegação', asy
 }) => {
   await openSettings(ui);
   const sections = nav(ui).locator('.settings-nav-sections button');
-  await expect(sections).toHaveText(['Buscador', 'Aparência', 'Ao abrir o Glove', 'Downloads']);
+  await expect(sections).toHaveText([
+    'Buscador',
+    'Aparência',
+    'Ao abrir o Glove',
+    'Downloads',
+    'Backup',
+  ]);
 
   await groupButtons(ui).filter({ hasText: 'Rede' }).click();
   await expect(sections).toHaveText(['Proteção de IP', 'DNS seguro']);

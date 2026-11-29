@@ -12,6 +12,7 @@ import type { AboutInfo } from './about';
 import type { CustomFilters } from './custom-filters';
 import type { ConnectionsState } from './connections';
 import type { TrackerReport } from './trackers';
+import type { BackupExportResult, BackupImportResult } from './backup';
 import type { ForgetSitesAfter, ForgottenSitesReport } from './forgotten-sites';
 import type { PermissionDiary } from './permission-diary';
 import type { TabFossil } from './fossil';
@@ -114,6 +115,8 @@ export const InvokeChannel = {
   removeBookmark: 'bookmarks:remove',
   importBookmarks: 'bookmarks:import',
   exportBookmarks: 'bookmarks:export',
+  exportBackup: 'backup:export',
+  importBackup: 'backup:import',
   bookmarkSources: 'bookmarks:sources',
   importBookmarksFrom: 'bookmarks:import-from',
   suggestAddresses: 'suggestions:query',
@@ -231,6 +234,8 @@ export type InvokeContract = {
   'bookmarks:import': { input: undefined; output: BookmarkImportResult };
   /** Abre o "salvar como" do sistema e grava os favoritos em HTML. */
   'bookmarks:export': { input: undefined; output: BookmarkExportResult };
+  'backup:export': { input: { password: string }; output: BackupExportResult };
+  'backup:import': { input: { password: string }; output: BackupImportResult };
   /** Navegadores instalados com favoritos para importar (FEAT-036). */
   'bookmarks:sources': { input: undefined; output: BookmarkSource[] };
   /** Importa os favoritos do navegador escolhido, sem arquivo HTML. */

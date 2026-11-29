@@ -13,6 +13,8 @@ export const feedback = {
     PREFERENCES_WRITE_FAILED:
       'A mudança vale nesta sessão, mas não foi possível salvá-la para a próxima.',
     NO_ARTICLE: 'Esta página não tem um artigo para o modo leitura.',
+    WRONG_PASSWORD:
+      'A senha não abre este backup. Confira a senha; o arquivo também pode estar danificado.',
     INTERNAL: 'Algo deu errado no navegador. Tente novamente.',
   } satisfies Record<GloveErrorCode, string>,
 } as const;

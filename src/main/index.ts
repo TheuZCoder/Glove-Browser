@@ -25,6 +25,7 @@ import { registerUiScheme, serveUi } from './infrastructure/electron/ui-protocol
 import type { SavedWindow } from './domain/session/saved-session';
 import { createSiteData } from './composition/site-data';
 import { openStorage } from './composition/storage';
+import { backupHandlers } from './composition/backup-handlers';
 import { registerIpcRouter, type IpcSender } from './ipc/router';
 import { bookmarkHandlers, toggleActiveBookmark } from './composition/bookmark-handlers';
 import { createBrowsingSessions } from './composition/browsing-sessions';
@@ -339,6 +340,8 @@ const tabManagerSources: TabManagerSources = {
   ...vault.tabSources,
 };
 
+const backupSources = { store: preferencesStore, customFilters, now: () => new Date() };
+
 const settingsDeps = (): SettingsDependencies => ({
   ...preferencesStore,
   blocker,
@@ -361,6 +364,7 @@ function registerIpc(): void {
         openBrowserWindow('private', undefined, { tor });
       }),
       ...bookmarkHandlers({ bookmarks: () => bookmarks, runtimeOf, publishState, importHome }),
+      ...backupHandlers({ ...backupSources, bookmarks: () => bookmarks, runtimeOf, publishState }),
       ...settingsHandlers({
         settings: settingsDeps,
         session: sessionSaver,

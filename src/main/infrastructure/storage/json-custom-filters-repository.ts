@@ -12,8 +12,7 @@ import { MAX_CUSTOM_LIST_BYTES } from '../../domain/blocker/custom-filters';
 
 const FILE_VERSION = 1;
 
-const fileSchema = v.object({
-  version: v.literal(FILE_VERSION),
+const contentSchema = v.object({
   rules: v.pipe(v.string(), v.maxLength(MAX_CUSTOM_RULES_LENGTH)),
   lists: v.pipe(
     v.array(
@@ -28,6 +27,8 @@ const fileSchema = v.object({
     v.maxLength(MAX_CUSTOM_LISTS),
   ),
 });
+
+const fileSchema = v.object({ version: v.literal(FILE_VERSION), ...contentSchema.entries });
 
 const EMPTY: StoredCustomFilters = { rules: '', lists: [] };
 
@@ -67,5 +68,10 @@ export class JsonCustomFiltersRepository implements CustomFiltersRepository {
     await mkdir(dirname(this.filePath), { recursive: true });
     await writeFile(temporaryPath, JSON.stringify({ version: FILE_VERSION, ...filters }));
     await rename(temporaryPath, this.filePath);
+  }
+
+  parse(raw: unknown): StoredCustomFilters | null {
+    const parsed = v.safeParse(contentSchema, raw);
+    return parsed.success ? { rules: parsed.output.rules, lists: parsed.output.lists } : null;
   }
 }

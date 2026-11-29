@@ -47,6 +47,8 @@ export const settings = {
         'tema escuro claro modo noturno dark cores sistema escurecer sites animações movimento gif acessibilidade',
       startup: 'iniciar abrir restaurar sessão abas da última vez',
       downloads: 'baixar arquivos pasta salvar onde',
+      backup:
+        'backup cópia exportar importar restaurar senha trocar de computador favoritos configurações',
       privacy:
         'cookies de terceiros rastreamento cofre fingerprinting impressão digital links externos quarentena',
       clearData: 'apagar histórico cache cookies dados de sites limpar',
@@ -230,6 +232,20 @@ export const settings = {
         const rules = count === 1 ? '1 regra' : `${String(count)} regras`;
         return failed ? `${rules} · não atualizou em ${date}` : `${rules} · baixada em ${date}`;
       },
+    },
+    backup: {
+      title: 'Backup',
+      note: 'Favoritos, configurações (exceções por site, sites mantidos, permissões, proxy, DNS) e regras pessoais num arquivo .glove cifrado com a sua senha. Histórico e cookies ficam de fora.',
+      password: 'Senha',
+      confirmation: 'Repita a senha (para exportar)',
+      hint: 'Pelo menos 8 caracteres. Guarde a senha: sem ela o backup não abre, e não há como recuperar.',
+      mismatch: 'As duas senhas estão diferentes.',
+      export: 'Exportar backup…',
+      import: 'Importar backup…',
+      busy: 'Cifrando…',
+      exported: 'Backup salvo.',
+      restored: (bookmarks: number, rules: number) =>
+        `Backup restaurado: ${String(bookmarks)} favoritos e pastas em "Do backup", ${String(rules)} regras e listas. Reinicie o Glove para todas as configurações valerem.`,
     },
     clearData: {
       title: 'Limpar dados de navegação',
