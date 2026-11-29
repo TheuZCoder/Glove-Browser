@@ -2,7 +2,6 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { app, ipcMain, Menu, nativeTheme, session, type Session } from 'electron';
 import type { BrowserState } from '../contracts/browser-state';
-import type { SecureDnsSettings } from '../contracts/secure-dns';
 import { EventChannel } from '../contracts/channels';
 import { PermissionService } from './application/permission-service';
 import type { ProtectionScope } from './application/ports';
@@ -10,7 +9,7 @@ import { HttpExceptions } from './domain/https-first';
 import { savePreferences, type PreferencesStore } from './application/save-preferences';
 import type { SettingsDependencies } from './application/settings-commands';
 import { StatePublisher } from './application/state-publisher';
-import { hostResolverOptions } from './domain/secure-dns';
+import { applySecureDns } from './infrastructure/electron/secure-dns';
 import { DEFAULT_PREFERENCES, type Preferences } from './domain/preferences';
 import type { KeyInput } from './domain/shortcuts';
 import { consoleLogger as logger } from './infrastructure/console-logger';
@@ -20,14 +19,15 @@ import { createAppearance } from './composition/appearance';
 import { hardenSession } from './infrastructure/electron/session-hardening';
 import { ElectronTabSurface } from './infrastructure/electron/tab-surface';
 import { JsonPreferencesRepository } from './infrastructure/storage/json-preferences-repository';
-import { SqliteHistoryRepository } from './infrastructure/storage/sqlite-history-repository';
-import { SqliteBookmarkRepository } from './infrastructure/storage/sqlite-bookmark-repository';
+import type { SqliteHistoryRepository } from './infrastructure/storage/sqlite-history-repository';
+import type { SqliteBookmarkRepository } from './infrastructure/storage/sqlite-bookmark-repository';
 import { registerUiScheme, serveUi } from './infrastructure/electron/ui-protocol';
 import type { SavedWindow } from './domain/session/saved-session';
-import { electronBrowsingData } from './infrastructure/electron/browsing-data';
+import { createSiteData } from './composition/site-data';
+import { openStorage } from './composition/storage';
 import { registerIpcRouter, type IpcSender } from './ipc/router';
 import { bookmarkHandlers, toggleActiveBookmark } from './composition/bookmark-handlers';
-import { BROWSING_PARTITION, createBrowsingSessions } from './composition/browsing-sessions';
+import { createBrowsingSessions } from './composition/browsing-sessions';
 import { isTrustedUiSender, type BrowserRuntime } from './composition/runtime';
 import { browserSnapshot } from './composition/browser-snapshot';
 import { handleKeyInput } from './composition/key-input';
@@ -39,7 +39,7 @@ import { createTorService } from './composition/tor';
 import { watchExit } from './composition/exit-cleanup';
 import { windowHandlers } from './composition/window-handlers';
 import { settingsHandlers } from './composition/settings-handlers';
-import { dataHandlers, knownOriginsOf } from './composition/data-handlers';
+import { dataHandlers } from './composition/data-handlers';
 import { protectionHandlers } from './composition/protection-handlers';
 import { taskHandlers } from './composition/task-handlers';
 import { createBlocking } from './composition/blocking';
@@ -177,14 +177,6 @@ function snapshot(runtime: BrowserRuntime): BrowserState {
   });
 }
 
-/**
- * DNS sobre HTTPS (FEAT-040). Vale para o processo inteiro, na hora. Janelas com proxy ou Tor
- * não resolvem nomes localmente: o proxy resolve, então o DoH não entra nelas.
- */
-function applySecureDns(settings: SecureDnsSettings): void {
-  app.configureHostResolver(hostResolverOptions(settings));
-}
-
 /** Esquece o que as janelas privadas deixaram, quando a última delas fecha (RF-PRV-02). */
 function discardPrivateSession(target: Session): void {
   browsingSessions.discardPrivate(target);
@@ -278,11 +270,13 @@ const fingerprinting = createPageGuards({
   publish: publishState,
 });
 
-/** Cookies, dados e cache das janelas normais, para "Limpar dados de navegação" (FEAT-023). */
-const normalBrowsingData = electronBrowsingData({
-  // A sessão só existe depois que o app fica pronto.
-  session: () => session.fromPartition(BROWSING_PARTITION),
-  knownOrigins: (site) => knownOriginsOf(site, history, runtimes.values()),
+/** Cookies, dados e cache das janelas normais (FEAT-023), e a faxina dos esquecidos (FEAT-108). */
+const siteData = createSiteData({
+  history: () => history,
+  bookmarks: () => bookmarks,
+  runtimes: () => runtimes.values(),
+  preferences: () => preferences,
+  logger,
 });
 
 /** Zoom por site das janelas normais, guardado nas preferências (FEAT-022). */
@@ -341,6 +335,7 @@ const tabManagerSources: TabManagerSources = {
   bookmarks: () => bookmarks,
   normalSiteZoom,
   pageStatusOf: resources.pageStatusOf,
+  recordSiteVisit: siteData.recordVisit,
   ...vault.tabSources,
 };
 
@@ -379,10 +374,10 @@ function registerIpc(): void {
       ...externalLinks.handlers(),
       ...dataHandlers({
         history: () => history,
-        insights: insights.clearable,
+        insights: [...insights.clearable, siteData.clearable],
         bookmarks: () => bookmarks,
         runtimes: () => runtimes.values(),
-        browsingData: normalBrowsingData,
+        browsingData: siteData.browsingData,
         permissions,
         presenting: presenting.isOn,
       }),
@@ -391,6 +386,7 @@ function registerIpc(): void {
       ...connectionHandlers(connections),
       ...resources.handlers(),
       ...vault.handlers(),
+      ...siteData.handlers(),
       ...presenting.handlers(),
       'tor:retry': () => torService.retry(),
       'permissions:answer': ({ promptId, answer }, sender) => {
@@ -424,17 +420,9 @@ async function start(): Promise<void> {
   hardenSession(session.defaultSession, { appNames: [app.getName()] });
   observeBrowserSessions(connections, app.getName());
   serveUi(session.defaultSession, join(__dirname, '../renderer'));
-  history = new SqliteHistoryRepository({
-    path: join(app.getPath('userData'), 'history.sqlite'),
-    logger,
-    now: Date.now,
-  });
+  ({ history, bookmarks } = openStorage(app.getPath('userData'), logger));
   insights.open(app.getPath('userData'));
-  bookmarks = new SqliteBookmarkRepository({
-    path: join(app.getPath('userData'), 'bookmarks.sqlite'),
-    logger,
-    now: Date.now,
-  });
+  siteData.start(app.getPath('userData'));
   registerIpc();
   // Antes do motor carregar: as regras ficam guardadas e entram quando ele chega.
   customFilters.load();
@@ -461,11 +449,12 @@ app.on('before-quit', () => {
 // Limpar ao sair (FEAT-046), e depois fecha o histórico para o SQLite juntar o diário (WAL).
 watchExit(app, {
   settings: () => preferences.clearOnExit,
-  cleaner: normalBrowsingData,
+  cleaner: siteData.browsingData,
   closeStorage: () => {
     history?.close();
     history = null;
     insights.close();
+    siteData.close();
     bookmarks?.close();
     bookmarks = null;
   },

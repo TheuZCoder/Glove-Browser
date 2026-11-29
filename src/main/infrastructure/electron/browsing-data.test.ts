@@ -60,3 +60,14 @@ describe('electronBrowsingData.clearAllExcept (FEAT-046)', () => {
     expect(session.cookies.flushStore).toHaveBeenCalled();
   });
 });
+
+describe('electronBrowsingData.cookieSites (FEAT-108)', () => {
+  it('junta os cookies por site, sem repetir', async () => {
+    const { data } = fakeSession([
+      { name: 'a', domain: '.a.com' },
+      { name: 'b', domain: 'login.a.com' },
+      { name: 'c', domain: 'b.org' },
+    ]);
+    expect((await data.cookieSites()).sort()).toEqual(['a.com', 'b.org']);
+  });
+});

@@ -31,6 +31,7 @@ const INITIAL_STATE: BrowserState = {
     askDownloadLocation: true,
     restoreSession: false,
     clearOnExit: { enabled: false, keepSites: [] },
+    forgetSitesAfter: 90,
     autoUpdate: true,
     updateStatus: 'unsupported',
     proxy: NO_PROXY,

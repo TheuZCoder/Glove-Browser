@@ -19,6 +19,10 @@ const TEST_FREEZE_SWITCH = 'glove-test-freeze-after-ms';
 const TEST_CPU_SAMPLE_SWITCH = 'glove-test-cpu-sample-ms';
 /** Finge falta de memória e confere a cada N ms, com N ms mínimos no fundo (FEAT-045). */
 const TEST_MEMORY_PRESSURE_SWITCH = 'glove-test-memory-pressure-ms';
+/** A faxina dos esquecidos roda N ms depois de abrir, em vez de 2 minutos (FEAT-108). */
+const TEST_FORGOTTEN_DELAY_SWITCH = 'glove-test-forgotten-sites-ms';
+/** A faxina conta os dias como se fosse N dias depois de hoje (FEAT-108). */
+const TEST_DAYS_AHEAD_SWITCH = 'glove-test-days-ahead';
 
 function testSwitch(name: string): string | null {
   if (app.isPackaged || !app.commandLine.hasSwitch(name)) return null;
@@ -70,4 +74,14 @@ export function testMemoryPressureMs(): number | null {
 /** Intervalo curto entre medições de CPU, para o E2E do orçamento; `null` fora dele. */
 export function testCpuSampleMs(): number | null {
   return positiveIntegerSwitch(TEST_CPU_SAMPLE_SWITCH);
+}
+
+/** Primeira faxina logo depois de abrir, para o E2E (FEAT-108); `null` fora dele. */
+export function testForgottenSitesDelayMs(): number | null {
+  return positiveIntegerSwitch(TEST_FORGOTTEN_DELAY_SWITCH);
+}
+
+/** Quantos dias a faxina adianta o relógio no E2E (FEAT-108); 0 fora dele. */
+export function testDaysAhead(): number {
+  return positiveIntegerSwitch(TEST_DAYS_AHEAD_SWITCH) ?? 0;
 }

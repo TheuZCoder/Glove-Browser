@@ -1,6 +1,7 @@
 import type { PermissionKind } from './permissions';
 import type { ProxySettings } from './proxy';
 import type { ClearOnExitSettings } from './clear-on-exit';
+import type { ForgetSitesAfter } from './forgotten-sites';
 import type { SecureDnsSettings } from './secure-dns';
 
 /** Buscadores oferecidos (RF-NAV-10, D-07). A ordem é a da tela de escolha. */
@@ -78,6 +79,8 @@ export type SettingsState = {
   secureDns: SecureDnsSettings;
   /** Limpar ao sair (FEAT-046). */
   clearOnExit: ClearOnExitSettings;
+  /** Faxina dos sites esquecidos: dias sem visita até apagar; `null` desligada (FEAT-108). */
+  forgetSitesAfter: ForgetSitesAfter;
   /** Sites liberados do orçamento de CPU, em ordem alfabética (FEAT-053). */
   cpuUnlimitedSites: readonly string[];
   /** Domínios que o detector de fingerprinting aprendeu e bloqueia (FEAT-057). */

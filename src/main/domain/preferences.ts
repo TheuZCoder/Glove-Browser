@@ -20,8 +20,13 @@ import { SYSTEM_SECURE_DNS, type SecureDnsSettings } from '../../contracts/secur
 import { normalizeSecureDnsSettings } from './secure-dns';
 import { CLEAR_ON_EXIT_OFF, type ClearOnExitSettings } from '../../contracts/clear-on-exit';
 import { normalizeClearOnExit } from './clear-on-exit';
+import {
+  DEFAULT_FORGET_SITES_AFTER,
+  isForgetSitesAfter,
+  type ForgetSitesAfter,
+} from '../../contracts/forgotten-sites';
 
-export const PREFERENCES_VERSION = 22;
+export const PREFERENCES_VERSION = 23;
 
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
@@ -70,6 +75,8 @@ export type Preferences = {
   scriptsOffSites: SiteExceptions;
   /** Corretor ortográfico do sistema, só no Windows e no macOS (FEAT-099). Desde a versão 22. */
   spellcheck: boolean;
+  /** Faxina dos sites esquecidos: dias sem visita até apagar; `null` desligada (FEAT-108). Desde a versão 23. */
+  forgetSitesAfter: ForgetSitesAfter;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -97,6 +104,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   batterySaver: true,
   scriptsOffSites: [],
   spellcheck: false,
+  forgetSitesAfter: DEFAULT_FORGET_SITES_AFTER,
 };
 
 export type ParsedPreferences =
@@ -175,6 +183,7 @@ const FIELDS: { [K in FieldKey]: Field<Preferences[K]> } = {
     read: (value) => (Array.isArray(value) ? normalizeExceptions(value) : REJECT),
   },
   spellcheck: flagSince(22),
+  forgetSitesAfter: { since: 23, read: (value) => (isForgetSitesAfter(value) ? value : REJECT) },
 };
 
 const FIELD_KEYS = Object.keys(FIELDS) as FieldKey[];
