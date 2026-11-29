@@ -91,6 +91,7 @@ export const InvokeChannel = {
   setClearOnExit: 'settings:set-clear-on-exit',
   setAppearance: 'settings:set-appearance',
   setForceDarkPages: 'settings:set-force-dark-pages',
+  setLessMotion: 'settings:set-less-motion',
   pauseDownload: 'downloads:pause',
   resumeDownload: 'downloads:resume',
   cancelDownload: 'downloads:cancel',
@@ -196,6 +197,7 @@ export type InvokeContract = {
   'settings:set-clear-on-exit': { input: ClearOnExitSettings; output: void };
   'settings:set-appearance': { input: Appearance; output: void };
   'settings:set-force-dark-pages': { input: boolean; output: void };
+  'settings:set-less-motion': { input: boolean; output: void };
   /** Comandos sobre um download da janela, pelo id da lista (FEAT-016). */
   'downloads:pause': { input: number; output: void };
   'downloads:resume': { input: number; output: void };

@@ -45,6 +45,8 @@ const INITIAL_STATE: BrowserState = {
     appearance: 'dark',
     forceDarkPages: false,
     forceDarkPagesNow: false,
+    lessMotion: false,
+    lessMotionNow: false,
     batterySaver: true,
     batterySavingNow: false,
   },

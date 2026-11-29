@@ -43,6 +43,7 @@ export function AppearanceSection({
   settings,
   onSetAppearance,
   onSetForceDarkPages,
+  onSetLessMotion,
 }: SectionProps) {
   const text = t.settings.appearance;
   return (
@@ -76,6 +77,21 @@ export function AppearanceSection({
         }
         checked={settings.forceDarkPages}
         onChange={onSetForceDarkPages}
+      />
+      <SwitchRow
+        label={text.lessMotion}
+        hint={
+          <>
+            <small>{text.lessMotionHint}</small>
+            {settings.lessMotion !== settings.lessMotionNow && (
+              <small className="settings-warning" data-testid="less-motion-restart-notice">
+                {t.settings.privacy.restartNotice}
+              </small>
+            )}
+          </>
+        }
+        checked={settings.lessMotion}
+        onChange={onSetLessMotion}
       />
     </section>
   );

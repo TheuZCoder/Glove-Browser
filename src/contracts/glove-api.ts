@@ -139,6 +139,7 @@ export type GloveAPI = {
     setAppearance(appearance: Appearance): Promise<Result<void>>;
     /** Escurecer sites sem modo escuro; vale depois de reiniciar (FEAT-065). */
     setForceDarkPages(force: boolean): Promise<Result<void>>;
+    setLessMotion(less: boolean): Promise<Result<void>>;
     /** O site volta a ter orçamento de CPU (FEAT-053). */
     removeCpuException(site: string): Promise<Result<void>>;
     /** Tira o domínio da lista do detector de fingerprinting (FEAT-057). */

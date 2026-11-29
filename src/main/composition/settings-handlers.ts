@@ -7,6 +7,7 @@ import {
   setAppearance,
   setAskDownloadLocation,
   setForceDarkPages,
+  setLessMotion,
   setQuarantineExternalLinks,
   setAutoUpdate,
   setClearOnExit,
@@ -62,6 +63,7 @@ export function settingsHandlers({
   | 'settings:set-clear-on-exit'
   | 'settings:set-appearance'
   | 'settings:set-force-dark-pages'
+  | 'settings:set-less-motion'
 > {
   return {
     'permissions:revoke': ({ site, kind }) => revokePermission(settings(), site, kind),
@@ -89,5 +91,6 @@ export function settingsHandlers({
     'settings:set-appearance': (appearance) =>
       setAppearance(settings(), appearance, { apply: applyAppearance }),
     'settings:set-force-dark-pages': (force) => setForceDarkPages(settings(), force),
+    'settings:set-less-motion': (less) => setLessMotion(settings(), less),
   };
 }
