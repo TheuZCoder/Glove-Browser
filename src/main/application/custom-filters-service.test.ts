@@ -13,7 +13,16 @@ function setup(stored: StoredCustomFilters = { rules: '', lists: [] }) {
     invalidRules: vi.fn((lines: readonly string[]) => lines.filter((line) => line.includes('?'))),
     setCustomRules: vi.fn(),
   };
-  const store = { load: vi.fn(() => stored), save: vi.fn(() => Promise.resolve()) };
+  const store = {
+    load: vi.fn(() => stored),
+    save: vi.fn(() => Promise.resolve()),
+    // Para o teste, vale qualquer objeto com `rules` em texto.
+    parse: vi.fn((raw: unknown) =>
+      typeof raw === 'object' && raw !== null && 'rules' in raw && typeof raw.rules === 'string'
+        ? { rules: raw.rules, lists: [] }
+        : null,
+    ),
+  };
   const download = vi.fn<(url: string) => Promise<string>>(() =>
     Promise.resolve('! lista\n||a.example^\n||b.example^\nruim?\n'),
   );
@@ -24,6 +33,19 @@ function setup(stored: StoredCustomFilters = { rules: '', lists: [] }) {
 }
 
 describe('CustomFiltersService', () => {
+  it('restaura regras de um backup, passa ao motor e grava; recusa as que o motor não entende', async () => {
+    const { service, engine, store } = setup();
+    await service.restore({ rules: '||z.example^' });
+    expect(service.stored()).toEqual({ rules: '||z.example^', lists: [] });
+    expect(engine.setCustomRules).toHaveBeenLastCalledWith(['||z.example^']);
+    expect(store.save).toHaveBeenCalledOnce();
+    await expect(service.restore({ rules: 'ruim?' })).rejects.toMatchObject({
+      code: 'INVALID_INPUT',
+    });
+    await expect(service.restore('lixo')).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+    expect(service.stored().rules).toBe('||z.example^');
+  });
+
   it('carrega o que ficou salvo e passa regras e listas ao motor', () => {
     const { engine } = setup({
       rules: '||x.example^',

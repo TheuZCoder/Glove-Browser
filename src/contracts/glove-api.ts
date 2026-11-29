@@ -2,6 +2,7 @@ import type { AboutInfo } from './about';
 import type { CustomFilters } from './custom-filters';
 import type { ConnectionsState } from './connections';
 import type { TrackerReport } from './trackers';
+import type { BackupExportResult, BackupImportResult } from './backup';
 import type { ForgetSitesAfter, ForgottenSitesReport } from './forgotten-sites';
 import type { PermissionDiary } from './permission-diary';
 import type { TabFossil } from './fossil';
@@ -186,6 +187,11 @@ export type GloveAPI = {
     /** Navegadores instalados com favoritos (FEAT-036). */
     sources(): Promise<Result<BookmarkSource[]>>;
     importFrom(source: BookmarkSourceId): Promise<Result<BookmarkImportResult>>;
+  };
+  /** Backup cifrado com senha num arquivo `.glove` (FEAT-111). */
+  backup: {
+    export(password: string): Promise<Result<BackupExportResult>>;
+    import(password: string): Promise<Result<BackupImportResult>>;
   };
   suggestions: {
     /** Sugestões para o texto da barra de endereço, do histórico e dos favoritos (FEAT-021). */

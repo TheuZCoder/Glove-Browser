@@ -60,6 +60,24 @@ export class CustomFiltersService {
     };
   }
 
+  /** As regras e listas como estão no disco, para o backup (FEAT-111). */
+  stored(): StoredCustomFilters {
+    return this.filters;
+  }
+
+  /**
+   * Troca tudo pelo que veio de um backup. As regras passam pela mesma conferência do motor;
+   * as listas vêm com o texto baixado e valem sem rede.
+   */
+  async restore(raw: unknown): Promise<StoredCustomFilters> {
+    const filters = this.options.store.parse(raw);
+    if (!filters || this.options.engine.invalidRules(ruleLines(filters.rules)).length > 0) {
+      throw new GloveFailure('INVALID_INPUT', 'As regras do backup não valem.');
+    }
+    await this.save(filters);
+    return filters;
+  }
+
   async setRules(text: string): Promise<CustomFilters> {
     if (text.length > MAX_CUSTOM_RULES_LENGTH) {
       throw new GloveFailure('INVALID_INPUT', 'As regras passam do tamanho máximo.');

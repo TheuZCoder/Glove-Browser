@@ -171,6 +171,8 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'bookmarks:remove': vi.fn(),
     'bookmarks:import': vi.fn(() => ({ imported: null })),
     'bookmarks:export': vi.fn(() => ({ exported: false })),
+    'backup:export': vi.fn(() => ({ exported: false })),
+    'backup:import': vi.fn(() => ({ restored: null })),
     'bookmarks:sources': vi.fn(() => []),
     'bookmarks:import-from': vi.fn(() => ({ imported: 0 })),
     ...overrides,

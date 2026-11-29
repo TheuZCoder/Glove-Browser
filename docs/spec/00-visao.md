@@ -33,7 +33,7 @@ O Glove é um navegador de desktop baseado em Chromium que entrega **privacidade
 
 ## Não objetivos (até decisão em contrário)
 
-- **Sincronização entre dispositivos e contas de usuário.** Contraria o pilar de "sem conta".
+- **Contas de usuário e servidor de sincronização.** Contrariam o pilar de "sem conta". Levar os dados de um computador a outro por um arquivo cifrado com senha, sem conta e sem servidor, está no escopo (ADR-0020).
 - **Loja ou suporte completo a extensões do Chrome.** O Electron só suporta parte da API de extensões; ver D-12.
 - **Anonimato equivalente ao Tor Browser na v1.0.** O Tor Browser depende de um conjunto amplo de proteções contra fingerprinting feitas no próprio motor (Firefox). Um navegador Electron não consegue garantir o mesmo nível; prometer isso seria enganoso. Um "modo Tor" pode existir, mas comunicado como proteção de IP, não anonimato absoluto (ver ADR-0006).
 - **Versões mobile.**

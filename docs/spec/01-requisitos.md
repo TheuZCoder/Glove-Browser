@@ -136,6 +136,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-DAT-07 | "Ir para a aba" nas sugestões | S | 17 | Até 2 abas desta janela com o texto no endereço ou título aparecem primeiro; escolher vai para a aba em vez de abrir outra (FEAT-088) |
 | RF-DAT-08 | "Mais visitados" na nova guia | S | 17 | Até 8 sites com mais visitas nos últimos 30 dias, do histórico local, com "tirar daqui"; sem histórico, os atalhos fixos; nunca nas janelas privada e Tor (FEAT-096) |
 | RF-DAT-09 | Aviso de download disfarçado | S | 19 | Programa com extensão de documento antes (`fatura.pdf.exe`), nome com caractere que inverte a direção do texto ou programa vindo por HTTP pausa o download e pergunta, com o nome real; "Cancelar" é o padrão; o caractere de direção sai do nome salvo (FEAT-105) |
+| RF-DAT-10 | Backup cifrado | S | 19 | Exportar e importar favoritos, preferências e regras pessoais num arquivo `.glove` cifrado com senha (scrypt + AES-256-GCM); senha errada não muda nada; restaurar põe os favoritos numa pasta "Do backup" sem apagar os existentes; histórico e cookies ficam de fora (FEAT-111, ADR-0020) |
 
 ### UPD — Atualização e distribuição
 

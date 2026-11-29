@@ -314,9 +314,10 @@ Os 12 itens de [docs/PROPOSTAS-RODADA-3.md](docs/PROPOSTAS-RODADA-3.md), todos p
 - [~] **P2** Faxina de sites esquecidos: cookies, dados e cache de site sem visita há 90 dias saem sozinhos (RF-PRV-28) · [FEAT-108](docs/spec/features/108-faxina-sites-esquecidos.md)
 - [~] **P3** Spike do leitor de PDF: o do Chromium já abre nas abas; dois processos a mais enquanto o PDF está aberto (RF-NAV-24) · [FEAT-109](docs/spec/features/109-leitor-pdf.md)
 - [~] **P2** Capturar a página: Ctrl+Shift+S salva a área visível e o menu oferece a página inteira, pelo gerenciador de downloads (RF-NAV-25) · [FEAT-110](docs/spec/features/110-capturar-pagina.md)
+- [~] **P2** Backup cifrado: favoritos, configurações e regras pessoais num arquivo `.glove` com senha (RF-DAT-10, ADR-0020) · [FEAT-111](docs/spec/features/111-backup-cifrado.md)
 - [x] **P3** Spike da interface em Preact: medido e descartado (heap −0,9 MB, processo no ruído) · [benchmarks](docs/benchmarks/README.md)
 - [x] **P3** Spike da partida: medido e descartado (o adiável soma < 3 ms; ler o bloqueador mais cedo não ajudou) · [benchmarks](docs/benchmarks/README.md)
 
 ## Fora de escopo (até nova decisão)
 
-Sincronização e contas, loja de extensões (D-12), mobile, IA, cripto, conteúdo patrocinado.
+Contas e servidor de sincronização (a sincronização por arquivo cifrado, sem conta, entrou pelo ADR-0020), loja de extensões (D-12), mobile, IA, cripto, conteúdo patrocinado.

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { AboutSection } from './AboutSection';
+import { BackupSection } from './BackupSection';
 import { BlockerSection } from './BlockerSection';
 import { ClearDataSection } from './ClearDataSection';
 import { ClearOnExitSection } from './ClearOnExitSection';
@@ -27,6 +28,7 @@ export const SECTION_VIEWS: Readonly<
   appearance: (props) => <AppearanceSection {...props} />,
   startup: (props) => <StartupSection {...props} />,
   downloads: (props) => <DownloadsSection {...props} />,
+  backup: () => <BackupSection />,
   privacy: (props) => <PrivacySection {...props} />,
   clearData: () => <ClearDataSection />,
   clearOnExit: ({ settings }) => (

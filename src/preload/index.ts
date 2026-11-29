@@ -166,6 +166,10 @@ const api: GloveAPI = {
     sources: () => invoke(InvokeChannel.bookmarkSources),
     importFrom: (source) => invoke(InvokeChannel.importBookmarksFrom, source),
   },
+  backup: {
+    export: (password) => invoke(InvokeChannel.exportBackup, { password }),
+    import: (password) => invoke(InvokeChannel.importBackup, { password }),
+  },
   suggestions: {
     query: (text) => invoke(InvokeChannel.suggestAddresses, text),
   },
