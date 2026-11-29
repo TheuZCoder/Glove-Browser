@@ -130,6 +130,23 @@ Mesmo tipo de contêiner, `develop` depois do PR #132, Electron 45.5.0. Nesse di
 | Páginas internas sob demanda (`React.lazy` de `FullPageView`, item 15 de [PROPOSTAS-MELHORIAS.md](../PROPOSTAS-MELHORIAS.md)), 3 rodadas de cada | O pacote inicial da UI cai de 358 para 311 KB (as páginas são só 50 KB; React e ícones pesam mais). Medianas: partida 339 → 345 ms, nova guia 295,6 → 295,2 MB, renderer da UI 64,3 → 63,4 MB, tudo dentro do ruído | Descartado: não paga o atraso na primeira abertura de cada página nem o código a mais |
 | `IntensiveWakeUpThrottling` com 1 s de carência, `--disable-background-timer-throttling` | Sem efeito nos despertares: a página de teste não tem temporizador; o 1/s vem do processo da aba em segundo plano | Descartado |
 
+## Medido em 2026-11-29 (rotina diária de RAM e CPU)
+
+Mesmo tipo de contêiner, `develop` depois do PR #153. Medição nova, fora da suíte de sempre: [`page-requests.spec.ts`](../../tests/benchmark/page-requests.spec.ts) carrega 5 vezes (depois de uma de aquecimento) uma página com 300 imagens pequenas, cada vez com nomes novos para nada vir do cache, e conta a CPU do processo principal e do serviço de rede:
+
+```sh
+npm run build && GLOVE_MEASURE=requests xvfb-run -a npx playwright test -c playwright.benchmark.config.ts page-requests
+```
+
+| Ideia | Resultado | Decisão |
+|---|---|---|
+| `onHeadersReceived` só para documentos (filtro `types: ['mainFrame', 'subFrame']` do Electron no `RequestGate`): o Ghostery só mexe na CSP de documentos, e a CSP do JavaScript desligado também é de documento, então as respostas de imagens, scripts e XHR deixariam de ir ao processo principal e voltar | 3 rodadas alternadas, mediana de cada: processo principal 340 / 340 / 340 ms antes, 380 / 350 / 320 ms depois; serviço de rede 290 / 310 / 320 ms antes, 370 / 320 / 280 ms depois; tempo de carga 2,3 a 2,5 s dos dois lados | Descartado: ganho no ruído |
+
+O que a medição mostrou, para não procurar de novo no mesmo lugar:
+
+- Um perfil de CPU do JavaScript do processo principal durante as cargas (`node:inspector`) deu só ~45 ms de JavaScript por carga de 300 pedidos, ~0,15 ms por pedido, somando bloqueador (`onBeforeRequest` do Ghostery, ~11 ms), cabeçalhos (`Referer` e GPC, ~4 ms) e respostas (~4 ms). O resto dos ~340 ms é código nativo do Chromium no processo principal (navegação e carga dos recursos), que o Glove não controla.
+- A CPU do processo principal sobe um pouco a cada carga na mesma aba (290 → 410 ms em 5 cargas), mas o JavaScript do Glove não acompanha: é do próprio Chromium.
+
 ## Limites conhecidos
 
 - Ainda não roda na CI: os números dependem da máquina, e o GitHub Actions do repositório não está iniciando os jobs (2026-11-24). A comparação com `GLOVE_BENCHMARK_BASELINE` já falha com regressão acima de 10% quando for ligada.
