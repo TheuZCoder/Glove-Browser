@@ -69,6 +69,8 @@ export function browserSnapshot(
       appearance: preferences.appearance,
       forceDarkPages: preferences.forceDarkPages,
       forceDarkPagesNow: sources.startupPreferences().forceDarkPages,
+      lessMotion: preferences.lessMotion,
+      lessMotionNow: sources.startupPreferences().lessMotion,
       batterySaver: preferences.batterySaver,
       batterySavingNow: sources.batterySaving(),
     },

@@ -94,6 +94,7 @@ export const InvokeChannel = {
   forgottenSites: 'settings:forgotten-sites',
   setAppearance: 'settings:set-appearance',
   setForceDarkPages: 'settings:set-force-dark-pages',
+  setLessMotion: 'settings:set-less-motion',
   pauseDownload: 'downloads:pause',
   resumeDownload: 'downloads:resume',
   cancelDownload: 'downloads:cancel',
@@ -201,6 +202,7 @@ export type InvokeContract = {
   'settings:forgotten-sites': { input: undefined; output: ForgottenSitesReport };
   'settings:set-appearance': { input: Appearance; output: void };
   'settings:set-force-dark-pages': { input: boolean; output: void };
+  'settings:set-less-motion': { input: boolean; output: void };
   /** Comandos sobre um download da janela, pelo id da lista (FEAT-016). */
   'downloads:pause': { input: number; output: void };
   'downloads:resume': { input: number; output: void };
@@ -285,4 +287,5 @@ export const EventChannel = {
   openHistory: 'browser:open-history',
   openBookmarks: 'browser:open-bookmarks',
   openTaskManager: 'browser:open-task-manager',
+  openTabSearch: 'browser:open-tab-search',
 } as const;

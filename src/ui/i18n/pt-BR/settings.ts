@@ -43,7 +43,8 @@ export const settings = {
     /** Palavras que a busca também acha em cada seção, além do título (FEAT-081). */
     keywords: {
       search: 'buscador pesquisa mecanismo padrão duckduckgo brave startpage mojeek google',
-      appearance: 'tema escuro claro modo noturno dark cores sistema escurecer sites',
+      appearance:
+        'tema escuro claro modo noturno dark cores sistema escurecer sites animações movimento gif acessibilidade',
       startup: 'iniciar abrir restaurar sessão abas da última vez',
       downloads: 'baixar arquivos pasta salvar onde',
       privacy:
@@ -72,6 +73,9 @@ export const settings = {
       forceDark: 'Escurecer também sites sem tema escuro',
       forceDarkHint:
         'O Chromium escurece as cores ao desenhar a página. Pode errar em imagens e gráficos e gasta um pouco mais de CPU.',
+      lessMotion: 'Menos animações',
+      lessMotionHint:
+        'Os sites recebem o pedido de reduzir o movimento e os GIFs tocam uma vez só e param. Ajuda quem enjoa com movimento e poupa CPU.',
     },
     resources: {
       title: 'Uso de memória',

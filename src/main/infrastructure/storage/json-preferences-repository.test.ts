@@ -30,7 +30,7 @@ describe('JsonPreferencesRepository', () => {
 
   it('grava e lê de volta, com os sites liberados, sem deixar arquivo temporário (CA-04)', async () => {
     const saved = {
-      version: 23,
+      version: 24,
       adblockEnabled: false,
       protectionExceptions: ['example.com'],
       filterUpdatesEnabled: true,
@@ -58,6 +58,7 @@ describe('JsonPreferencesRepository', () => {
       batterySaver: true,
       scriptsOffSites: ['noticias.exemplo.com'],
       spellcheck: false,
+      lessMotion: false,
       forgetSitesAfter: 90,
     } as const;
     const repository = new JsonPreferencesRepository(filePath, logger);
@@ -70,7 +71,7 @@ describe('JsonPreferencesRepository', () => {
     await fs.writeFile(filePath, JSON.stringify({ adblockEnabled: false }));
     const repository = new JsonPreferencesRepository(filePath, logger);
     await expect(repository.load()).resolves.toEqual({
-      version: 23,
+      version: 24,
       adblockEnabled: false,
       protectionExceptions: [],
       filterUpdatesEnabled: true,
@@ -94,6 +95,7 @@ describe('JsonPreferencesRepository', () => {
       batterySaver: true,
       scriptsOffSites: [],
       spellcheck: false,
+      lessMotion: false,
       forgetSitesAfter: 90,
     });
   });

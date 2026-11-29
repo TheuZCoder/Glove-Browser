@@ -106,6 +106,7 @@ export const invokeInputSchemas = {
   // O domínio confere cada site (FEAT-046); aqui só tipo, tamanho e quantidade.
   'settings:set-appearance': v.picklist(APPEARANCES),
   'settings:set-force-dark-pages': v.boolean(),
+  'settings:set-less-motion': v.boolean(),
   'settings:set-forget-sites-after': v.nullable(v.picklist(FORGET_SITES_CHOICES)),
   'settings:forgotten-sites': noInput,
   'settings:set-clear-on-exit': v.strictObject({

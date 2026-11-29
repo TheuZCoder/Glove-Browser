@@ -38,6 +38,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-NAV-20 | Fixar aba e menu da aba | S | 17 | Botão direito na aba: recarregar, duplicar, fixar, silenciar, fechar, fechar outras, fechar à direita, reabrir fechada. A fixada fica à esquerda só com o ícone, não fecha com Ctrl+W, Delete nem clique do meio, não suspende sozinha (RF-RES-02) e volta fixada na sessão (FEAT-090) |
 | RF-NAV-21 | Imprimir e salvar a página | S | 17 | Ctrl+P abre o diálogo de impressão do sistema (com salvar como PDF); Ctrl+S baixa a página pelo gerenciador de downloads; os dois também no menu do botão direito (FEAT-091) |
 | RF-NAV-22 | Corrigir ortografia com o corretor do sistema | C | 17 | Opção desligada por padrão, só no Windows e no macOS, onde o corretor é do próprio sistema; sugestões e "adicionar ao dicionário" no botão direito; nunca baixa dicionários (RF-PRV-08); no Linux não existe (FEAT-099) |
+| RF-NAV-23 | Buscar nas abas abertas | S | 19 | Ctrl+Shift+A ou o botão da barra abrem uma lista das abas da janela, inclusive suspensas, filtrada pelo título e pelo endereço sem ligar para acento; setas escolhem, Enter vai para a aba e cada linha fecha a sua (FEAT-106) |
 
 ### ADB — Bloqueador de anúncios e rastreadores
 
@@ -118,6 +119,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-RES-15 | Congelar as abas de fundo | M | 17 | Depois de 1 min (Economia) ou 5 min (Equilíbrio) no fundo, a página para de rodar e volta na hora ao ser aberta, sem recarregar; as exceções da suspensão valem, e a página com notificações também fica de fora; nunca no Desempenho (FEAT-095) |
 | RF-RES-16 | Abas de fundo sob demanda | M | 19 | A aba aberta em segundo plano (menu do botão direito, Ctrl+clique, clique do meio) mostra o nome do site e só carrega a página quando o usuário vai para ela; no perfil Desempenho, carrega na hora (FEAT-102) |
 | RF-RES-17 | Janela escondida congela as abas | M | 19 | Minimizar, esconder a janela ou bloquear a tela congela todas as abas dela, inclusive a ativa, com as exceções do RF-RES-15; voltar descongela só as congeladas por isso; nunca no Desempenho (FEAT-103) |
+| RF-RES-18 | Menos animações | S | 19 | Chave em Aparência, desligada por padrão; ligada, depois de reiniciar, todo site recebe `prefers-reduced-motion: reduce` e GIFs animados tocam uma vez; aviso de reiniciar ao mudar (FEAT-107) |
 
 ### DAT — Dados do usuário
 

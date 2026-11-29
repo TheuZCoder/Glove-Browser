@@ -44,6 +44,8 @@ export type GloveAPI = {
     onOpenBookmarks(callback: () => void): Unsubscribe;
     /** Shift+Esc: a UI abre o gerenciador de tarefas (FEAT-031). */
     onOpenTaskManager(callback: () => void): Unsubscribe;
+    /** Ctrl+Shift+A abre a busca nas abas (FEAT-106). */
+    onOpenTabSearch(callback: () => void): Unsubscribe;
   };
   tabs: {
     open(address?: string): Promise<Result<void>>;
@@ -141,6 +143,7 @@ export type GloveAPI = {
     setAppearance(appearance: Appearance): Promise<Result<void>>;
     /** Escurecer sites sem modo escuro; vale depois de reiniciar (FEAT-065). */
     setForceDarkPages(force: boolean): Promise<Result<void>>;
+    setLessMotion(less: boolean): Promise<Result<void>>;
     /** O site volta a ter orçamento de CPU (FEAT-053). */
     removeCpuException(site: string): Promise<Result<void>>;
     /** Tira o domínio da lista do detector de fingerprinting (FEAT-057). */

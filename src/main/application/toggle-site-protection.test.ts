@@ -59,7 +59,7 @@ describe('toggleSiteProtection', () => {
     await toggleSiteProtection(deps);
     expect(blocker.snapshot().exceptions).toEqual(['example.com']);
     expect(repository.save).toHaveBeenCalledWith({
-      version: 23,
+      version: 24,
       adblockEnabled: true,
       protectionExceptions: ['example.com'],
       filterUpdatesEnabled: true,
@@ -83,6 +83,7 @@ describe('toggleSiteProtection', () => {
       batterySaver: true,
       scriptsOffSites: [],
       spellcheck: false,
+      lessMotion: false,
       forgetSitesAfter: 90,
     });
     expect(reloadActiveTab).toHaveBeenCalledOnce();

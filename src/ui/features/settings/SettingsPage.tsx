@@ -29,6 +29,8 @@ export type SettingsActions = {
   onSetSearchEngine: (id: SearchEngineId) => void;
   onSetAppearance: (appearance: Appearance) => void;
   onSetForceDarkPages: (force: boolean) => void;
+  /** Menos animações nos sites; vale ao reiniciar (FEAT-107). */
+  onSetLessMotion: (less: boolean) => void;
   onSetResourceProfile: (profile: ResourceProfile) => void;
   /** Na bateria, o Equilíbrio usa as regras do Economia (FEAT-080). */
   onSetBatterySaver: (saver: boolean) => void;

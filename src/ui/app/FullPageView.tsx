@@ -118,6 +118,9 @@ function SettingsView({
       onSetForceDarkPages={(force) => {
         run(settings.setForceDarkPages(force));
       }}
+      onSetLessMotion={(less) => {
+        run(settings.setLessMotion(less));
+      }}
       onSetResourceProfile={(profile) => {
         run(settings.setResourceProfile(profile));
       }}

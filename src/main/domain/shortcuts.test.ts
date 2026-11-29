@@ -34,6 +34,7 @@ describe('commandForKey', () => {
     [key({ key: 'd', control: true }), 'toggle-bookmark'],
     [key({ key: 'O', control: true, shift: true }), 'open-bookmarks'],
     [key({ key: 'Escape', shift: true }), 'open-task-manager'],
+    [key({ key: 'A', control: true, shift: true }), 'open-tab-search'],
     [key({ key: '=', control: true }), 'zoom-in'],
     [key({ key: '+', control: true, shift: true }), 'zoom-in'],
     [key({ key: '+', control: true }), 'zoom-in'],

@@ -60,6 +60,10 @@ const api: GloveAPI = {
       subscribe(EventChannel.openTaskManager, () => {
         callback();
       }),
+    onOpenTabSearch: (callback) =>
+      subscribe(EventChannel.openTabSearch, () => {
+        callback();
+      }),
   },
   tabs: {
     open: (address) => invoke(InvokeChannel.openTab, address),
@@ -126,6 +130,7 @@ const api: GloveAPI = {
     forgottenSites: () => invoke(InvokeChannel.forgottenSites),
     setAppearance: (appearance) => invoke(InvokeChannel.setAppearance, appearance),
     setForceDarkPages: (force) => invoke(InvokeChannel.setForceDarkPages, force),
+    setLessMotion: (less) => invoke(InvokeChannel.setLessMotion, less),
     removeCpuException: (site) => invoke(InvokeChannel.removeCpuException, site),
     forgetFingerprinter: (site) => invoke(InvokeChannel.forgetFingerprinter, site),
     removeVaultSite: (site) => invoke(InvokeChannel.removeVaultSite, site),

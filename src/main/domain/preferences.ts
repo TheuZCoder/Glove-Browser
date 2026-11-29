@@ -26,7 +26,7 @@ import {
   type ForgetSitesAfter,
 } from '../../contracts/forgotten-sites';
 
-export const PREFERENCES_VERSION = 23;
+export const PREFERENCES_VERSION = 24;
 
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
@@ -75,7 +75,9 @@ export type Preferences = {
   scriptsOffSites: SiteExceptions;
   /** Corretor ortográfico do sistema, só no Windows e no macOS (FEAT-099). Desde a versão 22. */
   spellcheck: boolean;
-  /** Faxina dos sites esquecidos: dias sem visita até apagar; `null` desligada (FEAT-108). Desde a versão 23. */
+  /** Menos animações nos sites e GIFs que tocam uma vez só; vale ao reiniciar (FEAT-107). Desde a versão 23. */
+  lessMotion: boolean;
+  /** Faxina dos sites esquecidos: dias sem visita até apagar; `null` desligada (FEAT-108). Desde a versão 24. */
   forgetSitesAfter: ForgetSitesAfter;
 };
 
@@ -104,6 +106,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   batterySaver: true,
   scriptsOffSites: [],
   spellcheck: false,
+  lessMotion: false,
   forgetSitesAfter: DEFAULT_FORGET_SITES_AFTER,
 };
 
@@ -183,7 +186,8 @@ const FIELDS: { [K in FieldKey]: Field<Preferences[K]> } = {
     read: (value) => (Array.isArray(value) ? normalizeExceptions(value) : REJECT),
   },
   spellcheck: flagSince(22),
-  forgetSitesAfter: { since: 23, read: (value) => (isForgetSitesAfter(value) ? value : REJECT) },
+  lessMotion: flagSince(23),
+  forgetSitesAfter: { since: 24, read: (value) => (isForgetSitesAfter(value) ? value : REJECT) },
 };
 
 const FIELD_KEYS = Object.keys(FIELDS) as FieldKey[];

@@ -99,6 +99,16 @@ export async function setForceDarkPages(
   await saving;
 }
 
+/** Só grava: a opção do Chromium é lida ao abrir o Glove (FEAT-107). */
+export async function setLessMotion(
+  deps: SettingsDependencies,
+  lessMotion: boolean,
+): Promise<void> {
+  const saving = savePreferences(deps, { lessMotion });
+  deps.publish();
+  await saving;
+}
+
 /** Vale para o próximo link vindo de outro aplicativo (FEAT-058). */
 export async function setQuarantineExternalLinks(
   deps: SettingsDependencies,
