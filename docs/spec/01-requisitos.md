@@ -84,6 +84,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-PRV-24 | Pular redirecionamentos de rastreio | S | 17 | Links por `google.*/url`, `l.facebook.com/l.php`, `l.instagram.com`, `out.reddit.com`, `youtube.com/redirect` e `steamcommunity.com/linkfilter` vão direto ao destino http(s), sem os parâmetros de rastreio; vale com a proteção do site, como o RF-PRV-09 (FEAT-092) |
 | RF-PRV-25 | JavaScript por site | S | 17 | No painel de proteção, desligar o JavaScript do site: nenhum script sai e o HTML ganha `script-src 'none'`; aviso "JS desligado" liga de novo; lista nas configurações, só muda na janela normal (FEAT-093) |
 | RF-PRV-26 | Aviso de endereço disfarçado | S | 18 | Domínio que mistura latino com cirílico ou grego, ou todo em cirílico ou grego feito só de letras gêmeas das latinas num topo latino, troca o cadeado da barra pelo aviso "Disfarçado", que diz qual domínio ele imita; nomes internacionais comuns não avisam (FEAT-100) |
+| RF-PRV-27 | Sem avisos para outros sites | S | 19 | `<a ping>` desligado em todo site; beacon (`sendBeacon`), `ping` e relatório de CSP ou da Reporting API para outro site que não o da página são cancelados e contam como rastreador barrado; os do próprio site passam; na exceção por site, tudo passa (FEAT-104) |
 
 ### PRM — Permissões
 
