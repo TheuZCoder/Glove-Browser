@@ -315,6 +315,7 @@ Os 12 itens de [docs/PROPOSTAS-RODADA-3.md](docs/PROPOSTAS-RODADA-3.md), todos p
 - [~] **P3** Spike do leitor de PDF: o do Chromium já abre nas abas; dois processos a mais enquanto o PDF está aberto (RF-NAV-24) · [FEAT-109](docs/spec/features/109-leitor-pdf.md)
 - [~] **P2** Capturar a página: Ctrl+Shift+S salva a área visível e o menu oferece a página inteira, pelo gerenciador de downloads (RF-NAV-25) · [FEAT-110](docs/spec/features/110-capturar-pagina.md)
 - [x] **P3** Spike da interface em Preact: medido e descartado (heap −0,9 MB, processo no ruído) · [benchmarks](docs/benchmarks/README.md)
+- [x] **P3** Spike da partida: medido e descartado (o adiável soma < 3 ms; ler o bloqueador mais cedo não ajudou) · [benchmarks](docs/benchmarks/README.md)
 
 ## Fora de escopo (até nova decisão)
 

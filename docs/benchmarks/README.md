@@ -157,6 +157,22 @@ Item 11 de [PROPOSTAS-RODADA-3.md](../PROPOSTAS-RODADA-3.md): a interface em Pre
 
 O processo da interface é quase todo o próprio Chromium (Blink, V8, GPU): o código do React é menos de 1 MB do heap.
 
+Item 12: a linha do tempo da partida. Marcas de tempo temporárias em `start()` (`src/main/index.ts`), no motor do bloqueador e no `did-finish-load` da interface, com o build de produção, perfil já usado e sem ferramenta conectada, em 4 aberturas:
+
+| Trecho | Tempo |
+|---|---|
+| Processo aberto até `app.whenReady()` | ~110–160 ms (carga do Electron e dos módulos; ler as preferências termina antes, ~4 ms antes do `ready`) |
+| `ready` até a janela criada (tudo de `start()`) | 35–55 ms, dos quais a janela leva ~17 ms, `hardenSession` ~5 ms e o resto 1–2 ms cada |
+| Motor do bloqueador pronto (ler 7 MB e desserializar, ~20–24 ms no processo principal) | ~240–300 ms desde o processo aberto |
+| Interface carregada (`did-finish-load`) | ~250–310 ms desde o processo aberto |
+
+| Ideia | Resultado | Decisão |
+|---|---|---|
+| Adiar o que não é preciso para a primeira janela (histórico de rastreadores, faxina de sites, agenda das listas, atualizações) | Somam menos de 3 ms do trecho de 35–55 ms | Descartado: dentro do ruído |
+| Começar a ler o motor do bloqueador antes do `ready`, em paralelo com o Electron | Motor pronto em 0,248/0,241/0,259 s sem e 0,266/0,249/0,266 s com, em 3 aberturas de cada | Descartado: a leitura não é o gargalo; o processo principal está ocupado com a janela nesse tempo |
+
+A partida é quase toda do Chromium: o Electron até o `ready` e o processo da interface. O código do Glove em `start()` é menos de 1/6 do total, e o bloqueador já fica pronto junto da interface, antes de qualquer página da web.
+
 ## Limites conhecidos
 
 - Ainda não roda na CI: os números dependem da máquina, e o GitHub Actions do repositório não está iniciando os jobs (2026-11-24). A comparação com `GLOVE_BENCHMARK_BASELINE` já falha com regressão acima de 10% quando for ligada.

@@ -203,6 +203,8 @@ O histórico e os cookies ficam de fora (grandes e sensíveis demais).
 
 **Esforço.** P (spike + o que a medição apontar).
 
+**Resultado (2026-11-29).** Medido e descartado. Do `ready` à janela, o código do Glove leva 35–55 ms, e o que daria para adiar soma menos de 3 ms. Ler o motor do bloqueador mais cedo não adiantou o motor. Detalhes em `docs/benchmarks/README.md`.
+
 ---
 
 ## Sobreposição com as rotinas diárias
