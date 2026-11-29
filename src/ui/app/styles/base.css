@@ -17,6 +17,9 @@
   color-scheme: light dark;
   color: light-dark(#121721, #e8ecf5);
   background: light-dark(#eff1f6, #10141e);
+  /* Anel de foco do teclado (FEAT-101): um só para a UI toda, ≥ 3:1 sobre os fundos dos dois
+     temas (WCAG 1.4.11). */
+  --focus-ring: light-dark(#1732a1, #758ffb);
   /* --tabs-height, --toolbar-height, --chrome-height e --side-panel-width vêm de
      contracts/layout.ts (ui/main.tsx). */
 }
@@ -39,9 +42,15 @@ input {
 button {
   cursor: pointer;
 }
+/* Todo elemento que o teclado alcança mostra o mesmo anel. Antes só botões e campos de texto
+   tinham; listas de escolha e áreas de texto ficavam com o anel padrão do Chromium (FEAT-101). */
 button:focus-visible,
-input:focus-visible {
-  outline: 2px solid light-dark(#1732a1, #758ffb);
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a[href]:focus-visible,
+[tabindex='0']:focus-visible {
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 button:disabled {

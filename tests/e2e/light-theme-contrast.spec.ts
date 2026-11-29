@@ -1,33 +1,10 @@
 import type { Page } from '@playwright/test';
 import { contrastRatio } from './contrast';
+import { useAppearance } from './emulate-appearance';
 import { expect, test } from './glove-app';
 
 // Contraste do texto digitado e dos ícones nos dois temas (FEAT-084, RNF-A11Y-03). O axe não
 // confere o valor de um <input> nem ícones, então as cores são lidas direto do CSS calculado.
-
-/**
- * Toda cor da UI é `light-dark()` e segue o `prefers-color-scheme` (FEAT-065), então emular o
- * esquema na UI mostra o mesmo tema que a Aparência escolhida, sem esperar a troca pelo principal.
- */
-async function useAppearance(ui: Page, appearance: 'light' | 'dark'): Promise<void> {
-  await ui.emulateMedia({ colorScheme: appearance, reducedMotion: 'reduce' });
-  // No Electron, a emulação chega à UI um instante depois, e a barra de endereço tem transição de
-  // cor: espera o esquema valer e nenhuma transição em curso, senão a cor lida é a do caminho.
-  await expect
-    .poll(() =>
-      ui.evaluate((scheme) => {
-        const page = globalThis as unknown as {
-          matchMedia(query: string): { matches: boolean };
-          document: { getAnimations(): unknown[] };
-        };
-        return (
-          page.matchMedia(`(prefers-color-scheme: ${scheme})`).matches &&
-          page.document.getAnimations().length === 0
-        );
-      }, appearance),
-    )
-    .toBe(true);
-}
 
 /**
  * Contraste entre a cor do texto de `foreground` e o fundo de `background`. Com `probeClass`, o
