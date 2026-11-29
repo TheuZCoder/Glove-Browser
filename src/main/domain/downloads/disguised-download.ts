@@ -33,7 +33,6 @@ const PROGRAM_EXTENSIONS: ReadonlySet<string> = new Set([
   'appimage',
   'sh',
   'run',
-  'bin',
   'deb',
   'rpm',
   'dmg',
