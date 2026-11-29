@@ -103,6 +103,7 @@ export function createTabManager(
     pageStatusOf: sources.pageStatusOf,
     isVault: sources.isVault,
     isScriptsOff: sources.isScriptsOff,
+    loadsBackgroundTabsAtOnce: () => sources.preferences().resourceProfile === 'performance',
     onChange,
   });
 }

@@ -44,9 +44,12 @@ export function findInTab(
 
 /**
  * A navegação virou download (FEAT-016): a aba volta para a página que a view ainda mostra,
- * ou para a nova guia, sem página de erro.
+ * ou para a nova guia, sem página de erro. `false` sem página viva.
  */
-export function backFromDownload(tab: TabRecord, current: string): void {
+export function backFromDownload(tab: TabRecord): boolean {
+  const view = liveView(tab);
+  if (!view) return false;
+  const current = view.currentUrl();
   tab.downloading = true;
   tab.error = null;
   tab.isLoading = false;
@@ -58,6 +61,7 @@ export function backFromDownload(tab: TabRecord, current: string): void {
     if (tab.beforeLoad?.url === current) tab.title = tab.beforeLoad.title;
     tab.url = current;
   }
+  return true;
 }
 
 /** Copia para a aba o endereço que a página mostra agora, se for web. */
@@ -141,7 +145,8 @@ export function reloadTab(
   ignoringCache = false,
 ): void {
   if (tab.isNewTab) return;
-  if (tab.suspended) {
+  // A aba de fundo que espera (FEAT-102) também acorda: carrega pela primeira vez.
+  if (tab.suspended || tab.waitingUrl !== null) {
     wake(tab);
     return;
   }

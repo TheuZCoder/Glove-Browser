@@ -301,6 +301,12 @@ Uma função nova e pequena por noite, pela rotina das 18:43. Numeração: FEAT-
 
 ---
 
+## Fase 19 — Propostas da 3ª rodada (2026-11-29)
+
+Os 12 itens de [docs/PROPOSTAS-RODADA-3.md](docs/PROPOSTAS-RODADA-3.md), todos pedidos pelo Matheus; um PR por item.
+
+- [~] **P1** Abas abertas em segundo plano só carregam quando o usuário vai para elas: −51 MB com 5 abas do mesmo site (RF-RES-16) · [FEAT-102](docs/spec/features/102-abas-de-fundo-sob-demanda.md)
+
 ## Fora de escopo (até nova decisão)
 
 Sincronização e contas, loja de extensões (D-12), mobile, IA, cripto, conteúdo patrocinado.

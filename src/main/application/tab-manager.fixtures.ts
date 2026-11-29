@@ -144,6 +144,7 @@ export type SetupOptions = Partial<Pick<TabManagerOptions, 'maxTabs' | 'beforeNa
     | 'isBookmarked'
     | 'siteZoom'
     | 'isVault'
+    | 'loadsBackgroundTabsAtOnce'
   >;
 
 export function setup({ maxTabs, beforeNavigate, ...callbacks }: SetupOptions = {}) {
