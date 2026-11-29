@@ -311,6 +311,7 @@ Os 12 itens de [docs/PROPOSTAS-RODADA-3.md](docs/PROPOSTAS-RODADA-3.md), todos p
 - [~] **P1** Aviso de download disfarçado: `fatura.pdf.exe`, nome com texto invertido ou programa por HTTP pausa e pergunta (RF-DAT-09) · [FEAT-105](docs/spec/features/105-download-disfarcado.md)
 - [~] **P2** Buscar nas abas abertas com Ctrl+Shift+A ou pelo botão da barra (RF-NAV-23) · [FEAT-106](docs/spec/features/106-buscar-nas-abas.md)
 - [~] **P2** Menos animações: os sites recebem `prefers-reduced-motion` e os GIFs tocam uma vez (RF-RES-18) · [FEAT-107](docs/spec/features/107-menos-animacoes.md)
+- [~] **P2** Faxina de sites esquecidos: cookies, dados e cache de site sem visita há 90 dias saem sozinhos (RF-PRV-28) · [FEAT-108](docs/spec/features/108-faxina-sites-esquecidos.md)
 
 ## Fora de escopo (até nova decisão)
 

@@ -12,6 +12,7 @@ import type { AboutInfo } from './about';
 import type { CustomFilters } from './custom-filters';
 import type { ConnectionsState } from './connections';
 import type { TrackerReport } from './trackers';
+import type { ForgetSitesAfter, ForgottenSitesReport } from './forgotten-sites';
 import type { PermissionDiary } from './permission-diary';
 import type { TabFossil } from './fossil';
 import type { TaskList, TaskTarget } from './tasks';
@@ -89,6 +90,8 @@ export const InvokeChannel = {
   setProxy: 'settings:set-proxy',
   setSecureDns: 'settings:set-secure-dns',
   setClearOnExit: 'settings:set-clear-on-exit',
+  setForgetSitesAfter: 'settings:set-forget-sites-after',
+  forgottenSites: 'settings:forgotten-sites',
   setAppearance: 'settings:set-appearance',
   setForceDarkPages: 'settings:set-force-dark-pages',
   setLessMotion: 'settings:set-less-motion',
@@ -195,6 +198,8 @@ export type InvokeContract = {
   /** DNS sobre HTTPS de todas as janelas (FEAT-040). */
   'settings:set-secure-dns': { input: SecureDnsSettings; output: void };
   'settings:set-clear-on-exit': { input: ClearOnExitSettings; output: void };
+  'settings:set-forget-sites-after': { input: ForgetSitesAfter; output: void };
+  'settings:forgotten-sites': { input: undefined; output: ForgottenSitesReport };
   'settings:set-appearance': { input: Appearance; output: void };
   'settings:set-force-dark-pages': { input: boolean; output: void };
   'settings:set-less-motion': { input: boolean; output: void };

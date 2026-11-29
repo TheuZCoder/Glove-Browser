@@ -4,6 +4,7 @@ import { BOOKMARK_SOURCE_IDS, MAX_BOOKMARK_TITLE_LENGTH } from './bookmarks';
 import { CLEAR_DATA_PERIODS, MAX_CLEAR_SITE_LENGTH } from './clear-data';
 import { MAX_KEEP_SITE_INPUT_LENGTH, MAX_KEEP_SITES } from './clear-on-exit';
 import { MAX_HISTORY_QUERY_LENGTH } from './history';
+import { FORGET_SITES_CHOICES } from './forgotten-sites';
 import { MAX_SUGGESTION_QUERY_LENGTH } from './suggestions';
 import { MAX_ADDRESS_LENGTH, MAX_FIND_TEXT_LENGTH } from './limits';
 import type { InvokeChannelName, InvokeInput } from './channels';
@@ -106,6 +107,8 @@ export const invokeInputSchemas = {
   'settings:set-appearance': v.picklist(APPEARANCES),
   'settings:set-force-dark-pages': v.boolean(),
   'settings:set-less-motion': v.boolean(),
+  'settings:set-forget-sites-after': v.nullable(v.picklist(FORGET_SITES_CHOICES)),
+  'settings:forgotten-sites': noInput,
   'settings:set-clear-on-exit': v.strictObject({
     enabled: v.boolean(),
     keepSites: v.pipe(

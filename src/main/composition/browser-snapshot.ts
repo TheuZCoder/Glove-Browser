@@ -58,6 +58,7 @@ export function browserSnapshot(
       proxy: preferences.proxy,
       secureDns: preferences.secureDns,
       clearOnExit: preferences.clearOnExit,
+      forgetSitesAfter: preferences.forgetSitesAfter,
       cpuUnlimitedSites: preferences.cpuUnlimitedSites,
       learnedFingerprinters: preferences.learnedFingerprinters,
       quarantineExternalLinks: preferences.quarantineExternalLinks,

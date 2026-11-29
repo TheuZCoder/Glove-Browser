@@ -50,7 +50,7 @@ export const settings = {
       privacy:
         'cookies de terceiros rastreamento cofre fingerprinting impressão digital links externos quarentena',
       clearData: 'apagar histórico cache cookies dados de sites limpar',
-      clearOnExit: 'fechar sair apagar cookies dados sites mantidos',
+      clearOnExit: 'fechar sair apagar cookies dados sites mantidos faxina esquecidos login',
       permissions: 'câmera microfone localização notificações sites permitida bloqueada',
       diary: 'câmera microfone permissões uso registro quando duração',
       blocker: 'anúncios propagandas adblock rastreadores listas filtros regras exceções',
@@ -153,6 +153,17 @@ export const settings = {
       savedOn: 'Os dados dos sites serão apagados ao fechar o Glove.',
       savedOff: 'Os dados dos sites ficam guardados ao fechar.',
       savedList: 'Lista de sites mantidos salva.',
+    },
+    forgottenSites: {
+      title: 'Faxina de sites esquecidos',
+      hint: 'Cookies, dados e cache de um site que você não abre há um tempo saem sozinhos, uma vez por dia. Ficam os sites mantidos acima, os dos favoritos e os das abas abertas.',
+      choice: (days: number | null) => (days === null ? 'Nunca' : `Depois de ${String(days)} dias`),
+      report: (sites: number) =>
+        sites === 0
+          ? 'Nenhum site esquecido foi limpo este mês.'
+          : sites === 1
+            ? '1 site esquecido foi limpo este mês.'
+            : `${String(sites)} sites esquecidos foram limpos este mês.`,
     },
     startup: {
       title: 'Ao abrir o Glove',

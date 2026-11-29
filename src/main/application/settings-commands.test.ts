@@ -10,6 +10,7 @@ import {
   setAppearance,
   setForceDarkPages,
   setLessMotion,
+  setForgetSitesAfter,
   setResourceProfile,
   setRestoreSession,
   setAutoUpdate,
@@ -143,6 +144,17 @@ describe('aparência (FEAT-065)', () => {
     await setLessMotion(deps, true);
     expect(current().lessMotion).toBe(true);
     expect(publish).toHaveBeenCalledOnce();
+  });
+});
+
+describe('faxina de sites esquecidos (FEAT-108)', () => {
+  it('grava o prazo e avisa as janelas', async () => {
+    const { deps, current, publish } = setup();
+    await setForgetSitesAfter(deps, 7);
+    expect(current().forgetSitesAfter).toBe(7);
+    await setForgetSitesAfter(deps, null);
+    expect(current().forgetSitesAfter).toBeNull();
+    expect(publish).toHaveBeenCalledTimes(2);
   });
 });
 

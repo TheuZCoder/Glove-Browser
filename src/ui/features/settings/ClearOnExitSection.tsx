@@ -6,12 +6,20 @@ import {
 import { t } from '../../i18n';
 import { StatusMessage, useSaveStatus } from './save-status';
 import { SwitchRow } from './SwitchRow';
+import { ForgottenSites } from './ForgottenSites';
+import type { ForgetSitesAfter } from '../../../contracts/forgotten-sites';
 
 /**
  * Limpar ao sair (FEAT-046, D-20). Um interruptor e a lista de sites que não são apagados. Cada
  * mudança vale na hora; o principal confere os sites e grava a lista já como sites.
  */
-export function ClearOnExitSection({ clearOnExit }: { clearOnExit: ClearOnExitSettings }) {
+export function ClearOnExitSection({
+  clearOnExit,
+  forgetSitesAfter,
+}: {
+  clearOnExit: ClearOnExitSettings;
+  forgetSitesAfter: ForgetSitesAfter;
+}) {
   const text = t.settings.clearOnExit;
   const [site, setSite] = useState('');
   const saving = useSaveStatus();
@@ -84,6 +92,7 @@ export function ClearOnExitSection({ clearOnExit }: { clearOnExit: ClearOnExitSe
         </div>
       </form>
       <StatusMessage status={saving.status} />
+      <ForgottenSites forgetSitesAfter={forgetSitesAfter} />
     </section>
   );
 }

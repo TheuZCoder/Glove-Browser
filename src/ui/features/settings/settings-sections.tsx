@@ -29,7 +29,12 @@ export const SECTION_VIEWS: Readonly<
   downloads: (props) => <DownloadsSection {...props} />,
   privacy: (props) => <PrivacySection {...props} />,
   clearData: () => <ClearDataSection />,
-  clearOnExit: ({ settings }) => <ClearOnExitSection clearOnExit={settings.clearOnExit} />,
+  clearOnExit: ({ settings }) => (
+    <ClearOnExitSection
+      clearOnExit={settings.clearOnExit}
+      forgetSitesAfter={settings.forgetSitesAfter}
+    />
+  ),
   permissions: (props) => <SitePermissionsSection {...props} />,
   diary: () => <PermissionDiarySection />,
   blocker: (props) => <BlockerSection {...props} />,
