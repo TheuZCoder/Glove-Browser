@@ -9,6 +9,7 @@ import type { ReceiptEntry } from '../../contracts/trackers';
 import { EMPTY_BLOCK_COUNT } from '../domain/blocker/block-counter';
 import { GloveFailure } from '../domain/glove-failure';
 import { lookalikeHostOf } from '../domain/lookalike-host/lookalike-host';
+import { readableUrlOf } from '../domain/lookalike-host/readable-url';
 import type { SuspensionCandidate } from '../domain/resources/tab-suspension';
 import type { TaskTab } from '../domain/resources/task-list';
 import { DEFAULT_ZOOM } from '../domain/zoom/site-zoom';
@@ -199,6 +200,7 @@ export function tabStateOf(tab: TabRecord, extras: TabStateExtras): TabState {
     favicon: tab.favicon,
     pinned: tab.pinned,
     lookalike: tab.isNewTab ? null : lookalikeHostOf(tab.url),
+    displayUrl: tab.isNewTab ? '' : readableUrlOf(tab.url),
   };
 }
 
