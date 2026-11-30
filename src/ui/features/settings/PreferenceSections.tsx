@@ -245,6 +245,22 @@ export function StartupSection({ settings, onSetRestoreSession }: SectionProps) 
   );
 }
 
+/** Modo mini automático: o vídeo flutua ao sair da aba ou minimizar (FEAT-125). */
+export function VideoSection({ settings, onSetAutoMiniPlayer }: SectionProps) {
+  const text = t.settings.video;
+  return (
+    <section aria-labelledby="settings-video">
+      <h3 id="settings-video">{text.title}</h3>
+      <SwitchRow
+        label={text.autoMiniPlayer}
+        hint={<small>{text.autoMiniPlayerHint}</small>}
+        checked={settings.autoMiniPlayer}
+        onChange={onSetAutoMiniPlayer}
+      />
+    </section>
+  );
+}
+
 /** Atualização automática (FEAT-027). */
 export function UpdatesSection({ settings, onSetAutoUpdate }: SectionProps) {
   const text = t.settings.updates;

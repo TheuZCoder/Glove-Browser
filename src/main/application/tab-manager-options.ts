@@ -52,4 +52,9 @@ export type TabManagerOptions = {
   loadsBackgroundTabsAtOnce?: () => boolean;
   /** O site do endereço está com o JavaScript desligado (FEAT-093). */
   isScriptsOff?: (url: string) => boolean;
+  /**
+   * O vídeo tocando flutua sozinho no modo mini quando o usuário sai da aba ou minimiza a janela
+   * (FEAT-125). Sem a opção, só pelo botão e pelo atalho.
+   */
+  autoMiniPlayer?: () => boolean;
 };

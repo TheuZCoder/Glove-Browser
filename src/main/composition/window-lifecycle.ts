@@ -31,9 +31,12 @@ export function watchWindow(
     if (input.key === 'Escape' && !input.shift) return;
     if (watchers.handleKeyInput(runtime, input)) event.preventDefault();
   });
-  // Janela minimizada ou tela bloqueada: as abas dela param de rodar (FEAT-103).
+  // Janela minimizada ou tela bloqueada: o vídeo tocando flutua no modo mini (FEAT-125) e só
+  // depois as abas param de rodar (FEAT-103), para a aba do vídeo ficar de fora.
   watchWindowVisibility(window, (hidden) => {
-    watchers.tabSuspension.windowHidden(tabs, hidden);
+    void tabs.miniPlayers.windowHidden(hidden).finally(() => {
+      watchers.tabSuspension.windowHidden(tabs, hidden);
+    });
   });
   window.webContents.on('did-finish-load', () => {
     publisher.flush();
