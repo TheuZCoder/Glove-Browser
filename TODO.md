@@ -261,6 +261,7 @@ Uma melhoria pequena por manhã, medida com o benchmark antes e depois. O que n�
 
 - [~] **P1** Sonda de fingerprinting só olha o WebGL quando a página cria um contexto: −22 MB com 30 abas, ~0,75 MB por aba (RNF-PERF-01) · [FEAT-082](docs/spec/features/082-sonda-webgl-sob-demanda.md)
 - [x] ~~Respostas de imagens, scripts e XHR sem passar pelo processo principal (`onHeadersReceived` só para documentos)~~: medido com a página de 300 imagens, CPU do principal e da rede no ruído (o JavaScript do Glove custa ~0,15 ms por pedido); descartado, ver `docs/benchmarks/README.md` (2026-11-29)
+- [~] **P2** Orçamento de CPU para de medir com a janela escondida e tudo congelado: processo principal 100 → 80 ms de CPU por minuto escondido (RNF-PERF-01) · [FEAT-126](docs/spec/features/126-orcamento-de-cpu-com-janela-escondida.md)
 
 ## Fase 16 — Rotina diária de aparência e acessibilidade (2026-11-28)
 
@@ -326,13 +327,14 @@ Os 12 itens de [docs/PROPOSTAS-RODADA-4.md](docs/PROPOSTAS-RODADA-4.md), todos p
 - [~] **P1** Sem as APIs de anúncio do Chromium: Topics, Protected Audience e `<fencedframe>` desligados (RF-PRV-29) · [FEAT-113](docs/spec/features/113-sem-apis-de-anuncio.md)
 - [~] **P1** `window.name` apagado quando a aba troca de site, pela barra ou por link (RF-PRV-30) · [FEAT-114](docs/spec/features/114-window-name-por-site.md)
 - [~] **P2** A faxina dos sites esquecidos tira também as permissões lembradas (RF-PRV-31) · [FEAT-115](docs/spec/features/115-faxina-tira-permissoes.md)
+- [~] **P2** Tor: "Nova identidade" e aviso de versão `.onion` (RF-PRV-32) · [FEAT-116](docs/spec/features/116-tor-nova-identidade.md)
 - [~] **P2** Dica da aba: título, site e memória com o mouse ou o foco, e "Suspender" na dica e no menu da aba (RF-RES-19) · [FEAT-118](docs/spec/features/118-dica-da-aba.md)
 
 ## Fase 21 — Modo mini (2026-11-30)
 
 Pedido do Matheus: o vídeo, principalmente do YouTube, flutuando num canto da tela enquanto ele joga, como o picture-in-picture do Chrome, só que melhor.
 
-- [~] **P1** Modo mini: botão na barra e Ctrl+Shift+M, abre sozinho ao trocar de aba ou minimizar, vídeo incorporado e site que proíbe também flutuam, a aba do vídeo não congela (RF-NAV-40) · [FEAT-125](docs/spec/features/125-modo-mini.md)
+- [~] **P1** Modo mini: botão na barra e Ctrl+Shift+M, abre sozinho ao trocar de aba, minimizar ou ir para o jogo, vídeo incorporado e site que proíbe também flutuam, a aba do vídeo não congela (RF-NAV-40) · [FEAT-125](docs/spec/features/125-modo-mini.md)
 - [ ] **P3** Atalho global (funcionar com o jogo em primeiro plano, sem o Glove focado) · FEAT-125 §2
 
 ## Fora de escopo (até nova decisão)

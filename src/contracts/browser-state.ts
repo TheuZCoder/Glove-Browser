@@ -86,6 +86,8 @@ export type TabState = {
   receipt: readonly ReceiptEntry[];
   /** Domínios pegos medindo o aparelho nesta página; bloqueados dali em diante (FEAT-057). */
   fingerprinters: readonly string[];
+  /** A página anunciou a versão `.onion` (só nas janelas Tor): a barra oferece abrir (FEAT-116). */
+  onionLocation: string | null;
   /**
    * Câmera e microfone que a página começou a usar (RF-PRM-04). O Electron não avisa quando a
    * captura termina: a marca fica até a aba trocar de página ou fechar (FEAT-013).

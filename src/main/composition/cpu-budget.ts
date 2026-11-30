@@ -67,8 +67,8 @@ export function createCpuBudget(sources: CpuBudgetSources): CpuBudgetMonitor {
     budgetPercent: () => CPU_BUDGET_PERCENT[sources.profile()],
     isExemptSite: (site) => sources.preferences().cpuUnlimitedSites.includes(site),
     setThrottled: setCpuThrottled,
-    hasPages: () =>
-      sources.tabs().some((manager) => manager.taskTabs().some(({ state }) => state === 'running')),
+    // Página congelada não roda (FEAT-095, FEAT-103): com a janela escondida, nada a medir.
+    hasPages: () => sources.tabs().some((manager) => manager.freezing.hasAwakePage()),
     onChange: sources.publish,
     logger: sources.logger,
     ...withTestInterval(testCpuSampleMs()),

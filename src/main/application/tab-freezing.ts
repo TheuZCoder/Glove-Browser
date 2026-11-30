@@ -6,7 +6,7 @@ import {
 import type { TabView } from './ports';
 import type { SuspendableWindow } from './suspension-scheduler';
 import type { TabHost } from './tab-host';
-import { liveView, suspensionCandidatesOf, type TabRecord } from './tab-record';
+import { liveView, suspensionCandidatesOf, taskTabOf, type TabRecord } from './tab-record';
 
 /**
  * Congelar as abas de fundo de uma janela (FEAT-095), no formato do agendador da suspensão: o
@@ -21,6 +21,11 @@ export type WindowFreezing = SuspendableWindow & {
    * mesmas exceções. Mostrar de novo descongela as que foram congeladas por isso.
    */
   setWindowHidden(hidden: boolean): Promise<void>;
+  /**
+   * Alguma aba tem página rodando e não congelada: só ela pode gastar CPU. Com a janela escondida
+   * e tudo congelado, o orçamento de CPU (FEAT-053) não precisa medir nada.
+   */
+  hasAwakePage(): boolean;
 };
 
 export function tabFreezingOf(
@@ -57,6 +62,8 @@ export function tabFreezingOf(
   };
   return {
     setWindowHidden: (hidden) => (hidden ? hideAll() : revealAll()),
+    hasAwakePage: () =>
+      tabs.some((tab) => taskTabOf(tab, false).state === 'running' && !liveView(tab)?.isFrozen()),
     async suspendInactive(freezeAfterMs) {
       const ids = selectTabsToSuspend(awake(), now(), freezeAfterMs);
       const views = ids.map(viewOf).filter((view) => view !== null);

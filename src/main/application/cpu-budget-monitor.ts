@@ -15,7 +15,7 @@ export type CpuBudgetDependencies = {
   isExemptSite: (site: string) => boolean;
   /** Freia (`true`) ou solta a página. */
   setThrottled: (contentsId: number, throttled: boolean) => Promise<void>;
-  /** Alguma aba de alguma janela tem página aberta. */
+  /** Alguma aba de alguma janela tem página aberta e acordada (não congelada). */
   hasPages: () => boolean;
   onChange: () => void;
   logger: Logger;
@@ -25,7 +25,8 @@ export type CpuBudgetDependencies = {
 
 /**
  * Orçamento de CPU por site (FEAT-053, RF-RES-09). Mede as abas a cada 10 s, só enquanto
- * existe página aberta e o perfil tem limite; freia a que abusar por 30 s e conta à UI.
+ * existe página acordada e o perfil tem limite; freia a que abusar por 30 s e conta à UI. Com
+ * todas as páginas congeladas (janela escondida, FEAT-126), o temporizador para.
  */
 export class CpuBudgetMonitor {
   private timer: ReturnType<typeof setInterval> | null = null;

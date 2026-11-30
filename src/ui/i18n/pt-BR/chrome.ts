@@ -35,9 +35,15 @@ export const chrome = {
     },
     torBadgeTitle:
       'Janela Tor: os sites veem um IP da rede Tor, e nada desta janela é guardado ao fechar',
+    torNewIdentity: 'Nova identidade',
+    torNewIdentityTitle:
+      'Nova identidade: fecha esta janela, abre uma vazia e troca os circuitos do Tor',
   },
   toolbar: {
     proxied: 'Esta janela usa o proxy',
+    onionLocation: '.onion disponível',
+    onionLocationTitle:
+      'Este site tem um endereço .onion: abrir por ele, sem passar por um nó de saída do Tor',
     back: 'Voltar',
     backShortcut: 'Voltar (Alt+←)',
     forward: 'Avançar',

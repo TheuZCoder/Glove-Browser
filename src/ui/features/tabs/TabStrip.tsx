@@ -1,4 +1,4 @@
-import { EyeOff, Globe, Hand, Plus } from 'lucide-react';
+import { EyeOff, Globe, Hand, Plus, RefreshCw } from 'lucide-react';
 import type { TabState } from '../../../contracts/browser-state';
 import type { TorState } from '../../../contracts/tor';
 import { t } from '../../i18n';
@@ -23,23 +23,38 @@ type TabStripProps = {
   /** Arrastar e soltar: a aba vai para a posição `toIndex` (FEAT-015). */
   onMove: (tabId: number, toIndex: number) => void;
   onOpen: () => void;
+  /** Nova identidade na janela Tor (FEAT-116). */
+  onNewTorIdentity: () => void;
 };
 
-/** O selo da janela privada, ou da janela Tor com o estado da conexão. */
-function WindowBadge({ isPrivate, tor }: { isPrivate: boolean; tor: TorState | null }) {
+type WindowBadgeProps = Pick<TabStripProps, 'isPrivate' | 'tor' | 'onNewTorIdentity'>;
+
+/** O selo da janela privada, ou da janela Tor com o estado da conexão e a nova identidade. */
+function WindowBadge({ isPrivate, tor, onNewTorIdentity }: WindowBadgeProps) {
   if (tor) {
     return (
-      <div
-        className="private-badge tor-badge"
-        title={t.tabs.torBadgeTitle}
-        data-testid="tor-badge"
-        data-status={tor.status}
-      >
-        <Globe size={13} />{' '}
-        {tor.status === 'starting'
-          ? t.tabs.torBadge.starting(tor.progress)
-          : t.tabs.torBadge[tor.status]}
-      </div>
+      <>
+        <div
+          className="private-badge tor-badge"
+          title={t.tabs.torBadgeTitle}
+          data-testid="tor-badge"
+          data-status={tor.status}
+        >
+          <Globe size={13} />{' '}
+          {tor.status === 'starting'
+            ? t.tabs.torBadge.starting(tor.progress)
+            : t.tabs.torBadge[tor.status]}
+        </div>
+        <button
+          type="button"
+          className="icon-button tor-new-identity"
+          title={t.tabs.torNewIdentityTitle}
+          aria-label={t.tabs.torNewIdentity}
+          onClick={onNewTorIdentity}
+        >
+          <RefreshCw size={15} />
+        </button>
+      </>
     );
   }
   if (!isPrivate) return null;
@@ -113,6 +128,7 @@ export function TabStrip({
   onShowMenu,
   onMove,
   onOpen,
+  onNewTorIdentity,
 }: TabStripProps) {
   const drag = useTabDrag(tabs.length, onMove);
   const hover = useTabCard();
@@ -155,7 +171,7 @@ export function TabStrip({
       </div>
       <NewTabButton onOpen={onOpen} />
       <div className="tab-spacer" />
-      <WindowBadge isPrivate={isPrivate} tor={tor} />
+      <WindowBadge isPrivate={isPrivate} tor={tor} onNewTorIdentity={onNewTorIdentity} />
       <div className="version">{t.app.versionBadge}</div>
       <HoverCard tabs={tabs} activeTabId={activeTabId} hover={hover} />
     </div>

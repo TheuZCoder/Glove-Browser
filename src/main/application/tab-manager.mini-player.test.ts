@@ -76,12 +76,21 @@ describe('TabManager: modo mini (FEAT-125)', () => {
 
   it('CA-05: minimizar abre o vídeo da aba ativa antes de congelar, e ele não congela', async () => {
     const { manager, video } = await videoTab();
-    await manager.miniPlayers.windowHidden(true);
+    await manager.miniPlayers.windowAway(true);
     await manager.freezing.setWindowHidden(true);
     expect(video.openMiniPlayer).toHaveBeenCalledOnce();
     expect(video.setFrozen).not.toHaveBeenCalled();
 
-    await manager.miniPlayers.windowHidden(false);
+    await manager.miniPlayers.windowAway(false);
+    expect(video.closeMiniPlayer).toHaveBeenCalledOnce();
+  });
+
+  it('CA-07: ir para um jogo (outro programa) abre o vídeo; voltar para o Glove devolve', async () => {
+    const { manager, video } = await videoTab();
+    await manager.miniPlayers.windowAway(true);
+    expect(video.openMiniPlayer).toHaveBeenCalledOnce();
+    expect(manager.snapshot()[0]?.miniPlayer).toBe('open');
+    await manager.miniPlayers.windowAway(false);
     expect(video.closeMiniPlayer).toHaveBeenCalledOnce();
   });
 

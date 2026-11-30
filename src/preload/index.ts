@@ -108,6 +108,7 @@ const api: GloveAPI = {
   },
   tor: {
     retry: () => invoke(InvokeChannel.retryTor),
+    newIdentity: () => invoke(InvokeChannel.newTorIdentity),
   },
   protocols: {
     answer: (promptId, open) => invoke(InvokeChannel.answerExternalProtocol, { promptId, open }),

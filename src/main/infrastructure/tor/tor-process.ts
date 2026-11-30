@@ -72,11 +72,13 @@ export function torProcessLauncher(command: TorCommand): TorLauncher {
         { env, stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true },
       );
       let exited = false;
+      const waiting: (() => void)[] = [];
       const finish = () => {
         if (exited) return;
         exited = true;
         rmSync(dataDirectory, { recursive: true, force: true });
         events.onExit();
+        for (const done of waiting.splice(0)) done();
       };
       createInterface({ input: child.stdout }).on('line', (line) => {
         const progress = bootstrapProgress(line);
@@ -85,9 +87,15 @@ export function torProcessLauncher(command: TorCommand): TorLauncher {
       child.once('error', finish);
       child.once('exit', finish);
       return {
-        stop: () => {
-          child.kill();
-        },
+        stop: () =>
+          new Promise<void>((resolve) => {
+            if (exited) {
+              resolve();
+              return;
+            }
+            waiting.push(resolve);
+            child.kill();
+          }),
       };
     },
   };
