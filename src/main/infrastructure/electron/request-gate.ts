@@ -53,7 +53,7 @@ const isDocument = (resourceType: string) =>
 /**
  * Dono único do `webRequest.onBeforeRequest` de uma sessão. O Electron aceita um só ouvinte por
  * evento; o bloqueador (Ghostery), o corte de rede da aba (FEAT-054), o escudo de formulário
- * (FEAT-055), a dieta de página (FEAT-059) e o modo cofre (FEAT-060) passam por aqui. O ouvinte só existe enquanto
+ * (FEAT-055), a dieta de página (FEAT-059), o modo cofre (FEAT-060) e os incorporados (FEAT-121) passam por aqui. O ouvinte só existe enquanto
  * alguém precisa dele: sem bloqueador, sem aba cortada e sem conteúdo vigiado, nenhum pedido
  * passa por código do Glove.
  */
@@ -71,6 +71,8 @@ export class RequestGate {
   private scriptsOff: ScriptsOffCheck | null = null;
   /** Sites de golpe e malware (FEAT-119): só páginas e frames são conferidos. */
   private danger: RequestInspector | null = null;
+  /** Vídeos e posts incorporados que só carregam ao clicar (FEAT-121): só quadros. */
+  private embeds: RequestInspector | null = null;
   /** O `onHeadersReceived` do bloqueador; também tem um dono só. */
   private headersHandler: HeadersHandler | null = null;
   /** Lê as respostas sem mudar nada (o `Onion-Location` das janelas Tor, FEAT-116). */
@@ -130,6 +132,12 @@ export class RequestGate {
     this.sync();
   }
 
+  /** Passa a conferir (ou para, com `null`) os quadros incorporados (FEAT-121). */
+  setEmbeds(inspector: RequestInspector | null): void {
+    this.embeds = inspector;
+    this.sync();
+  }
+
   /** Passa a conferir (ou para, com `null`) as páginas com JavaScript desligado (FEAT-093). */
   setScriptsOff(check: ScriptsOffCheck | null): void {
     this.scriptsOff = check;
@@ -145,7 +153,8 @@ export class RequestGate {
       this.trimmed.size > 0 ||
       this.vault !== null ||
       this.scriptsOff !== null ||
-      this.danger !== null;
+      this.danger !== null ||
+      this.embeds !== null;
     if (needed === this.installed) return;
     this.installed = needed;
     if (!needed) {
@@ -212,9 +221,14 @@ export class RequestGate {
     );
   }
 
-  /** Página ou frame da lista de perigo (FEAT-119); script de página sem JavaScript (FEAT-093). */
+  /**
+   * Página ou frame da lista de perigo (FEAT-119); incorporado que espera o clique (FEAT-121);
+   * script de página sem JavaScript (FEAT-093).
+   */
   private refusesByType(details: OnBeforeRequestListenerDetails): boolean {
-    if (isDocument(details.resourceType)) return this.danger?.(details) === true;
+    if (isDocument(details.resourceType)) {
+      return this.danger?.(details) === true || this.embeds?.(details) === true;
+    }
     return details.resourceType === 'script' && this.scriptsOff?.(details) === true;
   }
 
