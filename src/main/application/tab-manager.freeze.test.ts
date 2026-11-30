@@ -144,7 +144,7 @@ describe('orçamento de CPU parado com tudo congelado (FEAT-126)', () => {
     expect(manager.freezing.hasAwakePage()).toBe(true);
   });
 
-  it('CA-03: a nova guia não conta como página acordada', async () => {
+  it('CA-03: a nova guia não conta como página acordada', () => {
     const { manager } = setup();
     manager.open();
     expect(manager.freezing.hasAwakePage()).toBe(false);
