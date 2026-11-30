@@ -258,7 +258,10 @@ describe('TabManager: navegação: rastreio, downloads, HTTPS e outros aplicativ
     it('cancelar não abre nada', () => {
       const { manager, surface, openExternal } = withOpener();
       surface.view(0).events.onExternalProtocol('tel:123');
-      manager.pageTools.answerExternalProtocol(manager.pageTools.activeExternalPrompt()?.id ?? 0, false);
+      manager.pageTools.answerExternalProtocol(
+        manager.pageTools.activeExternalPrompt()?.id ?? 0,
+        false,
+      );
       expect(openExternal).not.toHaveBeenCalled();
       expect(manager.pageTools.activeExternalPrompt()).toBeNull();
     });
