@@ -28,3 +28,10 @@ export type TaskList = {
 };
 
 export type TaskTarget = { windowId: number; tabId: number };
+
+/**
+ * A memória de uma aba, para a dica dela (FEAT-118). `memoryKb` é do processo da página, `null`
+ * sem processo (suspensa ou nova guia); `tabs` são as abas que dividem esse processo (FEAT-064).
+ * `windowId` serve para pedir "Suspender" pelo gerenciador de tarefas.
+ */
+export type TabMemory = { windowId: number; memoryKb: number | null; tabs: number };

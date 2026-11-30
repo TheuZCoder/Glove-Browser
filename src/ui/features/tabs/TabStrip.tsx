@@ -1,10 +1,11 @@
 import { EyeOff, Globe, Hand, Plus } from 'lucide-react';
-import { useRef, type KeyboardEvent } from 'react';
 import type { TabState } from '../../../contracts/browser-state';
 import type { TorState } from '../../../contracts/tor';
 import { t } from '../../i18n';
-import { keyTarget } from './tab-order';
+import { TAB_CARD_ID, TabCard } from './TabCard';
 import { TabItem } from './TabItem';
+import { useTabCard } from './use-tab-card';
+import { useTabKeys } from './use-tab-keys';
 import { useTabDrag } from './use-tab-drag';
 
 type TabStripProps = {
@@ -72,6 +73,35 @@ function Logo() {
   );
 }
 
+/** A dica da aba sob o mouse ou o foco (FEAT-118). */
+function HoverCard({
+  tabs,
+  activeTabId,
+  hover,
+}: {
+  tabs: readonly TabState[];
+  activeTabId: number | null;
+  hover: ReturnType<typeof useTabCard>;
+}) {
+  const { card } = hover;
+  const tab = card && tabs.find(({ id }) => id === card.tabId);
+  if (!card || !tab) return null;
+  return (
+    <TabCard
+      tab={tab}
+      isActive={tab.id === activeTabId}
+      left={card.left}
+      memory={card.memory}
+      onSuspend={(memory) => {
+        hover.close();
+        void window.glove.tasks.suspend({ windowId: memory.windowId, tabId: tab.id });
+      }}
+      onMouseEnter={hover.keep}
+      onMouseLeave={hover.hide}
+    />
+  );
+}
+
 export function TabStrip({
   tabs,
   activeTabId,
@@ -85,30 +115,8 @@ export function TabStrip({
   onOpen,
 }: TabStripProps) {
   const drag = useTabDrag(tabs.length, onMove);
-  const tabElements = useRef(new Map<number, HTMLDivElement>());
-
-  /** Teclado no padrão de abas do WAI-ARIA: setas, Home e End trocam de aba; Delete fecha. */
-  const keyDown = (event: KeyboardEvent<HTMLDivElement>, index: number) => {
-    const current = tabs[index];
-    if (!current) return;
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      onActivate(current.id);
-      return;
-    }
-    // A fixada só fecha pelo menu dela (FEAT-090).
-    if (event.key === 'Delete' && !current.pinned) {
-      event.preventDefault();
-      onClose(current.id);
-      return;
-    }
-    const target = keyTarget(event.key, index, tabs.length);
-    const next = target === null ? undefined : tabs[target];
-    if (!next) return;
-    event.preventDefault();
-    onActivate(next.id);
-    tabElements.current.get(next.id)?.focus();
-  };
+  const hover = useTabCard();
+  const keys = useTabKeys(tabs, { onActivate, onClose, onEscape: hover.close });
 
   return (
     <div className="tab-strip">
@@ -122,12 +130,9 @@ export function TabStrip({
             dragging={drag.draggingId === tab.id}
             marker={drag.markerAt(index)}
             drag={(data) => drag.handlersFor(tab.id, index, data)}
-            register={(element) => {
-              if (element) tabElements.current.set(tab.id, element);
-              else tabElements.current.delete(tab.id);
-            }}
+            register={keys.register(tab.id)}
             onKeyDown={(event) => {
-              keyDown(event, index);
+              keys.keyDown(event, index);
             }}
             onActivate={() => {
               onActivate(tab.id);
@@ -137,8 +142,14 @@ export function TabStrip({
             }}
             onToggleMute={onToggleMute}
             onShowMenu={() => {
+              hover.close();
               onShowMenu(tab.id);
             }}
+            onHover={(element) => {
+              if (drag.draggingId === null) hover.show(tab.id, element);
+            }}
+            onHoverEnd={hover.hide}
+            describedBy={hover.card?.tabId === tab.id ? TAB_CARD_ID : undefined}
           />
         ))}
       </div>
@@ -146,6 +157,7 @@ export function TabStrip({
       <div className="tab-spacer" />
       <WindowBadge isPrivate={isPrivate} tor={tor} />
       <div className="version">{t.app.versionBadge}</div>
+      <HoverCard tabs={tabs} activeTabId={activeTabId} hover={hover} />
     </div>
   );
 }

@@ -7,7 +7,7 @@ import type { BackupExportResult, BackupImportResult } from './backup';
 import type { ForgetSitesAfter, ForgottenSitesReport } from './forgotten-sites';
 import type { PermissionDiary } from './permission-diary';
 import type { TabFossil } from './fossil';
-import type { TaskList, TaskTarget } from './tasks';
+import type { TabMemory, TaskList, TaskTarget } from './tasks';
 import type {
   BookmarkExportResult,
   BookmarkImportResult,
@@ -221,6 +221,8 @@ export type GloveAPI = {
     list(): Promise<Result<TaskList>>;
     suspend(target: TaskTarget): Promise<Result<void>>;
     close(target: TaskTarget): Promise<Result<void>>;
+    /** Memória da aba desta janela, para a dica dela (FEAT-118). */
+    tabMemory(tabId: number): Promise<Result<TabMemory | null>>;
   };
   /** O que o próprio Glove pediu à rede nesta execução (FEAT-051). */
   connections: {

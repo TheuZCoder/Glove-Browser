@@ -6,6 +6,7 @@ const tab = (id: number, extra: Partial<TabMenuTab> = {}): TabMenuTab => ({
   pinned: false,
   muted: false,
   isNewTab: false,
+  isSuspended: false,
   ...extra,
 });
 
@@ -27,15 +28,18 @@ describe('tabsToClose (FEAT-090)', () => {
 });
 
 describe('tabMenuEntries (FEAT-090)', () => {
+  const menu = (tabs: TabMenuTab[], id: number, canReopenClosed = false, activeId = 1) =>
+    tabMenuEntries(tabs, id, { canReopenClosed, activeId });
   const labels = (entries: ReturnType<typeof tabMenuEntries>) =>
     entries.map((entry) => entry && `${entry.label}${entry.enabled ? '' : ' (off)'}`);
 
   it('aba comum com outras ao lado', () => {
-    expect(labels(tabMenuEntries([tab(1), tab(2)], 1, false))).toEqual([
+    expect(labels(menu([tab(1), tab(2)], 1))).toEqual([
       'Recarregar',
       'Duplicar',
       'Fixar aba',
       'Silenciar site',
+      'Suspender (libera a memória) (off)',
       null,
       'Fechar aba',
       'Fechar outras abas',
@@ -46,7 +50,7 @@ describe('tabMenuEntries (FEAT-090)', () => {
   });
 
   it('fixada e silenciada trocam o texto; sozinha, não fecha outras', () => {
-    const entries = labels(tabMenuEntries([tab(1, { pinned: true, muted: true })], 1, true));
+    const entries = labels(menu([tab(1, { pinned: true, muted: true })], 1, true));
     expect(entries).toContain('Soltar aba');
     expect(entries).toContain('Devolver o som do site');
     expect(entries).toContain('Fechar outras abas (off)');
@@ -54,16 +58,26 @@ describe('tabMenuEntries (FEAT-090)', () => {
   });
 
   it('nova guia não fixa, não duplica nem recarrega', () => {
-    const entries = labels(tabMenuEntries([tab(1, { isNewTab: true })], 1, false));
-    expect(entries.slice(0, 4)).toEqual([
+    const entries = labels(menu([tab(1, { isNewTab: true })], 1));
+    expect(entries.slice(0, 5)).toEqual([
       'Recarregar (off)',
       'Duplicar (off)',
       'Fixar aba (off)',
       'Silenciar site (off)',
+      'Suspender (libera a memória) (off)',
     ]);
   });
 
   it('aba que fechou não tem menu', () => {
-    expect(tabMenuEntries([tab(1)], 2, false)).toEqual([]);
+    expect(menu([tab(1)], 2)).toEqual([]);
+  });
+
+  it('FEAT-118: suspende a aba de fundo com página, não a ativa nem a já suspensa', () => {
+    const tabs = [tab(1), tab(2), tab(3, { isSuspended: true })];
+    const suspend = (id: number) =>
+      menu(tabs, id).find((entry) => entry?.command === 'suspend')?.enabled;
+    expect(suspend(1)).toBe(false);
+    expect(suspend(2)).toBe(true);
+    expect(suspend(3)).toBe(false);
   });
 });

@@ -186,6 +186,7 @@ export const invokeInputSchemas = {
   'tasks:list': noInput,
   'tasks:suspend': v.strictObject({ windowId: tabId, tabId }),
   'tasks:close': v.strictObject({ windowId: tabId, tabId }),
+  'tasks:tab-memory': tabId,
   'connections:list': noInput,
   'tabs:fossil': noInput,
   'tabs:open-reader': noInput,
