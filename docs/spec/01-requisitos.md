@@ -132,6 +132,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-RES-19 | Dica da aba com memória | S | 20 | Meio segundo com o mouse ou o foco numa aba mostra título inteiro, site e a memória do processo dela ("em K abas" quando dividido) lida uma vez; "Suspender" na dica e no menu da aba; a suspensa diz que não gasta memória (FEAT-118) |
 | RF-RES-20 | Guardar as abas da janela | S | 20 | Ctrl+Shift+G ou o menu da aba guarda as abas da janela (menos fixadas) num grupo e fecha todas; a página "Abas guardadas" abre uma, todas ou apaga; abrir põe a aba esperando com o título guardado; a janela privada não guarda (FEAT-120) |
 | RF-RES-21 | Incorporados só ao clicar | M | 20 | Vídeo, post, mapa ou comentários de YouTube, Vimeo, TikTok, X, Instagram, Facebook, Google Maps e Disqus dentro de outra página não carregam: um retângulo do mesmo tamanho com "Carregar vídeo do YouTube" carrega só aquele; vale onde a proteção vale (FEAT-121) |
+| RF-RES-22 | Vídeo pela placa de vídeo | M | 20 | Fora do perfil Desempenho, as famílias de vídeo (AV1, VP9, H.264) que o computador decodificaria no processador "não tocam" para a página quando outra vai para a placa; o site escolhe essa outra (FEAT-122) |
 
 ### DAT — Dados do usuário
 

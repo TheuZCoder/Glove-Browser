@@ -10,6 +10,7 @@ import { cpuBudgetHandlers, createCpuBudget } from './cpu-budget';
 import { createPageDiet } from './page-diet';
 import type { BrowserRuntime } from './runtime';
 import { createTabSuspension } from './tab-suspension';
+import { watchVideoCodecs } from './video-codecs';
 
 export type ResourceGuardSources = {
   runtimes: () => Iterable<BrowserRuntime>;
@@ -25,8 +26,8 @@ export type ResourceGuardSources = {
 
 /**
  * O que segura o uso de recursos pelo perfil: suspensão de abas (FEAT-007, FEAT-045),
- * orçamento de CPU (FEAT-053) e dieta de página (FEAT-059). Na bateria, o Equilíbrio usa as
- * regras do Economia (FEAT-080).
+ * orçamento de CPU (FEAT-053), dieta de página (FEAT-059) e vídeo pela placa (FEAT-122). Na
+ * bateria, o Equilíbrio usa as regras do Economia (FEAT-080).
  */
 export function createResourceGuards(sources: ResourceGuardSources) {
   const { preferences, publish, logger, power = electronPowerSource() } = sources;
@@ -36,6 +37,7 @@ export function createResourceGuards(sources: ResourceGuardSources) {
       batterySaver: preferences().batterySaver,
       onBattery: power.onBattery(),
     });
+  watchVideoCodecs(profile);
   const cpuBudget = createCpuBudget({ tabs, preferences, profile, publish, logger });
   const tabSuspension = createTabSuspension({
     tabs,
