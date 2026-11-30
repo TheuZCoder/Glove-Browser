@@ -56,3 +56,26 @@ test('CA-06/CA-07: a barra mostra o nome internacional legítimo em Unicode; o d
   await expect(ui.getByRole('img', { name: /^Endereço disfarçado/ })).toBeVisible();
   await expect(bar).toHaveValue(disguised);
 });
+
+test('CA-08: a sugestão que leva ao domínio disfarçado mostra o aviso; a comum não', async ({
+  glove: { ui },
+  server,
+}) => {
+  await navigate(ui, server.url('/', CYRILLIC_APPLE));
+  await expect(ui.getByRole('img', { name: /^Endereço disfarçado/ })).toBeVisible();
+  await navigate(ui, server.url('/', 'apple.test'));
+  await expect(ui.getByRole('img', { name: /Endereço disfarçado/ })).toBeHidden();
+
+  // As duas páginas se chamam "Entrar": o título não diz qual é a falsa, o aviso diz.
+  await ui.getByRole('combobox', { name: 'Barra de endereço' }).fill('entrar');
+  const list = ui.getByRole('listbox', { name: 'Sugestões do histórico e dos favoritos' });
+  await expect(list.getByRole('option')).toHaveCount(2);
+  const disguised = list.getByRole('option', { name: /Endereço disfarçado: аррӏе\.test/ });
+  await expect(disguised).toHaveCount(1);
+  await expect(disguised).toContainText('Disfarçado');
+  await expect(disguised).not.toContainText(CYRILLIC_APPLE);
+  const genuine = list.getByRole('option').filter({ hasText: '//apple.test' });
+  await expect(genuine).toHaveCount(1);
+  await expect(genuine).not.toContainText('Disfarçado');
+  expect(await violations(ui)).toEqual([]);
+});
