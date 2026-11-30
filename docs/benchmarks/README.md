@@ -187,6 +187,25 @@ Item 12: a linha do tempo da partida. Marcas de tempo temporárias em `start()` 
 
 A partida é quase toda do Chromium: o Electron até o `ready` e o processo da interface. O código do Glove em `start()` é menos de 1/6 do total, e o bloqueador já fica pronto junto da interface, antes de qualquer página da web.
 
+## Medido em 2026-11-30 (4ª rodada de propostas)
+
+Item 12: o V8 econômico (`--js-flags=--optimize-for-size`) no perfil Economia. Build de produção, listas de filtros reais, `GLOVE_BENCHMARK_ARGS="--js-flags=--optimize-for-size"`, duas rodadas de cada lado na mesma máquina (4 núcleos, Xvfb):
+
+| Cenário | Sem a opção | Com a opção | Diferença |
+|---|---|---|---|
+| 10 abas carregadas (PSS) | 434,3 / 433,4 MB | 430,2 / 430,0 MB | −0,8% |
+| 30 abas carregadas (PSS) | 664,2 / 667,9 MB | 658,5 / 662,2 MB | −0,9% |
+| Só os processos das 30 abas | 416,6 / 419,8 MB | 417,6 / 419,6 MB | 0 |
+| Carga de JavaScript na página | 96 / 109 ms | 154 / 129 ms | +38% |
+
+| Ideia | Resultado | Decisão |
+|---|---|---|
+| V8 com `--optimize-for-size` só no perfil Economia (item 12 de `PROPOSTAS-RODADA-4.md`) | Menos de 1% de RAM no total, nada nos processos das abas, e o JavaScript das páginas 38% mais lento | Descartado: a regra era ganhar ao menos 3% da RAM com 30 abas sem piorar o carregamento mais de 10% |
+
+O que a opção poupa é código compilado, pouco perto do resto de um processo de aba (Blink, layout, GPU). Os sites pesados que a proposta citava não entram aqui porque o benchmark não sai para a internet; com eles o JavaScript pesa mais, e a lentidão também.
+
+Item 2 (FEAT-121), vídeos e posts incorporados só ao clicar: uma página com 3 `iframe`s de outros sites, vazios, Electron 45, 4 s depois de abrir. Com os quadros carregados, 7 processos e 680 a 689 MB somados; com os quadros parados no portão de pedidos, 4 processos e 441 MB. Cada quadro parado é um processo a menos.
+
 ## Limites conhecidos
 
 - Ainda não roda na CI: os números dependem da máquina, e o GitHub Actions do repositório não está iniciando os jobs (2026-11-24). A comparação com `GLOVE_BENCHMARK_BASELINE` já falha com regressão acima de 10% quando for ligada.
