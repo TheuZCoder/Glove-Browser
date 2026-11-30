@@ -276,13 +276,14 @@ export function suspensionCandidateOf(
 /** As abas da janela para as regras de suspensão, com a câmera e o microfone de cada página. */
 export function suspensionCandidatesOf(
   tabs: readonly TabRecord[],
-  activeId: number | null,
+  /** A aba está na frente: a ativa e, na tela dividida, a outra metade (FEAT-123). */
+  isFront: (id: number) => boolean,
   usesCameraOrMicrophone: ((contentsId: number, url: string) => boolean) | undefined,
 ): SuspensionCandidate[] {
   return tabs.map((tab) =>
     suspensionCandidateOf(
       tab,
-      tab.id === activeId,
+      isFront(tab.id),
       (view) => usesCameraOrMicrophone?.(view.contentsId, tab.url) ?? false,
     ),
   );

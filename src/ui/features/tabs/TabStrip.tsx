@@ -15,6 +15,9 @@ type TabStripProps = {
   /** Conexão à rede Tor, só na janela Tor (FEAT-035). */
   tor: TorState | null;
   onActivate: (tabId: number) => void;
+  /** As duas abas da tela dividida, se houver; Ctrl+clique divide com a ativa (FEAT-123). */
+  splitIds: readonly number[];
+  onSplit: (tabId: number) => void;
   onClose: (tabId: number) => void;
   /** Silencia ou devolve o som da aba (FEAT-077). */
   onToggleMute: (tabId: number) => void;
@@ -123,6 +126,8 @@ export function TabStrip({
   isPrivate,
   tor,
   onActivate,
+  splitIds,
+  onSplit,
   onClose,
   onToggleMute,
   onShowMenu,
@@ -150,8 +155,10 @@ export function TabStrip({
             onKeyDown={(event) => {
               keys.keyDown(event, index);
             }}
-            onActivate={() => {
-              onActivate(tab.id);
+            inSplit={splitIds.includes(tab.id)}
+            onActivate={(split) => {
+              if (split && tab.id !== activeTabId) onSplit(tab.id);
+              else onActivate(tab.id);
             }}
             onClose={() => {
               onClose(tab.id);

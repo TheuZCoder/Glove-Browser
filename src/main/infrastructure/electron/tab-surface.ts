@@ -8,6 +8,7 @@ import type { NavigationEntry } from 'electron';
 import type { TabFossil } from '../../../contracts/fossil';
 import type {
   PopupContents,
+  SplitViews,
   TabHistory,
   TabSurface,
   TabView,
@@ -22,10 +23,8 @@ import { requestGateOf } from './request-gate';
 import { pageBounds } from './page-bounds';
 import { loadFavicon } from './page-favicon';
 import { setPageFrozen } from './page-freeze';
+import { forwardPageEvents } from './page-events';
 import { closeMiniPlayer, followMiniPlayer, openMiniPlayer } from './page-mini-player';
-
-/** Código do Chromium para navegação cancelada (comum em redirects); não é erro para o usuário. */
-const ERR_ABORTED = -3;
 
 /** Histórico guardado de uma aba suspensa; o Electron recria a aba a partir dele. */
 type SavedHistory = { entries: NavigationEntry[]; index: number };
@@ -257,6 +256,8 @@ export class ElectronTabSurface implements TabSurface {
   private sidePanelOpen = false;
   /** A aba cuja página está em tela cheia (BUG-006); só uma por janela. */
   private fullscreenView: ElectronTabView | null = null;
+  /** Tela dividida (FEAT-123): as duas views e a proporção da esquerda. */
+  private split: SplitViews | null = null;
 
   constructor(private readonly options: ElectronTabSurfaceOptions) {
     options.window.on('resize', () => {
@@ -328,6 +329,19 @@ export class ElectronTabSurface implements TabSurface {
     for (const view of this.shown) this.applyBounds(view);
   }
 
+  setSplit(split: SplitViews | null): void {
+    const current = this.split;
+    if (
+      current?.left === split?.left &&
+      current?.right === split?.right &&
+      current?.ratio === split?.ratio
+    ) {
+      return;
+    }
+    this.split = split;
+    for (const view of this.shown) this.applyBounds(view);
+  }
+
   private layout(): void {
     for (const view of this.views) this.applyBounds(view);
   }
@@ -339,8 +353,16 @@ export class ElectronTabSurface implements TabSurface {
       pageBounds(width, height, {
         sidePanelOpen: this.sidePanelOpen,
         fullscreen: view === this.fullscreenView,
+        split: this.halfOf(view),
       }),
     );
+  }
+
+  private halfOf(view: ElectronTabView): { half: 'left' | 'right'; ratio: number } | undefined {
+    const { split } = this;
+    if (split?.left === view) return { half: 'left', ratio: split.ratio };
+    if (split?.right === view) return { half: 'right', ratio: split.ratio };
+    return undefined;
   }
 
   /**
@@ -353,6 +375,9 @@ export class ElectronTabSurface implements TabSurface {
       if (!this.shown.has(view)) return;
       this.fullscreenView = view;
       this.applyBounds(view);
+      // Na tela dividida, a página em tela cheia fica por cima da outra metade (FEAT-123).
+      if (!this.options.window.isDestroyed())
+        this.options.window.contentView.addChildView(view.native);
     });
     contents.on('leave-html-full-screen', () => {
       if (this.fullscreenView !== view) return;
@@ -402,40 +427,6 @@ export class ElectronTabSurface implements TabSurface {
       if (this.options.onKeyInput(input)) event.preventDefault();
     });
   }
-}
-
-/** Repassa ao gerenciador o que a página informa: título, carregamento, navegação e busca. */
-function forwardPageEvents(contents: WebContents, events: TabViewEvents): void {
-  contents.on('page-title-updated', (_event, title) => {
-    events.onTitleChanged(title);
-  });
-  contents.on('did-start-loading', () => {
-    events.onLoadingStarted();
-  });
-  contents.on('did-stop-loading', () => {
-    events.onLoadingStopped();
-  });
-  contents.on('did-navigate', () => {
-    events.onNavigated();
-  });
-  contents.on('did-navigate-in-page', () => {
-    events.onNavigated();
-  });
-  contents.on('did-start-navigation', (details) => {
-    if (details.isMainFrame) {
-      events.onDocumentNavigationStarted({ isSameDocument: details.isSameDocument });
-    }
-  });
-  contents.on('page-favicon-updated', (_event, favicons) => {
-    events.onFaviconsFound(favicons);
-  });
-  contents.on('found-in-page', (_event, result) => {
-    events.onFindResult({ activeMatch: result.activeMatchOrdinal, matches: result.matches });
-  });
-  contents.on('did-fail-load', (...[, code, description, validatedUrl, isMainFrame]) => {
-    if (code === ERR_ABORTED || !isMainFrame) return;
-    events.onLoadFailed(validatedUrl, description);
-  });
 }
 
 /** Queda e travamento do processo da página (FEAT-044). */

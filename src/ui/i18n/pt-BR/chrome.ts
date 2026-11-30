@@ -17,6 +17,10 @@ export const chrome = {
     audibleDescription: 'Tocando som',
     mutedDescription: 'Silenciada',
     pinnedDescription: 'Fixada',
+    splitDescription: 'Na tela dividida',
+    splitDivider: 'Divisória entre as duas abas',
+    splitDividerHint:
+      'Arraste, ou use as setas, para mudar o tamanho das metades; clique duas vezes para igualar',
     card: {
       suspended: 'Suspensa: não gasta memória',
       measuring: 'Medindo a memória…',

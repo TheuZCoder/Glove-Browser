@@ -30,7 +30,7 @@ export type WindowFreezing = SuspendableWindow & {
 
 export function tabFreezingOf(
   tabs: readonly TabRecord[],
-  activeId: () => number | null,
+  isFront: (id: number) => boolean,
   { options, find, now }: Pick<TabHost, 'options' | 'find' | 'now'>,
 ): WindowFreezing {
   const viewOf = (id: number) => {
@@ -38,7 +38,7 @@ export function tabFreezingOf(
     return tab ? liveView(tab) : null;
   };
   const awake = () =>
-    suspensionCandidatesOf(tabs, activeId(), options.usesCameraOrMicrophone).map((candidate) => {
+    suspensionCandidatesOf(tabs, isFront, options.usesCameraOrMicrophone).map((candidate) => {
       const view = viewOf(candidate.id);
       const url = find(candidate.id)?.url ?? '';
       const freezable =

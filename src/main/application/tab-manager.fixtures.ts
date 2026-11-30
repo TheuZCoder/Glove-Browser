@@ -3,6 +3,7 @@ import type { TabFossil } from '../../contracts/fossil';
 import type {
   Logger,
   PopupContents,
+  SplitViews,
   TabHistory,
   TabSurface,
   TabView,
@@ -130,6 +131,10 @@ export class FakeSurface implements TabSurface {
   }
   setSidePanel(open: boolean): void {
     this.sidePanelOpen = open;
+  }
+  split: SplitViews | null = null;
+  setSplit(split: SplitViews | null): void {
+    this.split = split;
   }
   historyOf({ url }: { url: string; title: string }): TabHistory {
     return { kind: 'tab-history', state: url };

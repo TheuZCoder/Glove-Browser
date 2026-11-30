@@ -62,6 +62,8 @@ export type TabViewEvents = {
   onFaviconsFound(urls: readonly string[]): void;
   /** Um vídeo começou, parou, ou entrou ou saiu do modo mini (FEAT-125). */
   onMiniPlayerChanged(state: MiniPlayerState): void;
+  /** A página ganhou o foco (clique, Tab): na tela dividida, a metade vira a ativa (FEAT-123). */
+  onFocused(): void;
 };
 
 /**
@@ -146,6 +148,8 @@ export type TabView = {
 };
 
 /** Cria abas e controla quais aparecem na janela. */
+export type SplitViews = { left: TabView; right: TabView; ratio: number };
+
 export type TabSurface = {
   /** Cria a view de uma aba; com `popup`, a view mostra o conteúdo já criado para ele. */
   createView(events: TabViewEvents, popup?: PopupContents): TabView;
@@ -155,6 +159,8 @@ export type TabSurface = {
   capture(view: TabView): Promise<string>;
   /** Com `open`, a página encolhe para um painel da barra caber ao lado dela (FEAT-075). */
   setSidePanel(open: boolean): void;
+  /** Tela dividida (FEAT-123): as duas views e a proporção da esquerda; `null` desfaz. */
+  setSplit(split: SplitViews | null): void;
   /** Histórico de uma página só, para uma aba restaurada que carrega ao ser aberta (FEAT-024). */
   historyOf(page: { url: string; title: string }): TabHistory;
 };
