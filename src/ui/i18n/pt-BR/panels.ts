@@ -133,7 +133,7 @@ export const panels = {
       'clipboard-read': 'Ler o que você copiou (área de transferência)',
       midi: 'Usar os seus dispositivos MIDI',
     } satisfies Record<PermissionKind, string>,
-    allowOnce: 'Permitir desta vez',
+    allow: 'Permitir desta vez',
     allowAlways: 'Sempre neste site',
     block: 'Bloquear',
     privateNote: 'Janela privada: a sua escolha não é guardada.',
