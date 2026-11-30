@@ -320,12 +320,7 @@ const browsingSessions = createBrowsingSessions({
   preferences: () => preferences,
   tabManagers: () => [...runtimes.values()].map(({ tabs }) => tabs),
   publish: publishState,
-  onPrepared: [
-    resources.sessionPrepared,
-    vault.sessionPrepared,
-    dangerousSites.sessionPrepared,
-    pageGuards.sessionPrepared,
-  ],
+  onPrepared: [resources, vault, dangerousSites, pageGuards].map((part) => part.sessionPrepared),
   logger,
 });
 
