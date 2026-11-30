@@ -18,7 +18,7 @@ O Matheus quer assistir a um vídeo, principalmente do YouTube, numa janelinha n
 
 **Objetivo:** com um vídeo tocando, um botão na barra de endereço ou Ctrl+Shift+M põem o vídeo numa janelinha sempre por cima, no canto da tela. Melhor que o do Chrome:
 
-- abre sozinho ao trocar de aba ou minimizar a janela com o vídeo tocando, e volta para a página quando o usuário volta para a aba ("Modo mini automático", ligado por padrão, em Configurações > Geral > Vídeos);
+- abre sozinho ao trocar de aba, minimizar a janela ou ir para outro programa (o jogo em primeiro plano, em janela ou em tela cheia sem bordas) com o vídeo tocando, e volta para a página quando o usuário volta para o Glove e para a aba ("Modo mini automático", ligado por padrão, em Configurações > Geral > Vídeos);
 - funciona no vídeo incorporado de outro site (o player do YouTube num blog fica num iframe) e no site que proíbe (`disablePictureInPicture`): quem decide é o usuário;
 - escolhe sozinho o vídeo certo: o maior tocando, não o anúncio pequeno nem o vídeo mudo do cabeçalho;
 - a aba do vídeo flutuante nunca congela (FEAT-095, FEAT-103) nem é suspensa (FEAT-007), mesmo sem som.
@@ -42,6 +42,7 @@ O Matheus quer assistir a um vídeo, principalmente do YouTube, numa janelinha n
 | CA-04 | Opção desligada ou vídeo pausado | O usuário troca de aba | Nada abre | unitário |
 | CA-05 | Vídeo tocando na aba ativa | A janela minimiza | O vídeo flutua antes de a janela congelar as abas, e a aba dele não congela nem é suspensa; ao voltar, o vídeo volta | unitário · manual |
 | CA-06 | Vídeo flutuando | A aba abre outra página | O estado volta a "sem vídeo" | unitário |
+| CA-07 | Opção ligada e vídeo tocando | O usuário clica no jogo (outro programa pega o foco, sem minimizar) | O vídeo flutua por cima do jogo e continua tocando; voltar para o Glove devolve. Ir para outra janela do Glove não conta | unitário · manual |
 
 ## 5. Comportamento e interface
 
@@ -70,7 +71,8 @@ O Matheus quer assistir a um vídeo, principalmente do YouTube, numa janelinha n
 | `application` | `tab-mini-player.ts`, `tab-manager.ts`, `tab-record.ts`, `tab-events.ts` | Quando abrir e fechar; a aba flutuando conta como "tocando" para o congelamento e a suspensão |
 | `infrastructure` | `electron/page-mini-player.ts`, `tab-surface.ts` | Scripts nos quadros (`WebFrameMain.executeJavaScript`, com gesto do usuário para o Chromium deixar abrir) e escuta dos avisos |
 | `preload` | `page/mini-player.ts` | Avisa quando o vídeo entra ou sai da janelinha por conta própria ("voltar para a aba", botão do site) |
-| `composition` | `window-lifecycle.ts` | Ao minimizar: primeiro o modo mini, depois o congelamento da janela |
+| `infrastructure` | `electron/window-focus.ts` | Avisa quando o foco sai para outro programa e quando volta |
+| `composition` | `window-lifecycle.ts` | Ao minimizar: primeiro o modo mini, depois o congelamento da janela; ao perder o foco para outro programa, o modo mini |
 | `ui` | `AddressBar.tsx`, `PreferenceSections.tsx` (`VideoSection`), catálogo das configurações | Botão e chave |
 
 ### 6.2 Contratos IPC
@@ -107,7 +109,7 @@ O Matheus quer assistir a um vídeo, principalmente do YouTube, numa janelinha n
 ## 11. Homologação
 
 - [ ] No Windows, YouTube tocando, Ctrl+Shift+M: a janelinha aparece no canto e fica por cima de um jogo em tela cheia sem bordas
-- [ ] Trocar de aba e minimizar abrem sozinho; voltar devolve o vídeo
+- [ ] Trocar de aba, minimizar e clicar num jogo em janela ou tela cheia sem bordas abrem sozinho; voltar devolve o vídeo
 - [ ] O vídeo continua tocando minimizado por mais de 5 minutos no perfil Economia (não congela)
 - [ ] O botão "voltar para a aba" da janelinha devolve o vídeo e o botão da barra apaga
 - **Homologado por / data:**
@@ -117,3 +119,4 @@ O Matheus quer assistir a um vídeo, principalmente do YouTube, numa janelinha n
 | Data | Mudança |
 |---|---|
 | 2026-11-30 | Criação e implementação, a pedido do Matheus |
+| 2026-11-30 | Também abre quando outro programa (o jogo) pega o foco, sem minimizar (CA-07), a pedido do Matheus |

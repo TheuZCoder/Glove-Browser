@@ -175,7 +175,7 @@ export const settings = {
       title: 'Vídeos',
       autoMiniPlayer: 'Modo mini automático',
       autoMiniPlayerHint:
-        'Ao trocar de aba ou minimizar a janela com um vídeo tocando, ele continua numa janelinha por cima de tudo, no canto da tela. Volta para a página quando você volta para a aba. O botão da barra e Ctrl+Shift+M abrem e fecham quando quiser.',
+        'Ao trocar de aba, minimizar ou ir para outro programa (um jogo, por exemplo) com um vídeo tocando, ele continua numa janelinha por cima de tudo, no canto da tela. Volta para a página quando você volta para o Glove e para a aba. O botão da barra e Ctrl+Shift+M abrem e fecham quando quiser.',
     },
     startup: {
       title: 'Ao abrir o Glove',
