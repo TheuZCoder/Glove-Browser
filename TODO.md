@@ -324,6 +324,7 @@ Os 12 itens de [docs/PROPOSTAS-RODADA-3.md](docs/PROPOSTAS-RODADA-3.md), todos p
 Os 12 itens de [docs/PROPOSTAS-RODADA-4.md](docs/PROPOSTAS-RODADA-4.md), todos pedidos pelo Matheus; um PR por item.
 
 - [~] **P1** Sem as APIs de anúncio do Chromium: Topics, Protected Audience e `<fencedframe>` desligados (RF-PRV-29) · [FEAT-113](docs/spec/features/113-sem-apis-de-anuncio.md)
+- [~] **P2** A faxina dos sites esquecidos tira também as permissões lembradas (RF-PRV-31) · [FEAT-115](docs/spec/features/115-faxina-tira-permissoes.md)
 
 ## Fora de escopo (até nova decisão)
 

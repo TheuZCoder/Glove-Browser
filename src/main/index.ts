@@ -278,6 +278,8 @@ const siteData = createSiteData({
   bookmarks: () => bookmarks,
   runtimes: () => runtimes.values(),
   preferences: () => preferences,
+  // Criado logo abaixo; a faxina só roda depois da partida.
+  permissions: () => permissions,
   logger,
 });
 
