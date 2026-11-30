@@ -37,7 +37,15 @@ export function createResourceGuards(sources: ResourceGuardSources) {
       onBattery: power.onBattery(),
     });
   const cpuBudget = createCpuBudget({ tabs, preferences, profile, publish, logger });
-  const tabSuspension = createTabSuspension({ tabs, resourceProfile: profile, logger });
+  const tabSuspension = createTabSuspension({
+    tabs,
+    resourceProfile: profile,
+    logger,
+    // Janela escondida com tudo congelado: o orçamento de CPU para de medir (FEAT-126).
+    onWindowFrozen: () => {
+      cpuBudget.reschedule();
+    },
+  });
   const pageDiet = createPageDiet({
     sessions: sources.sessions,
     profile,

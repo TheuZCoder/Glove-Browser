@@ -68,6 +68,8 @@ export class RequestGate {
   private scriptsOff: ScriptsOffCheck | null = null;
   /** O `onHeadersReceived` do bloqueador; também tem um dono só. */
   private headersHandler: HeadersHandler | null = null;
+  /** Lê as respostas sem mudar nada (o `Onion-Location` das janelas Tor, FEAT-116). */
+  private headersObserver: ((details: OnHeadersReceivedListenerDetails) => void) | null = null;
   private installed = false;
   private headersInstalled = false;
 
@@ -111,6 +113,12 @@ export class RequestGate {
     this.sync();
   }
 
+  /** Passa a ler (ou para, com `null`) as respostas, sem mudá-las. */
+  setHeadersObserver(observer: ((details: OnHeadersReceivedListenerDetails) => void) | null): void {
+    this.headersObserver = observer;
+    this.syncHeaders();
+  }
+
   /** Passa a conferir (ou para, com `null`) as páginas com JavaScript desligado (FEAT-093). */
   setScriptsOff(check: ScriptsOffCheck | null): void {
     this.scriptsOff = check;
@@ -138,7 +146,8 @@ export class RequestGate {
   }
 
   private syncHeaders(): void {
-    const needed = this.headersHandler !== null || this.scriptsOff !== null;
+    const needed =
+      this.headersHandler !== null || this.scriptsOff !== null || this.headersObserver !== null;
     if (needed === this.headersInstalled) return;
     this.headersInstalled = needed;
     if (!needed) {
@@ -154,6 +163,7 @@ export class RequestGate {
     details: OnHeadersReceivedListenerDetails,
     callback: (response: HeadersReceivedResponse) => void,
   ): void {
+    this.headersObserver?.(details);
     const isDocument = details.resourceType === 'mainFrame' || details.resourceType === 'subFrame';
     const noScripts = isDocument && this.scriptsOff?.(details) === true;
     const finish = (response: HeadersReceivedResponse) => {

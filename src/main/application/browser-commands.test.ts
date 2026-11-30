@@ -38,7 +38,7 @@ function dependencies() {
   const toggleMiniPlayer = vi.fn(() => Promise.resolve());
   const miniPlayers = {
     toggle: toggleMiniPlayer,
-    windowHidden: vi.fn(),
+    windowAway: vi.fn(),
     switched: vi.fn(),
   };
   const all: BrowserCommandDependencies = { tabs: { ...tabs, miniPlayers }, ...window };

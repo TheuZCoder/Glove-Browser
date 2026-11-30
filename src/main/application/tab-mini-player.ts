@@ -11,10 +11,11 @@ export type MiniPlayers = {
   /** Abre ou fecha o modo mini do vídeo da aba ativa. */
   toggle(): Promise<void>;
   /**
-   * A janela foi minimizada (`true`) ou voltou: o vídeo tocando na aba ativa flutua e volta para
-   * a página, como ao trocar de aba. Termina antes de a janela congelar as abas (FEAT-103).
+   * O usuário saiu da janela (`true`): minimizou ou foi para outro programa, como um jogo. O vídeo
+   * tocando na aba ativa flutua, como ao trocar de aba, e volta para a página quando ele volta.
+   * Ao minimizar, termina antes de a janela congelar as abas (FEAT-103).
    */
-  windowHidden(hidden: boolean): Promise<void>;
+  windowAway(away: boolean): Promise<void>;
   /** O usuário trocou de aba: a que saiu da frente pode flutuar e a que voltou, recolher. */
   switched(from: TabRecord | undefined, to: TabRecord): Promise<void>;
 };
@@ -49,9 +50,9 @@ export function miniPlayersOf(
       const tab = active();
       if (tab) await (tab.miniPlayer === 'open' ? close(tab) : open(tab, false));
     },
-    windowHidden: async (hidden) => {
+    windowAway: async (away) => {
       const tab = active();
-      if (tab) await (hidden ? left(tab) : arrived(tab));
+      if (tab) await (away ? left(tab) : arrived(tab));
     },
     switched: async (from, to) => {
       await Promise.all([from && left(from), arrived(to)]);

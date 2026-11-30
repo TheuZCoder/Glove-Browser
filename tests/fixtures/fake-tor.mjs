@@ -4,6 +4,7 @@
 //   responde com uma página cujo título é `tor:<nome pedido>|<IPs vistos pelo WebRTC>`.
 // - FAKE_TOR_LOG: anota cada nome pedido, um por linha.
 // - FAKE_TOR_CONTROL: arquivo lido ao iniciar; se contém "fail", o tor falso sai com erro.
+// - FAKE_TOR_STARTS: ganha uma linha a cada vez que o tor falso sobe (FEAT-116).
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { connect, createServer } from 'node:net';
 
@@ -14,6 +15,7 @@ const target = Number(process.env.FAKE_TOR_TARGET ?? 0);
 const log = process.env.FAKE_TOR_LOG;
 const control = process.env.FAKE_TOR_CONTROL;
 if (process.env.FAKE_TOR_FAIL === '1') process.exit(1);
+if (process.env.FAKE_TOR_STARTS) appendFileSync(process.env.FAKE_TOR_STARTS, 'start\n');
 if (control && existsSync(control) && readFileSync(control, 'utf8').includes('fail')) {
   process.exit(1);
 }

@@ -14,6 +14,8 @@ export type TabSuspensionOptions = {
   tabs: () => Iterable<TabManager>;
   resourceProfile: () => ResourceProfile;
   logger: Logger;
+  /** As abas de uma janela congelaram ou acordaram junto com ela (FEAT-103, FEAT-126). */
+  onWindowFrozen?: () => void;
 };
 
 /** O que o resto do principal vê: as abas ou o perfil mudaram, ou a janela sumiu. */
@@ -41,6 +43,7 @@ export function createTabSuspension({
   tabs,
   resourceProfile,
   logger,
+  onWindowFrozen,
 }: TabSuspensionOptions): TabSuspension {
   const testLimit = testSuspendAfterMs();
   const byTime = new SuspensionScheduler({
@@ -93,7 +96,10 @@ export function createTabSuspension({
         .catch((error: unknown) => {
           logger.error('Glove: falha ao congelar a janela escondida.', error);
         })
-        .finally(reschedule);
+        .finally(() => {
+          reschedule();
+          onWindowFrozen?.();
+        });
     },
   };
 }

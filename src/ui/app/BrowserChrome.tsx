@@ -80,6 +80,9 @@ function tabStripActions(run: ReturnType<typeof useCommand>, tabs: GloveAPI['tab
     onOpen: () => {
       run(tabs.open());
     },
+    onNewTorIdentity: () => {
+      run(window.glove.tor.newIdentity());
+    },
   };
 }
 
@@ -160,15 +163,33 @@ export function BrowserChrome(props: BrowserChromeProps) {
   );
 }
 
+/** A página da janela Tor anunciou a versão `.onion`: um clique abre por ela (FEAT-116). */
+function OnionButton({ url, onNavigate }: { url: string; onNavigate: (address: string) => void }) {
+  return (
+    <button
+      type="button"
+      className="onion-location"
+      title={t.toolbar.onionLocationTitle}
+      onClick={() => {
+        onNavigate(url);
+      }}
+    >
+      {t.toolbar.onionLocation}
+    </button>
+  );
+}
+
 /** Downloads, pop-ups bloqueados e proteção: cada painel pede a área da página ao abrir. */
 function ToolbarPanels(props: BrowserChromeProps) {
   const { state, activeTab, run, setOverlay } = props;
+  const onion = state.presenting ? null : (activeTab?.onionLocation ?? null);
   const { tabs, downloads } = window.glove;
   const onDownloadsOpenChange = useOverlayToggle(setOverlay, 'downloads');
   const onPopupsOpenChange = useOverlayToggle(setOverlay, 'popups');
   const onTabSearchOpenChange = useOverlayToggle(setOverlay, 'tab-search');
   return (
     <>
+      {onion !== null && <OnionButton url={onion} onNavigate={props.onNavigate} />}
       <TabSearch
         tabs={state.presenting ? maskedTabs(state.tabs, state.activeTabId) : state.tabs}
         onActivate={(tabId) => {

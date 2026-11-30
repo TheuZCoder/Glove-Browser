@@ -147,6 +147,20 @@ O que a medição mostrou, para não procurar de novo no mesmo lugar:
 - Um perfil de CPU do JavaScript do processo principal durante as cargas (`node:inspector`) deu só ~45 ms de JavaScript por carga de 300 pedidos, ~0,15 ms por pedido, somando bloqueador (`onBeforeRequest` do Ghostery, ~11 ms), cabeçalhos (`Referer` e GPC, ~4 ms) e respostas (~4 ms). O resto dos ~340 ms é código nativo do Chromium no processo principal (navegação e carga dos recursos), que o Glove não controla.
 - A CPU do processo principal sobe um pouco a cada carga na mesma aba (290 → 410 ms em 5 cargas), mas o JavaScript do Glove não acompanha: é do próprio Chromium.
 
+## Medido em 2026-11-30 (rotina diária de RAM e CPU)
+
+Mesmo tipo de contêiner, `develop` depois do PR #176. Medição nova, fora da suíte de sempre: [`hidden-window.spec.ts`](../../tests/benchmark/hidden-window.spec.ts) abre 10 abas, esconde a janela (as abas congelam, FEAT-103) e conta, num minuto parado, a CPU do processo principal e as vezes que as threads dele acordaram (`voluntary_ctxt_switches` de `/proc`):
+
+```sh
+npm run build && GLOVE_MEASURE=hidden xvfb-run -a npx playwright test -c playwright.benchmark.config.ts hidden-window
+```
+
+| Ideia | Resultado | Decisão |
+|---|---|---|
+| Orçamento de CPU (FEAT-053) parado enquanto nenhuma página está acordada ([FEAT-126](../spec/features/126-orcamento-de-cpu-com-janela-escondida.md)): com a janela escondida, ele seguia medindo as abas congeladas a cada 10 s | 5 rodadas alternadas: CPU do principal 100 ms em todas antes, 80 / 80 / 90 / 80 / 80 ms depois (mediana −20%); despertares 395 → 353 por minuto na mediana, no ruído (277 a 493 dos dois lados) | Adotado |
+
+O que a medição mostrou: com a janela escondida e tudo congelado, o principal já fica quase parado (~0,15% de um núcleo). A thread do Node acorda ~0,3 vez por segundo (orçamento de CPU a cada 10 s, pressão de memória a cada 30 s); o resto é do próprio Chromium. Uma medição do orçamento custa ~0,6 ms com 10 abas.
+
 ## Medido em 2026-11-29 (3ª rodada de propostas)
 
 Item 11 de [PROPOSTAS-RODADA-3.md](../PROPOSTAS-RODADA-3.md): a interface em Preact (`preact/compat` 11.2.0, por apelido no `electron.vite.config.ts`, sem mudar nenhum componente) contra o React 19 de sempre. O Glove abriu 7 vezes de cada jeito, num perfil novo e sem ferramenta conectada (`UnattachedGlove`). Em cada abertura, a medição esperou 5 s depois da interface aparecer e leu a memória de trabalho do processo da interface e o heap de JavaScript dela (`performance.memory`).

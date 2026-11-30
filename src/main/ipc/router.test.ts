@@ -119,6 +119,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'window:open-private': vi.fn(noop),
     'window:open-tor': vi.fn(noop),
     'tor:retry': vi.fn(noop),
+    'tor:new-identity': vi.fn(noop),
     'permissions:answer': vi.fn(() => Promise.resolve(undefined)),
     'permissions:revoke': vi.fn(() => Promise.resolve(undefined)),
     'protocols:answer': vi.fn(noop),
