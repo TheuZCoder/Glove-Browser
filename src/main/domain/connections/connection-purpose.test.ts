@@ -12,6 +12,16 @@ describe('connectionPurpose (FEAT-051, ADR-0005)', () => {
     ).toBe('filter-lists');
   });
 
+  it('FEAT-119: reconhece as listas de sites perigosos', () => {
+    expect(
+      connectionPurpose(
+        'https://malware-filter.gitlab.io/malware-filter/phishing-filter.txt',
+        'node',
+        [],
+      ),
+    ).toBe('filter-lists');
+  });
+
   it('reconhece uma lista que o usuário adicionou', () => {
     const url = 'https://lista.example/regras.txt';
     expect(connectionPurpose(url, 'node', [url])).toBe('custom-list');

@@ -125,17 +125,18 @@ const presenting = createPresenting(publishState);
 /** "Quem te segue" (FEAT-056) e o diário de permissões (FEAT-062): abrem em `start`. */
 const insights = createInsights({ runtimes: () => runtimes.values(), logger });
 
-const { contentBlocker, blocker, customFilters, scheduleFilterUpdates } = createBlocking({
-  logger,
-  publishState,
-  filterUpdatesEnabled: () => preferences.filterUpdatesEnabled,
-  recordBlocked: (contentsId, category, site) =>
-    [...runtimes.values()].some(({ tabs }) => tabs.recordBlocked(contentsId, category, site)),
-  sighted: insights.trackers.sighted,
-  beforeCustomListDownload: (url) => {
-    connections.expectCustomList(url);
-  },
-});
+const { contentBlocker, blocker, customFilters, dangerousSites, scheduleFilterUpdates } =
+  createBlocking({
+    logger,
+    publishState,
+    filterUpdatesEnabled: () => preferences.filterUpdatesEnabled,
+    recordBlocked: (contentsId, category, site) =>
+      [...runtimes.values()].some(({ tabs }) => tabs.recordBlocked(contentsId, category, site)),
+    sighted: insights.trackers.sighted,
+    beforeCustomListDownload: (url) => {
+      connections.expectCustomList(url);
+    },
+  });
 
 /** HTTP aceito por site (FEAT-011): só na memória; o das janelas privadas some com elas. */
 const httpExceptions = new HttpExceptions();
@@ -319,7 +320,7 @@ const browsingSessions = createBrowsingSessions({
   preferences: () => preferences,
   tabManagers: () => [...runtimes.values()].map(({ tabs }) => tabs),
   publish: publishState,
-  onPrepared: [resources.sessionPrepared, vault.sessionPrepared],
+  onPrepared: [resources.sessionPrepared, vault.sessionPrepared, dangerousSites.sessionPrepared],
   logger,
 });
 
@@ -337,6 +338,7 @@ const tabManagerSources: TabManagerSources = {
   normalSiteZoom,
   pageStatusOf: resources.pageStatusOf,
   recordSiteVisit: siteData.recordVisit,
+  dangerousSites: dangerousSites.service,
   ...vault.tabSources,
 };
 

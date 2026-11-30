@@ -5,6 +5,7 @@ import { defineConfig } from 'electron-vite';
 import type { Plugin } from 'vite';
 import { buildContentSecurityPolicy } from './config/content-security-policy';
 import { buildThirdPartyNotices } from './config/third-party-notices';
+import { DANGER_LISTS } from './src/main/domain/dangerous-sites/danger-sources';
 
 /** Injeta a CSP no HTML da UI: estrita no build, com as exceções que o HMR exige no dev. */
 function contentSecurityPolicyPlugin(): Plugin {
@@ -28,7 +29,7 @@ function thirdPartyNoticesPlugin(): Plugin {
       this.emitFile({
         type: 'asset',
         fileName: 'third-party-notices.txt',
-        source: buildThirdPartyNotices(__dirname, adsAndTrackingLists),
+        source: buildThirdPartyNotices(__dirname, [...adsAndTrackingLists, ...DANGER_LISTS]),
       });
     },
   };

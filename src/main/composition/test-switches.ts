@@ -93,3 +93,8 @@ export function testDaysAhead(): number {
 export function testPlainSyncKey(): boolean {
   return testSwitch(TEST_PLAIN_SYNC_KEY_SWITCH) !== null;
 }
+
+/** No E2E, a lista de sites perigosos vem deste arquivo de texto, sem rede (FEAT-119). */
+export function testDangerList(): string | null {
+  return testSwitch('glove-test-danger-list');
+}
