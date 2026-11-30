@@ -113,6 +113,7 @@ export const invokeInputSchemas = {
   'settings:set-appearance': v.picklist(APPEARANCES),
   'settings:set-force-dark-pages': v.boolean(),
   'settings:set-less-motion': v.boolean(),
+  'settings:set-auto-mini-player': v.boolean(),
   'settings:set-forget-sites-after': v.nullable(v.picklist(FORGET_SITES_CHOICES)),
   // O domínio confere cada atalho (FEAT-117); aqui só forma, tamanho e quantidade.
   'settings:set-search-shortcuts': v.pipe(
@@ -207,6 +208,7 @@ export const invokeInputSchemas = {
   'tabs:release-cpu': noInput,
   'tabs:toggle-network-cut': noInput,
   'tabs:toggle-mute': tabId,
+  'tabs:toggle-mini-player': noInput,
   'tabs:show-menu': tabId,
   'tabs:open-normally': noInput,
   'tabs:release-diet': noInput,

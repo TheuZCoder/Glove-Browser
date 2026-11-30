@@ -36,6 +36,16 @@ export class FakeTabView implements TabView {
   readonly setZoomFactor = vi.fn();
   readonly setNetworkCut = vi.fn();
   readonly setAudioMuted = vi.fn();
+  /** A página tem vídeo para o modo mini (FEAT-125). */
+  hasVideo = true;
+  readonly openMiniPlayer = vi.fn(() => {
+    if (this.hasVideo) this.events.onMiniPlayerChanged('open');
+    return Promise.resolve(this.hasVideo);
+  });
+  readonly closeMiniPlayer = vi.fn(() => {
+    this.events.onMiniPlayerChanged(this.hasVideo ? 'available' : 'none');
+    return Promise.resolve();
+  });
   audible = false;
   frozen = false;
   readonly setFrozen = vi.fn((frozen: boolean) => {
@@ -145,6 +155,7 @@ export type SetupOptions = Partial<Pick<TabManagerOptions, 'maxTabs' | 'beforeNa
     | 'siteZoom'
     | 'isVault'
     | 'loadsBackgroundTabsAtOnce'
+    | 'autoMiniPlayer'
   >;
 
 export function setup({ maxTabs, beforeNavigate, ...callbacks }: SetupOptions = {}) {

@@ -110,6 +110,16 @@ export async function setLessMotion(
   await saving;
 }
 
+/** Vale na próxima troca de aba ou na próxima vez que a janela minimizar (FEAT-125). */
+export async function setAutoMiniPlayer(
+  deps: SettingsDependencies,
+  autoMiniPlayer: boolean,
+): Promise<void> {
+  const saving = savePreferences(deps, { autoMiniPlayer });
+  deps.publish();
+  await saving;
+}
+
 /** Vale para o próximo link vindo de outro aplicativo (FEAT-058). */
 export async function setQuarantineExternalLinks(
   deps: SettingsDependencies,

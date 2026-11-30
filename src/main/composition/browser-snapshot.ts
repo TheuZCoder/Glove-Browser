@@ -73,6 +73,7 @@ export function browserSnapshot(
       lessMotion: preferences.lessMotion,
       lessMotionNow: sources.startupPreferences().lessMotion,
       batterySaver: preferences.batterySaver,
+      autoMiniPlayer: preferences.autoMiniPlayer,
       batterySavingNow: sources.batterySaving(),
     },
   };

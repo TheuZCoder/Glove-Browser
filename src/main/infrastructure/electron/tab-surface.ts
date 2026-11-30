@@ -22,6 +22,7 @@ import { requestGateOf } from './request-gate';
 import { pageBounds } from './page-bounds';
 import { loadFavicon } from './page-favicon';
 import { setPageFrozen } from './page-freeze';
+import { closeMiniPlayer, followMiniPlayer, openMiniPlayer } from './page-mini-player';
 
 /** Código do Chromium para navegação cancelada (comum em redirects); não é erro para o usuário. */
 const ERR_ABORTED = -3;
@@ -54,6 +55,8 @@ class ElectronTabView implements TabView {
   private frozen = false;
   /** Os pedidos ao Chromium saem um de cada vez, na ordem em que vieram. */
   private lifecycle: Promise<void> = Promise.resolve();
+  /** Confere o modo mini da página e avisa o gerenciador (FEAT-125). */
+  checkMiniPlayer: () => void = () => undefined;
 
   /**
    * Guardado na criação: depois que a página se fecha, ler `native.webContents` trava o
@@ -138,6 +141,17 @@ class ElectronTabView implements TabView {
   }
   setAudioMuted(muted: boolean): void {
     if (!this.contents.isDestroyed()) this.contents.setAudioMuted(muted);
+  }
+  async openMiniPlayer(): Promise<boolean> {
+    // Congelada, a página não responderia ao pedido.
+    await this.setFrozen(false);
+    const opened = await openMiniPlayer(this.contents);
+    this.checkMiniPlayer();
+    return opened;
+  }
+  async closeMiniPlayer(): Promise<void> {
+    await closeMiniPlayer(this.contents);
+    this.checkMiniPlayer();
   }
   find(text: string, { forward, newSession }: { forward: boolean; newSession: boolean }): void {
     // No Electron, `findNext: true` é que começa uma busca nova.
@@ -261,6 +275,9 @@ export class ElectronTabSurface implements TabSurface {
     this.views.add(view);
     this.registerEvents(view.webContents, events);
     watchPageProcess(view, events);
+    view.checkMiniPlayer = followMiniPlayer(view.webContents, (state) => {
+      events.onMiniPlayerChanged(state);
+    });
     this.watchFullscreen(view);
     view.webContents.once('destroyed', () => {
       // Avisa antes de esquecer a view, para o gerenciador ainda conseguir tirá-la da janela.

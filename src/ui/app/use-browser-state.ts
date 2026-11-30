@@ -49,6 +49,7 @@ const INITIAL_STATE: BrowserState = {
     forceDarkPagesNow: false,
     lessMotion: false,
     lessMotionNow: false,
+    autoMiniPlayer: true,
     batterySaver: true,
     batterySavingNow: false,
   },

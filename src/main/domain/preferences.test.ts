@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
 
 const CURRENT = {
-  version: 25,
+  version: 26,
   adblockEnabled: false,
   protectionExceptions: ['a.com'],
   filterUpdatesEnabled: false,
@@ -28,6 +28,7 @@ const CURRENT = {
   spellcheck: false,
   lessMotion: false,
   forgetSitesAfter: 90,
+  autoMiniPlayer: true,
   searchShortcuts: [],
 };
 
@@ -92,6 +93,16 @@ describe('parsePreferences', () => {
       preferences: CURRENT,
     });
     expect(parsePreferences({ ...CURRENT, forgetSitesAfter: 15 }).status).toBe('invalid');
+  });
+
+  it('guarda o modo mini automático e migra a versão 24 com ele ligado (FEAT-125)', () => {
+    const off = { ...CURRENT, autoMiniPlayer: false };
+    expect(parsePreferences(off).preferences.autoMiniPlayer).toBe(false);
+    expect(parsePreferences({ ...off, version: 24 })).toEqual({
+      status: 'migrated',
+      preferences: CURRENT,
+    });
+    expect(parsePreferences({ ...CURRENT, autoMiniPlayer: 'sim' }).status).toBe('invalid');
   });
 
   it('guarda o corretor ortográfico e migra a versão 21 com ele desligado (FEAT-099)', () => {

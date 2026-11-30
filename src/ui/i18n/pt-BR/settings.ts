@@ -47,6 +47,8 @@ export const settings = {
         'buscador pesquisa mecanismo padrão duckduckgo brave startpage mojeek google atalhos palavra wikipédia youtube',
       appearance:
         'tema escuro claro modo noturno dark cores sistema escurecer sites animações movimento gif acessibilidade',
+      video:
+        'vídeo youtube modo mini flutuante picture-in-picture pip janela pequena por cima jogos canto da tela',
       startup: 'iniciar abrir restaurar sessão abas da última vez',
       downloads: 'baixar arquivos pasta salvar onde',
       sync: 'sincronizar sincronização pasta syncthing onedrive google drive dois computadores favoritos',
@@ -182,6 +184,12 @@ export const settings = {
           : sites === 1
             ? '1 site esquecido foi limpo este mês.'
             : `${String(sites)} sites esquecidos foram limpos este mês.`,
+    },
+    video: {
+      title: 'Vídeos',
+      autoMiniPlayer: 'Modo mini automático',
+      autoMiniPlayerHint:
+        'Ao trocar de aba ou minimizar a janela com um vídeo tocando, ele continua numa janelinha por cima de tudo, no canto da tela. Volta para a página quando você volta para a aba. O botão da barra e Ctrl+Shift+M abrem e fecham quando quiser.',
     },
     startup: {
       title: 'Ao abrir o Glove',

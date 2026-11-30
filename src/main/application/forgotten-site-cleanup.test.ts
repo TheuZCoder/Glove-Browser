@@ -27,7 +27,12 @@ function memoryVisits(initial: Record<string, number>): SiteVisits & { cleaned: 
 
 function setup(
   initial: Record<string, number>,
-  { afterDays = 30, cookieSites = [] as string[], keep = [] as string[] } = {},
+  {
+    afterDays = 30,
+    cookieSites = [] as string[],
+    keep = [] as string[],
+    permissionSites = [] as string[],
+  } = {},
 ) {
   const visits = memoryVisits(initial);
   const cleaner = {
@@ -36,18 +41,23 @@ function setup(
     ),
     clearCache: vi.fn(() => Promise.resolve()),
   };
+  const permissions = {
+    sites: () => permissionSites,
+    forgetSite: vi.fn(() => Promise.resolve()),
+  };
   const logger = { warn: vi.fn(), error: vi.fn() };
   const run = () =>
     cleanForgottenSites({
       visits,
       cleaner,
+      permissions,
       cookieSites: () => Promise.resolve(cookieSites),
       keep: () => new Set(keep),
       afterDays: () => afterDays as ForgetSitesAfter,
       now: () => NOW,
       logger,
     });
-  return { visits, cleaner, logger, run };
+  return { visits, cleaner, permissions, logger, run };
 }
 
 describe('cleanForgottenSites (FEAT-108)', () => {
@@ -58,6 +68,19 @@ describe('cleanForgottenSites (FEAT-108)', () => {
     expect(cleaner.clearCache).toHaveBeenCalledWith('velho.com');
     expect([...visits.lastVisits().keys()]).toEqual(['novo.com']);
     expect(visits.cleanedIn('2026-11')).toBe(1);
+  });
+
+  it('FEAT-115 CA-01: o site esquecido perde também as permissões lembradas', async () => {
+    const { permissions, run } = setup({ 'velho.com': TODAY - 31, 'novo.com': TODAY - 2 });
+    await run();
+    expect(permissions.forgetSite).toHaveBeenCalledExactlyOnceWith('velho.com');
+  });
+
+  it('FEAT-115 CA-02: o site só com permissão começa a contar hoje', async () => {
+    const { visits, permissions, run } = setup({}, { permissionSites: ['camera.com'] });
+    expect(await run()).toBe(0);
+    expect(permissions.forgetSite).not.toHaveBeenCalled();
+    expect(visits.lastVisits().get('camera.com')).toBe(TODAY);
   });
 
   it('CA-02: o site mantido, do favorito ou da aba aberta não sai', async () => {

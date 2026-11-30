@@ -28,7 +28,7 @@ import {
   type ForgetSitesAfter,
 } from '../../contracts/forgotten-sites';
 
-export const PREFERENCES_VERSION = 25;
+export const PREFERENCES_VERSION = 26;
 
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
@@ -81,7 +81,9 @@ export type Preferences = {
   lessMotion: boolean;
   /** Faxina dos sites esquecidos: dias sem visita até apagar; `null` desligada (FEAT-108). Desde a versão 24. */
   forgetSitesAfter: ForgetSitesAfter;
-  /** Atalhos de busca criados pelo usuário (FEAT-117). Desde a versão 25. */
+  /** O vídeo tocando flutua sozinho ao sair da aba ou minimizar (FEAT-125). Desde a versão 25. */
+  autoMiniPlayer: boolean;
+  /** Atalhos de busca criados pelo usuário (FEAT-117). Desde a versão 26. */
   searchShortcuts: readonly SearchShortcut[];
 };
 
@@ -112,6 +114,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   spellcheck: false,
   lessMotion: false,
   forgetSitesAfter: DEFAULT_FORGET_SITES_AFTER,
+  autoMiniPlayer: true,
   searchShortcuts: [],
 };
 
@@ -193,8 +196,9 @@ const FIELDS: { [K in FieldKey]: Field<Preferences[K]> } = {
   spellcheck: flagSince(22),
   lessMotion: flagSince(23),
   forgetSitesAfter: { since: 24, read: (value) => (isForgetSitesAfter(value) ? value : REJECT) },
+  autoMiniPlayer: flagSince(25),
   searchShortcuts: {
-    since: 25,
+    since: 26,
     read: (value) => (Array.isArray(value) ? normalizeSearchShortcuts(value) : REJECT),
   },
 };

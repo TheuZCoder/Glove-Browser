@@ -103,6 +103,9 @@ function navigationEvents(
           tab.fingerprinters = [];
           tab.favicon = null;
           tab.faviconRequest = null;
+          // O Chromium fecha o modo mini quando o documento troca.
+          tab.miniPlayer = 'none';
+          tab.miniPlayerByLeaving = false;
         }
       })();
     },
@@ -162,7 +165,10 @@ function pageRequestEvents(
 function processEvents(
   { host }: TabEventsDeps,
   withTab: WithTab,
-): Pick<TabViewEvents, 'onPageGone' | 'onUnresponsive' | 'onResponsive' | 'onAudioStateChanged'> {
+): Pick<
+  TabViewEvents,
+  'onPageGone' | 'onUnresponsive' | 'onResponsive' | 'onAudioStateChanged' | 'onMiniPlayerChanged'
+> {
   return {
     onPageGone: (reason) => {
       const kind = pageGoneKind(reason);
@@ -188,6 +194,12 @@ function processEvents(
     onAudioStateChanged: (audible) => {
       withTab((tab) => {
         tab.audible = audible;
+      })();
+    },
+    onMiniPlayerChanged: (state) => {
+      withTab((tab) => {
+        tab.miniPlayer = state;
+        if (state !== 'open') tab.miniPlayerByLeaving = false;
       })();
     },
   };

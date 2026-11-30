@@ -114,6 +114,7 @@ export function createTabManager(
     isVault: sources.isVault,
     isScriptsOff: sources.isScriptsOff,
     loadsBackgroundTabsAtOnce: () => sources.preferences().resourceProfile === 'performance',
+    autoMiniPlayer: () => sources.preferences().autoMiniPlayer,
     onChange,
   });
 }

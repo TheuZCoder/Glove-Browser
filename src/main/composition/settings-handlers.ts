@@ -8,6 +8,7 @@ import {
   setAskDownloadLocation,
   setForceDarkPages,
   setLessMotion,
+  setAutoMiniPlayer,
   setQuarantineExternalLinks,
   setAutoUpdate,
   setClearOnExit,
@@ -68,6 +69,7 @@ export function settingsHandlers({
   | 'settings:set-appearance'
   | 'settings:set-force-dark-pages'
   | 'settings:set-less-motion'
+  | 'settings:set-auto-mini-player'
 > {
   return {
     'permissions:revoke': ({ site, kind }) => revokePermission(settings(), site, kind),
@@ -98,5 +100,6 @@ export function settingsHandlers({
       setAppearance(settings(), appearance, { apply: applyAppearance }),
     'settings:set-force-dark-pages': (force) => setForceDarkPages(settings(), force),
     'settings:set-less-motion': (less) => setLessMotion(settings(), less),
+    'settings:set-auto-mini-player': (auto) => setAutoMiniPlayer(settings(), auto),
   };
 }

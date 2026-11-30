@@ -103,11 +103,7 @@ const { repository: sessionRepository, saver: sessionSaver } = createSessionSavi
 });
 
 /** O processo tor das janelas Tor: só existe enquanto uma delas está aberta (FEAT-035). */
-const torService = createTorService({
-  connections,
-  publish: publishState,
-  logger,
-});
+const torService = createTorService({ connections, publish: publishState, logger });
 
 const updates = createUpdates({
   enabled: () => preferences.autoUpdate,
@@ -274,6 +270,7 @@ const siteData = createSiteData({
   bookmarks: () => bookmarks,
   runtimes: () => runtimes.values(),
   preferences: () => preferences,
+  permissions: () => permissions,
   logger,
 });
 

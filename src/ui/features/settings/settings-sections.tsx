@@ -13,6 +13,7 @@ import {
   SearchSection,
   StartupSection,
   UpdatesSection,
+  VideoSection,
 } from './PreferenceSections';
 import { ProxySection } from './ProxySection';
 import { SearchShortcutsSection } from './SearchShortcutsSection';
@@ -32,6 +33,7 @@ export const SECTION_VIEWS: Readonly<
     </SearchSection>
   ),
   appearance: (props) => <AppearanceSection {...props} />,
+  video: (props) => <VideoSection {...props} />,
   startup: (props) => <StartupSection {...props} />,
   downloads: (props) => <DownloadsSection {...props} />,
   backup: () => <BackupSection />,
