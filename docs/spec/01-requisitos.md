@@ -90,6 +90,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-PRV-27 | Sem avisos para outros sites | S | 19 | `<a ping>` desligado em todo site; beacon (`sendBeacon`), `ping` e relatório de CSP ou da Reporting API para outro site que não o da página são cancelados e contam como rastreador barrado; os do próprio site passam; na exceção por site, tudo passa (FEAT-104) |
 | RF-PRV-28 | Faxina de sites esquecidos | S | 19 | Uma vez por dia, cookies, dados e cache de site sem visita há mais do prazo (7, 30, 90 dias ou nunca; padrão 90) saem; ficam mantidos, cofre, favoritos e abas abertas; só domínio e dia são guardados (FEAT-108) |
 | RF-PRV-29 | Sem APIs de anúncio do Chromium | S | 20 | Topics, Protected Audience (`joinAdInterestGroup`, `runAdAuction`) e `<fencedframe>` não existem em página nenhuma; o FedCM fica, porque logins usam (FEAT-113) |
+| RF-PRV-30 | `window.name` por site | S | 20 | Quando o documento principal da aba é de outro site que o anterior, a página encontra `window.name` vazio antes dos próprios scripts, pela barra ou por link; no mesmo site, o nome fica (FEAT-114) |
 
 ### PRM — Permissões
 
