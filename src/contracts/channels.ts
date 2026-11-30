@@ -18,7 +18,7 @@ import type { BackupExportResult, BackupImportResult } from './backup';
 import type { ForgetSitesAfter, ForgottenSitesReport } from './forgotten-sites';
 import type { PermissionDiary } from './permission-diary';
 import type { TabFossil } from './fossil';
-import type { TaskList, TaskTarget } from './tasks';
+import type { TabMemory, TaskList, TaskTarget } from './tasks';
 import type { BrowserState } from './browser-state';
 import type { ClearDataInput } from './clear-data';
 import type { ClearOnExitSettings } from './clear-on-exit';
@@ -137,6 +137,7 @@ export const InvokeChannel = {
   listTasks: 'tasks:list',
   suspendTask: 'tasks:suspend',
   closeTask: 'tasks:close',
+  tabMemory: 'tasks:tab-memory',
   listConnections: 'connections:list',
   getFossil: 'tabs:fossil',
   openReader: 'tabs:open-reader',
@@ -270,6 +271,8 @@ export type InvokeContract = {
   'tasks:list': { input: undefined; output: TaskList };
   'tasks:suspend': { input: TaskTarget; output: void };
   'tasks:close': { input: TaskTarget; output: void };
+  /** Memória da aba `input` desta janela, lida uma vez quando a dica abre (FEAT-118). */
+  'tasks:tab-memory': { input: number; output: TabMemory | null };
   /** Pedidos do próprio navegador (FEAT-051): só é lido enquanto a página está aberta. */
   'connections:list': { input: undefined; output: ConnectionsState };
   /** Foto e texto da aba ativa suspensa; `null` sem cópia (FEAT-052). */

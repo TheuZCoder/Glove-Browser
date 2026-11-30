@@ -128,6 +128,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-RES-16 | Abas de fundo sob demanda | M | 19 | A aba aberta em segundo plano (menu do botão direito, Ctrl+clique, clique do meio) mostra o nome do site e só carrega a página quando o usuário vai para ela; no perfil Desempenho, carrega na hora (FEAT-102) |
 | RF-RES-17 | Janela escondida congela as abas | M | 19 | Minimizar, esconder a janela ou bloquear a tela congela todas as abas dela, inclusive a ativa, com as exceções do RF-RES-15; voltar descongela só as congeladas por isso; nunca no Desempenho (FEAT-103) |
 | RF-RES-18 | Menos animações | S | 19 | Chave em Aparência, desligada por padrão; ligada, depois de reiniciar, todo site recebe `prefers-reduced-motion: reduce` e GIFs animados tocam uma vez; aviso de reiniciar ao mudar (FEAT-107) |
+| RF-RES-19 | Dica da aba com memória | S | 20 | Meio segundo com o mouse ou o foco numa aba mostra título inteiro, site e a memória do processo dela ("em K abas" quando dividido) lida uma vez; "Suspender" na dica e no menu da aba; a suspensa diz que não gasta memória (FEAT-118) |
 
 ### DAT — Dados do usuário
 

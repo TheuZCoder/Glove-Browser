@@ -193,6 +193,7 @@ const api: GloveAPI = {
     list: () => invoke(InvokeChannel.listTasks),
     suspend: (target) => invoke(InvokeChannel.suspendTask, target),
     close: (target) => invoke(InvokeChannel.closeTask, target),
+    tabMemory: (tabId) => invoke(InvokeChannel.tabMemory, tabId),
   },
   connections: {
     list: () => invoke(InvokeChannel.listConnections),

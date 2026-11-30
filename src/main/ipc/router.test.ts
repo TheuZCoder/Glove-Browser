@@ -147,6 +147,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     })),
     'tasks:suspend': vi.fn(),
     'tasks:close': vi.fn(),
+    'tasks:tab-memory': () => null,
     'tabs:fossil': () => null,
     'tabs:open-reader': () => false,
     'tabs:release-cpu': noop,

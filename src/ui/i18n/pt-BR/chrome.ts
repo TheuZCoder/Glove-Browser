@@ -17,7 +17,14 @@ export const chrome = {
     audibleDescription: 'Tocando som',
     mutedDescription: 'Silenciada',
     pinnedDescription: 'Fixada',
-    suspended: (url: string) => `${url}\nSuspensa para economizar memória.`,
+    card: {
+      suspended: 'Suspensa: não gasta memória',
+      measuring: 'Medindo a memória…',
+      memory: (amount: string, tabs: number) =>
+        tabs > 1 ? `Este site, em ${String(tabs)} abas: ${amount}` : `Este site: ${amount}`,
+      suspend: 'Suspender',
+      suspendTitle: 'Suspender a aba e liberar a memória dela; ela recarrega ao voltar',
+    },
     privateBadge: 'Privada',
     privateBadgeTitle: 'Janela privada: nada desta janela é guardado ao fechar',
     torBadge: {

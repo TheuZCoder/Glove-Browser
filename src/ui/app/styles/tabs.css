@@ -237,3 +237,61 @@
 .tab.pinned .tab-main {
   flex: none;
 }
+
+/* Dica da aba (FEAT-118): cabe na altura da barra de ferramentas, para não ficar atrás da página. */
+.tab-card {
+  position: fixed;
+  z-index: 50;
+  top: calc(var(--tabs-height) + 2px);
+  max-width: 340px;
+  min-width: 200px;
+  max-height: calc(var(--toolbar-height) - 6px);
+  display: grid;
+  gap: 4px;
+  padding: 7px 11px;
+  overflow: hidden;
+  background: light-dark(#fff, #272d3c);
+  color: light-dark(#1d2333, #e4e8f2);
+  border: 1px solid light-dark(#c9cddb, #424b63);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px light-dark(#0002, #0008);
+  font-size: 12px;
+}
+.tab-card-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.tab-card-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: light-dark(#4a5268, #b4bccd);
+  white-space: nowrap;
+}
+.tab-card-host {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tab-card-memory {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.tab-card-suspend {
+  margin-left: auto;
+  padding: 1px 8px;
+  border: 1px solid light-dark(#b8bdcc, #4f5a75);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.tab-card-suspend:hover {
+  background: light-dark(#eef0f5, #333a4d);
+}

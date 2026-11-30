@@ -5,8 +5,19 @@ import type { BrowserRuntime } from './runtime';
 
 type TabCommands = Pick<
   TabManager,
-  'reload' | 'duplicate' | 'togglePin' | 'toggleMute' | 'close' | 'reopenClosed' | 'snapshot'
+  | 'reload'
+  | 'duplicate'
+  | 'togglePin'
+  | 'toggleMute'
+  | 'suspendTab'
+  | 'close'
+  | 'reopenClosed'
+  | 'snapshot'
 >;
+
+function closeAll(tabs: TabCommands, ids: readonly number[]): void {
+  for (const id of ids) tabs.close(id);
+}
 
 /** Executa o item escolhido no menu da aba `id` (FEAT-090). */
 export function runTabMenuCommand(tabs: TabCommands, id: number, command: TabMenuCommand): void {
@@ -28,18 +39,17 @@ export function runTabMenuCommand(tabs: TabCommands, id: number, command: TabMen
     case 'toggle-mute':
       tabs.toggleMute(id);
       return;
+    case 'suspend':
+      void tabs.suspendTab(id);
+      return;
     case 'close':
       tabs.close(id);
       return;
     case 'close-others':
+      closeAll(tabs, tabsToClose(tabs.snapshot(), id, 'others'));
+      return;
     case 'close-to-right':
-      for (const other of tabsToClose(
-        tabs.snapshot(),
-        id,
-        command === 'close-others' ? 'others' : 'right',
-      )) {
-        tabs.close(other);
-      }
+      closeAll(tabs, tabsToClose(tabs.snapshot(), id, 'right'));
       return;
     case 'reopen-closed':
       tabs.reopenClosed();
@@ -52,7 +62,10 @@ export function runTabMenuCommand(tabs: TabCommands, id: number, command: TabMen
  */
 export function showTabMenu({ window, tabs }: BrowserRuntime, id: number): void {
   if (window.isDestroyed()) return;
-  const entries = tabMenuEntries(tabs.snapshot(), id, tabs.canReopenClosed);
+  const entries = tabMenuEntries(tabs.snapshot(), id, {
+    canReopenClosed: tabs.canReopenClosed,
+    activeId: tabs.activeId,
+  });
   if (entries.length === 0) return;
   const template = entries.map((entry) =>
     entry === null
