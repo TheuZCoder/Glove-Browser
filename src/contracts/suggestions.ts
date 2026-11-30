@@ -2,7 +2,9 @@
 export type AddressSuggestion =
   | { url: string; title: string; source: 'bookmark' | 'history' }
   /** O site já está aberto nesta janela: Enter vai para a aba, sem abrir outra (FEAT-088). */
-  | { url: string; title: string; source: 'tab'; tabId: number };
+  | { url: string; title: string; source: 'tab'; tabId: number }
+  /** O texto é um atalho de busca (`w gato`, FEAT-117): `title` é o termo, `name` o site. */
+  | { url: string; title: string; source: 'shortcut'; name: string };
 
 /** Quantas sugestões aparecem no máximo. */
 export const MAX_SUGGESTIONS = 6;

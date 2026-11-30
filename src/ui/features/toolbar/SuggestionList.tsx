@@ -1,4 +1,4 @@
-import { AppWindow, History, Star } from 'lucide-react';
+import { AppWindow, History, Search, Star } from 'lucide-react';
 import type { AddressSuggestion } from '../../../contracts/suggestions';
 import { t } from '../../i18n';
 
@@ -11,6 +11,7 @@ type SuggestionListProps = {
 
 function SourceIcon({ source }: { source: AddressSuggestion['source'] }) {
   if (source === 'tab') return <AppWindow size={14} aria-hidden="true" />;
+  if (source === 'shortcut') return <Search size={14} aria-hidden="true" />;
   if (source === 'bookmark') return <Star size={14} aria-label={t.addressBar.fromBookmarks} />;
   return <History size={14} aria-label={t.addressBar.fromHistory} />;
 }
@@ -40,7 +41,11 @@ export function SuggestionList({ id, suggestions, highlighted, onChoose }: Sugge
           }}
         >
           <SourceIcon source={suggestion.source} />
-          <span className="address-suggestion-title">{suggestion.title || suggestion.url}</span>
+          <span className="address-suggestion-title">
+            {suggestion.source === 'shortcut'
+              ? t.addressBar.searchIn(suggestion.title, suggestion.name)
+              : suggestion.title || suggestion.url}
+          </span>
           {suggestion.source === 'tab' ? (
             <span className="address-suggestion-tab">{t.addressBar.switchToTab}</span>
           ) : (

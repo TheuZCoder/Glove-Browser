@@ -16,6 +16,7 @@ import {
   VideoSection,
 } from './PreferenceSections';
 import { ProxySection } from './ProxySection';
+import { SearchShortcutsSection } from './SearchShortcutsSection';
 import { SecureDnsSection } from './SecureDnsSection';
 import type { SettingsSectionId } from './settings-catalog';
 import type { SettingsPageProps } from './SettingsPage';
@@ -26,7 +27,11 @@ import { SyncSection } from './SyncSection';
 export const SECTION_VIEWS: Readonly<
   Record<SettingsSectionId, (props: SettingsPageProps) => ReactNode>
 > = {
-  search: (props) => <SearchSection {...props} />,
+  search: (props) => (
+    <SearchSection {...props}>
+      <SearchShortcutsSection shortcuts={props.settings.searchShortcuts} />
+    </SearchSection>
+  ),
   appearance: (props) => <AppearanceSection {...props} />,
   video: (props) => <VideoSection {...props} />,
   startup: (props) => <StartupSection {...props} />,

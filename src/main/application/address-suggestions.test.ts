@@ -15,6 +15,18 @@ describe('suggestAddresses', () => {
     expect(bookmarks.suggest).toHaveBeenCalledWith('p', MAX_SUGGESTIONS);
   });
 
+  it('FEAT-117: o atalho de busca vem primeiro, com o termo e o nome do site', () => {
+    const history = { suggest: vi.fn(() => [page(1)]) };
+    const [first, second] = suggestAddresses('w gato', { bookmarks: null, history });
+    expect(first).toEqual({
+      url: 'https://pt.wikipedia.org/w/index.php?search=gato',
+      title: 'gato',
+      source: 'shortcut',
+      name: 'Wikipédia',
+    });
+    expect(second?.source).toBe('history');
+  });
+
   it('para no limite e não consulta o histórico se os favoritos bastam', () => {
     const many = Array.from({ length: 10 }, (_, n) => page(n));
     const history = { suggest: vi.fn(() => many) };
