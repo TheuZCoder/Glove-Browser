@@ -12,6 +12,7 @@ import { applySecureDns } from './infrastructure/electron/secure-dns';
 import { DEFAULT_PREFERENCES, type Preferences } from './domain/preferences';
 import type { KeyInput } from './domain/shortcuts';
 import { consoleLogger as logger } from './infrastructure/console-logger';
+import { disableAdApis } from './infrastructure/electron/ad-apis';
 import { hardenApp } from './infrastructure/electron/app-hardening';
 import { createMainWindow } from './infrastructure/electron/main-window';
 import { createAppearance } from './composition/appearance';
@@ -467,6 +468,9 @@ watchExit(app, {
 app.on('window-all-closed', () => {
   app.quit();
 });
+
+// FEAT-113: antes de qualquer `await`, senão o Chromium ignora a opção (ver `ad-apis.ts`).
+disableAdApis(app.commandLine);
 
 // Uma instância por perfil: abrir o Glove de novo, ou um link de outro app, cai nesta.
 if (app.requestSingleInstanceLock()) {

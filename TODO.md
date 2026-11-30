@@ -319,6 +319,12 @@ Os 12 itens de [docs/PROPOSTAS-RODADA-3.md](docs/PROPOSTAS-RODADA-3.md), todos p
 - [x] **P3** Spike da interface em Preact: medido e descartado (heap −0,9 MB, processo no ruído) · [benchmarks](docs/benchmarks/README.md)
 - [x] **P3** Spike da partida: medido e descartado (o adiável soma < 3 ms; ler o bloqueador mais cedo não ajudou) · [benchmarks](docs/benchmarks/README.md)
 
+## Fase 20 — Propostas da 4ª rodada (2026-11-30)
+
+Os 12 itens de [docs/PROPOSTAS-RODADA-4.md](docs/PROPOSTAS-RODADA-4.md), todos pedidos pelo Matheus; um PR por item.
+
+- [~] **P1** Sem as APIs de anúncio do Chromium: Topics, Protected Audience e `<fencedframe>` desligados (RF-PRV-29) · [FEAT-113](docs/spec/features/113-sem-apis-de-anuncio.md)
+
 ## Fase 21 — Modo mini (2026-11-30)
 
 Pedido do Matheus: o vídeo, principalmente do YouTube, flutuando num canto da tela enquanto ele joga, como o picture-in-picture do Chrome, só que melhor.
