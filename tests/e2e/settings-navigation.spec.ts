@@ -99,6 +99,7 @@ test('FEAT-083 CA-01: o grupo na tela abre as suas seções na navegação', asy
   await expect(sections).toHaveText([
     'Buscador',
     'Aparência',
+    'Vídeos',
     'Ao abrir o Glove',
     'Downloads',
     'Backup',

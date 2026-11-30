@@ -26,7 +26,7 @@ import {
   type ForgetSitesAfter,
 } from '../../contracts/forgotten-sites';
 
-export const PREFERENCES_VERSION = 24;
+export const PREFERENCES_VERSION = 25;
 
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
@@ -79,6 +79,8 @@ export type Preferences = {
   lessMotion: boolean;
   /** Faxina dos sites esquecidos: dias sem visita até apagar; `null` desligada (FEAT-108). Desde a versão 24. */
   forgetSitesAfter: ForgetSitesAfter;
+  /** O vídeo tocando flutua sozinho ao sair da aba ou minimizar (FEAT-125). Desde a versão 25. */
+  autoMiniPlayer: boolean;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -108,6 +110,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   spellcheck: false,
   lessMotion: false,
   forgetSitesAfter: DEFAULT_FORGET_SITES_AFTER,
+  autoMiniPlayer: true,
 };
 
 export type ParsedPreferences =
@@ -188,6 +191,7 @@ const FIELDS: { [K in FieldKey]: Field<Preferences[K]> } = {
   spellcheck: flagSince(22),
   lessMotion: flagSince(23),
   forgetSitesAfter: { since: 24, read: (value) => (isForgetSitesAfter(value) ? value : REJECT) },
+  autoMiniPlayer: flagSince(25),
 };
 
 const FIELD_KEYS = Object.keys(FIELDS) as FieldKey[];

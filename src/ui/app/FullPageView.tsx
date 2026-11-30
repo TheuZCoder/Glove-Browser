@@ -121,6 +121,9 @@ function SettingsView({
       onSetLessMotion={(less) => {
         run(settings.setLessMotion(less));
       }}
+      onSetAutoMiniPlayer={(auto) => {
+        run(settings.setAutoMiniPlayer(auto));
+      }}
       onSetResourceProfile={(profile) => {
         run(settings.setResourceProfile(profile));
       }}

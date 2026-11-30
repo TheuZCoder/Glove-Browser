@@ -327,6 +327,13 @@ Os 12 itens de [docs/PROPOSTAS-RODADA-4.md](docs/PROPOSTAS-RODADA-4.md), todos p
 - [~] **P1** `window.name` apagado quando a aba troca de site, pela barra ou por link (RF-PRV-30) · [FEAT-114](docs/spec/features/114-window-name-por-site.md)
 - [~] **P2** A faxina dos sites esquecidos tira também as permissões lembradas (RF-PRV-31) · [FEAT-115](docs/spec/features/115-faxina-tira-permissoes.md)
 
+## Fase 21 — Modo mini (2026-11-30)
+
+Pedido do Matheus: o vídeo, principalmente do YouTube, flutuando num canto da tela enquanto ele joga, como o picture-in-picture do Chrome, só que melhor.
+
+- [~] **P1** Modo mini: botão na barra e Ctrl+Shift+M, abre sozinho ao trocar de aba ou minimizar, vídeo incorporado e site que proíbe também flutuam, a aba do vídeo não congela (RF-NAV-40) · [FEAT-125](docs/spec/features/125-modo-mini.md)
+- [ ] **P3** Atalho global (funcionar com o jogo em primeiro plano, sem o Glove focado) · FEAT-125 §2
+
 ## Fora de escopo (até nova decisão)
 
 Contas e servidor de sincronização (a sincronização por arquivo cifrado, sem conta, entrou pelo ADR-0020), loja de extensões (D-12), mobile, IA, cripto, conteúdo patrocinado.

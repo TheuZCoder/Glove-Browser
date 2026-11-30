@@ -23,6 +23,15 @@ export function endFind(tab: TabRecord): void {
 }
 
 /**
+ * A aba saiu da frente: conta o tempo em segundo plano (FEAT-007) e fecha a busca, que é da aba
+ * que estava na frente.
+ */
+export function leaveFront(tab: TabRecord, now: number): void {
+  tab.inactiveSince = now;
+  endFind(tab);
+}
+
+/**
  * Busca o texto na página (FEAT-010): o mesmo texto vai ao próximo (ou anterior) resultado e
  * texto novo recomeça. Devolve `stop` quando o texto vazio pede para encerrar a busca, e
  * `no-page` quando a aba não tem página onde buscar.

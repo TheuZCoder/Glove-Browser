@@ -97,6 +97,7 @@ export const InvokeChannel = {
   setAppearance: 'settings:set-appearance',
   setForceDarkPages: 'settings:set-force-dark-pages',
   setLessMotion: 'settings:set-less-motion',
+  setAutoMiniPlayer: 'settings:set-auto-mini-player',
   pauseDownload: 'downloads:pause',
   resumeDownload: 'downloads:resume',
   cancelDownload: 'downloads:cancel',
@@ -139,6 +140,7 @@ export const InvokeChannel = {
   releaseCpu: 'tabs:release-cpu',
   toggleNetworkCut: 'tabs:toggle-network-cut',
   toggleMute: 'tabs:toggle-mute',
+  toggleMiniPlayer: 'tabs:toggle-mini-player',
   showTabMenu: 'tabs:show-menu',
   openNormally: 'tabs:open-normally',
   releaseDiet: 'tabs:release-diet',
@@ -211,6 +213,7 @@ export type InvokeContract = {
   'settings:set-appearance': { input: Appearance; output: void };
   'settings:set-force-dark-pages': { input: boolean; output: void };
   'settings:set-less-motion': { input: boolean; output: void };
+  'settings:set-auto-mini-player': { input: boolean; output: void };
   /** Comandos sobre um download da janela, pelo id da lista (FEAT-016). */
   'downloads:pause': { input: number; output: void };
   'downloads:resume': { input: number; output: void };
@@ -272,6 +275,7 @@ export type InvokeContract = {
   'tabs:release-cpu': { input: undefined; output: void };
   'tabs:toggle-network-cut': { input: undefined; output: void };
   'tabs:toggle-mute': { input: number; output: void };
+  'tabs:toggle-mini-player': { input: undefined; output: void };
   /** Menu do botão direito da aba, pelo id (FEAT-090). */
   'tabs:show-menu': { input: number; output: void };
   'tabs:open-normally': { input: undefined; output: void };

@@ -22,6 +22,7 @@ export type BrowserCommand =
   | 'zoom-reset'
   | 'toggle-network-cut'
   | 'toggle-mute'
+  | 'toggle-mini-player'
   | 'toggle-presenting'
   | 'open-reader'
   | 'reload-ignoring-cache'
@@ -95,6 +96,8 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { modifier: 'primary', key: 'x', shift: true, command: 'toggle-network-cut' },
   // Silenciar a aba (FEAT-077): a mesma tecla do Firefox.
   { modifier: 'primary', key: 'm', command: 'toggle-mute' },
+  // Modo mini (FEAT-125): "M" de mini, ao lado do silenciar.
+  { modifier: 'primary', key: 'm', shift: true, command: 'toggle-mini-player' },
   // Modo tela compartilhada (FEAT-061): "P" de apresentar, com Alt para não pegar o Ctrl+Shift+P
   // da janela privada dos outros navegadores.
   { modifier: 'alt', key: 'p', shift: true, command: 'toggle-presenting' },

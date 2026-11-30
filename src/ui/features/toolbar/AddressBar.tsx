@@ -1,4 +1,4 @@
-import { BookOpen, Globe2, LockKeyhole, Search, Star, X } from 'lucide-react';
+import { BookOpen, Globe2, LockKeyhole, PictureInPicture2, Search, Star, X } from 'lucide-react';
 import { useEffect, useId, useRef, type SubmitEvent } from 'react';
 import type { TabState } from '../../../contracts/browser-state';
 import type { AddressSuggestion } from '../../../contracts/suggestions';
@@ -16,6 +16,8 @@ type AddressBarProps = {
   onResetZoom: () => void;
   /** Modo leitura da página (FEAT-086). */
   onOpenReader: () => void;
+  /** Abre ou fecha o modo mini do vídeo da página (FEAT-125). */
+  onToggleMiniPlayer: () => void;
   /** A lista de sugestões cobre a página: o principal precisa tirar a página da frente. */
   onSuggestionsOpenChange: (open: boolean) => void;
 };
@@ -77,19 +79,40 @@ function ReaderButton({ onOpen }: { onOpen: () => void }) {
   );
 }
 
-/** Modo leitura e favoritar, só numa página carregada. */
+/** Modo mini (FEAT-125): só aparece com um vídeo tocando ou já flutuando. */
+function MiniPlayerButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      className={open ? 'address-mini-player open' : 'address-mini-player'}
+      title={open ? t.addressBar.miniPlayerClose : t.addressBar.miniPlayerOpen}
+      aria-label={t.addressBar.miniPlayer}
+      aria-pressed={open}
+      onClick={onToggle}
+    >
+      <PictureInPicture2 size={16} aria-hidden="true" />
+    </button>
+  );
+}
+
+type PageButtonsProps = Pick<
+  AddressBarProps,
+  'onOpenReader' | 'onToggleBookmark' | 'onToggleMiniPlayer'
+> & { tab: TabState };
+
+/** Modo mini, modo leitura e favoritar, só numa página carregada. */
 function PageButtons({
   tab,
   onOpenReader,
   onToggleBookmark,
-}: {
-  tab: TabState;
-  onOpenReader: () => void;
-  onToggleBookmark: () => void;
-}) {
+  onToggleMiniPlayer,
+}: PageButtonsProps) {
   if (tab.isNewTab || tab.error) return null;
   return (
     <>
+      {tab.miniPlayer !== 'none' && (
+        <MiniPlayerButton open={tab.miniPlayer === 'open'} onToggle={onToggleMiniPlayer} />
+      )}
       {!tab.isSuspended && <ReaderButton onOpen={onOpenReader} />}
       <BookmarkStar bookmarked={tab.isBookmarked} onToggle={onToggleBookmark} />
     </>
@@ -130,10 +153,9 @@ export function AddressBar({
   activeTab,
   onNavigate,
   onSwitchToTab,
-  onToggleBookmark,
   onResetZoom,
-  onOpenReader,
   onSuggestionsOpenChange,
+  ...pageActions
 }: AddressBarProps) {
   const input = useAddressInput(activeTab, onSuggestionsOpenChange);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -205,7 +227,7 @@ export function AddressBar({
           onChoose={go}
         />
       )}
-      {activeTab && <PageButtons tab={activeTab} {...{ onOpenReader, onToggleBookmark }} />}
+      {activeTab && <PageButtons tab={activeTab} {...pageActions} />}
     </form>
   );
 }
