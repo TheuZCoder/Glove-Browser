@@ -111,4 +111,21 @@ describe('RequestGate: conteúdo vigiado (FEAT-055)', () => {
     gate.setVault(null);
     expect(installed()).toBe(false);
   });
+
+  it('FEAT-119: a lista de perigo confere só páginas e frames', () => {
+    const { session, request, installed } = fakeSession();
+    const gate = new RequestGate(session);
+    const inspect = vi.fn((details: OnBeforeRequestListenerDetails) =>
+      details.url.includes('golpe'),
+    );
+    gate.setDanger(inspect);
+    expect(installed()).toBe(true);
+    const golpe = { webContentsId: 3, url: 'https://golpe.top/' };
+    expect(request({ ...golpe, resourceType: 'mainFrame' })).toHaveBeenCalledWith({ cancel: true });
+    expect(request({ ...golpe, resourceType: 'subFrame' })).toHaveBeenCalledWith({ cancel: true });
+    expect(request({ ...golpe, resourceType: 'image' })).toHaveBeenCalledWith({});
+    expect(inspect).toHaveBeenCalledTimes(2);
+    gate.setDanger(null);
+    expect(installed()).toBe(false);
+  });
 });

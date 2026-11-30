@@ -74,6 +74,8 @@ export function hostOf(value: string): string | null {
  */
 export const ADR_0005_HOSTS: readonly string[] = [
   'raw.githubusercontent.com',
+  // Listas de sites de golpe e malware (FEAT-119).
+  'malware-filter.gitlab.io',
   'github.com',
   'objects.githubusercontent.com',
   'release-assets.githubusercontent.com',

@@ -159,6 +159,31 @@ describe('TabManager: navegação: rastreio, downloads, HTTPS e outros aplicativ
       expect(surface.view(0).load).toHaveBeenLastCalledWith('https://other.example.com/');
     });
 
+    it('FEAT-119: site da lista de perigo vira "Site perigoso", e "Abrir mesmo assim" libera', async () => {
+      const allowed = new Set<string>();
+      const dangerousSites = {
+        isDangerous: (url: string) => url.includes('golpe') && !allowed.has(new URL(url).host),
+        allow: vi.fn((url: string) => allowed.add(new URL(url).host)),
+      };
+      const { manager, surface } = setup({ dangerousSites });
+      manager.open('https://golpe.top/login');
+      await Promise.resolve();
+      surface.view(0).events.onLoadFailed('https://golpe.top/login', 'ERR_BLOCKED_BY_CLIENT');
+      expect(manager.snapshot()[0]?.error).toEqual({
+        url: 'https://golpe.top/login',
+        description: 'ERR_BLOCKED_BY_CLIENT',
+        kind: 'dangerous',
+      });
+      manager.continueInsecure();
+      await Promise.resolve();
+      expect(dangerousSites.allow).toHaveBeenCalledWith('https://golpe.top/login');
+      expect(surface.view(0).load).toHaveBeenLastCalledWith('https://golpe.top/login');
+
+      // Bloqueado pelo motor de anúncios, sem estar na lista: continua "bloqueada".
+      surface.view(0).events.onLoadFailed('https://anuncio.test/', 'ERR_BLOCKED_BY_CLIENT');
+      expect(manager.snapshot()[0]?.error?.kind).toBe('blocked');
+    });
+
     it('sem o aviso na tela, confirmar não faz nada', async () => {
       const { manager, surface } = setup();
       manager.open('example.com');

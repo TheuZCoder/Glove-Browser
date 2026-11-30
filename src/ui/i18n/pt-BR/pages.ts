@@ -171,6 +171,10 @@ export const pages = {
         title: 'Esta página foi bloqueada',
         text: 'O endereço está nas listas de anúncios e rastreadores que o Glove bloqueia, por isso a página não foi aberta.',
       },
+      dangerous: {
+        title: 'Site perigoso',
+        text: 'Este endereço está numa lista pública de sites de golpe ou de vírus, conferida aqui no computador, sem mandar nada para fora. Ele pode tentar roubar senhas e dados do cartão, ou baixar um programa que danifica o computador.',
+      },
       crashed: {
         title: 'Esta página parou de funcionar',
         text: 'O processo da página terminou de repente. As outras abas continuam abertas. Recarregue para abrir a página de novo.',
@@ -193,5 +197,7 @@ export const pages = {
       'O Glove tentou abrir o site com HTTPS e não conseguiu. Em HTTP, quem estiver na mesma rede pode ver e alterar o que você envia e recebe, como senhas e formulários.',
     retryHttps: 'Tentar de novo com HTTPS',
     continueInsecure: 'Continuar em HTTP (não seguro)',
+    dangerousBack: 'Sair deste site',
+    dangerousContinue: 'Abrir mesmo assim',
   },
 } as const;

@@ -14,6 +14,7 @@ import type { TorService } from '../application/tor-service';
 import type { HttpExceptions } from '../domain/https-first';
 import type { Preferences } from '../domain/preferences';
 import { memorySiteZoom, type SiteZoomStore } from '../domain/zoom/site-zoom';
+import type { TabManagerOptions } from '../application/tab-manager-options';
 import type { ElectronTabSurface } from '../infrastructure/electron/tab-surface';
 import type { BrowsingSessions } from './browsing-sessions';
 
@@ -39,6 +40,8 @@ export type TabManagerSources = {
   isScriptsOff: (url: string) => boolean;
   /** O dia da visita, para a faxina dos sites esquecidos (FEAT-108). */
   recordSiteVisit: (url: string, visitedAt: number) => void;
+  /** Sites de golpe e malware (FEAT-119). */
+  dangerousSites: NonNullable<TabManagerOptions['dangerousSites']>;
 };
 
 type History = Pick<HistoryRepository, 'recordVisit' | 'updateTitle'>;
@@ -113,6 +116,7 @@ export function createTabManager(
     pageStatusOf: sources.pageStatusOf,
     isVault: sources.isVault,
     isScriptsOff: sources.isScriptsOff,
+    dangerousSites: sources.dangerousSites,
     loadsBackgroundTabsAtOnce: () => sources.preferences().resourceProfile === 'performance',
     autoMiniPlayer: () => sources.preferences().autoMiniPlayer,
     onChange,

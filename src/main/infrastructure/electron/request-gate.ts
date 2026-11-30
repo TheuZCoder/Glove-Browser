@@ -47,6 +47,9 @@ export type RequestInspector = (details: OnBeforeRequestListenerDetails) => bool
 
 const ALL_URLS = { urls: ['<all_urls>'] };
 
+const isDocument = (resourceType: string) =>
+  resourceType === 'mainFrame' || resourceType === 'subFrame';
+
 /**
  * Dono único do `webRequest.onBeforeRequest` de uma sessão. O Electron aceita um só ouvinte por
  * evento; o bloqueador (Ghostery), o corte de rede da aba (FEAT-054), o escudo de formulário
@@ -66,6 +69,8 @@ export class RequestGate {
   private vault: RequestInspector | null = null;
   /** Páginas com JavaScript desligado (FEAT-093): script não sai e o HTML ganha a CSP. */
   private scriptsOff: ScriptsOffCheck | null = null;
+  /** Sites de golpe e malware (FEAT-119): só páginas e frames são conferidos. */
+  private danger: RequestInspector | null = null;
   /** O `onHeadersReceived` do bloqueador; também tem um dono só. */
   private headersHandler: HeadersHandler | null = null;
   /** Lê as respostas sem mudar nada (o `Onion-Location` das janelas Tor, FEAT-116). */
@@ -119,6 +124,12 @@ export class RequestGate {
     this.syncHeaders();
   }
 
+  /** Passa a conferir (ou para, com `null`) as páginas e frames contra a lista de perigo. */
+  setDanger(inspector: RequestInspector | null): void {
+    this.danger = inspector;
+    this.sync();
+  }
+
   /** Passa a conferir (ou para, com `null`) as páginas com JavaScript desligado (FEAT-093). */
   setScriptsOff(check: ScriptsOffCheck | null): void {
     this.scriptsOff = check;
@@ -133,7 +144,8 @@ export class RequestGate {
       this.inspectors.size > 0 ||
       this.trimmed.size > 0 ||
       this.vault !== null ||
-      this.scriptsOff !== null;
+      this.scriptsOff !== null ||
+      this.danger !== null;
     if (needed === this.installed) return;
     this.installed = needed;
     if (!needed) {
@@ -164,8 +176,7 @@ export class RequestGate {
     callback: (response: HeadersReceivedResponse) => void,
   ): void {
     this.headersObserver?.(details);
-    const isDocument = details.resourceType === 'mainFrame' || details.resourceType === 'subFrame';
-    const noScripts = isDocument && this.scriptsOff?.(details) === true;
+    const noScripts = isDocument(details.resourceType) && this.scriptsOff?.(details) === true;
     const finish = (response: HeadersReceivedResponse) => {
       if (!noScripts || response.cancel === true) {
         callback(response);
@@ -184,17 +195,27 @@ export class RequestGate {
     details: OnBeforeRequestListenerDetails,
     callback: (response: CallbackResponse) => void,
   ): void {
-    const { webContentsId } = details;
-    const cancel =
-      webContentsId !== undefined &&
-      (this.cut.has(webContentsId) ||
-        this.inspectors.get(webContentsId)?.(details) === true ||
-        this.trims(webContentsId, details.resourceType) ||
-        this.vault?.(details) === true ||
-        (details.resourceType === 'script' && this.scriptsOff?.(details) === true));
-    if (cancel) callback({ cancel: true });
+    if (this.cancels(details)) callback({ cancel: true });
     else if (this.handler) this.handler(details, callback);
     else callback({});
+  }
+
+  private cancels(details: OnBeforeRequestListenerDetails): boolean {
+    const { webContentsId, resourceType } = details;
+    if (webContentsId === undefined) return false;
+    return (
+      this.cut.has(webContentsId) ||
+      this.inspectors.get(webContentsId)?.(details) === true ||
+      this.trims(webContentsId, resourceType) ||
+      this.vault?.(details) === true ||
+      this.refusesByType(details)
+    );
+  }
+
+  /** Página ou frame da lista de perigo (FEAT-119); script de página sem JavaScript (FEAT-093). */
+  private refusesByType(details: OnBeforeRequestListenerDetails): boolean {
+    if (isDocument(details.resourceType)) return this.danger?.(details) === true;
+    return details.resourceType === 'script' && this.scriptsOff?.(details) === true;
   }
 
   private trims(contentsId: number, resourceType: string): boolean {
