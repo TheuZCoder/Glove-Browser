@@ -10,6 +10,8 @@ export type KeyInputActions = {
   openPrivateWindow: () => void;
   toggleBookmark: (runtime: BrowserRuntime) => void;
   togglePresenting: () => void;
+  /** Ctrl+Shift+G (FEAT-120). */
+  saveTabs: (runtime: BrowserRuntime) => void;
 };
 
 /** Executa o atalho da tecla, se houver; devolve se a tecla foi usada. */
@@ -36,6 +38,9 @@ export function handleKeyInput(
     },
     openBookmarks: show(EventChannel.openBookmarks),
     openTaskManager: show(EventChannel.openTaskManager),
+    saveTabs: () => {
+      actions.saveTabs(runtime);
+    },
     openTabSearch: show(EventChannel.openTabSearch),
     togglePresenting: actions.togglePresenting,
     printPage: () => {

@@ -68,6 +68,14 @@ describe('TabManager: abas de fundo sob demanda (FEAT-102)', () => {
     expect(manager.taskTabs()[1]?.state).toBe('suspended');
   });
 
+  it('a aba esperando mostra o nome do site, ou o título conhecido (FEAT-120)', () => {
+    const { manager } = withBackgroundTab();
+    manager.openInBackground('https://c.example/', 'Título guardado');
+    expect(manager.snapshot().map(({ title }) => title)).toEqual(
+      expect.arrayContaining(['b.example', 'Título guardado']),
+    );
+  });
+
   it('CA-02: ao ativar, carrega pelas regras de toda navegação (sem rastreio)', async () => {
     const { manager, surface, waitingId } = withBackgroundTab();
     manager.activate(waitingId);

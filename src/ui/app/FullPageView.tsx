@@ -6,6 +6,7 @@ import { TrackersPage } from '../features/trackers/TrackersPage';
 import { BookmarksPage } from '../features/bookmarks/BookmarksPage';
 import { HistoryPage } from '../features/history/HistoryPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
+import { SavedTabsPage } from '../features/saved-tabs/SavedTabsPage';
 import { TaskManagerPage } from '../features/task-manager/TaskManagerPage';
 import type { useCommand } from '../shared/use-command';
 import { PresentingNotice } from '../features/presenting/PresentingNotice';
@@ -69,6 +70,8 @@ export function FullPageView(props: FullPageViewProps) {
           onError={onError}
         />
       );
+    case 'saved-tabs':
+      return <SavedTabsPage isPrivate={state.isPrivate} onClose={close} onError={onError} />;
     case 'bookmarks':
       return <BookmarksPage onClose={close} onOpen={openUrl} onError={onError} />;
   }

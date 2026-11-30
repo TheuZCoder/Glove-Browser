@@ -49,6 +49,7 @@ import { createResourceGuards } from './composition/resource-guards';
 import { createInsights } from './composition/insights';
 import { createUpdates } from './composition/updates';
 import { createSessionSaving } from './composition/session-saving';
+import { createSavedTabs } from './composition/saved-tabs';
 import { createVault } from './composition/vault';
 import { createPresenting } from './composition/presenting';
 import { createExternalLinks } from './composition/external-links';
@@ -160,6 +161,7 @@ function onKeyInput(runtime: BrowserRuntime, input: KeyInput): boolean {
       toggleActiveBookmark(tabs, { bookmarks, publish: publishState });
     },
     togglePresenting: presenting.toggle,
+    saveTabs: savedTabs.saveAndShow,
   });
 }
 
@@ -297,6 +299,7 @@ const vault = createVault({
   publish: publishState,
   runtimeOf,
 });
+const savedTabs = createSavedTabs({ runtimeOf, isVault: vault.tabSources.isVault, logger });
 
 /** Suspensão de abas, orçamento de CPU e dieta de página, pelo perfil de recursos. */
 const resources = createResourceGuards({
@@ -390,6 +393,7 @@ function registerIpc(): void {
       }),
       ...protectionHandlers({ store: preferencesStore, blocker, customFilters, runtimeOf }),
       ...taskHandlers({ runtimes, runtimeOf }),
+      ...savedTabs.handlers(),
       ...connectionHandlers(connections),
       ...resources.handlers(),
       ...vault.handlers(),
@@ -421,6 +425,7 @@ async function start(): Promise<void> {
   insights.open(app.getPath('userData'));
   siteData.start(app.getPath('userData'));
   sync.start(app.getPath('userData'));
+  savedTabs.start(app.getPath('userData'));
   registerIpc();
   // Antes do motor carregar: as regras ficam guardadas e entram quando ele chega.
   customFilters.load();
@@ -453,6 +458,7 @@ watchExit(app, {
     history = null;
     insights.close();
     siteData.close();
+    savedTabs.close();
     bookmarks?.close();
     bookmarks = null;
   },

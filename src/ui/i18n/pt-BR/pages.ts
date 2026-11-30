@@ -9,7 +9,29 @@ const dayFormat = new Intl.DateTimeFormat('pt-BR', {
 const timeFormat = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
 /** As páginas cheias e a nova guia. */
+const savedFormat = new Intl.DateTimeFormat('pt-BR', {
+  day: 'numeric',
+  month: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
 export const pages = {
+  savedTabs: {
+    title: 'Abas guardadas',
+    close: 'Fechar abas guardadas',
+    note: 'Ficam só neste computador, fora da memória. Ctrl+Shift+G guarda as abas da janela (menos as fixadas); abrir uma tira ela da lista.',
+    privateNote:
+      'Esta janela é privada: ela não guarda abas, mas pode abrir as que a janela normal guardou.',
+    empty: 'Nenhuma aba guardada.',
+    group: (savedAt: number, tabs: number) =>
+      `Guardadas em ${savedFormat.format(savedAt)}, ${String(tabs)} ${tabs === 1 ? 'aba' : 'abas'}`,
+    openAll: 'Abrir todas',
+    removeAll: 'Apagar o grupo',
+    openAllLabel: (group: string) => `Abrir todas: ${group}`,
+    removeAllLabel: (group: string) => `Apagar o grupo: ${group}`,
+    remove: (title: string) => `Apagar ${title} da lista`,
+  },
   taskManager: {
     title: 'Gerenciador de tarefas',
     close: 'Fechar gerenciador de tarefas',

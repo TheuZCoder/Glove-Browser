@@ -3,7 +3,14 @@ import type { OverlayReason } from '../shared/use-page-overlay';
 
 /** Páginas que cobrem a área da página, uma por vez (BUG-001). */
 export type FullPage =
-  'settings' | 'history' | 'bookmarks' | 'licenses' | 'tasks' | 'connections' | 'trackers';
+  | 'settings'
+  | 'history'
+  | 'bookmarks'
+  | 'licenses'
+  | 'tasks'
+  | 'connections'
+  | 'trackers'
+  | 'saved-tabs';
 
 /**
  * A página cheia aberta agora. Enquanto há uma, ela pede a área da página. Ctrl+H, Ctrl+Shift+O
@@ -31,6 +38,9 @@ export function useFullPage(setOverlay: (reason: OverlayReason, open: boolean) =
       }),
       browser.onOpenTaskManager(() => {
         setFullPage('tasks');
+      }),
+      browser.onOpenSavedTabs(() => {
+        setFullPage('saved-tabs');
       }),
     ];
     return () => {

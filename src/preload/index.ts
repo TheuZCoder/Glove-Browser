@@ -60,6 +60,10 @@ const api: GloveAPI = {
       subscribe(EventChannel.openTaskManager, () => {
         callback();
       }),
+    onOpenSavedTabs: (callback) =>
+      subscribe(EventChannel.openSavedTabs, () => {
+        callback();
+      }),
     onOpenTabSearch: (callback) =>
       subscribe(EventChannel.openTabSearch, () => {
         callback();
@@ -194,6 +198,12 @@ const api: GloveAPI = {
     suspend: (target) => invoke(InvokeChannel.suspendTask, target),
     close: (target) => invoke(InvokeChannel.closeTask, target),
     tabMemory: (tabId) => invoke(InvokeChannel.tabMemory, tabId),
+  },
+  savedTabs: {
+    saveWindow: () => invoke(InvokeChannel.saveWindowTabs),
+    list: () => invoke(InvokeChannel.listSavedTabs),
+    open: (ids) => invoke(InvokeChannel.openSavedTabs, ids),
+    remove: (ids) => invoke(InvokeChannel.removeSavedTabs, ids),
   },
   connections: {
     list: () => invoke(InvokeChannel.listConnections),

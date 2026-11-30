@@ -60,14 +60,21 @@ export function runTabMenuCommand(tabs: TabCommands, id: number, command: TabMen
  * Mostra o menu nativo da aba (FEAT-090), pedido pela UI no clique direito. Como o da página,
  * é montado a cada clique e descartado ao fechar.
  */
-export function showTabMenu({ window, tabs }: BrowserRuntime, id: number): void {
+/** Itens da janela no fim do menu da aba: guardar as abas e ver a lista (FEAT-120). */
+export type TabMenuExtras = readonly { label: string; enabled: boolean; run: () => void }[];
+
+export function showTabMenu(
+  { window, tabs }: BrowserRuntime,
+  id: number,
+  extras: TabMenuExtras = [],
+): void {
   if (window.isDestroyed()) return;
   const entries = tabMenuEntries(tabs.snapshot(), id, {
     canReopenClosed: tabs.canReopenClosed,
     activeId: tabs.activeId,
   });
   if (entries.length === 0) return;
-  const template = entries.map((entry) =>
+  const template: Electron.MenuItemConstructorOptions[] = entries.map((entry) =>
     entry === null
       ? { type: 'separator' as const }
       : {
@@ -78,5 +85,7 @@ export function showTabMenu({ window, tabs }: BrowserRuntime, id: number): void 
           },
         },
   );
+  const extraItems = extras.map(({ label, enabled, run }) => ({ label, enabled, click: run }));
+  if (extraItems.length > 0) template.push({ type: 'separator' as const }, ...extraItems);
   Menu.buildFromTemplate(template).popup({ window });
 }
