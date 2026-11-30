@@ -19,6 +19,8 @@ export const LOAD_ERROR_KINDS = [
   'timeout',
   'tls',
   'blocked',
+  // Site da lista de golpe e malware (FEAT-119).
+  'dangerous',
   // A página caiu, ficou sem memória ou parou de responder (FEAT-044).
   'crashed',
   'out-of-memory',

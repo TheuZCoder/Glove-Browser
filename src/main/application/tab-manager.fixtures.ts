@@ -155,6 +155,7 @@ export type SetupOptions = Partial<Pick<TabManagerOptions, 'maxTabs' | 'beforeNa
     | 'siteZoom'
     | 'isVault'
     | 'loadsBackgroundTabsAtOnce'
+    | 'dangerousSites'
     | 'autoMiniPlayer'
   >;
 

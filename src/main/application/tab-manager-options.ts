@@ -53,6 +53,11 @@ export type TabManagerOptions = {
   /** O site do endereço está com o JavaScript desligado (FEAT-093). */
   isScriptsOff?: (url: string) => boolean;
   /**
+   * Sites de golpe e malware (FEAT-119): a página barrada vira "Site perigoso", e "Abrir mesmo
+   * assim" libera o site.
+   */
+  dangerousSites?: { isDangerous(url: string): boolean; allow(url: string): void };
+  /**
    * O vídeo tocando flutua sozinho no modo mini quando o usuário sai da aba ou minimiza a janela
    * (FEAT-125). Sem a opção, só pelo botão e pelo atalho.
    */
