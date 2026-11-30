@@ -126,3 +126,27 @@ describe('congelar a janela escondida (FEAT-103)', () => {
     expect(active.setFrozen).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('orçamento de CPU parado com tudo congelado (FEAT-126)', () => {
+  it('CA-01: com a janela escondida e tudo congelado, nenhuma página está acordada', async () => {
+    const { manager } = await twoTabs();
+    expect(manager.freezing.hasAwakePage()).toBe(true);
+    await manager.freezing.setWindowHidden(true);
+    expect(manager.freezing.hasAwakePage()).toBe(false);
+    await manager.freezing.setWindowHidden(false);
+    expect(manager.freezing.hasAwakePage()).toBe(true);
+  });
+
+  it('CA-02: a aba que ficou acordada (tocando som) mantém a medição', async () => {
+    const { manager, active } = await twoTabs();
+    active.audible = true;
+    await manager.freezing.setWindowHidden(true);
+    expect(manager.freezing.hasAwakePage()).toBe(true);
+  });
+
+  it('CA-03: a nova guia não conta como página acordada', async () => {
+    const { manager } = setup();
+    manager.open();
+    expect(manager.freezing.hasAwakePage()).toBe(false);
+  });
+});
