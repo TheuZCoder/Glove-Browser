@@ -1,6 +1,13 @@
 import type { WebPreferences } from 'electron';
 import { spellcheckAvailable } from '../../domain/spellcheck/spellcheck';
 
+/** Argumentos a mais do processo das abas, lidos a cada aba nova (FEAT-122). */
+let tabArguments: () => string[] = () => [];
+
+export function setTabArguments(source: () => string[]): void {
+  tabArguments = source;
+}
+
 /**
  * Preferências de toda aba web (RNF-SEG-01). Ficam numa função pura para que um teste garanta
  * que nenhuma aba nasce sem sandbox ou isolamento.
@@ -23,6 +30,7 @@ export function tabWebPreferences(partition: string): WebPreferences {
     // RF-RES-12 (FEAT-078): vídeo e áudio com som só tocam depois de um clique ou tecla na página.
     // Sem som, o Chromium continua deixando tocar. O padrão do Electron toca tudo sozinho.
     autoplayPolicy: 'document-user-activation-required',
+    additionalArguments: tabArguments(),
   };
 }
 

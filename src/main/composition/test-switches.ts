@@ -98,3 +98,8 @@ export function testPlainSyncKey(): boolean {
 export function testDangerList(): string | null {
   return testSwitch('glove-test-danger-list');
 }
+
+/** Nos testes, as famílias de vídeo "do processador" vêm prontas, sem perguntar à placa (FEAT-122). */
+export function testCpuCodecs(): string | null {
+  return testSwitch('glove-test-cpu-codecs');
+}
