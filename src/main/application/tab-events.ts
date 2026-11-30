@@ -101,6 +101,7 @@ function navigationEvents(
           tab.formLeaks = [];
           tab.receipt = [];
           tab.fingerprinters = [];
+          tab.onionLocation = null;
           tab.favicon = null;
           tab.faviconRequest = null;
           // O Chromium fecha o modo mini quando o documento troca.

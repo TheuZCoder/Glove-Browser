@@ -18,3 +18,20 @@
   border-radius: 8px;
   padding: 6px 12px;
 }
+.onion-location {
+  align-self: center;
+  margin-right: 6px;
+  padding: 4px 10px;
+  border: 1px solid #7d6bd6;
+  border-radius: 8px;
+  background: transparent;
+  color: #d8cffc;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.onion-location:hover {
+  background: rgb(125 107 214 / 25%);
+}
+.tor-new-identity {
+  color: #c9b8ff;
+}
