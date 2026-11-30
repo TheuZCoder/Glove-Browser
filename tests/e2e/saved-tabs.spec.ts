@@ -57,7 +57,10 @@ test('CA-01..CA-04: Ctrl+Shift+G guarda as abas, a lista abre uma ou todas e apa
   // Guardar de novo faz um segundo grupo; "Abrir todas" esvazia só ele.
   await saveShortcut(app);
   await expect(page.getByRole('region')).toHaveCount(2);
-  await page.getByRole('button', { name: /^Abrir todas: .*, 1 aba$/ }).first().click();
+  await page
+    .getByRole('button', { name: /^Abrir todas: .*, 1 aba$/ })
+    .first()
+    .click();
   await expect(page.getByRole('region')).toHaveCount(1);
   await expect(ui.getByRole('tab', { name: /^(Um|Dois)$/ })).toHaveCount(1);
 

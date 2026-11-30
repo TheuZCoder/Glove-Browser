@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { app } from 'electron';
 import { EventChannel } from '../../contracts/channels';
 import type { Logger } from '../application/ports';
 import { tabsToSave } from '../domain/saved-tabs/saved-tabs';
@@ -14,19 +15,41 @@ export type SavedTabsDependencies = {
   logger: Logger;
 };
 
+/** O arquivo só abre no primeiro uso: quem nunca guarda abas não paga nada por ele. */
+function lazyRepository(logger: Logger) {
+  let repository: SqliteSavedTabsRepository | null = null;
+  let closed = false;
+  return {
+    get: (): SqliteSavedTabsRepository | null => {
+      if (closed) return null;
+      repository ??= new SqliteSavedTabsRepository({
+        path: join(app.getPath('userData'), 'saved-tabs.sqlite'),
+        logger,
+      });
+      return repository;
+    },
+    close: () => {
+      closed = true;
+      repository?.close();
+      repository = null;
+    },
+  };
+}
+
 /**
  * "Guardar as abas desta janela" (FEAT-120): as abas saem da barra e da memória e viram linhas
  * num arquivo, lido só quando a página da lista abre. Só as janelas normais guardam.
  */
 export function createSavedTabs({ runtimeOf, isVault, logger }: SavedTabsDependencies) {
-  let repository: SqliteSavedTabsRepository | null = null;
+  const { get: store, close } = lazyRepository(logger);
 
   /** Guarda e fecha as abas; devolve quantas foram para a lista. Falhou ao gravar, nada fecha. */
   const saveWindow = (runtime: BrowserRuntime): number => {
-    if (runtime.scope !== 'normal' || !repository?.isOpen) return 0;
+    const target = store();
+    if (runtime.scope !== 'normal' || !target?.isOpen) return 0;
     const { ids, saved } = tabsToSave(runtime.tabs.snapshot(), isVault);
     if (ids.length === 0) return 0;
-    const count = repository.save(saved, Date.now());
+    const count = target.save(saved, Date.now());
     if (count < saved.length) return 0;
     for (const id of ids) runtime.tabs.close(id);
     return count;
@@ -43,16 +66,7 @@ export function createSavedTabs({ runtimeOf, isVault, logger }: SavedTabsDepende
   };
 
   return {
-    start(userDataPath: string) {
-      repository = new SqliteSavedTabsRepository({
-        path: join(userDataPath, 'saved-tabs.sqlite'),
-        logger,
-      });
-    },
-    close() {
-      repository?.close();
-      repository = null;
-    },
+    close,
     saveAndShow,
     handlers: (): Pick<
       IpcHandlers,
@@ -63,21 +77,21 @@ export function createSavedTabs({ runtimeOf, isVault, logger }: SavedTabsDepende
       | 'tabs:show-menu'
     > => ({
       'saved-tabs:save-window': (_input, sender) => ({ saved: saveWindow(runtimeOf(sender)) }),
-      'saved-tabs:list': () => repository?.list() ?? [],
+      'saved-tabs:list': () => store()?.list() ?? [],
       'saved-tabs:open': (ids, sender) => {
         const { tabs } = runtimeOf(sender);
         // Cada uma entra logo depois da ativa: de trás para a frente, ficam na ordem da lista.
-        for (const tab of (repository?.take(ids) ?? []).reverse()) {
+        for (const tab of (store()?.take(ids) ?? []).reverse()) {
           try {
             tabs.openInBackground(tab.url, tab.title);
           } catch {
             // No limite de abas, a que não coube volta para a lista.
-            repository?.save([tab], Date.now());
+            store()?.save([tab], Date.now());
           }
         }
       },
       'saved-tabs:remove': (ids) => {
-        repository?.remove(ids);
+        store()?.remove(ids);
       },
       // O menu da aba (FEAT-090) ganha os itens da janela.
       'tabs:show-menu': (tabId, sender) => {

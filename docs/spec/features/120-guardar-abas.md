@@ -42,7 +42,7 @@ Quem junta 40 abas "para ler depois" paga por elas em memória e em atenção. S
 ## 7. Privacidade, segurança e recursos
 
 - **Privacidade:** o arquivo fica no perfil, junto do histórico; a janela privada não grava nada. Os ids que a UI manda passam por esquema (até 5000).
-- **Memória/CPU:** zero em repouso; a lista só é lida com a página aberta. Cada aba guardada é uma aba a menos (FEAT-102 mostra que uma aba de fundo carregada custa dezenas de MB).
+- **Memória/CPU:** zero em repouso; o arquivo só abre no primeiro uso e a lista só é lida com a página aberta. Cada aba guardada é uma aba a menos (FEAT-102 mostra que uma aba de fundo carregada custa dezenas de MB).
 
 ## 8. Plano de testes
 

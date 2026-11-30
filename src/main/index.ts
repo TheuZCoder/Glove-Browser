@@ -427,7 +427,6 @@ async function start(): Promise<void> {
   insights.open(app.getPath('userData'));
   siteData.start(app.getPath('userData'));
   sync.start(app.getPath('userData'));
-  savedTabs.start(app.getPath('userData'));
   registerIpc();
   // Antes do motor carregar: as regras ficam guardadas e entram quando ele chega.
   customFilters.load();
