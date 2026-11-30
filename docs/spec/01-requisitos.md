@@ -41,6 +41,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-NAV-23 | Buscar nas abas abertas | S | 19 | Ctrl+Shift+A ou o botão da barra abrem uma lista das abas da janela, inclusive suspensas, filtrada pelo título e pelo endereço sem ligar para acento; setas escolhem, Enter vai para a aba e cada linha fecha a sua (FEAT-106) |
 | RF-NAV-24 | PDF abre na aba | S | 19 | Link para PDF abre o leitor do Chromium na própria aba, sem download; os processos do leitor fecham quando a aba sai do PDF (FEAT-109) |
 | RF-NAV-25 | Capturar a página | S | 19 | Ctrl+Shift+S salva a área visível como PNG; o menu da página oferece a área visível ou a página inteira (até 16 384 px). O arquivo passa pelo gerenciador de downloads; páginas internas e do cofre não capturam (FEAT-110) |
+| RF-NAV-26 | Atalhos de busca na barra | S | 20 | "palavra termo" busca direto no site do atalho, decidido no Glove: `w`, `yt`, `m` e `gh` prontos, e os do usuário nas configurações, por cima dos prontos; a primeira sugestão mostra a busca (FEAT-117) |
 | RF-NAV-40 | Modo mini (vídeo flutuante) | S | 21 | Com um vídeo tocando, o botão da barra ou Ctrl+Shift+M põem o vídeo numa janelinha sempre por cima, no canto da tela, mesmo que o site proíba; com "Modo mini automático" (ligado por padrão), trocar de aba, minimizar ou ir para outro programa (um jogo) abre sozinho e voltar devolve o vídeo à página. A aba no modo mini não congela nem é suspensa (FEAT-125) |
 
 ### ADB — Bloqueador de anúncios e rastreadores
@@ -128,6 +129,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-RES-16 | Abas de fundo sob demanda | M | 19 | A aba aberta em segundo plano (menu do botão direito, Ctrl+clique, clique do meio) mostra o nome do site e só carrega a página quando o usuário vai para ela; no perfil Desempenho, carrega na hora (FEAT-102) |
 | RF-RES-17 | Janela escondida congela as abas | M | 19 | Minimizar, esconder a janela ou bloquear a tela congela todas as abas dela, inclusive a ativa, com as exceções do RF-RES-15; voltar descongela só as congeladas por isso; nunca no Desempenho (FEAT-103) |
 | RF-RES-18 | Menos animações | S | 19 | Chave em Aparência, desligada por padrão; ligada, depois de reiniciar, todo site recebe `prefers-reduced-motion: reduce` e GIFs animados tocam uma vez; aviso de reiniciar ao mudar (FEAT-107) |
+| RF-RES-19 | Dica da aba com memória | S | 20 | Meio segundo com o mouse ou o foco numa aba mostra título inteiro, site e a memória do processo dela ("em K abas" quando dividido) lida uma vez; "Suspender" na dica e no menu da aba; a suspensa diz que não gasta memória (FEAT-118) |
 
 ### DAT — Dados do usuário
 

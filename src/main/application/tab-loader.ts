@@ -4,6 +4,7 @@ import { EMPTY_BLOCK_COUNT } from '../domain/blocker/block-counter';
 import { HttpExceptions, httpsUpgradeOf } from '../domain/https-first';
 import { classifyLoadError, netErrorCode } from '../domain/load-errors';
 import { resolveNavigation } from '../domain/navigation';
+import { shortcutSearch } from '../domain/search-shortcuts';
 import { withoutTracking } from '../domain/tracking-redirects';
 import type { TabViewEvents } from './ports';
 import type { TabHost } from './tab-host';
@@ -24,8 +25,13 @@ export class TabLoader {
     this.httpExceptions = host.options.httpExceptions ?? new HttpExceptions();
   }
 
-  /** Endereço digitado para endereço navegável, com o buscador escolhido (FEAT-008). */
+  /**
+   * Endereço digitado para endereço navegável: atalho de busca (`w gato`, FEAT-117) ou o
+   * buscador escolhido (FEAT-008).
+   */
   resolve(address: string): string {
+    const shortcut = shortcutSearch(address, this.host.options.searchShortcuts?.());
+    if (shortcut) return shortcut.url;
     const searchUrl = this.host.options.searchUrl?.();
     return searchUrl === undefined
       ? resolveNavigation(address)

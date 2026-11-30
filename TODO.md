@@ -328,6 +328,8 @@ Os 12 itens de [docs/PROPOSTAS-RODADA-4.md](docs/PROPOSTAS-RODADA-4.md), todos p
 - [~] **P1** `window.name` apagado quando a aba troca de site, pela barra ou por link (RF-PRV-30) · [FEAT-114](docs/spec/features/114-window-name-por-site.md)
 - [~] **P2** A faxina dos sites esquecidos tira também as permissões lembradas (RF-PRV-31) · [FEAT-115](docs/spec/features/115-faxina-tira-permissoes.md)
 - [~] **P2** Tor: "Nova identidade" e aviso de versão `.onion` (RF-PRV-32) · [FEAT-116](docs/spec/features/116-tor-nova-identidade.md)
+- [~] **P2** Atalhos de busca na barra: `w gato` busca na Wikipédia; o usuário cria os dele (RF-NAV-26) · [FEAT-117](docs/spec/features/117-atalhos-de-busca.md)
+- [~] **P2** Dica da aba: título, site e memória com o mouse ou o foco, e "Suspender" na dica e no menu da aba (RF-RES-19) · [FEAT-118](docs/spec/features/118-dica-da-aba.md)
 - [~] **P1** Sites de golpe e malware: "Site perigoso" com a lista do URLhaus e de phishing conferida no computador, num índice de 1,2 MB (RF-ADB-11, ADR-0021) · [FEAT-119](docs/spec/features/119-sites-perigosos.md)
 
 ## Fase 21 — Modo mini (2026-11-30)

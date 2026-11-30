@@ -22,6 +22,11 @@ type TabItemProps = {
   onToggleMute: (tabId: number) => void;
   /** Botão direito ou tecla de menu na aba (FEAT-090). */
   onShowMenu: () => void;
+  /** Mouse ou foco parou na aba: a dica dela abre (FEAT-118). */
+  onHover: (element: HTMLElement) => void;
+  onHoverEnd: () => void;
+  /** A dica aberta é desta aba: o leitor de tela a lê como descrição. */
+  describedBy: string | undefined;
 };
 
 function TabIcon({ tab }: { tab: TabState }) {
@@ -105,6 +110,24 @@ function CloseButton({
   );
 }
 
+function tabClasses(
+  tab: TabState,
+  selected: boolean,
+  dragging: boolean,
+  marker: TabItemProps['marker'],
+): string {
+  return [
+    'tab',
+    selected && 'selected',
+    tab.isSuspended && 'suspended',
+    tab.pinned && 'pinned',
+    dragging && 'dragging',
+    marker && `drop-${marker}`,
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
 /** Uma aba da faixa: o `role="tab"` e o botão de fechar ao lado dele. */
 export function TabItem({
   tab,
@@ -118,27 +141,27 @@ export function TabItem({
   onClose,
   onToggleMute,
   onShowMenu,
+  onHover,
+  onHoverEnd,
+  describedBy,
 }: TabItemProps) {
   const title = tabTitle(tab);
-  const classes = [
-    'tab',
-    selected && 'selected',
-    tab.isSuspended && 'suspended',
-    tab.pinned && 'pinned',
-    dragging && 'dragging',
-    marker && `drop-${marker}`,
-  ];
   return (
     // O botão de fechar fica fora do `role="tab"`: controle dentro de controle confunde
     // o leitor de tela (WCAG 4.1.2).
     <div
       role="presentation"
-      className={classes.filter(Boolean).join(' ')}
+      className={tabClasses(tab, selected, dragging, marker)}
       draggable
       {...drag(tab.url || title)}
       onClick={onActivate}
+      onMouseEnter={(event) => {
+        onHover(event.currentTarget);
+      }}
+      onMouseLeave={onHoverEnd}
       // Botão do meio fecha a aba, como nos outros navegadores (RF-NAV-02).
       onMouseDown={(event) => {
+        onHoverEnd();
         if (event.button === 1) event.preventDefault();
       }}
       onAuxClick={(event) => {
@@ -150,7 +173,6 @@ export function TabItem({
         event.preventDefault();
         onShowMenu();
       }}
-      title={tab.isSuspended ? t.tabs.suspended(tab.url) : tab.url || title}
     >
       <div
         ref={register}
@@ -159,9 +181,14 @@ export function TabItem({
         aria-selected={selected}
         aria-keyshortcuts={tab.pinned ? undefined : 'Delete'}
         aria-description={tabDescription(tab)}
+        aria-describedby={describedBy}
         tabIndex={selected ? 0 : -1}
         className="tab-main"
         onKeyDown={onKeyDown}
+        onFocus={(event) => {
+          onHover(event.currentTarget.parentElement ?? event.currentTarget);
+        }}
+        onBlur={onHoverEnd}
       >
         <TabIcon tab={tab} />
         <span className={tab.pinned ? 'tab-label visually-hidden' : 'tab-label'}>{title}</span>

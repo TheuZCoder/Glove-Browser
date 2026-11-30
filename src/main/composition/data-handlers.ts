@@ -1,3 +1,4 @@
+import type { SearchShortcut } from '../../contracts/search-shortcuts';
 import {
   clearBrowsingData,
   type BrowsingDataCleaner,
@@ -25,6 +26,8 @@ export type DataHandlerDependencies = {
   permissions: ClearBrowsingDataDependencies['permissions'];
   /** Com a tela compartilhada, a barra não sugere nada do histórico nem dos favoritos (FEAT-061). */
   presenting: () => boolean;
+  /** Atalhos de busca do usuário (FEAT-117). */
+  searchShortcuts: () => readonly SearchShortcut[];
 };
 
 /** Histórico (FEAT-019), sugestões da barra (FEAT-021) e "Limpar dados de navegação" (FEAT-023). */
@@ -36,6 +39,7 @@ export function dataHandlers({
   browsingData,
   permissions,
   presenting,
+  searchShortcuts,
 }: DataHandlerDependencies): Pick<
   IpcHandlers,
   | 'history:search'
@@ -83,6 +87,7 @@ export function dataHandlers({
             history: history(),
             bookmarks: bookmarks(),
             openTabs: otherTabsOf(sender.id, runtimes()),
+            searchShortcuts: searchShortcuts(),
           }),
   };
 }

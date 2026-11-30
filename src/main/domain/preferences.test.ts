@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
 
 const CURRENT = {
-  version: 25,
+  version: 26,
   adblockEnabled: false,
   protectionExceptions: ['a.com'],
   filterUpdatesEnabled: false,
@@ -29,6 +29,7 @@ const CURRENT = {
   lessMotion: false,
   forgetSitesAfter: 90,
   autoMiniPlayer: true,
+  searchShortcuts: [],
 };
 
 /** Arquivo antigo migrado: o que veio dele, mais o padrão dos campos novos. */
@@ -68,6 +69,19 @@ describe('parsePreferences', () => {
       preferences: CURRENT,
     });
     expect(parsePreferences({ ...CURRENT, lessMotion: 'sim' }).status).toBe('invalid');
+  });
+
+  it('guarda os atalhos de busca e migra a versão 24 sem nenhum (FEAT-117)', () => {
+    const dic = { keyword: 'dic', name: 'Dicio', url: 'https://www.dicio.com.br/?q=%s' };
+    expect(
+      parsePreferences({ ...CURRENT, searchShortcuts: [dic, { keyword: 'x y' }] }).preferences
+        .searchShortcuts,
+    ).toEqual([dic]);
+    expect(parsePreferences({ ...CURRENT, version: 24, searchShortcuts: [dic] })).toEqual({
+      status: 'migrated',
+      preferences: CURRENT,
+    });
+    expect(parsePreferences({ ...CURRENT, searchShortcuts: 'w' }).status).toBe('invalid');
   });
 
   it('guarda o prazo da faxina e migra a versão 23 com 90 dias (FEAT-108)', () => {

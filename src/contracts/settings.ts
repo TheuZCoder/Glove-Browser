@@ -1,3 +1,4 @@
+import type { SearchShortcut } from './search-shortcuts';
 import type { PermissionKind } from './permissions';
 import type { ProxySettings } from './proxy';
 import type { ClearOnExitSettings } from './clear-on-exit';
@@ -81,6 +82,8 @@ export type SettingsState = {
   clearOnExit: ClearOnExitSettings;
   /** Faxina dos sites esquecidos: dias sem visita até apagar; `null` desligada (FEAT-108). */
   forgetSitesAfter: ForgetSitesAfter;
+  /** Atalhos de busca criados pelo usuário (FEAT-117); os do Glove estão no contrato. */
+  searchShortcuts: readonly SearchShortcut[];
   /** Sites liberados do orçamento de CPU, em ordem alfabética (FEAT-053). */
   cpuUnlimitedSites: readonly string[];
   /** Domínios que o detector de fingerprinting aprendeu e bloqueia (FEAT-057). */

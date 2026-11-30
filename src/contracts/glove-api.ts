@@ -1,3 +1,4 @@
+import type { SearchShortcut } from './search-shortcuts';
 import type { AboutInfo } from './about';
 import type { CustomFilters } from './custom-filters';
 import type { ConnectionsState } from './connections';
@@ -7,7 +8,7 @@ import type { BackupExportResult, BackupImportResult } from './backup';
 import type { ForgetSitesAfter, ForgottenSitesReport } from './forgotten-sites';
 import type { PermissionDiary } from './permission-diary';
 import type { TabFossil } from './fossil';
-import type { TaskList, TaskTarget } from './tasks';
+import type { TabMemory, TaskList, TaskTarget } from './tasks';
 import type {
   BookmarkExportResult,
   BookmarkImportResult,
@@ -147,6 +148,8 @@ export type GloveAPI = {
     setClearOnExit(settings: ClearOnExitSettings): Promise<Result<void>>;
     /** Faxina dos sites esquecidos (FEAT-108); `null` desliga. */
     setForgetSitesAfter(days: ForgetSitesAfter): Promise<Result<void>>;
+    /** Grava a lista inteira de atalhos de busca do usuário (FEAT-117). */
+    setSearchShortcuts(shortcuts: SearchShortcut[]): Promise<Result<void>>;
     forgottenSites(): Promise<Result<ForgottenSitesReport>>;
     /** Tema da interface e dos sites; vale na hora (FEAT-065). */
     setAppearance(appearance: Appearance): Promise<Result<void>>;
@@ -226,6 +229,8 @@ export type GloveAPI = {
     list(): Promise<Result<TaskList>>;
     suspend(target: TaskTarget): Promise<Result<void>>;
     close(target: TaskTarget): Promise<Result<void>>;
+    /** Memória da aba desta janela, para a dica dela (FEAT-118). */
+    tabMemory(tabId: number): Promise<Result<TabMemory | null>>;
   };
   /** O que o próprio Glove pediu à rede nesta execução (FEAT-051). */
   connections: {

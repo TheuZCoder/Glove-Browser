@@ -7,6 +7,11 @@ import { MAX_HISTORY_QUERY_LENGTH } from './history';
 import { MAX_BACKUP_PASSWORD_LENGTH, MIN_BACKUP_PASSWORD_LENGTH } from './backup';
 import { FORGET_SITES_CHOICES } from './forgotten-sites';
 import { MAX_SUGGESTION_QUERY_LENGTH } from './suggestions';
+import {
+  MAX_SEARCH_SHORTCUT_NAME,
+  MAX_SEARCH_SHORTCUT_URL,
+  MAX_SEARCH_SHORTCUTS,
+} from './search-shortcuts';
 import { MAX_ADDRESS_LENGTH, MAX_FIND_TEXT_LENGTH } from './limits';
 import type { InvokeChannelName, InvokeInput } from './channels';
 import { PERMISSION_ANSWERS, PERMISSION_KINDS } from './permissions';
@@ -111,6 +116,17 @@ export const invokeInputSchemas = {
   'settings:set-less-motion': v.boolean(),
   'settings:set-auto-mini-player': v.boolean(),
   'settings:set-forget-sites-after': v.nullable(v.picklist(FORGET_SITES_CHOICES)),
+  // O domínio confere cada atalho (FEAT-117); aqui só forma, tamanho e quantidade.
+  'settings:set-search-shortcuts': v.pipe(
+    v.array(
+      v.strictObject({
+        keyword: v.pipe(v.string(), v.maxLength(64)),
+        name: v.pipe(v.string(), v.maxLength(MAX_SEARCH_SHORTCUT_NAME + 64)),
+        url: v.pipe(v.string(), v.maxLength(MAX_SEARCH_SHORTCUT_URL + 64)),
+      }),
+    ),
+    v.maxLength(MAX_SEARCH_SHORTCUTS),
+  ),
   'settings:forgotten-sites': noInput,
   'settings:set-clear-on-exit': v.strictObject({
     enabled: v.boolean(),
@@ -187,6 +203,7 @@ export const invokeInputSchemas = {
   'tasks:list': noInput,
   'tasks:suspend': v.strictObject({ windowId: tabId, tabId }),
   'tasks:close': v.strictObject({ windowId: tabId, tabId }),
+  'tasks:tab-memory': tabId,
   'connections:list': noInput,
   'tabs:fossil': noInput,
   'tabs:open-reader': noInput,
