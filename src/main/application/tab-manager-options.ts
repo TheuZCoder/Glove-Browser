@@ -1,3 +1,4 @@
+import type { SearchShortcut } from '../../contracts/search-shortcuts';
 import type { ExternalPageStatus } from '../../contracts/page-status';
 import type { MediaCaptureKind } from '../../contracts/permissions';
 import type { HttpExceptions } from '../domain/https-first';
@@ -14,6 +15,8 @@ export type TabManagerOptions = {
   now?: () => number;
   /** Endereço de busca do buscador escolhido, terminando no parâmetro da consulta (FEAT-008). */
   searchUrl?: () => string;
+  /** Atalhos de busca do usuário (FEAT-117); os do Glove valem sempre. */
+  searchShortcuts?: () => readonly SearchShortcut[];
   /**
    * Hosts em que o usuário aceitou HTTP (FEAT-011). Compartilhado pelas janelas do mesmo tipo
    * (normal ou privada); sem ele, a lista é só desta janela.

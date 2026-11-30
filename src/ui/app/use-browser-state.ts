@@ -32,6 +32,7 @@ const INITIAL_STATE: BrowserState = {
     restoreSession: false,
     clearOnExit: { enabled: false, keepSites: [] },
     forgetSitesAfter: 90,
+    searchShortcuts: [],
     autoUpdate: true,
     updateStatus: 'unsupported',
     proxy: NO_PROXY,

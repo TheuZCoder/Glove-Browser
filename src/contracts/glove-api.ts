@@ -1,3 +1,4 @@
+import type { SearchShortcut } from './search-shortcuts';
 import type { AboutInfo } from './about';
 import type { CustomFilters } from './custom-filters';
 import type { ConnectionsState } from './connections';
@@ -147,6 +148,8 @@ export type GloveAPI = {
     setClearOnExit(settings: ClearOnExitSettings): Promise<Result<void>>;
     /** Faxina dos sites esquecidos (FEAT-108); `null` desliga. */
     setForgetSitesAfter(days: ForgetSitesAfter): Promise<Result<void>>;
+    /** Grava a lista inteira de atalhos de busca do usuário (FEAT-117). */
+    setSearchShortcuts(shortcuts: SearchShortcut[]): Promise<Result<void>>;
     forgottenSites(): Promise<Result<ForgottenSitesReport>>;
     /** Tema da interface e dos sites; vale na hora (FEAT-065). */
     setAppearance(appearance: Appearance): Promise<Result<void>>;

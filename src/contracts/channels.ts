@@ -1,3 +1,4 @@
+import type { SearchShortcut } from './search-shortcuts';
 import type {
   BookmarkExportResult,
   BookmarkSource,
@@ -94,6 +95,7 @@ export const InvokeChannel = {
   setSecureDns: 'settings:set-secure-dns',
   setClearOnExit: 'settings:set-clear-on-exit',
   setForgetSitesAfter: 'settings:set-forget-sites-after',
+  setSearchShortcuts: 'settings:set-search-shortcuts',
   forgottenSites: 'settings:forgotten-sites',
   setAppearance: 'settings:set-appearance',
   setForceDarkPages: 'settings:set-force-dark-pages',
@@ -212,6 +214,7 @@ export type InvokeContract = {
   'settings:set-secure-dns': { input: SecureDnsSettings; output: void };
   'settings:set-clear-on-exit': { input: ClearOnExitSettings; output: void };
   'settings:set-forget-sites-after': { input: ForgetSitesAfter; output: void };
+  'settings:set-search-shortcuts': { input: SearchShortcut[]; output: void };
   'settings:forgotten-sites': { input: undefined; output: ForgottenSitesReport };
   'settings:set-appearance': { input: Appearance; output: void };
   'settings:set-force-dark-pages': { input: boolean; output: void };

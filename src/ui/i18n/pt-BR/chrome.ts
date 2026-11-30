@@ -74,6 +74,7 @@ export const chrome = {
     fromBookmarks: 'Favorito',
     fromHistory: 'Histórico',
     switchToTab: 'Ir para a aba',
+    searchIn: (term: string, site: string) => `Buscar “${term}” em ${site}`,
     bookmark: 'Favoritar esta página (Ctrl+D)',
     unbookmark: 'Tirar dos favoritos (Ctrl+D)',
     secure: 'Conexão HTTPS',

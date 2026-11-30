@@ -91,6 +91,7 @@ export function createTabManager(
         logger.warn('Glove: nenhum aplicativo abriu o endereço externo.');
       });
     },
+    searchShortcuts: () => sources.preferences().searchShortcuts,
     searchUrl: () =>
       SEARCH_ENGINES[sources.preferences().searchEngine ?? FALLBACK_SEARCH_ENGINE].searchUrl,
     httpExceptions: {

@@ -43,7 +43,8 @@ export const settings = {
     } satisfies Record<SettingsGroupId, string>,
     /** Palavras que a busca também acha em cada seção, além do título (FEAT-081). */
     keywords: {
-      search: 'buscador pesquisa mecanismo padrão duckduckgo brave startpage mojeek google',
+      search:
+        'buscador pesquisa mecanismo padrão duckduckgo brave startpage mojeek google atalhos palavra wikipédia youtube',
       appearance:
         'tema escuro claro modo noturno dark cores sistema escurecer sites animações movimento gif acessibilidade',
       video:
@@ -68,6 +69,19 @@ export const settings = {
       about: 'versão licenças gerenciador de tarefas conexões rastreadores quem te segue',
     } satisfies Record<SettingsSectionId, string>,
     search: { title: 'Buscador' },
+    searchShortcuts: {
+      title: 'Atalhos de busca',
+      hint: 'Na barra, a palavra, um espaço e o termo buscam direto no site: "w gato" busca "gato" na Wikipédia, sem passar pelo buscador.',
+      builtIn: 'do Glove',
+      addTitle: 'Novo atalho de busca',
+      keyword: 'Palavra',
+      name: 'Nome do site',
+      url: 'Endereço da busca, com %s no lugar do termo',
+      add: 'Adicionar atalho',
+      saved: 'Atalhos de busca salvos.',
+      remove: (keyword: string) => `Apagar o atalho ${keyword}`,
+      removeShort: 'Apagar',
+    },
     appearance: {
       title: 'Aparência',
       options: {
