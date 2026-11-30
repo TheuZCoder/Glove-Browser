@@ -238,8 +238,9 @@
   overflow-wrap: anywhere;
 }
 .switch {
-  width: 39px;
-  height: 23px;
+  /* Alvo de pelo menos 24 px (WCAG 2.5.8, FEAT-127). */
+  width: 40px;
+  height: 24px;
   border-radius: 15px;
   padding: 3px;
   border: 0;
@@ -252,8 +253,8 @@
   justify-content: end;
 }
 .switch span {
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
   background: #fff;
   border-radius: 50%;
   box-shadow: 0 1px 4px light-dark(#0000001e, #0005);

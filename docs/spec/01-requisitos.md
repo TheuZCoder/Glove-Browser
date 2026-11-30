@@ -204,6 +204,7 @@ Uma tarefa só está pronta quando:
 | RNF-A11Y-01 | Tudo operável por teclado | Todos os controles da UI alcançáveis por Tab com foco visível; atalhos documentados |
 | RNF-A11Y-02 | Leitores de tela | Controles com nome acessível; abas usam `role="tab"` com estado |
 | RNF-A11Y-03 | Contraste e movimento | Contraste AA; respeita `prefers-reduced-motion` |
+| RNF-A11Y-04 | Alvos de clique | Todo controle clicável da UI tem pelo menos 24 × 24 px (WCAG 2.5.8); ícones de controle com contraste ≥ 3:1 (WCAG 1.4.11) |
 
 ### RNF-I18N — Idioma
 
