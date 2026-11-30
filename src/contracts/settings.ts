@@ -107,7 +107,7 @@ export type SettingsState = {
   lessMotionNow: boolean;
   /** Na bateria, o Equilíbrio usa as regras do Economia (FEAT-080). */
   batterySaver: boolean;
-  /** O vídeo que está tocando flutua sozinho ao trocar de aba ou minimizar (FEAT-125). */
+  /** O vídeo que está tocando flutua sozinho ao trocar de aba, minimizar ou ir para outro programa (FEAT-125). */
   autoMiniPlayer: boolean;
   /** A economia na bateria está valendo agora (o computador está fora da tomada). */
   batterySavingNow: boolean;
