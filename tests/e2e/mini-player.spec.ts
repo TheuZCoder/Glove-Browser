@@ -93,3 +93,20 @@ test('CA-02: o vídeo incorporado de outro site também flutua', async ({
   await button.click();
   await expect.poll(() => floating(app)).toBe(true);
 });
+
+test('CA-07: outro programa na frente (o jogo) põe o vídeo para flutuar; voltar devolve', async ({
+  glove: { app, ui },
+  server,
+}) => {
+  await navigate(ui, server.url('/video'));
+  await expect(ui.getByRole('button', { name: 'Modo mini' })).toBeVisible();
+  // O foco sai do Glove para outro programa, como ao clicar no jogo.
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0]?.blur();
+  });
+  await expect.poll(() => floating(app)).toBe(true);
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0]?.focus();
+  });
+  await expect.poll(() => floating(app)).toBe(false);
+});

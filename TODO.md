@@ -332,7 +332,7 @@ Os 12 itens de [docs/PROPOSTAS-RODADA-4.md](docs/PROPOSTAS-RODADA-4.md), todos p
 
 Pedido do Matheus: o vídeo, principalmente do YouTube, flutuando num canto da tela enquanto ele joga, como o picture-in-picture do Chrome, só que melhor.
 
-- [~] **P1** Modo mini: botão na barra e Ctrl+Shift+M, abre sozinho ao trocar de aba ou minimizar, vídeo incorporado e site que proíbe também flutuam, a aba do vídeo não congela (RF-NAV-40) · [FEAT-125](docs/spec/features/125-modo-mini.md)
+- [~] **P1** Modo mini: botão na barra e Ctrl+Shift+M, abre sozinho ao trocar de aba, minimizar ou ir para o jogo, vídeo incorporado e site que proíbe também flutuam, a aba do vídeo não congela (RF-NAV-40) · [FEAT-125](docs/spec/features/125-modo-mini.md)
 - [ ] **P3** Atalho global (funcionar com o jogo em primeiro plano, sem o Glove focado) · FEAT-125 §2
 
 ## Fora de escopo (até nova decisão)
