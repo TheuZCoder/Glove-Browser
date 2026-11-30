@@ -2,6 +2,7 @@ import type { BlockCategory } from '../../contracts/block-count';
 import type { BookmarkNode } from '../../contracts/bookmarks';
 import type { TabFossil } from '../../contracts/fossil';
 import type { TrackerSighting } from '../../contracts/trackers';
+import type { MiniPlayerState } from '../../contracts/mini-player';
 import type { PermissionUse } from '../../contracts/permission-diary';
 import type { ImportedBookmark } from '../domain/bookmarks/netscape-html';
 import type { HistorySearchInput, HistorySearchResult } from '../../contracts/history';
@@ -59,6 +60,8 @@ export type TabViewEvents = {
   onAudioStateChanged(audible: boolean): void;
   /** A página declarou os ícones dela, em ordem de preferência (FEAT-089). */
   onFaviconsFound(urls: readonly string[]): void;
+  /** Um vídeo começou, parou, ou entrou ou saiu do modo mini (FEAT-125). */
+  onMiniPlayerChanged(state: MiniPlayerState): void;
 };
 
 /**
@@ -115,6 +118,13 @@ export type TabView = {
   isFrozen(): boolean;
   /** Silencia (`true`) ou devolve o som da página (FEAT-077). */
   setAudioMuted(muted: boolean): void;
+  /**
+   * Põe o vídeo principal da página numa janelinha flutuante, sempre por cima (FEAT-125).
+   * Devolve se abriu; o estado novo também chega por `onMiniPlayerChanged`.
+   */
+  openMiniPlayer(): Promise<boolean>;
+  /** Devolve o vídeo do modo mini à página. */
+  closeMiniPlayer(): Promise<void>;
   /**
    * Fecha a página para liberar o processo, guardando o histórico (FEAT-007). Devolve `null`, e
    * a página continua aberta, se ela recusar sair (ex.: formulário editado, via `beforeunload`).

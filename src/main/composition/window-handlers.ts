@@ -21,6 +21,7 @@ function tabHandlers(
   | 'tabs:reset-zoom'
   | 'tabs:toggle-network-cut'
   | 'tabs:toggle-mute'
+  | 'tabs:toggle-mini-player'
   | 'tabs:continue-insecure'
   | 'tabs:find'
   | 'tabs:stop-find'
@@ -63,6 +64,7 @@ function tabHandlers(
     'tabs:toggle-mute': (tabId, sender) => {
       runtimeOf(sender).tabs.toggleMute(tabId);
     },
+    'tabs:toggle-mini-player': (_input, sender) => runtimeOf(sender).tabs.miniPlayers.toggle(),
     'tabs:continue-insecure': (_input, sender) => {
       runtimeOf(sender).tabs.continueInsecure();
     },

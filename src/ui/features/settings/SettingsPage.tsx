@@ -31,6 +31,8 @@ export type SettingsActions = {
   onSetForceDarkPages: (force: boolean) => void;
   /** Menos animações nos sites; vale ao reiniciar (FEAT-107). */
   onSetLessMotion: (less: boolean) => void;
+  /** O vídeo flutua sozinho ao sair da aba ou minimizar (FEAT-125). */
+  onSetAutoMiniPlayer: (auto: boolean) => void;
   onSetResourceProfile: (profile: ResourceProfile) => void;
   /** Na bateria, o Equilíbrio usa as regras do Economia (FEAT-080). */
   onSetBatterySaver: (saver: boolean) => void;

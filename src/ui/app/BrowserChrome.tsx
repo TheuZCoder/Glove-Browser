@@ -143,6 +143,9 @@ export function BrowserChrome(props: BrowserChromeProps) {
         onOpenReader={() => {
           run(openReader(tabs));
         }}
+        onToggleMiniPlayer={() => {
+          run(tabs.toggleMiniPlayer());
+        }}
         onPageAction={(action) => {
           run(pageActions[action]());
         }}
