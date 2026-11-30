@@ -21,6 +21,8 @@ import { APPEARANCES, RESOURCE_PROFILES, SEARCH_ENGINE_IDS } from './settings';
 
 const noInput = v.undefined();
 const tabId = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(Number.MAX_SAFE_INTEGER));
+/** Uma janela não passa de algumas centenas de abas; a lista inteira cabe com folga. */
+const MAX_SAVED_TAB_IDS = 5000;
 /** Domínio registrável, como o principal guarda (ver `domain/blocker/site.ts`). */
 const site = v.pipe(v.string(), v.maxLength(253), v.regex(/^[a-z0-9.:-]+$/));
 const downloadId = tabId;
@@ -204,6 +206,10 @@ export const invokeInputSchemas = {
   'tasks:suspend': v.strictObject({ windowId: tabId, tabId }),
   'tasks:close': v.strictObject({ windowId: tabId, tabId }),
   'tasks:tab-memory': tabId,
+  'saved-tabs:save-window': noInput,
+  'saved-tabs:list': noInput,
+  'saved-tabs:open': v.pipe(v.array(tabId), v.maxLength(MAX_SAVED_TAB_IDS)),
+  'saved-tabs:remove': v.pipe(v.array(tabId), v.maxLength(MAX_SAVED_TAB_IDS)),
   'connections:list': noInput,
   'tabs:fossil': noInput,
   'tabs:open-reader': noInput,
