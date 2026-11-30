@@ -263,8 +263,8 @@ const preferencesStore: PreferencesStore = {
   logger,
 };
 
-// Escudo de formulário (FEAT-055) e detector de fingerprinting que aprende (FEAT-057).
-const fingerprinting = createPageGuards({
+// Escudo de formulário (FEAT-055), fingerprinting (FEAT-057) e incorporados (FEAT-121).
+const pageGuards = createPageGuards({
   runtimes: () => [...runtimes.values()],
   blocker,
   contentBlocker,
@@ -320,7 +320,7 @@ const browsingSessions = createBrowsingSessions({
   preferences: () => preferences,
   tabManagers: () => [...runtimes.values()].map(({ tabs }) => tabs),
   publish: publishState,
-  onPrepared: [resources.sessionPrepared, vault.sessionPrepared, dangerousSites.sessionPrepared],
+  onPrepared: [resources, vault, dangerousSites, pageGuards].map((part) => part.sessionPrepared),
   logger,
 });
 
@@ -381,7 +381,7 @@ function registerIpc(): void {
         applyAppearance: appearance.apply,
       }),
       ...insights.handlers(),
-      ...fingerprinting.handlers(),
+      ...pageGuards.handlers(),
       ...externalLinks.handlers(),
       ...dataHandlers({
         history: () => history,
@@ -409,7 +409,7 @@ function registerIpc(): void {
 async function start(): Promise<void> {
   // As preferências vêm antes de `whenReady`: algumas viram opções do Chromium (ADR-0011).
   preferences = await preferencesRepository.load();
-  fingerprinting.applyLearned();
+  pageGuards.applyLearned();
   resources.reschedule();
   startupPreferences = preferences;
   hardenApp(app, { ...preferences, menu: Menu });

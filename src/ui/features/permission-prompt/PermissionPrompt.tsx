@@ -70,7 +70,7 @@ export function PermissionPrompt({ prompt, onAnswer }: PermissionPromptProps) {
             onAnswer('allow-once');
           }}
         >
-          {t.permissions.allowOnce}
+          {t.permissions.allow}
         </button>
       </div>
     </div>

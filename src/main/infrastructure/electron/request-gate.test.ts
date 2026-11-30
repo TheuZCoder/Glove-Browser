@@ -128,4 +128,20 @@ describe('RequestGate: conteúdo vigiado (FEAT-055)', () => {
     gate.setDanger(null);
     expect(installed()).toBe(false);
   });
+
+  it('FEAT-121: o incorporado só é conferido como quadro', () => {
+    const { session, request, installed } = fakeSession();
+    const gate = new RequestGate(session);
+    const inspect = vi.fn(
+      (details: OnBeforeRequestListenerDetails) => details.resourceType === 'subFrame',
+    );
+    gate.setEmbeds(inspect);
+    expect(installed()).toBe(true);
+    const video = { webContentsId: 3, url: 'https://www.youtube.com/embed/a' };
+    expect(request({ ...video, resourceType: 'subFrame' })).toHaveBeenCalledWith({ cancel: true });
+    expect(request({ ...video, resourceType: 'script' })).toHaveBeenCalledWith({});
+    expect(inspect).toHaveBeenCalledTimes(1);
+    gate.setEmbeds(null);
+    expect(installed()).toBe(false);
+  });
 });
