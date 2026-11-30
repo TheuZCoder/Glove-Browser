@@ -91,6 +91,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-PRV-28 | Faxina de sites esquecidos | S | 19 | Uma vez por dia, cookies, dados e cache de site sem visita há mais do prazo (7, 30, 90 dias ou nunca; padrão 90) saem; ficam mantidos, cofre, favoritos e abas abertas; só domínio e dia são guardados (FEAT-108) |
 | RF-PRV-29 | Sem APIs de anúncio do Chromium | S | 20 | Topics, Protected Audience (`joinAdInterestGroup`, `runAdAuction`) e `<fencedframe>` não existem em página nenhuma; o FedCM fica, porque logins usam (FEAT-113) |
 | RF-PRV-30 | `window.name` por site | S | 20 | Quando o documento principal da aba é de outro site que o anterior, a página encontra `window.name` vazio antes dos próprios scripts, pela barra ou por link; no mesmo site, o nome fica (FEAT-114) |
+| RF-PRV-31 | Faxina tira permissões esquecidas | S | 20 | O site faxinado (RF-PRV-28) perde também as decisões de permissão lembradas e pergunta de novo na próxima visita; o site só com decisão lembrada começa a contar no dia da faxina (FEAT-115) |
 
 ### PRM — Permissões
 

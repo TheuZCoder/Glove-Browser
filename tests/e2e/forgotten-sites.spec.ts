@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { ElectronApplication, Page } from '@playwright/test';
@@ -12,6 +12,9 @@ test.use({
       document.cookie = 'gato=' + location.hostname + '; max-age=99999999; path=/';
       localStorage.setItem('gato', '1');
     </script>`,
+    '/pede': `<title>esperando</title><script>
+      Notification.requestPermission().then((answer) => { document.title = 'resposta:' + answer; });
+    </script>`,
     '/le': `<title>le</title><script>
       document.title = 'ls:' + (localStorage.getItem('gato') ?? 'vazio');
     </script>`,
@@ -19,6 +22,11 @@ test.use({
 });
 
 const LATER = ['--glove-test-forgotten-sites-ms=200', '--glove-test-days-ahead=100'];
+function savedPermissions(userDataDir: string): unknown {
+  const file = readFileSync(join(userDataDir, 'preferences.json'), 'utf8');
+  return (JSON.parse(file) as { sitePermissions?: unknown }).sitePermissions;
+}
+
 const section = (ui: Page) => ui.getByRole('region', { name: 'Limpar ao sair' });
 
 function cookieDomains(app: ElectronApplication): Promise<string[]> {
@@ -79,6 +87,33 @@ test('CA-04: com a faxina em "Nunca", nada sai', async ({ server }) => {
     await ui.getByRole('button', { name: 'Configurações' }).click();
     await expect(section(ui).getByTestId('forgotten-sites-report')).toBeVisible();
     expect(await cookieDomains(app)).toEqual(['esquecido.test']);
+    await app.close();
+  } finally {
+    rmSync(userDataDir, { recursive: true, force: true });
+  }
+});
+
+test('FEAT-115 CA-01/CA-02: o site esquecido, mesmo sem cookie, perde a permissão lembrada', async ({
+  server,
+}) => {
+  const userDataDir = mkdtempSync(join(tmpdir(), 'glove-forgotten-'));
+  try {
+    let { app, ui } = await launchGlove(userDataDir);
+    await navigate(ui, server.url('/pede', 'camera.test'));
+    await ui.getByRole('button', { name: 'Sempre neste site' }).click();
+    await expect(ui.getByRole('tab', { name: 'resposta:granted' })).toBeVisible();
+    await expect
+      .poll(() => savedPermissions(userDataDir))
+      .toEqual({ 'camera.test': { notifications: 'allow' } });
+    // A aba aberta nunca é faxinada: ela sai do site antes de fechar.
+    await navigate(ui, server.url('/le', 'outro.test'));
+    await expect(ui.getByRole('tab', { name: /^ls:/ })).toBeVisible();
+    await app.close();
+
+    ({ app, ui } = await launchGlove(userDataDir, LATER));
+    await expect.poll(() => savedPermissions(userDataDir)).toEqual({});
+    await navigate(ui, server.url('/pede', 'camera.test'));
+    await expect(ui.getByRole('alertdialog')).toBeVisible();
     await app.close();
   } finally {
     rmSync(userDataDir, { recursive: true, force: true });
