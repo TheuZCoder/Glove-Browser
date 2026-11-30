@@ -8,6 +8,7 @@ import type { BackupExportResult, BackupImportResult } from './backup';
 import type { ForgetSitesAfter, ForgottenSitesReport } from './forgotten-sites';
 import type { PermissionDiary } from './permission-diary';
 import type { TabFossil } from './fossil';
+import type { SavedTabGroup, SavedTabsResult } from './saved-tabs';
 import type { TabMemory, TaskList, TaskTarget } from './tasks';
 import type {
   BookmarkExportResult,
@@ -49,6 +50,8 @@ export type GloveAPI = {
     onOpenTaskManager(callback: () => void): Unsubscribe;
     /** Ctrl+Shift+A abre a busca nas abas (FEAT-106). */
     onOpenTabSearch(callback: () => void): Unsubscribe;
+    /** Ctrl+Shift+G (e o menu da aba) guardou as abas: abre a lista (FEAT-120). */
+    onOpenSavedTabs(callback: () => void): Unsubscribe;
   };
   tabs: {
     open(address?: string): Promise<Result<void>>;
@@ -231,6 +234,13 @@ export type GloveAPI = {
     close(target: TaskTarget): Promise<Result<void>>;
     /** Memória da aba desta janela, para a dica dela (FEAT-118). */
     tabMemory(tabId: number): Promise<Result<TabMemory | null>>;
+  };
+  /** Abas guardadas numa lista (FEAT-120). */
+  savedTabs: {
+    saveWindow(): Promise<Result<SavedTabsResult>>;
+    list(): Promise<Result<SavedTabGroup[]>>;
+    open(ids: number[]): Promise<Result<void>>;
+    remove(ids: number[]): Promise<Result<void>>;
   };
   /** O que o próprio Glove pediu à rede nesta execução (FEAT-051). */
   connections: {

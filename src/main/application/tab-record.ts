@@ -91,11 +91,11 @@ export type TabRecord = {
 };
 
 /** A aba aberta em segundo plano mostra o endereço e espera o usuário para carregar (FEAT-102). */
-export function showWaiting(tab: TabRecord, url: string): void {
+export function showWaiting(tab: TabRecord, url: string, title = ''): void {
   tab.isNewTab = false;
   tab.url = url;
-  // Até a página carregar, o título é o nome do site.
-  tab.title = URL.parse(url)?.hostname ?? '';
+  // Até a página carregar, o título é o conhecido (aba guardada, FEAT-120) ou o nome do site.
+  tab.title = title || (URL.parse(url)?.hostname ?? '');
   tab.waitingUrl = url;
 }
 

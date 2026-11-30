@@ -76,9 +76,9 @@ export class TabLoader {
   }
 
   /** Carrega a aba de fundo na hora ou deixa esperando o usuário ir para ela (FEAT-102). */
-  openInBackground(tab: TabRecord, url: string): void {
+  openInBackground(tab: TabRecord, url: string, title?: string): void {
     if (this.loadsBackgroundTabsAtOnce()) void this.load(tab, url);
-    else showWaiting(tab, url);
+    else showWaiting(tab, url, title);
   }
 
   /** A aba que esperava (FEAT-102) carrega agora, pelas mesmas regras de toda navegação. */

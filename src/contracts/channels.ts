@@ -18,6 +18,7 @@ import type { BackupExportResult, BackupImportResult } from './backup';
 import type { ForgetSitesAfter, ForgottenSitesReport } from './forgotten-sites';
 import type { PermissionDiary } from './permission-diary';
 import type { TabFossil } from './fossil';
+import type { SavedTabGroup, SavedTabsResult } from './saved-tabs';
 import type { TabMemory, TaskList, TaskTarget } from './tasks';
 import type { BrowserState } from './browser-state';
 import type { ClearDataInput } from './clear-data';
@@ -138,6 +139,10 @@ export const InvokeChannel = {
   suspendTask: 'tasks:suspend',
   closeTask: 'tasks:close',
   tabMemory: 'tasks:tab-memory',
+  saveWindowTabs: 'saved-tabs:save-window',
+  listSavedTabs: 'saved-tabs:list',
+  openSavedTabs: 'saved-tabs:open',
+  removeSavedTabs: 'saved-tabs:remove',
   listConnections: 'connections:list',
   getFossil: 'tabs:fossil',
   openReader: 'tabs:open-reader',
@@ -273,6 +278,11 @@ export type InvokeContract = {
   'tasks:close': { input: TaskTarget; output: void };
   /** Memória da aba `input` desta janela, lida uma vez quando a dica abre (FEAT-118). */
   'tasks:tab-memory': { input: number; output: TabMemory | null };
+  /** Abas guardadas (FEAT-120): guarda as da janela que pede, lista, abre e apaga. */
+  'saved-tabs:save-window': { input: undefined; output: SavedTabsResult };
+  'saved-tabs:list': { input: undefined; output: SavedTabGroup[] };
+  'saved-tabs:open': { input: number[]; output: void };
+  'saved-tabs:remove': { input: number[]; output: void };
   /** Pedidos do próprio navegador (FEAT-051): só é lido enquanto a página está aberta. */
   'connections:list': { input: undefined; output: ConnectionsState };
   /** Foto e texto da aba ativa suspensa; `null` sem cópia (FEAT-052). */
@@ -314,4 +324,5 @@ export const EventChannel = {
   openBookmarks: 'browser:open-bookmarks',
   openTaskManager: 'browser:open-task-manager',
   openTabSearch: 'browser:open-tab-search',
+  openSavedTabs: 'browser:open-saved-tabs',
 } as const;

@@ -17,7 +17,8 @@ export type OverlayReason =
   | 'popups'
   | 'protocol'
   | 'downloads'
-  | 'tab-search';
+  | 'tab-search'
+  | 'saved-tabs';
 
 /** Painéis da barra: ficam ao lado da página, que encolhe e continua rodando (FEAT-075). */
 const BESIDE_REASONS: ReadonlySet<OverlayReason> = new Set([

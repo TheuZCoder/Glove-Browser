@@ -151,11 +151,11 @@ export class TabManager {
    * Abre o endereço numa aba nova ao lado da ativa, sem trocar de aba (FEAT-085). Fora do perfil
    * Desempenho, só carrega quando o usuário for para a aba (FEAT-102).
    */
-  openInBackground(address: string): void {
+  openInBackground(address: string, title?: string): void {
     const destination = this.loader.resolve(address);
     ensureRoomForTab(this.tabs.length, this.options.maxTabs);
     const tab = this.addBackgroundTab();
-    this.loader.openInBackground(tab, destination);
+    this.loader.openInBackground(tab, destination, title);
     this.options.onChange();
   }
 
