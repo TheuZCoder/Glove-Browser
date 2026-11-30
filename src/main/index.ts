@@ -277,6 +277,7 @@ const siteData = createSiteData({
   bookmarks: () => bookmarks,
   runtimes: () => runtimes.values(),
   preferences: () => preferences,
+  permissions: () => permissions,
   logger,
 });
 
