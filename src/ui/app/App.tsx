@@ -1,3 +1,4 @@
+import { SplitDivider } from '../features/split/SplitDivider';
 import { Toast } from '../features/toast/Toast';
 import { useToast } from '../features/toast/use-toast';
 import { useCommand } from '../shared/use-command';
@@ -45,6 +46,9 @@ export default function App() {
         onNavigate={navigate}
         onError={toast.showError}
       />
+      {state.split && fullPage === null && snapshot === null && (
+        <SplitDivider split={state.split} beside={beside} run={run} />
+      )}
       {fullPage !== null && (
         <FullPageView
           page={fullPage}

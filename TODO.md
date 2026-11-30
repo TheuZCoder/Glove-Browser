@@ -335,6 +335,7 @@ Os 12 itens de [docs/PROPOSTAS-RODADA-4.md](docs/PROPOSTAS-RODADA-4.md), todos p
 - [ ] **P3** Arquivar sozinho as abas paradas há mais de N dias, desligado por padrão · FEAT-120 §2
 - [~] **P1** Vídeos e posts incorporados só carregam ao clicar: um processo a menos por quadro de fora, e o serviço só sabe da visita se o usuário carregar (RF-RES-21) · [FEAT-121](docs/spec/features/121-incorporados-ao-clicar.md)
 - [~] **P1** Vídeo pelo decodificador da placa: AV1 ou VP9 que iriam para o processador "não tocam" e o site escolhe o formato da placa; falta medir no Windows (RF-RES-22) · [FEAT-122](docs/spec/features/122-video-pela-placa.md)
+- [~] **P2** Duas abas lado a lado: Ctrl+clique ou menu da aba, divisória que se arrasta, a barra vale para a metade com foco (RF-NAV-41) · [FEAT-123](docs/spec/features/123-tela-dividida.md)
 - [x] ~~V8 econômico (`--optimize-for-size`) no perfil Economia~~: medido com 10 e 30 abas, menos de 1% de RAM e o JavaScript das páginas 38% mais lento; descartado, ver `docs/benchmarks/README.md` (2026-11-30)
 
 ## Fase 21 — Modo mini (2026-11-30)

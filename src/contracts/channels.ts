@@ -151,6 +151,11 @@ export const InvokeChannel = {
   toggleMute: 'tabs:toggle-mute',
   toggleMiniPlayer: 'tabs:toggle-mini-player',
   showTabMenu: 'tabs:show-menu',
+  splitTab: 'tabs:split',
+  unsplitTabs: 'tabs:unsplit',
+  dragSplit: 'tabs:drag-split',
+  endSplitDrag: 'tabs:end-split-drag',
+  setSplitRatio: 'tabs:set-split-ratio',
   openNormally: 'tabs:open-normally',
   releaseDiet: 'tabs:release-diet',
   toggleVault: 'blocker:toggle-vault',
@@ -296,6 +301,14 @@ export type InvokeContract = {
   'tabs:toggle-mini-player': { input: undefined; output: void };
   /** Menu do botão direito da aba, pelo id (FEAT-090). */
   'tabs:show-menu': { input: number; output: void };
+  /** Tela dividida (FEAT-123): a aba ativa e esta lado a lado. */
+  'tabs:split': { input: number; output: void };
+  'tabs:unsplit': { input: undefined; output: void };
+  /** A divisória foi agarrada; a entrada é a largura da área das páginas, em pixels. */
+  'tabs:drag-split': { input: number; output: void };
+  'tabs:end-split-drag': { input: undefined; output: void };
+  /** Proporção da metade da esquerda, pelo teclado na divisória. */
+  'tabs:set-split-ratio': { input: number; output: void };
   'tabs:open-normally': { input: undefined; output: void };
   'tabs:release-diet': { input: undefined; output: void };
   'blocker:toggle-vault': { input: undefined; output: void };

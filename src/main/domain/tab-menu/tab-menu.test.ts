@@ -40,6 +40,7 @@ describe('tabMenuEntries (FEAT-090)', () => {
       'Fixar aba',
       'Silenciar site',
       'Suspender (libera a memória) (off)',
+      'Dividir com a aba ativa (Ctrl+clique) (off)',
       null,
       'Fechar aba',
       'Fechar outras abas',
@@ -79,5 +80,16 @@ describe('tabMenuEntries (FEAT-090)', () => {
     expect(suspend(1)).toBe(false);
     expect(suspend(2)).toBe(true);
     expect(suspend(3)).toBe(false);
+  });
+
+  it('FEAT-123: outra aba divide com a ativa; uma das metades desfaz', () => {
+    const tabs = [tab(1), tab(2), tab(3)];
+    expect(labels(menu(tabs, 2))).toContain('Dividir com a aba ativa (Ctrl+clique)');
+    const split = { canReopenClosed: false, activeId: 1, splitIds: [1, 2] };
+    expect(labels(tabMenuEntries(tabs, 2, split))).toContain('Desfazer divisão');
+    expect(labels(tabMenuEntries(tabs, 1, split))).toContain('Desfazer divisão');
+    expect(labels(tabMenuEntries(tabs, 3, split))).toContain(
+      'Dividir com a aba ativa (Ctrl+clique)',
+    );
   });
 });

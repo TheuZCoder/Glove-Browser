@@ -9,6 +9,8 @@ export type TabMenuCommand =
   | 'toggle-pin'
   | 'toggle-mute'
   | 'suspend'
+  | 'split'
+  | 'unsplit'
   | 'close'
   | 'close-others'
   | 'close-to-right'
@@ -46,6 +48,20 @@ function item(command: TabMenuCommand, label: string, enabled = true): TabMenuIt
   return { command, label, enabled };
 }
 
+/** O que o menu sabe da janela além das abas. */
+export type TabMenuWindow = {
+  canReopenClosed: boolean;
+  activeId: number | null;
+  /** As duas abas da tela dividida, se houver (FEAT-123). */
+  splitIds?: readonly number[];
+};
+
+/** Dividir com a aba ativa, ou desfazer se esta aba é uma das metades (FEAT-123). */
+function splitItem(id: number, hasPage: boolean, { activeId, splitIds = [] }: TabMenuWindow) {
+  if (splitIds.includes(id)) return item('unsplit', 'Desfazer divisão');
+  return item('split', 'Dividir com a aba ativa (Ctrl+clique)', hasPage && id !== activeId);
+}
+
 /**
  * Os itens do menu da aba `id`; vazio se ela não existe mais. A aba ativa não suspende: acordaria
  * na mesma hora (FEAT-118).
@@ -53,8 +69,9 @@ function item(command: TabMenuCommand, label: string, enabled = true): TabMenuIt
 export function tabMenuEntries(
   tabs: readonly TabMenuTab[],
   id: number,
-  { canReopenClosed, activeId }: { canReopenClosed: boolean; activeId: number | null },
+  window: TabMenuWindow,
 ): TabMenuEntry[] {
+  const { canReopenClosed, activeId } = window;
   const tab = tabs.find((candidate) => candidate.id === id);
   if (!tab) return [];
   const hasPage = !tab.isNewTab;
@@ -64,6 +81,7 @@ export function tabMenuEntries(
     item('toggle-pin', tab.pinned ? 'Soltar aba' : 'Fixar aba', hasPage),
     item('toggle-mute', tab.muted ? 'Devolver o som do site' : 'Silenciar site', hasPage),
     item('suspend', 'Suspender (libera a memória)', hasPage && !tab.isSuspended && id !== activeId),
+    splitItem(id, hasPage, window),
     null,
     item('close', 'Fechar aba'),
     item('close-others', 'Fechar outras abas', tabsToClose(tabs, id, 'others').length > 0),

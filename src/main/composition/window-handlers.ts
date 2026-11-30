@@ -1,5 +1,6 @@
 import type { IpcHandlers, IpcSender } from '../ipc/router';
 import type { BrowserRuntime } from './runtime';
+import { splitHandlers } from './split-drag';
 
 type RuntimeOf = (sender: IpcSender) => BrowserRuntime;
 
@@ -68,10 +69,10 @@ function tabHandlers(
       runtimeOf(sender).tabs.continueInsecure();
     },
     'tabs:find': ({ text, forward }, sender) => {
-      runtimeOf(sender).tabs.findInPage(text, forward);
+      runtimeOf(sender).tabs.pageTools.findInPage(text, forward);
     },
     'tabs:stop-find': (_input, sender) => {
-      runtimeOf(sender).tabs.stopFindInPage();
+      runtimeOf(sender).tabs.pageTools.stopFindInPage();
     },
     'tabs:open-blocked-popup': (index, sender) => {
       runtimeOf(sender).tabs.openBlockedPopup(index);
@@ -80,7 +81,7 @@ function tabHandlers(
       snapshot: await runtimeOf(sender).tabs.setOverlay(overlay),
     }),
     'protocols:answer': ({ promptId, open }, sender) => {
-      runtimeOf(sender).tabs.answerExternalProtocol(promptId, open);
+      runtimeOf(sender).tabs.pageTools.answerExternalProtocol(promptId, open);
     },
   };
 }
@@ -151,5 +152,6 @@ export function windowHandlers(runtimeOf: RuntimeOf, openPrivate: OpenPrivateWin
     ...readingHandlers(runtimeOf),
     ...downloadHandlers(runtimeOf),
     ...newWindowHandlers(openPrivate),
+    ...splitHandlers(runtimeOf),
   };
 }

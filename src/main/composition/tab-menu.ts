@@ -1,7 +1,10 @@
 import { Menu } from 'electron';
 import type { TabManager } from '../application/tab-manager';
 import { tabMenuEntries, tabsToClose, type TabMenuCommand } from '../domain/tab-menu/tab-menu';
+import type { SplitState } from '../application/tab-split';
 import type { BrowserRuntime } from './runtime';
+
+const splitIdsOf = (split: SplitState | null) => (split ? [split.leftId, split.rightId] : []);
 
 type TabCommands = Pick<
   TabManager,
@@ -13,47 +16,59 @@ type TabCommands = Pick<
   | 'close'
   | 'reopenClosed'
   | 'snapshot'
+  | 'splitView'
 >;
 
 function closeAll(tabs: TabCommands, ids: readonly number[]): void {
   for (const id of ids) tabs.close(id);
 }
 
+function duplicate(tabs: TabCommands, id: number): void {
+  // No limite de abas, nada abre: o usuário vê que não veio outra.
+  try {
+    tabs.duplicate(id);
+  } catch {
+    /* limite de abas */
+  }
+}
+
+const COMMANDS: Record<TabMenuCommand, (tabs: TabCommands, id: number) => void> = {
+  reload: (tabs, id) => {
+    tabs.reload(false, id);
+  },
+  duplicate,
+  'toggle-pin': (tabs, id) => {
+    tabs.togglePin(id);
+  },
+  'toggle-mute': (tabs, id) => {
+    tabs.toggleMute(id);
+  },
+  suspend: (tabs, id) => {
+    void tabs.suspendTab(id);
+  },
+  split: (tabs, id) => {
+    tabs.splitView.splitWith(id);
+  },
+  unsplit: (tabs) => {
+    tabs.splitView.unsplit();
+  },
+  close: (tabs, id) => {
+    tabs.close(id);
+  },
+  'close-others': (tabs, id) => {
+    closeAll(tabs, tabsToClose(tabs.snapshot(), id, 'others'));
+  },
+  'close-to-right': (tabs, id) => {
+    closeAll(tabs, tabsToClose(tabs.snapshot(), id, 'right'));
+  },
+  'reopen-closed': (tabs) => {
+    tabs.reopenClosed();
+  },
+};
+
 /** Executa o item escolhido no menu da aba `id` (FEAT-090). */
 export function runTabMenuCommand(tabs: TabCommands, id: number, command: TabMenuCommand): void {
-  switch (command) {
-    case 'reload':
-      tabs.reload(false, id);
-      return;
-    case 'duplicate':
-      // No limite de abas, nada abre: o usuário vê que não veio outra.
-      try {
-        tabs.duplicate(id);
-      } catch {
-        /* limite de abas */
-      }
-      return;
-    case 'toggle-pin':
-      tabs.togglePin(id);
-      return;
-    case 'toggle-mute':
-      tabs.toggleMute(id);
-      return;
-    case 'suspend':
-      void tabs.suspendTab(id);
-      return;
-    case 'close':
-      tabs.close(id);
-      return;
-    case 'close-others':
-      closeAll(tabs, tabsToClose(tabs.snapshot(), id, 'others'));
-      return;
-    case 'close-to-right':
-      closeAll(tabs, tabsToClose(tabs.snapshot(), id, 'right'));
-      return;
-    case 'reopen-closed':
-      tabs.reopenClosed();
-  }
+  COMMANDS[command](tabs, id);
 }
 
 /**
@@ -72,6 +87,7 @@ export function showTabMenu(
   const entries = tabMenuEntries(tabs.snapshot(), id, {
     canReopenClosed: tabs.canReopenClosed,
     activeId: tabs.activeId,
+    splitIds: splitIdsOf(tabs.splitView.state),
   });
   if (entries.length === 0) return;
   const template: Electron.MenuItemConstructorOptions[] = entries.map((entry) =>

@@ -65,6 +65,9 @@ function tabStripActions(run: ReturnType<typeof useCommand>, tabs: GloveAPI['tab
     onActivate: (tabId: number) => {
       run(tabs.activate(tabId));
     },
+    onSplit: (tabId: number) => {
+      run(tabs.split(tabId));
+    },
     onClose: (tabId: number) => {
       run(tabs.close(tabId));
     },
@@ -97,6 +100,7 @@ export function BrowserChrome(props: BrowserChromeProps) {
         activeTabId={state.activeTabId}
         isPrivate={state.isPrivate}
         tor={state.tor}
+        splitIds={state.split ? [state.split.leftId, state.split.rightId] : []}
         {...tabStripActions(run, tabs)}
       />
       <Toolbar

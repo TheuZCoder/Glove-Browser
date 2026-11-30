@@ -18,6 +18,8 @@ export type TabEventsDeps = {
   close: (id: number) => void;
   /** Id novo para o pedido de abrir outro aplicativo. */
   nextPromptId: () => number;
+  /** A página da aba ganhou o foco (FEAT-123). */
+  focused: (id: number) => void;
 };
 
 /** Aplica uma mudança na aba, se ela ainda existir, e avisa a UI. */
@@ -37,6 +39,9 @@ export function tabViewEvents(id: number, deps: TabEventsDeps): TabViewEvents {
     ...pageRequestEvents(id, deps, withTab),
     ...processEvents(deps, withTab),
     ...iconEvents(id, deps, withTab),
+    onFocused: () => {
+      deps.focused(id);
+    },
   };
 }
 

@@ -16,7 +16,10 @@ type TabItemProps = {
   /** Guarda o elemento do `role="tab"`, para o teclado mover o foco entre as abas. */
   register: (element: HTMLDivElement | null) => void;
   onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
-  onActivate: () => void;
+  /** `split`: Ctrl+clique, que põe a aba ao lado da ativa (FEAT-123). */
+  onActivate: (split: boolean) => void;
+  /** A aba é uma das metades da tela dividida (FEAT-123). */
+  inSplit: boolean;
   onClose: () => void;
   /** Recebe o id da aba (FEAT-077). */
   onToggleMute: (tabId: number) => void;
@@ -72,9 +75,10 @@ function MuteButton({
   );
 }
 
-function tabDescription(tab: TabState): string | undefined {
+function tabDescription(tab: TabState, inSplit: boolean): string | undefined {
   const parts = [
     tab.pinned && t.tabs.pinnedDescription,
+    inSplit && t.tabs.splitDescription,
     tab.muted ? t.tabs.mutedDescription : tab.audible && t.tabs.audibleDescription,
   ].filter(Boolean);
   return parts.length > 0 ? parts.join(', ') : undefined;
@@ -112,13 +116,17 @@ function CloseButton({
 
 function tabClasses(
   tab: TabState,
-  selected: boolean,
-  dragging: boolean,
-  marker: TabItemProps['marker'],
+  {
+    selected,
+    dragging,
+    marker,
+    inSplit,
+  }: Pick<TabItemProps, 'selected' | 'dragging' | 'marker' | 'inSplit'>,
 ): string {
   return [
     'tab',
     selected && 'selected',
+    inSplit && 'in-split',
     tab.isSuspended && 'suspended',
     tab.pinned && 'pinned',
     dragging && 'dragging',
@@ -138,6 +146,7 @@ export function TabItem({
   register,
   onKeyDown,
   onActivate,
+  inSplit,
   onClose,
   onToggleMute,
   onShowMenu,
@@ -151,10 +160,12 @@ export function TabItem({
     // o leitor de tela (WCAG 4.1.2).
     <div
       role="presentation"
-      className={tabClasses(tab, selected, dragging, marker)}
+      className={tabClasses(tab, { selected, dragging, marker, inSplit })}
       draggable
       {...drag(tab.url || title)}
-      onClick={onActivate}
+      onClick={(event) => {
+        onActivate(event.ctrlKey || event.metaKey);
+      }}
       onMouseEnter={(event) => {
         onHover(event.currentTarget);
       }}
@@ -180,7 +191,7 @@ export function TabItem({
         data-suspended={tab.isSuspended}
         aria-selected={selected}
         aria-keyshortcuts={tab.pinned ? undefined : 'Delete'}
-        aria-description={tabDescription(tab)}
+        aria-description={tabDescription(tab, inSplit)}
         aria-describedby={describedBy}
         tabIndex={selected ? 0 : -1}
         className="tab-main"

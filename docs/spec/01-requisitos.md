@@ -43,6 +43,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-NAV-25 | Capturar a página | S | 19 | Ctrl+Shift+S salva a área visível como PNG; o menu da página oferece a área visível ou a página inteira (até 16 384 px). O arquivo passa pelo gerenciador de downloads; páginas internas e do cofre não capturam (FEAT-110) |
 | RF-NAV-26 | Atalhos de busca na barra | S | 20 | "palavra termo" busca direto no site do atalho, decidido no Glove: `w`, `yt`, `m` e `gh` prontos, e os do usuário nas configurações, por cima dos prontos; a primeira sugestão mostra a busca (FEAT-117) |
 | RF-NAV-40 | Modo mini (vídeo flutuante) | S | 21 | Com um vídeo tocando, o botão da barra ou Ctrl+Shift+M põem o vídeo numa janelinha sempre por cima, no canto da tela, mesmo que o site proíba; com "Modo mini automático" (ligado por padrão), trocar de aba, minimizar ou ir para outro programa (um jogo) abre sozinho e voltar devolve o vídeo à página. A aba no modo mini não congela nem é suspensa (FEAT-125) |
+| RF-NAV-41 | Duas abas lado a lado | S | 20 | Ctrl+clique numa segunda aba, ou o menu da aba, mostra as duas na mesma janela com uma divisória que se arrasta (ou pelas setas) entre 20% e 80%; a barra de endereço vale para a metade com foco; ativar outra aba, fechar uma das duas ou "Desfazer divisão" volta ao normal. Nenhum processo a mais (FEAT-123) |
 
 ### ADB — Bloqueador de anúncios e rastreadores
 

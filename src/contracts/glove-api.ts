@@ -86,6 +86,14 @@ export type GloveAPI = {
     toggleMiniPlayer(): Promise<Result<void>>;
     /** Menu do botão direito da aba (FEAT-090). */
     showMenu(tabId: number): Promise<Result<void>>;
+    /** Tela dividida (FEAT-123): a aba ativa e esta lado a lado; `unsplit` desfaz. */
+    split(tabId: number): Promise<Result<void>>;
+    unsplit: Command;
+    /** A divisória foi agarrada; o principal segue o mouse até `endSplitDrag` ou soltar o botão. */
+    dragSplit(areaWidth: number): Promise<Result<void>>;
+    endSplitDrag: Command;
+    /** Proporção da metade da esquerda, de 0 a 1 (fica entre 20% e 80%). */
+    setSplitRatio(ratio: number): Promise<Result<void>>;
     /** Leva a aba em quarentena para uma janela normal (FEAT-058). */
     openNormally: Command;
     /** Libera o site da aba ativa da dieta de página e recarrega (FEAT-059). */
