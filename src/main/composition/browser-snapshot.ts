@@ -59,6 +59,7 @@ export function browserSnapshot(
       secureDns: preferences.secureDns,
       clearOnExit: preferences.clearOnExit,
       forgetSitesAfter: preferences.forgetSitesAfter,
+      searchShortcuts: preferences.searchShortcuts,
       cpuUnlimitedSites: preferences.cpuUnlimitedSites,
       learnedFingerprinters: preferences.learnedFingerprinters,
       quarantineExternalLinks: preferences.quarantineExternalLinks,

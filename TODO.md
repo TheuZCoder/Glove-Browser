@@ -325,6 +325,7 @@ Os 12 itens de [docs/PROPOSTAS-RODADA-4.md](docs/PROPOSTAS-RODADA-4.md), todos p
 
 - [~] **P1** Sem as APIs de anúncio do Chromium: Topics, Protected Audience e `<fencedframe>` desligados (RF-PRV-29) · [FEAT-113](docs/spec/features/113-sem-apis-de-anuncio.md)
 - [~] **P1** `window.name` apagado quando a aba troca de site, pela barra ou por link (RF-PRV-30) · [FEAT-114](docs/spec/features/114-window-name-por-site.md)
+- [~] **P2** Atalhos de busca na barra: `w gato` busca na Wikipédia; o usuário cria os dele (RF-NAV-26) · [FEAT-117](docs/spec/features/117-atalhos-de-busca.md)
 
 ## Fora de escopo (até nova decisão)
 

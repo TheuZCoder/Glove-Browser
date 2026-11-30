@@ -12,6 +12,7 @@ import {
   setAutoUpdate,
   setClearOnExit,
   setForgetSitesAfter,
+  setSearchShortcuts,
   setProxy,
   setResourceProfile,
   setBatterySaver,
@@ -63,6 +64,7 @@ export function settingsHandlers({
   | 'settings:set-secure-dns'
   | 'settings:set-clear-on-exit'
   | 'settings:set-forget-sites-after'
+  | 'settings:set-search-shortcuts'
   | 'settings:set-appearance'
   | 'settings:set-force-dark-pages'
   | 'settings:set-less-motion'
@@ -91,6 +93,7 @@ export function settingsHandlers({
       setSecureDns(settings(), secureDns, { apply: applySecureDns }),
     'settings:set-clear-on-exit': (clearOnExit) => setClearOnExit(settings(), clearOnExit),
     'settings:set-forget-sites-after': (days) => setForgetSitesAfter(settings(), days),
+    'settings:set-search-shortcuts': (shortcuts) => setSearchShortcuts(settings(), shortcuts),
     'settings:set-appearance': (appearance) =>
       setAppearance(settings(), appearance, { apply: applyAppearance }),
     'settings:set-force-dark-pages': (force) => setForceDarkPages(settings(), force),

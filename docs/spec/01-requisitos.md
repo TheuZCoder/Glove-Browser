@@ -41,6 +41,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-NAV-23 | Buscar nas abas abertas | S | 19 | Ctrl+Shift+A ou o botão da barra abrem uma lista das abas da janela, inclusive suspensas, filtrada pelo título e pelo endereço sem ligar para acento; setas escolhem, Enter vai para a aba e cada linha fecha a sua (FEAT-106) |
 | RF-NAV-24 | PDF abre na aba | S | 19 | Link para PDF abre o leitor do Chromium na própria aba, sem download; os processos do leitor fecham quando a aba sai do PDF (FEAT-109) |
 | RF-NAV-25 | Capturar a página | S | 19 | Ctrl+Shift+S salva a área visível como PNG; o menu da página oferece a área visível ou a página inteira (até 16 384 px). O arquivo passa pelo gerenciador de downloads; páginas internas e do cofre não capturam (FEAT-110) |
+| RF-NAV-26 | Atalhos de busca na barra | S | 20 | "palavra termo" busca direto no site do atalho, decidido no Glove: `w`, `yt`, `m` e `gh` prontos, e os do usuário nas configurações, por cima dos prontos; a primeira sugestão mostra a busca (FEAT-117) |
 
 ### ADB — Bloqueador de anúncios e rastreadores
 

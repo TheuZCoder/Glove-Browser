@@ -6,6 +6,7 @@ import type { ForgetSitesAfter } from '../../contracts/forgotten-sites';
 import { keepSitesOf } from '../domain/clear-on-exit';
 import type { Appearance, ResourceProfile, SearchEngineId } from '../../contracts/settings';
 import { GloveFailure } from '../domain/glove-failure';
+import { normalizeSearchShortcuts, searchShortcutOf } from '../domain/search-shortcuts';
 import { checkProxyServer, type ProxyProblem } from '../domain/proxy';
 import { normalizeDohTemplate } from '../domain/secure-dns';
 import type { BlockerService } from './blocker-service';
@@ -253,6 +254,30 @@ export async function setForgetSitesAfter(
   forgetSitesAfter: ForgetSitesAfter,
 ): Promise<void> {
   const saving = savePreferences(deps, { forgetSitesAfter });
+  deps.publish();
+  await saving;
+}
+
+/**
+ * Atalhos de busca do usuário (FEAT-117): a lista inteira de uma vez. Um atalho inválido ou uma
+ * palavra repetida recusa tudo, com a mensagem para a UI.
+ */
+export async function setSearchShortcuts(
+  deps: SettingsDependencies,
+  shortcuts: readonly unknown[],
+): Promise<void> {
+  const checked = shortcuts.map(searchShortcutOf);
+  if (checked.some((shortcut) => shortcut === null)) {
+    throw new GloveFailure(
+      'INVALID_INPUT',
+      'O atalho precisa de uma palavra (letras e números), um nome e um endereço http(s) com %s.',
+    );
+  }
+  const searchShortcuts = normalizeSearchShortcuts(checked);
+  if (searchShortcuts.length !== checked.length) {
+    throw new GloveFailure('INVALID_INPUT', 'Já existe um atalho com essa palavra.');
+  }
+  const saving = savePreferences(deps, { searchShortcuts });
   deps.publish();
   await saving;
 }

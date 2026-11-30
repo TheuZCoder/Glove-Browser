@@ -53,6 +53,9 @@ const SAVED: Omit<Preferences, 'version'> = {
   spellcheck: false,
   lessMotion: false,
   forgetSitesAfter: 7,
+  searchShortcuts: [
+    { keyword: 'dic', name: 'Dicio', url: 'https://www.dicio.com.br/pesquisa.php?q=%s' },
+  ],
 };
 
 /**
@@ -85,6 +88,7 @@ const ADDED_IN: Record<keyof typeof SAVED, number> = {
   spellcheck: 22,
   lessMotion: 23,
   forgetSitesAfter: 24,
+  searchShortcuts: 25,
 };
 
 function expectedFor(version: number): Preferences {

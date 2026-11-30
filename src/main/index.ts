@@ -105,9 +105,7 @@ const { repository: sessionRepository, saver: sessionSaver } = createSessionSavi
 /** O processo tor das janelas Tor: só existe enquanto uma delas está aberta (FEAT-035). */
 const torService = createTorService({
   connections,
-  publish: () => {
-    publishState();
-  },
+  publish: publishState,
   logger,
 });
 
@@ -125,9 +123,7 @@ function publishState(urgency?: Parameters<StatePublisher<BrowserState>['schedul
 }
 
 /** Modo tela compartilhada (FEAT-061): só na memória, em todas as janelas. */
-const presenting = createPresenting(() => {
-  publishState();
-});
+const presenting = createPresenting(publishState);
 
 /** "Quem te segue" (FEAT-056) e o diário de permissões (FEAT-062): abrem em `start`. */
 const insights = createInsights({ runtimes: () => runtimes.values(), logger });
@@ -392,6 +388,7 @@ function registerIpc(): void {
         browsingData: siteData.browsingData,
         permissions,
         presenting: presenting.isOn,
+        searchShortcuts: () => preferences.searchShortcuts,
       }),
       ...protectionHandlers({ store: preferencesStore, blocker, customFilters, runtimeOf }),
       ...taskHandlers({ runtimes, runtimeOf }),
