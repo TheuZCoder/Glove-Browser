@@ -333,6 +333,7 @@ Os 12 itens de [docs/PROPOSTAS-RODADA-4.md](docs/PROPOSTAS-RODADA-4.md), todos p
 - [~] **P1** Sites de golpe e malware: "Site perigoso" com a lista do URLhaus e de phishing conferida no computador, num índice de 1,2 MB (RF-ADB-11, ADR-0021) · [FEAT-119](docs/spec/features/119-sites-perigosos.md)
 - [~] **P2** Guardar as abas da janela numa lista (Ctrl+Shift+G ou menu da aba) e abrir uma, todas ou apagar depois (RF-RES-20) · [FEAT-120](docs/spec/features/120-guardar-abas.md)
 - [ ] **P3** Arquivar sozinho as abas paradas há mais de N dias, desligado por padrão · FEAT-120 §2
+- [~] **P1** Vídeo pelo decodificador da placa: AV1 ou VP9 que iriam para o processador "não tocam" e o site escolhe o formato da placa; falta medir no Windows (RF-RES-22) · [FEAT-122](docs/spec/features/122-video-pela-placa.md)
 
 ## Fase 21 — Modo mini (2026-11-30)
 
