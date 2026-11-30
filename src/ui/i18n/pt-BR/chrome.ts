@@ -75,6 +75,9 @@ export const chrome = {
     resetZoom: 'Voltar o zoom para 100% (Ctrl+0)',
     reader: 'Modo leitura',
     readerShortcut: 'Modo leitura (Ctrl+Alt+R): mostra só o texto e tira a página da memória',
+    miniPlayer: 'Modo mini',
+    miniPlayerOpen: 'Modo mini (Ctrl+Shift+M): o vídeo numa janelinha por cima de tudo',
+    miniPlayerClose: 'Devolver o vídeo à página (Ctrl+Shift+M)',
     lookalike: {
       chip: 'Disfarçado',
       explanation: (shown: string, looksLike: string | null) =>

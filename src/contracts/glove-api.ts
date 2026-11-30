@@ -78,6 +78,8 @@ export type GloveAPI = {
     toggleNetworkCut: Command;
     /** Silencia ou devolve o som da aba (FEAT-077). */
     toggleMute(tabId: number): Promise<Result<void>>;
+    /** Abre ou fecha o modo mini do vídeo da aba ativa (FEAT-125). */
+    toggleMiniPlayer(): Promise<Result<void>>;
     /** Menu do botão direito da aba (FEAT-090). */
     showMenu(tabId: number): Promise<Result<void>>;
     /** Leva a aba em quarentena para uma janela normal (FEAT-058). */
@@ -151,6 +153,8 @@ export type GloveAPI = {
     /** Escurecer sites sem modo escuro; vale depois de reiniciar (FEAT-065). */
     setForceDarkPages(force: boolean): Promise<Result<void>>;
     setLessMotion(less: boolean): Promise<Result<void>>;
+    /** Vídeo flutua sozinho ao sair da aba ou minimizar (FEAT-125). */
+    setAutoMiniPlayer(auto: boolean): Promise<Result<void>>;
     /** O site volta a ter orçamento de CPU (FEAT-053). */
     removeCpuException(site: string): Promise<Result<void>>;
     /** Tira o domínio da lista do detector de fingerprinting (FEAT-057). */

@@ -3,6 +3,7 @@ import type { FindResult, TabLoadError, TabState } from '../../contracts/browser
 import type { ExternalProtocolPrompt } from '../../contracts/external-protocols';
 import type { TabFossil } from '../../contracts/fossil';
 import type { MediaCaptureKind } from '../../contracts/permissions';
+import type { MiniPlayerState } from '../../contracts/mini-player';
 import { NO_PAGE_STATUS, type PageStatus } from '../../contracts/page-status';
 import type { TaskState } from '../../contracts/tasks';
 import type { ReceiptEntry } from '../../contracts/trackers';
@@ -77,6 +78,10 @@ export type TabRecord = {
   audible: boolean;
   /** O usuário silenciou a aba; vale para as próximas páginas dela, até ele devolver o som. */
   muted: boolean;
+  /** O vídeo da página no modo mini, pelo último aviso dela (FEAT-125). */
+  miniPlayer: MiniPlayerState;
+  /** O Glove abriu o modo mini sozinho, ao sair da aba: ele fecha quando o usuário voltar. */
+  miniPlayerByLeaving: boolean;
   /** Ícone da página em `data:` (FEAT-089); só na memória, some ao trocar de documento. */
   favicon: string | null;
   /** O ícone pedido por último; a resposta de um pedido antigo é descartada. */
@@ -136,6 +141,8 @@ export function newTabRecord(id: number, now: number): TabRecord {
     quarantined: false,
     audible: false,
     muted: false,
+    miniPlayer: 'none',
+    miniPlayerByLeaving: false,
     favicon: null,
     faviconRequest: null,
     pinned: false,
@@ -217,11 +224,17 @@ export function tabStateOf(tab: TabRecord, extras: TabStateExtras): TabState {
     // A aba suspensa não toca nada, mesmo que o último aviso tenha sido "tocando".
     audible: tab.audible && liveView(tab) !== null,
     muted: tab.muted,
+    miniPlayer: shownMiniPlayer(tab),
     favicon: tab.favicon,
     pinned: tab.pinned,
     lookalike: tab.isNewTab ? null : lookalikeHostOf(tab.url),
     displayUrl: tab.isNewTab ? '' : readableUrlOf(tab.url),
   };
+}
+
+/** A aba suspensa não tem vídeo, mesmo que o último aviso tenha sido outro (FEAT-125). */
+function shownMiniPlayer(tab: TabRecord): MiniPlayerState {
+  return liveView(tab) === null ? 'none' : tab.miniPlayer;
 }
 
 /** A aba no gerenciador de tarefas (FEAT-031). */
@@ -253,7 +266,8 @@ export function suspensionCandidateOf(
     hasPage: view !== null && !tab.isNewTab && !tab.error && !tab.refusedSuspension,
     isLoading: tab.isLoading,
     inactiveSince: tab.inactiveSince,
-    isAudible: view?.isAudible() ?? false,
+    // O vídeo no modo mini está à vista, mesmo sem som e com a aba no fundo (FEAT-125).
+    isAudible: (view?.isAudible() ?? false) || (view !== null && tab.miniPlayer === 'open'),
     usesCameraOrMicrophone: view !== null && usesCameraOrMicrophone(view),
     isPinned: tab.pinned,
   };

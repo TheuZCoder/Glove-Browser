@@ -15,6 +15,7 @@ export type BrowserCommandDependencies = {
     | 'zoomActive'
     | 'toggleNetworkCut'
     | 'toggleMute'
+    | 'miniPlayers'
     | 'openReader'
     | 'activateAt'
     | 'stop'
@@ -141,6 +142,9 @@ const ACTIONS: Record<BrowserCommand, Action> = {
   },
   'toggle-mute': ({ tabs }) => {
     tabs.toggleMute();
+  },
+  'toggle-mini-player': ({ tabs }) => {
+    void tabs.miniPlayers.toggle();
   },
   'toggle-presenting': (d) => {
     d.togglePresenting();

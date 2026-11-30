@@ -6,6 +6,7 @@ import type { DownloadState } from './downloads';
 import type { ExternalProtocolPrompt } from './external-protocols';
 import type { PageStatus } from './page-status';
 import type { MediaCaptureKind, PermissionPrompt } from './permissions';
+import type { MiniPlayerState } from './mini-player';
 import type { SettingsState } from './settings';
 import type { TorState } from './tor';
 
@@ -102,6 +103,8 @@ export type TabState = {
   audible: boolean;
   /** O usuário silenciou a aba. */
   muted: boolean;
+  /** O vídeo da página pode flutuar ou já está flutuando no modo mini (FEAT-125). */
+  miniPlayer: MiniPlayerState;
   /** Ícone do site em `data:image/...`, reduzido a 32 px; `null` mostra o globo (FEAT-089). */
   favicon: string | null;
   /** Fixada à esquerda, só com o ícone (FEAT-090). */

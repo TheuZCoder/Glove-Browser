@@ -53,6 +53,8 @@ const SAVED: Omit<Preferences, 'version'> = {
   spellcheck: false,
   lessMotion: false,
   forgetSitesAfter: 7,
+  // Ainda sem arquivo de teste salvo nesta versão: só confere que entra com o padrão.
+  autoMiniPlayer: true,
 };
 
 /**
@@ -85,6 +87,7 @@ const ADDED_IN: Record<keyof typeof SAVED, number> = {
   spellcheck: 22,
   lessMotion: 23,
   forgetSitesAfter: 24,
+  autoMiniPlayer: 25,
 };
 
 function expectedFor(version: number): Preferences {

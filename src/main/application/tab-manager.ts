@@ -19,6 +19,7 @@ import { sessionWindowOf, tabStates } from './tab-states';
 import { idAtShortcut, moveInList, neighborId, pinnedCount, stepPosition } from './tab-positions';
 import type { TabHost } from './tab-host';
 import { tabFreezingOf, type WindowFreezing } from './tab-freezing';
+import { miniPlayersOf, type MiniPlayers } from './tab-mini-player';
 import { TabLoader } from './tab-loader';
 import type { TabManagerOptions } from './tab-manager-options';
 import {
@@ -26,6 +27,7 @@ import {
   endFind,
   findInTab,
   goInHistory,
+  leaveFront,
   reloadTab,
   setNetworkCut,
   takeExternalPrompt,
@@ -66,6 +68,8 @@ export class TabManager {
   private readonly loader: TabLoader;
   /** As abas desta janela para o congelamento (FEAT-095, FEAT-103). */
   readonly freezing: WindowFreezing;
+  /** O modo mini dos vídeos desta janela (FEAT-125). */
+  readonly miniPlayers: MiniPlayers;
 
   constructor(private readonly options: TabManagerOptions) {
     this.host = {
@@ -80,6 +84,7 @@ export class TabManager {
     };
     this.loader = new TabLoader(this.host, (id) => this.eventsFor(id));
     this.freezing = tabFreezingOf(this.tabs, () => this.activeTabId, this.host);
+    this.miniPlayers = miniPlayersOf(this.host, () => this.active());
   }
 
   get activeId(): number | null {
@@ -172,12 +177,9 @@ export class TabManager {
     const target = this.find(id);
     if (!target || this.activeTabId === id) return;
     const previous = this.active();
-    if (previous) {
-      previous.inactiveSince = this.now();
-      // A busca é da aba que estava na frente; a barra de busca fecha ao trocar de aba.
-      endFind(previous);
-    }
+    if (previous) leaveFront(previous, this.now());
     this.activeTabId = id;
+    void this.miniPlayers.switched(previous, target);
     // Com a cópia, a aba se lê sem recarregar (FEAT-052); sem ela, acorda ou carrega (FEAT-102).
     if (!target.fossil) void this.loader.wake(target);
     this.syncVisibility();
