@@ -122,21 +122,22 @@
   border: 0;
   background: transparent;
   padding: 4px;
-  width: 23px;
-  height: 23px;
+  /* 24 px é o alvo mínimo da WCAG 2.5.8, e o X sem opacidade passa de 4:1 (FEAT-127). */
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
   display: grid;
   place-items: center;
   color: light-dark(#515c75, #8a95ae);
   border-radius: 6px;
-  opacity: 0.7;
 }
 /* Alto-falante da aba que toca som (FEAT-077), do tamanho do botão de fechar. */
 .tab-audio {
   border: 0;
   background: transparent;
   padding: 4px;
-  width: 23px;
-  height: 23px;
+  width: 24px;
+  height: 24px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -152,7 +153,6 @@
 .close-tab:hover {
   background: light-dark(#caced7, #494f60);
   color: light-dark(#1a1a1a, white);
-  opacity: 1;
 }
 .icon-button {
   color: light-dark(#273041, #bec7d8);
