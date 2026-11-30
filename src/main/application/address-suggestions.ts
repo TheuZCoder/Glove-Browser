@@ -5,6 +5,7 @@ import {
   type AddressSuggestion,
 } from '../../contracts/suggestions';
 import type { SearchShortcut } from '../../contracts/search-shortcuts';
+import { lookalikeHostOf } from '../domain/lookalike-host/lookalike-host';
 import { shortcutSearch } from '../domain/search-shortcuts';
 import type { BookmarkRepository, HistoryRepository } from './ports';
 
@@ -30,6 +31,13 @@ function matchingTabs(query: string, tabs: readonly OpenTab[]): AddressSuggestio
     )
     .slice(0, MAX_TAB_SUGGESTIONS)
     .map(({ id, url, title }) => ({ url, title, source: 'tab', tabId: id }));
+}
+
+/** Marca o disfarce do domínio (FEAT-100 §5.2); o atalho de busca leva ao buscador, sem regra. */
+function withLookalikeWarning(suggestion: AddressSuggestion): AddressSuggestion {
+  if (suggestion.source === 'shortcut') return suggestion;
+  const lookalike = lookalikeHostOf(suggestion.url);
+  return lookalike ? { ...suggestion, lookalike } : suggestion;
 }
 
 /**
@@ -69,5 +77,5 @@ export function suggestAddresses(text: string, sources: SuggestionSources): Addr
     // Pede a mais para compensar os endereços que já vieram dos favoritos.
     add('history', sources.history?.suggest(query, MAX_SUGGESTIONS * 2) ?? []);
   }
-  return suggestions;
+  return suggestions.map(withLookalikeWarning);
 }
