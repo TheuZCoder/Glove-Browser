@@ -7,9 +7,12 @@ export type TorProcessEvents = {
   onExit: () => void;
 };
 
+/** O processo em execução; `stop` resolve quando ele terminou de fato (a porta está livre). */
+export type TorProcess = { stop: () => Promise<void> };
+
 /** Inicia o processo `tor` escutando em `socksPort`. */
 export type TorLauncher = {
-  launch: (socksPort: number, events: TorProcessEvents) => { stop: () => void };
+  launch: (socksPort: number, events: TorProcessEvents) => TorProcess;
 };
 
 export type TorServiceDependencies = {
@@ -32,7 +35,7 @@ export class TorService {
   private current: TorState = OFF;
   private users = 0;
   private port: Promise<number> | null = null;
-  private process: { stop: () => void } | null = null;
+  private process: TorProcess | null = null;
   private ready: Promise<void> = Promise.resolve();
   private settle: { resolve: () => void; reject: (error: Error) => void } | null = null;
 
@@ -77,7 +80,7 @@ export class TorService {
     this.port = null;
     this.settle?.reject(new Error('Tor encerrado'));
     this.settle = null;
-    running?.stop();
+    void running?.stop();
     this.update(OFF);
   }
 
@@ -85,6 +88,30 @@ export class TorService {
   async retry(): Promise<void> {
     if (this.users === 0 || this.current.status !== 'failed' || this.port === null) return;
     this.start(await this.port);
+  }
+
+  /**
+   * Nova identidade (FEAT-116): encerra o tor e, depois que ele terminou, sobe outro na mesma
+   * porta. Cada processo nasce com uma pasta de dados vazia, então os circuitos e o nó de
+   * entrada são novos. As sessões das janelas não mudam de proxy.
+   */
+  async renew(): Promise<void> {
+    if (this.users === 0 || this.port === null) return;
+    const pending = this.port;
+    const running = this.process;
+    // O `onExit` do processo antigo deixa de contar: ele não vira falha.
+    this.process = null;
+    this.settle?.reject(new Error('Tor reiniciado'));
+    this.settle = null;
+    this.update({ status: 'starting', progress: 0 });
+    const [port] = await Promise.all([pending, running?.stop()]);
+    // Todas as janelas fecharam, ou uma janela nova já subiu o tor, durante a espera.
+    if (this.users === 0 || this.port !== pending || this.isRunning()) return;
+    this.start(port);
+  }
+
+  private isRunning(): boolean {
+    return this.process !== null;
   }
 
   private start(port: number): void {

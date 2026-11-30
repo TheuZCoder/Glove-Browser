@@ -64,6 +64,7 @@ export const invokeInputSchemas = {
   'window:open-private': noInput,
   'window:open-tor': noInput,
   'tor:retry': noInput,
+  'tor:new-identity': noInput,
   'permissions:answer': v.strictObject({
     promptId: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(Number.MAX_SAFE_INTEGER)),
     answer: v.picklist(PERMISSION_ANSWERS),

@@ -420,11 +420,12 @@ export class TabManager {
 
   /**
    * O Glove pegou a página fazendo algo e barrou: mandar o que foi digitado a outro site
-   * (FEAT-055) ou medir o aparelho (FEAT-057). O site entra no aviso da aba.
+   * (FEAT-055) ou medir o aparelho (FEAT-057); o site entra no aviso da aba. Ou a página
+   * anunciou a versão `.onion` (FEAT-116), que a barra oferece.
    */
-  recordFinding(contentsId: number, finding: PageFinding, site: string): void {
-    recordFinding(tabOfContents(this.tabs, contentsId), finding, site);
-    this.options.onChange();
+  recordFinding(contentsId: number, finding: PageFinding, value: string): void {
+    if (recordFinding(tabOfContents(this.tabs, contentsId), finding, value))
+      this.options.onChange();
   }
 
   /**

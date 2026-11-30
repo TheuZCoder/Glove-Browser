@@ -90,6 +90,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-PRV-27 | Sem avisos para outros sites | S | 19 | `<a ping>` desligado em todo site; beacon (`sendBeacon`), `ping` e relatório de CSP ou da Reporting API para outro site que não o da página são cancelados e contam como rastreador barrado; os do próprio site passam; na exceção por site, tudo passa (FEAT-104) |
 | RF-PRV-28 | Faxina de sites esquecidos | S | 19 | Uma vez por dia, cookies, dados e cache de site sem visita há mais do prazo (7, 30, 90 dias ou nunca; padrão 90) saem; ficam mantidos, cofre, favoritos e abas abertas; só domínio e dia são guardados (FEAT-108) |
 | RF-PRV-29 | Sem APIs de anúncio do Chromium | S | 20 | Topics, Protected Audience (`joinAdInterestGroup`, `runAdAuction`) e `<fencedframe>` não existem em página nenhuma; o FedCM fica, porque logins usam (FEAT-113) |
+| RF-PRV-32 | Tor: nova identidade e `.onion` | S | 20 | Na janela Tor, "Nova identidade" troca a janela por uma vazia e reinicia o tor com circuitos novos; página HTTPS com `Onion-Location` válido mostra ".onion disponível" na barra (FEAT-116) |
 
 ### PRM — Permissões
 

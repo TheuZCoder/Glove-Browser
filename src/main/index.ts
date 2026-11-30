@@ -103,13 +103,7 @@ const { repository: sessionRepository, saver: sessionSaver } = createSessionSavi
 });
 
 /** O processo tor das janelas Tor: só existe enquanto uma delas está aberta (FEAT-035). */
-const torService = createTorService({
-  connections,
-  publish: () => {
-    publishState();
-  },
-  logger,
-});
+const torService = createTorService({ connections, publish: publishState, logger });
 
 const updates = createUpdates({
   enabled: () => preferences.autoUpdate,
@@ -147,6 +141,11 @@ const { contentBlocker, blocker, customFilters, scheduleFilterUpdates } = create
 /** HTTP aceito por site (FEAT-011): só na memória; o das janelas privadas some com elas. */
 const httpExceptions = new HttpExceptions();
 let privateHttpExceptions = new HttpExceptions();
+
+/** Janela privada; com `tor`, saindo pela rede Tor (FEAT-004, FEAT-035). */
+function openPrivate({ tor }: { tor: boolean }): void {
+  openBrowserWindow('private', undefined, { tor });
+}
 
 function runtimeOf(sender: IpcSender): BrowserRuntime {
   const runtime = runtimes.get(sender.id);
@@ -316,9 +315,7 @@ const browsingSessions = createBrowsingSessions({
   permissions,
   torService,
   preferences: () => preferences,
-  downloadStarted: (contentsId) => {
-    for (const { tabs } of runtimes.values()) tabs.downloadStarted(contentsId);
-  },
+  tabManagers: () => [...runtimes.values()].map(({ tabs }) => tabs),
   publish: publishState,
   onPrepared: [resources.sessionPrepared, vault.sessionPrepared],
   logger,
@@ -368,9 +365,7 @@ function registerIpc(): void {
     isTrustedSender: isTrustedUiSender(runtimes),
     handlers: {
       'browser:get-state': (_input, sender) => snapshot(runtimeOf(sender)),
-      ...windowHandlers(runtimeOf, ({ tor }) => {
-        openBrowserWindow('private', undefined, { tor });
-      }),
+      ...windowHandlers(runtimeOf, openPrivate),
       ...bookmarkHandlers({ bookmarks: () => bookmarks, runtimeOf, publishState, importHome }),
       ...sync.handlers(),
       ...settingsHandlers({
@@ -400,7 +395,7 @@ function registerIpc(): void {
       ...vault.handlers(),
       ...siteData.handlers(),
       ...presenting.handlers(),
-      ...appHandlers({ noticesDir: __dirname, torService, permissions, runtimeOf }),
+      ...appHandlers({ noticesDir: __dirname, torService, openPrivate, permissions, runtimeOf }),
     },
   });
 }

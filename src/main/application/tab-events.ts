@@ -101,6 +101,7 @@ function navigationEvents(
           tab.formLeaks = [];
           tab.receipt = [];
           tab.fingerprinters = [];
+          tab.onionLocation = null;
           tab.favicon = null;
           tab.faviconRequest = null;
         }

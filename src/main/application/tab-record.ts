@@ -69,6 +69,8 @@ export type TabRecord = {
   receipt: readonly ReceiptEntry[];
   /** Domínios pegos medindo o aparelho nesta página (FEAT-057). */
   fingerprinters: readonly string[];
+  /** Versão `.onion` anunciada pela página, nas janelas Tor (FEAT-116). */
+  onionLocation: string | null;
   /** Aberta a partir de outro aplicativo, numa janela privada (FEAT-058). */
   quarantined: boolean;
   /** A página está tocando som, pelo último aviso do Chromium (FEAT-077). */
@@ -93,7 +95,7 @@ export function showWaiting(tab: TabRecord, url: string): void {
 }
 
 /** Avisos por site que a aba guarda até trocar de documento. */
-export type PageFinding = 'formLeaks' | 'fingerprinters';
+export type PageFinding = 'formLeaks' | 'fingerprinters' | 'onionLocation';
 
 /** Uma nova guia, ainda sem view nem página. */
 /** Recusa abrir mais uma aba quando a janela já está no limite. */
@@ -130,6 +132,7 @@ export function newTabRecord(id: number, now: number): TabRecord {
     formLeaks: [],
     receipt: [],
     fingerprinters: [],
+    onionLocation: null,
     quarantined: false,
     audible: false,
     muted: false,
@@ -206,6 +209,7 @@ export function tabStateOf(tab: TabRecord, extras: TabStateExtras): TabState {
     formLeaks: tab.formLeaks,
     receipt: tab.receipt,
     fingerprinters: tab.fingerprinters,
+    onionLocation: tab.onionLocation,
     mediaCapture: extras.mediaCapture,
     isBookmarked: extras.isBookmarked,
     zoom: tab.zoom,

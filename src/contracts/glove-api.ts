@@ -105,6 +105,11 @@ export type GloveAPI = {
   tor: {
     /** Reinicia o tor depois de uma falha (FEAT-035). */
     retry: Command;
+    /**
+     * Nova identidade (FEAT-116): troca esta janela Tor por uma nova, vazia, e reinicia o tor
+     * com circuitos novos.
+     */
+    newIdentity: Command;
   };
   permissions: {
     /** Responde ao diálogo de permissão da aba ativa (FEAT-006). */

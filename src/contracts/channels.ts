@@ -76,6 +76,7 @@ export const InvokeChannel = {
   openPrivateWindow: 'window:open-private',
   openTorWindow: 'window:open-tor',
   retryTor: 'tor:retry',
+  newTorIdentity: 'tor:new-identity',
   answerPermission: 'permissions:answer',
   answerExternalProtocol: 'protocols:answer',
   revokePermission: 'permissions:revoke',
@@ -188,6 +189,7 @@ export type InvokeContract = {
   'window:open-tor': { input: undefined; output: void };
   /** Reinicia o tor depois de uma falha. */
   'tor:retry': { input: undefined; output: void };
+  'tor:new-identity': { input: undefined; output: void };
   'permissions:answer': { input: PermissionAnswerInput; output: void };
   'protocols:answer': { input: ExternalProtocolAnswerInput; output: void };
   'permissions:revoke': { input: PermissionRevokeInput; output: void };
