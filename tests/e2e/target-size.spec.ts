@@ -49,6 +49,20 @@ test('fechar aba e interruptor têm alvo de 24 px ou mais', async ({ glove: { ui
   await expectMinimumTarget(ui.getByRole('switch').first());
 });
 
+// FEAT-129: os alvos pequenos que sobravam dentro dos painéis. O X do topo dos painéis da barra
+// tinha 28 × 22 px, o link do recibo de rastreio 15 px de altura e a trilha dos favoritos 23 px.
+test('X do painel e link do recibo têm alvo de 24 px ou mais', async ({ glove: { ui } }) => {
+  await ui.locator('.protection-button').click();
+  const panel = ui.locator('.protection-popover');
+  await expectMinimumTarget(panel.getByRole('button', { name: 'Fechar painel' }));
+  await expectMinimumTarget(panel.locator('.page-receipt-open'));
+});
+
+test('a trilha dos favoritos tem alvo de 24 px ou mais', async ({ glove: { ui } }) => {
+  await ui.getByRole('button', { name: 'Favoritos', exact: true }).first().click();
+  await expectMinimumTarget(ui.locator('.bookmarks-crumb').first());
+});
+
 for (const appearance of ['light', 'dark'] as const) {
   test(`o X de fechar a aba tem contraste de 3:1 (tema ${appearance})`, async ({
     glove: { ui },

@@ -5,7 +5,13 @@ import { GloveFailure } from './glove-failure';
 const DEFAULT_SEARCH_URL = SEARCH_ENGINES[FALLBACK_SEARCH_ENGINE].searchUrl;
 const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/.*)?$/i;
 const LOCAL_HOST_PREFIX = /^(localhost|127\.0\.0\.1|\[::1\])(?::|\/|$)/i;
-const DOMAIN_NAME = /^(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:[/?#].*)?$/i;
+/**
+ * Rótulos com letras de qualquer alfabeto (`münchen.de`, `пример.рф`, `中国.cn`) e topo em letras
+ * ou em Punycode (`.xn--p1ai`); o parser de URL converte para Punycode e recusa o que não for
+ * domínio válido (FEAT-100, 4º incremento). Topo só de dígitos não é domínio: `3.14` é busca.
+ */
+const DOMAIN_NAME =
+  /^(?:[\p{L}\p{M}\p{N}-]+\.)+(?:\p{L}[\p{L}\p{M}]+|xn--[a-z0-9-]+)(?::\d+)?(?:[/?#].*)?$/iu;
 const IPV4_ADDRESS = /^(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?(?:\/.*)?$/;
 const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 const LOCALHOST_WITH_PORT = /^localhost:\d+(?:\/|$)/i;

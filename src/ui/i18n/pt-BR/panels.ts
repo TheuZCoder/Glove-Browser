@@ -15,12 +15,19 @@ const APP_NAMES: Partial<Record<string, string>> = {
 export const panels = {
   tabSearch: {
     title: 'Buscar nas abas',
-    subtitle: 'As abas desta janela, inclusive as suspensas. Enter vai para a aba.',
+    subtitle:
+      'As abas desta janela, inclusive as suspensas. Enter vai para a aba; Delete fecha a escolhida.',
     button: 'Buscar nas abas (Ctrl+Shift+A)',
     close: 'Fechar a busca nas abas',
     input: 'Título ou endereço da aba',
     results: 'Abas encontradas',
     none: 'Nenhuma aba com esse texto.',
+    found: (count: number) =>
+      count === 0
+        ? 'Nenhuma aba encontrada'
+        : count === 1
+          ? '1 aba encontrada'
+          : `${String(count)} abas encontradas`,
     closeTab: (title: string) => `Fechar a aba ${title}`,
     suspended: 'suspensa',
   },

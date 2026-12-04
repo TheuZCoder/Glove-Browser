@@ -161,9 +161,21 @@ npm run build && GLOVE_MEASURE=hidden xvfb-run -a npx playwright test -c playwri
 
 O que a medição mostrou: com a janela escondida e tudo congelado, o principal já fica quase parado (~0,15% de um núcleo). A thread do Node acorda ~0,3 vez por segundo (orçamento de CPU a cada 10 s, pressão de memória a cada 30 s); o resto é do próprio Chromium. Uma medição do orçamento custa ~0,6 ms com 10 abas.
 
+## Medido em 2026-12-01 (rotina diária de RAM e CPU)
+
+Mesmo tipo de contêiner, `develop` depois do PR #192. Medição nova, fora da suíte de sempre: [`frame-navigation.spec.ts`](../../tests/benchmark/frame-navigation.spec.ts) abre uma página com um quadro de outro site que troca o próprio endereço com `history.replaceState` 20 vezes por segundo (como um carrossel ou um anúncio que gira) e conta, em 20 s parado, a CPU do processo principal e a da interface:
+
+```sh
+npm run build && GLOVE_MEASURE=frames xvfb-run -a npx playwright test -c playwright.benchmark.config.ts frame-navigation
+```
+
+| Ideia | Resultado | Decisão |
+|---|---|---|
+| Carregamento e navegação sem recarregar só do documento principal ([FEAT-128](../spec/features/128-carregamento-so-do-documento-principal.md)): cada troca do quadro chegava como `did-start-loading`, `did-navigate-in-page` e `did-stop-loading`, e o Glove atualizava a aba, gravava a visita duas vezes no SQLite e mandava o estado à interface (100 envios em 5 s) | Antes (3 rodadas): principal 910 / 950 / 900 ms, interface 550 / 560 / 540 ms. Só filtrar `did-navigate-in-page`: principal 830 ms, interface 570 ms (o par de carregamento seguia acordando tudo). Com o par filtrado também (5 rodadas): principal 470 / 470 / 460 / 460 / 440 ms, interface 0 / 0 / 0 / 0 / 10 ms | Adotado: principal −49%, interface −100% na mediana |
+
 ## Medido em 2026-12-04 (rotina diária de RAM e CPU)
 
-Mesmo tipo de contêiner, `develop` depois do PR #192. Medição nova, fora da suíte de sempre: [`hidden-panels.spec.ts`](../../tests/benchmark/hidden-panels.spec.ts) abre 10 abas e o gerenciador de tarefas (que lê os números a cada 2 s), esconde a janela e conta, num minuto parado, a CPU do processo principal e da interface:
+Mesmo tipo de contêiner, `develop` depois do PR #192 (FEAT-128 ainda fora). Medição nova, fora da suíte de sempre: [`hidden-panels.spec.ts`](../../tests/benchmark/hidden-panels.spec.ts) abre 10 abas e o gerenciador de tarefas (que lê os números a cada 2 s), esconde a janela e conta, num minuto parado, a CPU do processo principal e da interface:
 
 ```sh
 npm run build && GLOVE_MEASURE=hidden-panels xvfb-run -a npx playwright test -c playwright.benchmark.config.ts hidden-panels

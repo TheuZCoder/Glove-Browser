@@ -30,3 +30,11 @@ export function stepSelection(selected: number, step: 1 | -1, count: number): nu
   if (selected < 0) return step === 1 ? 0 : count - 1;
   return (selected + step + count) % count;
 }
+
+/**
+ * O item escolhido depois de fechar o escolhido de uma lista com `count` itens (FEAT-130): o
+ * que veio para o lugar dele, ou o último se era o fim; `-1` se a lista ficou vazia.
+ */
+export function selectionAfterRemoval(selected: number, count: number): number {
+  return Math.min(selected, count - 2);
+}

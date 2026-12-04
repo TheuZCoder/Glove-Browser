@@ -79,3 +79,16 @@ test('CA-08: a sugestão que leva ao domínio disfarçado mostra o aviso; a comu
   await expect(genuine).not.toContainText('Disfarçado');
   expect(await violations(ui)).toEqual([]);
 });
+
+test('CA-09: nome internacional digitado sem protocolo abre o site, não a busca', async ({
+  glove: { ui },
+  server,
+}) => {
+  // Sem protocolo, a barra completa com HTTPS; o servidor de teste é HTTP, então a prova é o
+  // endereço que a aba tenta abrir (em Unicode na barra), e não uma busca no DuckDuckGo.
+  const port = new URL(server.url('/')).port;
+  await navigate(ui, `münchen.test:${port}/`);
+  const bar = ui.getByLabel('Barra de endereço');
+  await expect(bar).toHaveValue(`https://münchen.test:${port}/`);
+  await expect(bar).not.toHaveValue(/duckduckgo/);
+});
