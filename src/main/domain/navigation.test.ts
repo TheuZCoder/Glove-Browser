@@ -21,6 +21,24 @@ describe('resolveNavigation', () => {
     expect(resolveNavigation('example.com')).toBe('https://example.com/');
   });
 
+  it('navega em domínio internacional digitado sem protocolo (FEAT-100, 4º incremento)', () => {
+    expect(resolveNavigation('münchen.de')).toBe('https://xn--mnchen-3ya.de/');
+    expect(resolveNavigation('пример.рф/путь?q=1')).toBe(
+      'https://xn--e1afmkfd.xn--p1ai/%D0%BF%D1%83%D1%82%D1%8C?q=1',
+    );
+    expect(resolveNavigation('中国.cn')).toBe('https://xn--fiqs8s.cn/');
+    expect(resolveNavigation('café.com.br:8443')).toBe('https://xn--caf-dma.com.br:8443/');
+    expect(resolveNavigation('example.xn--p1ai')).toBe('https://example.xn--p1ai/');
+    // O disfarce também abre; quem avisa é o cadeado (CA-01).
+    expect(resolveNavigation('аррӏе.com')).toBe('https://xn--80ak6aa92e.com/');
+  });
+
+  it('pesquisa o que tem ponto mas não é domínio internacional', () => {
+    for (const text of ['3.14', 'olá mundo.com', '😀.com', 'münchen', 'a..de']) {
+      expect(resolveNavigation(text)).toBe(`https://duckduckgo.com/?q=${encodeURIComponent(text)}`);
+    }
+  });
+
   it('aceita localhost com porta usando HTTP', () => {
     expect(resolveNavigation('localhost:3000/health')).toBe('http://localhost:3000/health');
   });
