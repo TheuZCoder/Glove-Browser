@@ -147,6 +147,20 @@ O que a medição mostrou, para não procurar de novo no mesmo lugar:
 - Um perfil de CPU do JavaScript do processo principal durante as cargas (`node:inspector`) deu só ~45 ms de JavaScript por carga de 300 pedidos, ~0,15 ms por pedido, somando bloqueador (`onBeforeRequest` do Ghostery, ~11 ms), cabeçalhos (`Referer` e GPC, ~4 ms) e respostas (~4 ms). O resto dos ~340 ms é código nativo do Chromium no processo principal (navegação e carga dos recursos), que o Glove não controla.
 - A CPU do processo principal sobe um pouco a cada carga na mesma aba (290 → 410 ms em 5 cargas), mas o JavaScript do Glove não acompanha: é do próprio Chromium.
 
+## Medido em 2026-12-04 (rotina diária de RAM e CPU)
+
+Mesmo tipo de contêiner, `develop` depois do PR #192. Teste novo em [`hidden-window.spec.ts`](../../tests/benchmark/hidden-window.spec.ts): 10 abas, Shift+Esc abre o gerenciador de tarefas, a janela some e o principal é medido num minuto parado:
+
+```sh
+npm run build && GLOVE_MEASURE=hidden xvfb-run -a npx playwright test -c playwright.benchmark.config.ts hidden-window -g gerenciador
+```
+
+| Ideia | Resultado | Decisão |
+|---|---|---|
+| Páginas internas só se atualizam com a janela visível ([FEAT-128](../spec/features/128-paginas-internas-com-janela-escondida.md)): o gerenciador de tarefas seguia lendo `app.getAppMetrics()` a cada 2 s com a janela escondida | 5 rodadas alternadas: CPU do principal 190 / 180 / 200 / 190 / 170 ms antes, 150 / 120 / 140 / 130 / 130 ms depois (mediana 190 → 130, −32%); despertares 443 → 374 por minuto na mediana, faixas sem cruzar | Adotado |
+
+Sem o gerenciador aberto, o mesmo cenário fica em ~120 ms: com a mudança, a página aberta custa quase nada escondida.
+
 ## Medido em 2026-11-30 (rotina diária de RAM e CPU)
 
 Mesmo tipo de contêiner, `develop` depois do PR #176. Medição nova, fora da suíte de sempre: [`hidden-window.spec.ts`](../../tests/benchmark/hidden-window.spec.ts) abre 10 abas, esconde a janela (as abas congelam, FEAT-103) e conta, num minuto parado, a CPU do processo principal e as vezes que as threads dele acordaram (`voluntary_ctxt_switches` de `/proc`):

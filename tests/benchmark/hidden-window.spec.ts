@@ -72,11 +72,22 @@ async function openTabs(bench: UnattachedGlove, addresses: readonly string[]): P
     .toBe(addresses.length);
 }
 
-test('10 abas com a janela escondida: processo principal em 1 min', async ({ bench, server }) => {
-  await openTabs(
-    bench,
-    Array.from({ length: TABS }, (_, index) => server.url('/artigo', `site${index}.test`)),
-  );
+/** Abre o gerenciador de tarefas (FEAT-031) com Shift+Esc, como tecla de verdade. */
+async function openTaskManager(bench: UnattachedGlove): Promise<void> {
+  await bench.evaluate(({ webContents }) => {
+    const ui = webContents.getAllWebContents().find((c) => c.getURL().startsWith('glove://ui/'));
+    if (!ui) throw new Error('UI não encontrada.');
+    ui.focus();
+    ui.sendInputEvent({ type: 'keyDown', keyCode: 'Escape', modifiers: ['shift'] });
+    ui.sendInputEvent({ type: 'keyUp', keyCode: 'Escape', modifiers: ['shift'] });
+  });
+  await expect
+    .poll(() => bench.evaluateInUi(() => document.querySelectorAll('.task-table tbody tr').length))
+    .toBeGreaterThan(0);
+}
+
+/** Esconde a janela e mede um minuto parado do processo principal. */
+async function measureHidden(bench: UnattachedGlove, label: string): Promise<void> {
   await wait(SETTLE_MS);
   await bench.evaluate(({ BrowserWindow }) => {
     for (const window of BrowserWindow.getAllWindows()) window.hide();
@@ -87,5 +98,24 @@ test('10 abas com a janela escondida: processo principal em 1 min', async ({ ben
   await wait(WINDOW_MS);
   const mainWakeupsPerMinute = wakeups(bench.pid) - wakeupsBefore;
   const mainCpuMs = Math.round(((await mainCpuSeconds(bench)) - cpuBefore) * 1000);
-  console.warn(JSON.stringify({ hidden: { mainCpuMs, mainWakeupsPerMinute } }));
+  console.warn(JSON.stringify({ [label]: { mainCpuMs, mainWakeupsPerMinute } }));
+}
+
+const articles = (server: { url: (path: string, host?: string) => string }) =>
+  Array.from({ length: TABS }, (_, index) => server.url('/artigo', `site${index}.test`));
+
+test('10 abas com a janela escondida: processo principal em 1 min', async ({ bench, server }) => {
+  await openTabs(bench, articles(server));
+  await measureHidden(bench, 'hidden');
+});
+
+// FEAT-128: uma página interna que se atualiza sozinha (aqui o gerenciador de tarefas, a cada
+// 2 s) fica aberta e a janela some.
+test('gerenciador de tarefas aberto com a janela escondida: principal em 1 min', async ({
+  bench,
+  server,
+}) => {
+  await openTabs(bench, articles(server));
+  await openTaskManager(bench);
+  await measureHidden(bench, 'hiddenTaskManager');
 });
