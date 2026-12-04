@@ -93,3 +93,13 @@ export function testDaysAhead(): number {
 export function testPlainSyncKey(): boolean {
   return testSwitch(TEST_PLAIN_SYNC_KEY_SWITCH) !== null;
 }
+
+/** No E2E, a lista de sites perigosos vem deste arquivo de texto, sem rede (FEAT-119). */
+export function testDangerList(): string | null {
+  return testSwitch('glove-test-danger-list');
+}
+
+/** Nos testes, as famílias de vídeo "do processador" vêm prontas, sem perguntar à placa (FEAT-122). */
+export function testCpuCodecs(): string | null {
+  return testSwitch('glove-test-cpu-codecs');
+}

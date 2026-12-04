@@ -47,7 +47,7 @@ export function TabSearch(props: TabSearchProps) {
             role="combobox"
             aria-label={text.input}
             aria-expanded="true"
-            aria-controls={LIST_ID}
+            aria-controls={search.results.length > 0 ? LIST_ID : undefined}
             aria-activedescendant={active ? optionId(active.id) : undefined}
             autoFocus
             value={search.query}
@@ -56,6 +56,9 @@ export function TabSearch(props: TabSearchProps) {
             }}
             onKeyDown={search.onInputKeyDown}
           />
+          <span role="status" className="visually-hidden">
+            {search.query.trim() === '' ? '' : text.found(search.results.length)}
+          </span>
           {search.results.length === 0 ? (
             <p className="tab-search-none">{text.none}</p>
           ) : (
@@ -87,29 +90,41 @@ type TabSearchRowProps = {
 function TabSearchRow({ tab, isSelected, onGo, onClose }: TabSearchRowProps) {
   const title = tabTitle(tab);
   return (
+    // A linha leva o clique e o destaque; a opção tem só o que o leitor de tela lê, e o X fica
+    // fora dela, porque uma opção não pode ter controle dentro (FEAT-130, WCAG 4.1.2).
     <li
-      id={optionId(tab.id)}
-      role="option"
-      aria-selected={isSelected}
+      role="presentation"
       className={isSelected ? 'selected' : undefined}
       onClick={() => {
         onGo(tab.id);
       }}
     >
-      {tab.favicon ? (
-        <img className="tab-search-icon" src={tab.favicon} alt="" />
-      ) : (
-        <span className="tab-search-icon" aria-hidden="true" />
-      )}
-      <span className="tab-search-text">
-        <span className="tab-search-title">{title}</span>
-        <span className="tab-search-url">{tab.url}</span>
-      </span>
-      {tab.isSuspended && <Moon size={13} aria-label={t.tabSearch.suspended} />}
+      <div
+        id={optionId(tab.id)}
+        role="option"
+        aria-selected={isSelected}
+        aria-keyshortcuts="Delete"
+        className="tab-search-option"
+      >
+        {tab.favicon ? (
+          <img className="tab-search-icon" src={tab.favicon} alt="" />
+        ) : (
+          <span className="tab-search-icon" aria-hidden="true" />
+        )}
+        <span className="tab-search-text">
+          <span className="tab-search-title">{title}</span>
+          <span className="tab-search-url">{tab.url}</span>
+        </span>
+        {tab.isSuspended && <Moon size={13} aria-label={t.tabSearch.suspended} />}
+      </div>
       <button
         type="button"
         className="tab-search-close"
-        aria-label={t.tabSearch.closeTab(title)}
+        // Só para o mouse: teclado e leitor de tela fecham a escolhida com Delete, anunciado
+        // em `aria-keyshortcuts`, como o X da faixa de abas.
+        tabIndex={-1}
+        aria-hidden="true"
+        title={t.tabSearch.closeTab(title)}
         onClick={(event) => {
           event.stopPropagation();
           onClose(tab.id);

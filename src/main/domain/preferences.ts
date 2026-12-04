@@ -20,13 +20,15 @@ import { SYSTEM_SECURE_DNS, type SecureDnsSettings } from '../../contracts/secur
 import { normalizeSecureDnsSettings } from './secure-dns';
 import { CLEAR_ON_EXIT_OFF, type ClearOnExitSettings } from '../../contracts/clear-on-exit';
 import { normalizeClearOnExit } from './clear-on-exit';
+import type { SearchShortcut } from '../../contracts/search-shortcuts';
+import { normalizeSearchShortcuts } from './search-shortcuts';
 import {
   DEFAULT_FORGET_SITES_AFTER,
   isForgetSitesAfter,
   type ForgetSitesAfter,
 } from '../../contracts/forgotten-sites';
 
-export const PREFERENCES_VERSION = 24;
+export const PREFERENCES_VERSION = 26;
 
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
@@ -79,6 +81,10 @@ export type Preferences = {
   lessMotion: boolean;
   /** Faxina dos sites esquecidos: dias sem visita até apagar; `null` desligada (FEAT-108). Desde a versão 24. */
   forgetSitesAfter: ForgetSitesAfter;
+  /** O vídeo tocando flutua sozinho ao sair da aba ou minimizar (FEAT-125). Desde a versão 25. */
+  autoMiniPlayer: boolean;
+  /** Atalhos de busca criados pelo usuário (FEAT-117). Desde a versão 26. */
+  searchShortcuts: readonly SearchShortcut[];
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -108,6 +114,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   spellcheck: false,
   lessMotion: false,
   forgetSitesAfter: DEFAULT_FORGET_SITES_AFTER,
+  autoMiniPlayer: true,
+  searchShortcuts: [],
 };
 
 export type ParsedPreferences =
@@ -188,6 +196,11 @@ const FIELDS: { [K in FieldKey]: Field<Preferences[K]> } = {
   spellcheck: flagSince(22),
   lessMotion: flagSince(23),
   forgetSitesAfter: { since: 24, read: (value) => (isForgetSitesAfter(value) ? value : REJECT) },
+  autoMiniPlayer: flagSince(25),
+  searchShortcuts: {
+    since: 26,
+    read: (value) => (Array.isArray(value) ? normalizeSearchShortcuts(value) : REJECT),
+  },
 };
 
 const FIELD_KEYS = Object.keys(FIELDS) as FieldKey[];

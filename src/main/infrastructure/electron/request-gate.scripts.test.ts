@@ -96,3 +96,17 @@ describe('RequestGate: JavaScript desligado (FEAT-093)', () => {
     });
   });
 });
+
+describe('RequestGate: leitor de respostas (FEAT-116)', () => {
+  it('lê a resposta sem mudá-la e sai quando não é mais preciso', () => {
+    const { session, send, onHeadersReceived } = fakeSession();
+    const gate = new RequestGate(session);
+    const observer = vi.fn();
+    gate.setHeadersObserver(observer);
+    const details = { url: 'https://a.test/', resourceType: 'mainFrame', responseHeaders: {} };
+    expect(send('headers', details)).toHaveBeenCalledWith({});
+    expect(observer).toHaveBeenCalledWith(details);
+    gate.setHeadersObserver(null);
+    expect(onHeadersReceived).toHaveBeenLastCalledWith(null);
+  });
+});

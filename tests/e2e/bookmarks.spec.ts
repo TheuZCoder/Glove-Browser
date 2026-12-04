@@ -120,6 +120,6 @@ test('CA-05/CA-06: importar e exportar HTML', async ({ glove: { app, ui } }) => 
     expect(exported).toContain('<A HREF="https://exemplo.test/a">Página A</A>');
     expect(exported).not.toContain('javascript:');
   } finally {
-    rmSync(directory, { recursive: true, force: true });
+    rmSync(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 });

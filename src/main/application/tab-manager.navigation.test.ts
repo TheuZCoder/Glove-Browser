@@ -159,6 +159,31 @@ describe('TabManager: navegação: rastreio, downloads, HTTPS e outros aplicativ
       expect(surface.view(0).load).toHaveBeenLastCalledWith('https://other.example.com/');
     });
 
+    it('FEAT-119: site da lista de perigo vira "Site perigoso", e "Abrir mesmo assim" libera', async () => {
+      const allowed = new Set<string>();
+      const dangerousSites = {
+        isDangerous: (url: string) => url.includes('golpe') && !allowed.has(new URL(url).host),
+        allow: vi.fn((url: string) => allowed.add(new URL(url).host)),
+      };
+      const { manager, surface } = setup({ dangerousSites });
+      manager.open('https://golpe.top/login');
+      await Promise.resolve();
+      surface.view(0).events.onLoadFailed('https://golpe.top/login', 'ERR_BLOCKED_BY_CLIENT');
+      expect(manager.snapshot()[0]?.error).toEqual({
+        url: 'https://golpe.top/login',
+        description: 'ERR_BLOCKED_BY_CLIENT',
+        kind: 'dangerous',
+      });
+      manager.continueInsecure();
+      await Promise.resolve();
+      expect(dangerousSites.allow).toHaveBeenCalledWith('https://golpe.top/login');
+      expect(surface.view(0).load).toHaveBeenLastCalledWith('https://golpe.top/login');
+
+      // Bloqueado pelo motor de anúncios, sem estar na lista: continua "bloqueada".
+      surface.view(0).events.onLoadFailed('https://anuncio.test/', 'ERR_BLOCKED_BY_CLIENT');
+      expect(manager.snapshot()[0]?.error?.kind).toBe('blocked');
+    });
+
     it('sem o aviso na tela, confirmar não faz nada', async () => {
       const { manager, surface } = setup();
       manager.open('example.com');
@@ -218,52 +243,55 @@ describe('TabManager: navegação: rastreio, downloads, HTTPS e outros aplicativ
     it('mostra o pedido com o site e só abre depois de confirmado', () => {
       const { manager, surface, openExternal } = withOpener();
       surface.view(0).events.onExternalProtocol('mailto:a@example.com');
-      const prompt = manager.activeExternalPrompt();
+      const prompt = manager.pageTools.activeExternalPrompt();
       expect(prompt).toMatchObject({
         site: 'example.com',
         scheme: 'mailto',
         url: 'mailto:a@example.com',
       });
       expect(openExternal).not.toHaveBeenCalled();
-      manager.answerExternalProtocol(prompt?.id ?? 0, true);
+      manager.pageTools.answerExternalProtocol(prompt?.id ?? 0, true);
       expect(openExternal).toHaveBeenCalledWith('mailto:a@example.com');
-      expect(manager.activeExternalPrompt()).toBeNull();
+      expect(manager.pageTools.activeExternalPrompt()).toBeNull();
     });
 
     it('cancelar não abre nada', () => {
       const { manager, surface, openExternal } = withOpener();
       surface.view(0).events.onExternalProtocol('tel:123');
-      manager.answerExternalProtocol(manager.activeExternalPrompt()?.id ?? 0, false);
+      manager.pageTools.answerExternalProtocol(
+        manager.pageTools.activeExternalPrompt()?.id ?? 0,
+        false,
+      );
       expect(openExternal).not.toHaveBeenCalled();
-      expect(manager.activeExternalPrompt()).toBeNull();
+      expect(manager.pageTools.activeExternalPrompt()).toBeNull();
     });
 
     it('resposta a um pedido antigo é ignorada', () => {
       const { manager, surface, openExternal } = withOpener();
       surface.view(0).events.onExternalProtocol('tel:1');
-      const old = manager.activeExternalPrompt()?.id ?? 0;
+      const old = manager.pageTools.activeExternalPrompt()?.id ?? 0;
       surface.view(0).events.onExternalProtocol('tel:2');
-      manager.answerExternalProtocol(old, true);
+      manager.pageTools.answerExternalProtocol(old, true);
       expect(openExternal).not.toHaveBeenCalled();
-      expect(manager.activeExternalPrompt()?.url).toBe('tel:2');
+      expect(manager.pageTools.activeExternalPrompt()?.url).toBe('tel:2');
     });
 
     it('esquema fora da lista é ignorado', () => {
       const { manager, surface } = withOpener();
       surface.view(0).events.onExternalProtocol('ms-msdt:/id x');
-      expect(manager.activeExternalPrompt()).toBeNull();
+      expect(manager.pageTools.activeExternalPrompt()).toBeNull();
     });
 
     it('o pedido some quando a página troca e é da aba que pediu', () => {
       const { manager, surface } = withOpener();
       surface.view(0).events.onExternalProtocol('tel:1');
       manager.open();
-      expect(manager.activeExternalPrompt()).toBeNull();
+      expect(manager.pageTools.activeExternalPrompt()).toBeNull();
       const first = manager.snapshot()[0]?.id ?? 0;
       manager.activate(first);
-      expect(manager.activeExternalPrompt()?.url).toBe('tel:1');
+      expect(manager.pageTools.activeExternalPrompt()?.url).toBe('tel:1');
       surface.view(0).events.onDocumentNavigationStarted({ isSameDocument: false });
-      expect(manager.activeExternalPrompt()).toBeNull();
+      expect(manager.pageTools.activeExternalPrompt()).toBeNull();
     });
   });
 });

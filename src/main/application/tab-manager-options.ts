@@ -1,3 +1,4 @@
+import type { SearchShortcut } from '../../contracts/search-shortcuts';
 import type { ExternalPageStatus } from '../../contracts/page-status';
 import type { MediaCaptureKind } from '../../contracts/permissions';
 import type { HttpExceptions } from '../domain/https-first';
@@ -14,6 +15,8 @@ export type TabManagerOptions = {
   now?: () => number;
   /** Endereço de busca do buscador escolhido, terminando no parâmetro da consulta (FEAT-008). */
   searchUrl?: () => string;
+  /** Atalhos de busca do usuário (FEAT-117); os do Glove valem sempre. */
+  searchShortcuts?: () => readonly SearchShortcut[];
   /**
    * Hosts em que o usuário aceitou HTTP (FEAT-011). Compartilhado pelas janelas do mesmo tipo
    * (normal ou privada); sem ele, a lista é só desta janela.
@@ -52,4 +55,14 @@ export type TabManagerOptions = {
   loadsBackgroundTabsAtOnce?: () => boolean;
   /** O site do endereço está com o JavaScript desligado (FEAT-093). */
   isScriptsOff?: (url: string) => boolean;
+  /**
+   * Sites de golpe e malware (FEAT-119): a página barrada vira "Site perigoso", e "Abrir mesmo
+   * assim" libera o site.
+   */
+  dangerousSites?: { isDangerous(url: string): boolean; allow(url: string): void };
+  /**
+   * O vídeo tocando flutua sozinho no modo mini quando o usuário sai da aba ou minimiza a janela
+   * (FEAT-125). Sem a opção, só pelo botão e pelo atalho.
+   */
+  autoMiniPlayer?: () => boolean;
 };

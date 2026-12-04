@@ -15,6 +15,7 @@ export type BrowserCommandDependencies = {
     | 'zoomActive'
     | 'toggleNetworkCut'
     | 'toggleMute'
+    | 'miniPlayers'
     | 'openReader'
     | 'activateAt'
     | 'stop'
@@ -38,6 +39,8 @@ export type BrowserCommandDependencies = {
   openBookmarks: () => void;
   /** Abre o gerenciador de tarefas (FEAT-031). */
   openTaskManager: () => void;
+  /** Guarda as abas da janela numa lista e mostra a lista (FEAT-120). */
+  saveTabs: () => void;
   /** Abre a busca nas abas abertas (FEAT-106). */
   openTabSearch: () => void;
   /** Liga ou desliga o modo tela compartilhada, em todas as janelas (FEAT-061). */
@@ -124,6 +127,9 @@ const ACTIONS: Record<BrowserCommand, Action> = {
   'open-task-manager': (d) => {
     d.openTaskManager();
   },
+  'save-tabs': (d) => {
+    d.saveTabs();
+  },
   'open-tab-search': (d) => {
     d.openTabSearch();
   },
@@ -141,6 +147,9 @@ const ACTIONS: Record<BrowserCommand, Action> = {
   },
   'toggle-mute': ({ tabs }) => {
     tabs.toggleMute();
+  },
+  'toggle-mini-player': ({ tabs }) => {
+    void tabs.miniPlayers.toggle();
   },
   'toggle-presenting': (d) => {
     d.togglePresenting();

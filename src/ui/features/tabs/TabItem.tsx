@@ -16,12 +16,20 @@ type TabItemProps = {
   /** Guarda o elemento do `role="tab"`, para o teclado mover o foco entre as abas. */
   register: (element: HTMLDivElement | null) => void;
   onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
-  onActivate: () => void;
+  /** `split`: Ctrl+clique, que põe a aba ao lado da ativa (FEAT-123). */
+  onActivate: (split: boolean) => void;
+  /** A aba é uma das metades da tela dividida (FEAT-123). */
+  inSplit: boolean;
   onClose: () => void;
   /** Recebe o id da aba (FEAT-077). */
   onToggleMute: (tabId: number) => void;
   /** Botão direito ou tecla de menu na aba (FEAT-090). */
   onShowMenu: () => void;
+  /** Mouse ou foco parou na aba: a dica dela abre (FEAT-118). */
+  onHover: (element: HTMLElement) => void;
+  onHoverEnd: () => void;
+  /** A dica aberta é desta aba: o leitor de tela a lê como descrição. */
+  describedBy: string | undefined;
 };
 
 function TabIcon({ tab }: { tab: TabState }) {
@@ -67,9 +75,10 @@ function MuteButton({
   );
 }
 
-function tabDescription(tab: TabState): string | undefined {
+function tabDescription(tab: TabState, inSplit: boolean): string | undefined {
   const parts = [
     tab.pinned && t.tabs.pinnedDescription,
+    inSplit && t.tabs.splitDescription,
     tab.muted ? t.tabs.mutedDescription : tab.audible && t.tabs.audibleDescription,
   ].filter(Boolean);
   return parts.length > 0 ? parts.join(', ') : undefined;
@@ -105,6 +114,28 @@ function CloseButton({
   );
 }
 
+function tabClasses(
+  tab: TabState,
+  {
+    selected,
+    dragging,
+    marker,
+    inSplit,
+  }: Pick<TabItemProps, 'selected' | 'dragging' | 'marker' | 'inSplit'>,
+): string {
+  return [
+    'tab',
+    selected && 'selected',
+    inSplit && 'in-split',
+    tab.isSuspended && 'suspended',
+    tab.pinned && 'pinned',
+    dragging && 'dragging',
+    marker && `drop-${marker}`,
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
 /** Uma aba da faixa: o `role="tab"` e o botão de fechar ao lado dele. */
 export function TabItem({
   tab,
@@ -115,30 +146,33 @@ export function TabItem({
   register,
   onKeyDown,
   onActivate,
+  inSplit,
   onClose,
   onToggleMute,
   onShowMenu,
+  onHover,
+  onHoverEnd,
+  describedBy,
 }: TabItemProps) {
   const title = tabTitle(tab);
-  const classes = [
-    'tab',
-    selected && 'selected',
-    tab.isSuspended && 'suspended',
-    tab.pinned && 'pinned',
-    dragging && 'dragging',
-    marker && `drop-${marker}`,
-  ];
   return (
     // O botão de fechar fica fora do `role="tab"`: controle dentro de controle confunde
     // o leitor de tela (WCAG 4.1.2).
     <div
       role="presentation"
-      className={classes.filter(Boolean).join(' ')}
+      className={tabClasses(tab, { selected, dragging, marker, inSplit })}
       draggable
       {...drag(tab.url || title)}
-      onClick={onActivate}
+      onClick={(event) => {
+        onActivate(event.ctrlKey || event.metaKey);
+      }}
+      onMouseEnter={(event) => {
+        onHover(event.currentTarget);
+      }}
+      onMouseLeave={onHoverEnd}
       // Botão do meio fecha a aba, como nos outros navegadores (RF-NAV-02).
       onMouseDown={(event) => {
+        onHoverEnd();
         if (event.button === 1) event.preventDefault();
       }}
       onAuxClick={(event) => {
@@ -150,7 +184,6 @@ export function TabItem({
         event.preventDefault();
         onShowMenu();
       }}
-      title={tab.isSuspended ? t.tabs.suspended(tab.url) : tab.url || title}
     >
       <div
         ref={register}
@@ -158,10 +191,15 @@ export function TabItem({
         data-suspended={tab.isSuspended}
         aria-selected={selected}
         aria-keyshortcuts={tab.pinned ? undefined : 'Delete'}
-        aria-description={tabDescription(tab)}
+        aria-description={tabDescription(tab, inSplit)}
+        aria-describedby={describedBy}
         tabIndex={selected ? 0 : -1}
         className="tab-main"
         onKeyDown={onKeyDown}
+        onFocus={(event) => {
+          onHover(event.currentTarget.parentElement ?? event.currentTarget);
+        }}
+        onBlur={onHoverEnd}
       >
         <TabIcon tab={tab} />
         <span className={tab.pinned ? 'tab-label visually-hidden' : 'tab-label'}>{title}</span>

@@ -30,6 +30,10 @@
 .page-error-icon.insecure {
   color: light-dark(#835500, #f2c879);
 }
+/* Site perigoso (FEAT-119): o vermelho avisa antes de ler. */
+.page-error-icon.dangerous {
+  color: light-dark(#b3261e, #ff8a80);
+}
 .page-error-text {
   margin: 0;
   max-width: 520px;

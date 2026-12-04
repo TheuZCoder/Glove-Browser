@@ -6,9 +6,9 @@ describe('TabManager: busca na página e zoom', () => {
     it('texto novo começa uma busca; o mesmo texto vai ao próximo ou ao anterior', () => {
       const { manager, surface } = setup();
       manager.open('example.com');
-      manager.findInPage('glove', true);
-      manager.findInPage('glove', true);
-      manager.findInPage('glove', false);
+      manager.pageTools.findInPage('glove', true);
+      manager.pageTools.findInPage('glove', true);
+      manager.pageTools.findInPage('glove', false);
       expect(surface.view(0).find.mock.calls).toEqual([
         ['glove', { forward: true, newSession: true }],
         ['glove', { forward: true, newSession: false }],
@@ -19,7 +19,7 @@ describe('TabManager: busca na página e zoom', () => {
     it('publica o resultado que a página informa', () => {
       const { manager, surface } = setup();
       manager.open('example.com');
-      manager.findInPage('glove', true);
+      manager.pageTools.findInPage('glove', true);
       surface.view(0).events.onFindResult({ activeMatch: 2, matches: 5 });
       expect(manager.snapshot()[0]?.find).toEqual({ activeMatch: 2, matches: 5 });
     });
@@ -27,17 +27,17 @@ describe('TabManager: busca na página e zoom', () => {
     it('texto novo apaga o resultado anterior até chegar o novo', () => {
       const { manager, surface } = setup();
       manager.open('example.com');
-      manager.findInPage('glove', true);
+      manager.pageTools.findInPage('glove', true);
       surface.view(0).events.onFindResult({ activeMatch: 1, matches: 5 });
-      manager.findInPage('gloves', true);
+      manager.pageTools.findInPage('gloves', true);
       expect(manager.snapshot()[0]?.find).toBeNull();
     });
 
     it('ignora resultado que chega depois de a busca acabar', () => {
       const { manager, surface } = setup();
       manager.open('example.com');
-      manager.findInPage('glove', true);
-      manager.stopFindInPage();
+      manager.pageTools.findInPage('glove', true);
+      manager.pageTools.stopFindInPage();
       surface.view(0).events.onFindResult({ activeMatch: 1, matches: 5 });
       expect(manager.snapshot()[0]?.find).toBeNull();
       expect(surface.view(0).stopFind).toHaveBeenCalledOnce();
@@ -46,8 +46,8 @@ describe('TabManager: busca na página e zoom', () => {
     it('texto vazio encerra a busca', () => {
       const { manager, surface } = setup();
       manager.open('example.com');
-      manager.findInPage('glove', true);
-      manager.findInPage('', true);
+      manager.pageTools.findInPage('glove', true);
+      manager.pageTools.findInPage('', true);
       expect(surface.view(0).stopFind).toHaveBeenCalledOnce();
       expect(surface.view(0).find).toHaveBeenCalledOnce();
     });
@@ -55,27 +55,27 @@ describe('TabManager: busca na página e zoom', () => {
     it('não busca na nova guia nem na página de erro', () => {
       const { manager, surface } = setup();
       manager.open();
-      manager.findInPage('glove', true);
+      manager.pageTools.findInPage('glove', true);
       manager.navigate('example.com').catch(() => undefined);
       surface.view(0).events.onLoadFailed('https://example.com/', 'ERR_FAILED');
-      manager.findInPage('glove', true);
+      manager.pageTools.findInPage('glove', true);
       expect(surface.view(0).find).not.toHaveBeenCalled();
     });
 
     it('trocar de aba ou de página encerra a busca', () => {
       const { manager, surface } = setup();
       manager.open('example.com');
-      manager.findInPage('glove', true);
+      manager.pageTools.findInPage('glove', true);
       surface.view(0).events.onDocumentNavigationStarted({ isSameDocument: false });
       surface.view(0).events.onFindResult({ activeMatch: 1, matches: 1 });
       expect(manager.snapshot()[0]?.find).toBeNull();
 
-      manager.findInPage('glove', true);
+      manager.pageTools.findInPage('glove', true);
       const firstId = manager.activeId;
       manager.open('other.example');
       expect(surface.view(0).stopFind).toHaveBeenCalledOnce();
       if (firstId !== null) manager.activate(firstId);
-      manager.findInPage('glove', true);
+      manager.pageTools.findInPage('glove', true);
       expect(surface.view(0).find).toHaveBeenLastCalledWith('glove', {
         forward: true,
         newSession: true,

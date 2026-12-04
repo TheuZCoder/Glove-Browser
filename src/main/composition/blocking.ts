@@ -10,6 +10,7 @@ import type { Sighting } from '../domain/trackers/tracker-map';
 import { downloadText } from '../infrastructure/blocker/download-text';
 import { GhosteryBlocker } from '../infrastructure/blocker/ghostery-blocker';
 import { JsonCustomFiltersRepository } from '../infrastructure/storage/json-custom-filters-repository';
+import { createDangerousSites } from './dangerous-sites';
 
 export type BlockingDependencies = {
   logger: Logger;
@@ -26,13 +27,20 @@ export type BlockingDependencies = {
 /** O motor de bloqueio, o serviço dele e as listas do usuário (FEAT-001, FEAT-003, FEAT-032). */
 export function createBlocking(deps: BlockingDependencies) {
   const { logger, publishState } = deps;
+  const bundledDirectory = app.isPackaged
+    ? join(process.resourcesPath, 'filters')
+    : join(app.getAppPath(), 'resources', 'filters');
   const contentBlocker = new GhosteryBlocker({
     engineCachePath: join(app.getPath('userData'), 'adblock-engine.bin'),
     trackerEngineCachePath: join(app.getPath('userData'), 'tracker-engine.bin'),
-    bundledDirectory: app.isPackaged
-      ? join(process.resourcesPath, 'filters')
-      : join(app.getAppPath(), 'resources', 'filters'),
+    bundledDirectory,
     logger,
+  });
+  /** Sites de golpe e malware (FEAT-119): mesmo interruptor e mesmo horário das listas. */
+  const dangerousSites = createDangerousSites({
+    logger,
+    updatesEnabled: deps.filterUpdatesEnabled,
+    bundledDirectory,
   });
   const blocker = new BlockerService(contentBlocker, logger, publishState);
   /** Regras e listas do usuário (FEAT-032); ficam fora das preferências por serem grandes. */
@@ -61,12 +69,14 @@ export function createBlocking(deps: BlockingDependencies) {
   const scheduleFilterUpdates = (): void => {
     const check = () => {
       void blocker.updateFiltersIfDue(Date.now());
+      void dangerousSites.service.refreshIfDue();
       // As listas do usuário seguem o mesmo interruptor das embutidas (FEAT-003, ADR-0005).
       if (deps.filterUpdatesEnabled()) void customFilters.refreshIfDue();
     };
+    void dangerousSites.service.start();
     void blocker.settled().then(check);
     setInterval(check, FILTER_UPDATE_CHECK_MS).unref();
   };
 
-  return { contentBlocker, blocker, customFilters, scheduleFilterUpdates };
+  return { contentBlocker, blocker, customFilters, dangerousSites, scheduleFilterUpdates };
 }

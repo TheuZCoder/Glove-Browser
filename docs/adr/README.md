@@ -17,5 +17,6 @@
 | [0013](0013-checklist-de-seguranca-do-electron.md) | Checklist de segurança do Electron, item a item | Proposto |
 | [0019](0019-paineis-da-barra-ao-lado-da-pagina.md) | Painéis da barra ao lado da página, não sobre uma foto dela | Proposto |
 | [0020](0020-sincronizacao-por-arquivo-cifrado.md) | Backup e sincronização por arquivo cifrado, sem conta nem servidor | Aceito |
+| [0021](0021-lista-de-sites-perigosos-no-computador.md) | Lista de sites perigosos conferida no computador, num índice compacto | Aceito |
 
 Novo ADR: copie [0000-modelo.md](0000-modelo.md) com o próximo número.

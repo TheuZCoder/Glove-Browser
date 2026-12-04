@@ -41,6 +41,9 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-NAV-23 | Buscar nas abas abertas | S | 19 | Ctrl+Shift+A ou o botão da barra abrem uma lista das abas da janela, inclusive suspensas, filtrada pelo título e pelo endereço sem ligar para acento; setas escolhem, Enter vai para a aba e cada linha fecha a sua (FEAT-106) |
 | RF-NAV-24 | PDF abre na aba | S | 19 | Link para PDF abre o leitor do Chromium na própria aba, sem download; os processos do leitor fecham quando a aba sai do PDF (FEAT-109) |
 | RF-NAV-25 | Capturar a página | S | 19 | Ctrl+Shift+S salva a área visível como PNG; o menu da página oferece a área visível ou a página inteira (até 16 384 px). O arquivo passa pelo gerenciador de downloads; páginas internas e do cofre não capturam (FEAT-110) |
+| RF-NAV-26 | Atalhos de busca na barra | S | 20 | "palavra termo" busca direto no site do atalho, decidido no Glove: `w`, `yt`, `m` e `gh` prontos, e os do usuário nas configurações, por cima dos prontos; a primeira sugestão mostra a busca (FEAT-117) |
+| RF-NAV-40 | Modo mini (vídeo flutuante) | S | 21 | Com um vídeo tocando, o botão da barra ou Ctrl+Shift+M põem o vídeo numa janelinha sempre por cima, no canto da tela, mesmo que o site proíba; com "Modo mini automático" (ligado por padrão), trocar de aba, minimizar ou ir para outro programa (um jogo) abre sozinho e voltar devolve o vídeo à página. A aba no modo mini não congela nem é suspensa (FEAT-125) |
+| RF-NAV-41 | Duas abas lado a lado | S | 20 | Ctrl+clique numa segunda aba, ou o menu da aba, mostra as duas na mesma janela com uma divisória que se arrasta (ou pelas setas) entre 20% e 80%; a barra de endereço vale para a metade com foco; ativar outra aba, fechar uma das duas ou "Desfazer divisão" volta ao normal. Nenhum processo a mais (FEAT-123) |
 
 ### ADB — Bloqueador de anúncios e rastreadores
 
@@ -56,6 +59,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-ADB-08 | Bloqueio de anúncios em vídeo (YouTube etc.) | S | 3 | Melhor esforço, documentado como tal; sem prometer 100% |
 | RF-ADB-09 | Esconder avisos de cookies | S | 13 | Nos sites da lista "Cookie Notices" do uBlock Origin, o aviso de cookies some sem o Glove clicar em "aceitar"; a exceção por site desliga, como o resto do bloqueio (FEAT-079) |
 | RF-ADB-10 | Esconder um elemento pelo botão direito | S | 17 | "Esconder este elemento…" monta `host##seletor` do elemento clicado, mostra a regra para confirmar e grava nas regras pessoais (RF-ADB-07); some na hora e nas próximas visitas; só na janela normal (FEAT-094) |
+| RF-ADB-11 | Sites de golpe e malware | M | 20 | Página ou frame de site das listas públicas do URLhaus e de phishing não abre; a página vira "Site perigoso" com "Voltar" e "Abrir mesmo assim" (até fechar o Glove). A lista é conferida no computador, num índice de ~1,2 MB, e atualiza com as listas de filtros (FEAT-119, ADR-0021) |
 
 ### PRV — Privacidade
 
@@ -86,9 +90,13 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-PRV-23 | Sinal "não venda meus dados" (Global Privacy Control) | S | 13 | Todo pedido leva `Sec-GPC: 1` e a página lê `navigator.globalPrivacyControl === true`, também nas janelas privada e Tor (FEAT-076) |
 | RF-PRV-24 | Pular redirecionamentos de rastreio | S | 17 | Links por `google.*/url`, `l.facebook.com/l.php`, `l.instagram.com`, `out.reddit.com`, `youtube.com/redirect` e `steamcommunity.com/linkfilter` vão direto ao destino http(s), sem os parâmetros de rastreio; vale com a proteção do site, como o RF-PRV-09 (FEAT-092) |
 | RF-PRV-25 | JavaScript por site | S | 17 | No painel de proteção, desligar o JavaScript do site: nenhum script sai e o HTML ganha `script-src 'none'`; aviso "JS desligado" liga de novo; lista nas configurações, só muda na janela normal (FEAT-093) |
-| RF-PRV-26 | Aviso de endereço disfarçado | S | 18 | Domínio que mistura latino com cirílico ou grego, ou todo em cirílico ou grego feito só de letras gêmeas das latinas num topo latino, troca o cadeado da barra pelo aviso "Disfarçado", que diz qual domínio ele imita; nomes internacionais comuns não avisam e aparecem em Unicode na barra; o que pode enganar fica em Punycode (FEAT-100) |
+| RF-PRV-26 | Aviso de endereço disfarçado | S | 18 | Domínio que mistura latino com cirílico ou grego, ou todo em cirílico ou grego feito só de letras gêmeas das latinas num topo latino, troca o cadeado da barra pelo aviso "Disfarçado", que diz qual domínio ele imita; nomes internacionais comuns não avisam e aparecem em Unicode na barra; o que pode enganar fica em Punycode; as sugestões da barra que levam a um domínio disfarçado mostram o mesmo aviso (FEAT-100) |
 | RF-PRV-27 | Sem avisos para outros sites | S | 19 | `<a ping>` desligado em todo site; beacon (`sendBeacon`), `ping` e relatório de CSP ou da Reporting API para outro site que não o da página são cancelados e contam como rastreador barrado; os do próprio site passam; na exceção por site, tudo passa (FEAT-104) |
 | RF-PRV-28 | Faxina de sites esquecidos | S | 19 | Uma vez por dia, cookies, dados e cache de site sem visita há mais do prazo (7, 30, 90 dias ou nunca; padrão 90) saem; ficam mantidos, cofre, favoritos e abas abertas; só domínio e dia são guardados (FEAT-108) |
+| RF-PRV-29 | Sem APIs de anúncio do Chromium | S | 20 | Topics, Protected Audience (`joinAdInterestGroup`, `runAdAuction`) e `<fencedframe>` não existem em página nenhuma; o FedCM fica, porque logins usam (FEAT-113) |
+| RF-PRV-30 | `window.name` por site | S | 20 | Quando o documento principal da aba é de outro site que o anterior, a página encontra `window.name` vazio antes dos próprios scripts, pela barra ou por link; no mesmo site, o nome fica (FEAT-114) |
+| RF-PRV-31 | Faxina tira permissões esquecidas | S | 20 | O site faxinado (RF-PRV-28) perde também as decisões de permissão lembradas e pergunta de novo na próxima visita; o site só com decisão lembrada começa a contar no dia da faxina (FEAT-115) |
+| RF-PRV-32 | Tor: nova identidade e `.onion` | S | 20 | Na janela Tor, "Nova identidade" troca a janela por uma vazia e reinicia o tor com circuitos novos; página HTTPS com `Onion-Location` válido mostra ".onion disponível" na barra (FEAT-116) |
 
 ### PRM — Permissões
 
@@ -122,6 +130,10 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-RES-16 | Abas de fundo sob demanda | M | 19 | A aba aberta em segundo plano (menu do botão direito, Ctrl+clique, clique do meio) mostra o nome do site e só carrega a página quando o usuário vai para ela; no perfil Desempenho, carrega na hora (FEAT-102) |
 | RF-RES-17 | Janela escondida congela as abas | M | 19 | Minimizar, esconder a janela ou bloquear a tela congela todas as abas dela, inclusive a ativa, com as exceções do RF-RES-15; voltar descongela só as congeladas por isso; nunca no Desempenho (FEAT-103) |
 | RF-RES-18 | Menos animações | S | 19 | Chave em Aparência, desligada por padrão; ligada, depois de reiniciar, todo site recebe `prefers-reduced-motion: reduce` e GIFs animados tocam uma vez; aviso de reiniciar ao mudar (FEAT-107) |
+| RF-RES-19 | Dica da aba com memória | S | 20 | Meio segundo com o mouse ou o foco numa aba mostra título inteiro, site e a memória do processo dela ("em K abas" quando dividido) lida uma vez; "Suspender" na dica e no menu da aba; a suspensa diz que não gasta memória (FEAT-118) |
+| RF-RES-20 | Guardar as abas da janela | S | 20 | Ctrl+Shift+G ou o menu da aba guarda as abas da janela (menos fixadas) num grupo e fecha todas; a página "Abas guardadas" abre uma, todas ou apaga; abrir põe a aba esperando com o título guardado; a janela privada não guarda (FEAT-120) |
+| RF-RES-21 | Incorporados só ao clicar | M | 20 | Vídeo, post, mapa ou comentários de YouTube, Vimeo, TikTok, X, Instagram, Facebook, Google Maps e Disqus dentro de outra página não carregam: um retângulo do mesmo tamanho com "Carregar vídeo do YouTube" carrega só aquele; vale onde a proteção vale (FEAT-121) |
+| RF-RES-22 | Vídeo pela placa de vídeo | M | 20 | Fora do perfil Desempenho, as famílias de vídeo (AV1, VP9, H.264) que o computador decodificaria no processador "não tocam" para a página quando outra vai para a placa; o site escolhe essa outra (FEAT-122) |
 
 ### DAT — Dados do usuário
 
@@ -192,6 +204,7 @@ Uma tarefa só está pronta quando:
 | RNF-A11Y-01 | Tudo operável por teclado | Todos os controles da UI alcançáveis por Tab com foco visível; atalhos documentados |
 | RNF-A11Y-02 | Leitores de tela | Controles com nome acessível; abas usam `role="tab"` com estado |
 | RNF-A11Y-03 | Contraste e movimento | Contraste AA; respeita `prefers-reduced-motion` |
+| RNF-A11Y-04 | Alvos de clique | Todo controle clicável da UI tem pelo menos 24 × 24 px (WCAG 2.5.8); ícones de controle com contraste ≥ 3:1 (WCAG 1.4.11) |
 
 ### RNF-I18N — Idioma
 

@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { session } from 'electron';
 import type { ForgottenSitesReport } from '../../contracts/forgotten-sites';
 import { cleanForgottenSites } from '../application/forgotten-site-cleanup';
+import type { PermissionService } from '../application/permission-service';
 import type { Logger } from '../application/ports';
 import { siteOf } from '../domain/blocker/site';
 import { dayOf, monthOf } from '../domain/forgotten-sites/forgotten-sites';
@@ -25,6 +26,8 @@ export type SiteDataSources = {
   bookmarks: () => Pick<SqliteBookmarkRepository, 'list'> | null;
   runtimes: () => Iterable<BrowserRuntime>;
   preferences: () => Preferences;
+  /** Decisões de permissão das janelas normais (FEAT-115). */
+  permissions: () => Pick<PermissionService, 'savedDecisions' | 'forgetSite'>;
   logger: Logger;
 };
 
@@ -44,7 +47,8 @@ function keptSites({ preferences, bookmarks, runtimes }: SiteDataSources): Set<s
 
 /**
  * Os dados que os sites deixam nas janelas normais: a limpeza pedida pelo usuário (FEAT-023,
- * FEAT-046) e a faxina dos sites esquecidos (FEAT-108), uma vez por dia.
+ * FEAT-046) e a faxina dos sites esquecidos (FEAT-108, com as permissões desde a FEAT-115), uma
+ * vez por dia.
  */
 export function createSiteData(sources: SiteDataSources) {
   const browsingData = electronBrowsingData({
@@ -60,6 +64,10 @@ export function createSiteData(sources: SiteDataSources) {
     await cleanForgottenSites({
       visits,
       cleaner: browsingData,
+      permissions: {
+        sites: () => Object.keys(sources.permissions().savedDecisions),
+        forgetSite: (site) => sources.permissions().forgetSite(site),
+      },
       cookieSites: () => browsingData.cookieSites(),
       keep: () => keptSites(sources),
       afterDays: () => sources.preferences().forgetSitesAfter,

@@ -1,10 +1,12 @@
 import type { ConnectionPurpose } from '../../../contracts/connections';
+import { DANGER_LISTS_HOST } from '../dangerous-sites/danger-sources';
 
 /** Quem fez o pedido no processo principal: o `fetch` do Node ou a sessão do `electron-updater`. */
 export type ConnectionSource = 'node' | 'updater';
 
 /** Repositório público das listas embutidas (ADR-0005). */
 const FILTER_LISTS_HOST = 'raw.githubusercontent.com';
+
 /** Releases do Glove e os servidores para onde o GitHub redireciona os arquivos (FEAT-027). */
 const RELEASE_HOSTS = new Set([
   'github.com',
@@ -32,7 +34,9 @@ export function connectionPurpose(
   if (parsed.protocol !== 'https:') return 'unexpected';
   if (source === 'updater') return isRelease(parsed) ? 'update' : 'unexpected';
   if (customLists.includes(url)) return 'custom-list';
-  if (parsed.hostname === FILTER_LISTS_HOST) return 'filter-lists';
+  if (parsed.hostname === FILTER_LISTS_HOST || parsed.hostname === DANGER_LISTS_HOST) {
+    return 'filter-lists';
+  }
   return 'unexpected';
 }
 

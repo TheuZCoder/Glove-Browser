@@ -17,7 +17,18 @@ export const chrome = {
     audibleDescription: 'Tocando som',
     mutedDescription: 'Silenciada',
     pinnedDescription: 'Fixada',
-    suspended: (url: string) => `${url}\nSuspensa para economizar memória.`,
+    splitDescription: 'Na tela dividida',
+    splitDivider: 'Divisória entre as duas abas',
+    splitDividerHint:
+      'Arraste, ou use as setas, para mudar o tamanho das metades; clique duas vezes para igualar',
+    card: {
+      suspended: 'Suspensa: não gasta memória',
+      measuring: 'Medindo a memória…',
+      memory: (amount: string, tabs: number) =>
+        tabs > 1 ? `Este site, em ${String(tabs)} abas: ${amount}` : `Este site: ${amount}`,
+      suspend: 'Suspender',
+      suspendTitle: 'Suspender a aba e liberar a memória dela; ela recarrega ao voltar',
+    },
     privateBadge: 'Privada',
     privateBadgeTitle: 'Janela privada: nada desta janela é guardado ao fechar',
     torBadge: {
@@ -28,9 +39,15 @@ export const chrome = {
     },
     torBadgeTitle:
       'Janela Tor: os sites veem um IP da rede Tor, e nada desta janela é guardado ao fechar',
+    torNewIdentity: 'Nova identidade',
+    torNewIdentityTitle:
+      'Nova identidade: fecha esta janela, abre uma vazia e troca os circuitos do Tor',
   },
   toolbar: {
     proxied: 'Esta janela usa o proxy',
+    onionLocation: '.onion disponível',
+    onionLocationTitle:
+      'Este site tem um endereço .onion: abrir por ele, sem passar por um nó de saída do Tor',
     back: 'Voltar',
     backShortcut: 'Voltar (Alt+←)',
     forward: 'Avançar',
@@ -61,6 +78,7 @@ export const chrome = {
     fromBookmarks: 'Favorito',
     fromHistory: 'Histórico',
     switchToTab: 'Ir para a aba',
+    searchIn: (term: string, site: string) => `Buscar “${term}” em ${site}`,
     bookmark: 'Favoritar esta página (Ctrl+D)',
     unbookmark: 'Tirar dos favoritos (Ctrl+D)',
     secure: 'Conexão HTTPS',
@@ -69,6 +87,9 @@ export const chrome = {
     resetZoom: 'Voltar o zoom para 100% (Ctrl+0)',
     reader: 'Modo leitura',
     readerShortcut: 'Modo leitura (Ctrl+Alt+R): mostra só o texto e tira a página da memória',
+    miniPlayer: 'Modo mini',
+    miniPlayerOpen: 'Modo mini (Ctrl+Shift+M): o vídeo numa janelinha por cima de tudo',
+    miniPlayerClose: 'Devolver o vídeo à página (Ctrl+Shift+M)',
     lookalike: {
       chip: 'Disfarçado',
       explanation: (shown: string, looksLike: string | null) =>

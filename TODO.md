@@ -261,6 +261,9 @@ Uma melhoria pequena por manhã, medida com o benchmark antes e depois. O que n�
 
 - [~] **P1** Sonda de fingerprinting só olha o WebGL quando a página cria um contexto: −22 MB com 30 abas, ~0,75 MB por aba (RNF-PERF-01) · [FEAT-082](docs/spec/features/082-sonda-webgl-sob-demanda.md)
 - [x] ~~Respostas de imagens, scripts e XHR sem passar pelo processo principal (`onHeadersReceived` só para documentos)~~: medido com a página de 300 imagens, CPU do principal e da rede no ruído (o JavaScript do Glove custa ~0,15 ms por pedido); descartado, ver `docs/benchmarks/README.md` (2026-11-29)
+- [~] **P2** Orçamento de CPU para de medir com a janela escondida e tudo congelado: processo principal 100 → 80 ms de CPU por minuto escondido (RNF-PERF-01) · [FEAT-126](docs/spec/features/126-orcamento-de-cpu-com-janela-escondida.md)
+- [~] **P2** Quadro que troca o endereço sem recarregar (carrossel, anúncio, widget) não acorda mais a aba, o histórico e a interface: com 20 trocas/s, principal 910 → 460 ms e interface 550 → 0 ms de CPU em 20 s (RNF-PERF-01) · [FEAT-128](docs/spec/features/128-carregamento-so-do-documento-principal.md)
+- [~] **P2** Páginas internas (gerenciador de tarefas, conexões, rastreadores, permissões, abas guardadas) param de ler números com a janela escondida: com o gerenciador aberto e a janela escondida, principal 140 → 90 ms e interface 80 → 40 ms de CPU por minuto (RNF-PERF-01) · [FEAT-129](docs/spec/features/129-leituras-paradas-com-a-janela-escondida.md)
 
 ## Fase 16 — Rotina diária de aparência e acessibilidade (2026-11-28)
 
@@ -268,6 +271,10 @@ Uma melhoria pequena por tarde, com teste que trava a acessibilidade.
 
 - [~] **P1** Contraste do tema claro: texto digitado na busca da nova guia (era branco no branco) e cadeado HTTPS (1,7:1 → 5,4:1) (RNF-A11Y-03) · [FEAT-084](docs/spec/features/084-contraste-tema-claro.md)
 - [~] **P2** Anel de foco do teclado igual em todo controle: listas de escolha e áreas de texto ganham o anel azul da UI (RNF-A11Y-01) · [FEAT-101](docs/spec/features/101-foco-visivel.md)
+- [~] **P2** Alvos de clique de 24 px (fechar aba, alto-falante da aba, interruptores) e X da aba sem opacidade, 2,8:1 → 4,1:1 ou mais (RNF-A11Y-04) · [FEAT-127](docs/spec/features/127-alvos-de-clique.md)
+- [~] **P2** Leitor de tela anuncia quantos resultados a busca do histórico e a busca nas abas acharam (RNF-A11Y-02) · [FEAT-130](docs/spec/features/130-anuncio-dos-resultados.md)
+- [~] **P2** Alvos de 24 px dentro dos painéis: X dos painéis da barra (28 × 22), link do recibo de rastreio (15 px) e trilha dos favoritos (23 px) (RNF-A11Y-04) · [FEAT-129](docs/spec/features/129-alvos-nos-paineis.md)
+- [~] **P2** Busca nas abas: X fora da opção da lista (axe `nested-interactive`) e Delete fecha a aba escolhida pelo teclado (RNF-A11Y-01, RNF-A11Y-02) · [FEAT-130](docs/spec/features/130-busca-nas-abas-teclado.md)
 
 ## Fase 17 — Propostas de melhorias (2026-11-28)
 
@@ -296,8 +303,9 @@ Uma função nova e pequena por noite, pela rotina das 18:43. Numeração: FEAT-
 
 - [~] **P1** Aviso de endereço disfarçado: domínio com letras cirílicas ou gregas que imitam as latinas troca o cadeado pelo aviso "Disfarçado" (RF-PRV-26) · [FEAT-100](docs/spec/features/100-endereco-disfarcado.md)
 - [~] **P2** Mostrar em Unicode, na barra, os domínios internacionais legítimos (hoje em Punycode): latino com acento e um alfabeto só (cirílico, grego, árabe, hebraico, tailandês, devanágari, coreano, chinês/japonês); o resto fica em Punycode · [FEAT-100](docs/spec/features/100-endereco-disfarcado.md) §5.1
-- [ ] **P3** Aceitar nome internacional digitado sem `https://` (`münchen.de` hoje vira busca) · FEAT-100 §2
-- [ ] **P2** Aviso de endereço disfarçado também nas sugestões, no histórico e nos favoritos · FEAT-100 §2
+- [~] **P3** Aceitar nome internacional digitado sem `https://` (`münchen.de` virava busca) · [FEAT-100](docs/spec/features/100-endereco-disfarcado.md) §5.3
+- [~] **P2** Aviso de endereço disfarçado nas sugestões da barra (histórico, favoritos e abas abertas) · [FEAT-100](docs/spec/features/100-endereco-disfarcado.md) §5.2
+- [ ] **P3** Aviso de endereço disfarçado também nas páginas de histórico e de favoritos · FEAT-100 §2
 
 ---
 
@@ -318,6 +326,31 @@ Os 12 itens de [docs/PROPOSTAS-RODADA-3.md](docs/PROPOSTAS-RODADA-3.md), todos p
 - [~] **P2** Pasta de sincronização: o mesmo arquivo cifrado numa pasta que o usuário já sincroniza, com os favoritos juntados item por item (RF-DAT-11, ADR-0020) · [FEAT-112](docs/spec/features/112-pasta-de-sincronizacao.md)
 - [x] **P3** Spike da interface em Preact: medido e descartado (heap −0,9 MB, processo no ruído) · [benchmarks](docs/benchmarks/README.md)
 - [x] **P3** Spike da partida: medido e descartado (o adiável soma < 3 ms; ler o bloqueador mais cedo não ajudou) · [benchmarks](docs/benchmarks/README.md)
+
+## Fase 20 — Propostas da 4ª rodada (2026-11-30)
+
+Os 12 itens de [docs/PROPOSTAS-RODADA-4.md](docs/PROPOSTAS-RODADA-4.md), todos pedidos pelo Matheus; um PR por item.
+
+- [~] **P1** Sem as APIs de anúncio do Chromium: Topics, Protected Audience e `<fencedframe>` desligados (RF-PRV-29) · [FEAT-113](docs/spec/features/113-sem-apis-de-anuncio.md)
+- [~] **P1** `window.name` apagado quando a aba troca de site, pela barra ou por link (RF-PRV-30) · [FEAT-114](docs/spec/features/114-window-name-por-site.md)
+- [~] **P2** A faxina dos sites esquecidos tira também as permissões lembradas (RF-PRV-31) · [FEAT-115](docs/spec/features/115-faxina-tira-permissoes.md)
+- [~] **P2** Tor: "Nova identidade" e aviso de versão `.onion` (RF-PRV-32) · [FEAT-116](docs/spec/features/116-tor-nova-identidade.md)
+- [~] **P2** Atalhos de busca na barra: `w gato` busca na Wikipédia; o usuário cria os dele (RF-NAV-26) · [FEAT-117](docs/spec/features/117-atalhos-de-busca.md)
+- [~] **P2** Dica da aba: título, site e memória com o mouse ou o foco, e "Suspender" na dica e no menu da aba (RF-RES-19) · [FEAT-118](docs/spec/features/118-dica-da-aba.md)
+- [~] **P1** Sites de golpe e malware: "Site perigoso" com a lista do URLhaus e de phishing conferida no computador, num índice de 1,2 MB (RF-ADB-11, ADR-0021) · [FEAT-119](docs/spec/features/119-sites-perigosos.md)
+- [~] **P2** Guardar as abas da janela numa lista (Ctrl+Shift+G ou menu da aba) e abrir uma, todas ou apagar depois (RF-RES-20) · [FEAT-120](docs/spec/features/120-guardar-abas.md)
+- [ ] **P3** Arquivar sozinho as abas paradas há mais de N dias, desligado por padrão · FEAT-120 §2
+- [~] **P1** Vídeos e posts incorporados só carregam ao clicar: um processo a menos por quadro de fora, e o serviço só sabe da visita se o usuário carregar (RF-RES-21) · [FEAT-121](docs/spec/features/121-incorporados-ao-clicar.md)
+- [~] **P1** Vídeo pelo decodificador da placa: AV1 ou VP9 que iriam para o processador "não tocam" e o site escolhe o formato da placa; falta medir no Windows (RF-RES-22) · [FEAT-122](docs/spec/features/122-video-pela-placa.md)
+- [~] **P2** Duas abas lado a lado: Ctrl+clique ou menu da aba, divisória que se arrasta, a barra vale para a metade com foco (RF-NAV-41) · [FEAT-123](docs/spec/features/123-tela-dividida.md)
+- [x] ~~V8 econômico (`--optimize-for-size`) no perfil Economia~~: medido com 10 e 30 abas, menos de 1% de RAM e o JavaScript das páginas 38% mais lento; descartado, ver `docs/benchmarks/README.md` (2026-11-30)
+
+## Fase 21 — Modo mini (2026-11-30)
+
+Pedido do Matheus: o vídeo, principalmente do YouTube, flutuando num canto da tela enquanto ele joga, como o picture-in-picture do Chrome, só que melhor.
+
+- [~] **P1** Modo mini: botão na barra e Ctrl+Shift+M, abre sozinho ao trocar de aba, minimizar ou ir para o jogo, vídeo incorporado e site que proíbe também flutuam, a aba do vídeo não congela (RF-NAV-40) · [FEAT-125](docs/spec/features/125-modo-mini.md)
+- [ ] **P3** Atalho global (funcionar com o jogo em primeiro plano, sem o Glove focado) · FEAT-125 §2
 
 ## Fora de escopo (até nova decisão)
 

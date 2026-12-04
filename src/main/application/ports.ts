@@ -2,6 +2,7 @@ import type { BlockCategory } from '../../contracts/block-count';
 import type { BookmarkNode } from '../../contracts/bookmarks';
 import type { TabFossil } from '../../contracts/fossil';
 import type { TrackerSighting } from '../../contracts/trackers';
+import type { MiniPlayerState } from '../../contracts/mini-player';
 import type { PermissionUse } from '../../contracts/permission-diary';
 import type { ImportedBookmark } from '../domain/bookmarks/netscape-html';
 import type { HistorySearchInput, HistorySearchResult } from '../../contracts/history';
@@ -59,6 +60,10 @@ export type TabViewEvents = {
   onAudioStateChanged(audible: boolean): void;
   /** A página declarou os ícones dela, em ordem de preferência (FEAT-089). */
   onFaviconsFound(urls: readonly string[]): void;
+  /** Um vídeo começou, parou, ou entrou ou saiu do modo mini (FEAT-125). */
+  onMiniPlayerChanged(state: MiniPlayerState): void;
+  /** A página ganhou o foco (clique, Tab): na tela dividida, a metade vira a ativa (FEAT-123). */
+  onFocused(): void;
 };
 
 /**
@@ -116,6 +121,13 @@ export type TabView = {
   /** Silencia (`true`) ou devolve o som da página (FEAT-077). */
   setAudioMuted(muted: boolean): void;
   /**
+   * Põe o vídeo principal da página numa janelinha flutuante, sempre por cima (FEAT-125).
+   * Devolve se abriu; o estado novo também chega por `onMiniPlayerChanged`.
+   */
+  openMiniPlayer(): Promise<boolean>;
+  /** Devolve o vídeo do modo mini à página. */
+  closeMiniPlayer(): Promise<void>;
+  /**
    * Fecha a página para liberar o processo, guardando o histórico (FEAT-007). Devolve `null`, e
    * a página continua aberta, se ela recusar sair (ex.: formulário editado, via `beforeunload`).
    */
@@ -136,6 +148,8 @@ export type TabView = {
 };
 
 /** Cria abas e controla quais aparecem na janela. */
+export type SplitViews = { left: TabView; right: TabView; ratio: number };
+
 export type TabSurface = {
   /** Cria a view de uma aba; com `popup`, a view mostra o conteúdo já criado para ele. */
   createView(events: TabViewEvents, popup?: PopupContents): TabView;
@@ -145,6 +159,8 @@ export type TabSurface = {
   capture(view: TabView): Promise<string>;
   /** Com `open`, a página encolhe para um painel da barra caber ao lado dela (FEAT-075). */
   setSidePanel(open: boolean): void;
+  /** Tela dividida (FEAT-123): as duas views e a proporção da esquerda; `null` desfaz. */
+  setSplit(split: SplitViews | null): void;
   /** Histórico de uma página só, para uma aba restaurada que carrega ao ser aberta (FEAT-024). */
   historyOf(page: { url: string; title: string }): TabHistory;
 };

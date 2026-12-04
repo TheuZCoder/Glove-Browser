@@ -13,13 +13,21 @@ export function tabOfContents(
   return tabs.find(({ view }) => view?.contentsId === contentsId);
 }
 
-/** Um site entra no aviso da aba (FEAT-055, FEAT-057). */
+/**
+ * Um site entra no aviso da aba (FEAT-055, FEAT-057), ou o endereço `.onion` anunciado fica na
+ * aba (FEAT-116). Devolve `false` se nada mudou.
+ */
 export function recordFinding(
   tab: TabRecord | undefined,
   finding: PageFinding,
-  site: string,
-): void {
-  if (tab) tab[finding] = rememberSite(tab[finding], site);
+  value: string,
+): boolean {
+  if (!tab) return false;
+  if (finding === 'onionLocation') {
+    if (tab.onionLocation === value) return false;
+    tab.onionLocation = value;
+  } else tab[finding] = rememberSite(tab[finding], value);
+  return true;
 }
 
 /** Conta um bloqueio na aba; com o site, ele entra no recibo da página (FEAT-056). */

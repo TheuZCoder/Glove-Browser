@@ -4,6 +4,9 @@ import {
   MAX_TAB_SUGGESTIONS,
   type AddressSuggestion,
 } from '../../contracts/suggestions';
+import type { SearchShortcut } from '../../contracts/search-shortcuts';
+import { lookalikeHostOf } from '../domain/lookalike-host/lookalike-host';
+import { shortcutSearch } from '../domain/search-shortcuts';
 import type { BookmarkRepository, HistoryRepository } from './ports';
 
 /** Uma aba aberta na janela que pergunta (FEAT-088). */
@@ -14,6 +17,8 @@ export type SuggestionSources = {
   bookmarks: Pick<BookmarkRepository, 'suggest'> | null;
   /** As outras abas com página desta janela; nunca as de outra janela. */
   openTabs?: readonly OpenTab[];
+  /** Atalhos de busca do usuário (FEAT-117); os do Glove valem sempre. */
+  searchShortcuts?: readonly SearchShortcut[];
 };
 
 /** As abas cujo endereço ou título contém o texto, sem caixa. */
@@ -28,16 +33,36 @@ function matchingTabs(query: string, tabs: readonly OpenTab[]): AddressSuggestio
     .map(({ id, url, title }) => ({ url, title, source: 'tab', tabId: id }));
 }
 
+/** Marca o disfarce do domínio (FEAT-100 §5.2); o atalho de busca leva ao buscador, sem regra. */
+function withLookalikeWarning(suggestion: AddressSuggestion): AddressSuggestion {
+  if (suggestion.source === 'shortcut') return suggestion;
+  const lookalike = lookalikeHostOf(suggestion.url);
+  return lookalike ? { ...suggestion, lookalike } : suggestion;
+}
+
 /**
- * Sugestões da barra de endereço (FEAT-021, RF-DAT-04): primeiro as abas já abertas com aquele
+ * Sugestões da barra de endereço (FEAT-021, RF-DAT-04): primeiro o atalho de busca (FEAT-117),
+ * depois as abas já abertas com aquele
  * site (FEAT-088), depois os favoritos e as páginas mais visitadas, sem repetir endereço. Nada sai do computador: o buscador não é
  * consultado enquanto se digita.
  */
 export function suggestAddresses(text: string, sources: SuggestionSources): AddressSuggestion[] {
   const query = text.trim();
   if (!query || query.length > MAX_SUGGESTION_QUERY_LENGTH) return [];
+  // O atalho de busca vem primeiro: Enter já faz a busca nele (FEAT-117).
+  const shortcut = shortcutSearch(query, sources.searchShortcuts);
+  const suggestions: AddressSuggestion[] = shortcut
+    ? [
+        {
+          url: shortcut.url,
+          title: shortcut.term,
+          source: 'shortcut',
+          name: shortcut.shortcut.name,
+        },
+      ]
+    : [];
   // Abrir de novo o que já está numa aba custaria outra página na memória.
-  const suggestions = matchingTabs(query, sources.openTabs ?? []);
+  suggestions.push(...matchingTabs(query, sources.openTabs ?? []));
   const seen = new Set(suggestions.map(({ url }) => url));
   const add = (source: 'bookmark' | 'history', items: { url: string; title: string }[]) => {
     for (const { url, title } of items) {
@@ -52,5 +77,5 @@ export function suggestAddresses(text: string, sources: SuggestionSources): Addr
     // Pede a mais para compensar os endereços que já vieram dos favoritos.
     add('history', sources.history?.suggest(query, MAX_SUGGESTIONS * 2) ?? []);
   }
-  return suggestions;
+  return suggestions.map(withLookalikeWarning);
 }
