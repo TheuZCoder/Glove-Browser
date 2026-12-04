@@ -1,13 +1,15 @@
 /**
  * Com que pressa uma mudança precisa chegar à UI.
  * - `interaction`: resposta a algo que o usuário fez ou viu (abas, carregamento): ~1 quadro.
- * - `background`: contadores que mudam em rajada (bloqueios): no máximo 4 envios por segundo.
+ * - `background`: contadores que mudam em rajada (bloqueios, bytes de download): no máximo 1 envio
+ *   por segundo. Cada envio redesenha a interface; com 4 por segundo, uma página que pede rastreadores
+ *   sem parar custava à interface 2,5 vezes mais CPU (FEAT-131).
  */
 export type PublishUrgency = 'interaction' | 'background';
 
 export type PublishDelays = Record<PublishUrgency, number>;
 
-const DEFAULT_DELAYS: PublishDelays = { interaction: 16, background: 250 };
+const DEFAULT_DELAYS: PublishDelays = { interaction: 16, background: 1000 };
 
 /**
  * Agrupa várias mudanças de estado em um único envio para a UI (RNF-PERF-02, FEAT-001 CA-07).

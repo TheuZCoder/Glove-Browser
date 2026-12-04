@@ -264,6 +264,8 @@ Uma melhoria pequena por manhã, medida com o benchmark antes e depois. O que n�
 - [~] **P2** Orçamento de CPU para de medir com a janela escondida e tudo congelado: processo principal 100 → 80 ms de CPU por minuto escondido (RNF-PERF-01) · [FEAT-126](docs/spec/features/126-orcamento-de-cpu-com-janela-escondida.md)
 - [~] **P2** Quadro que troca o endereço sem recarregar (carrossel, anúncio, widget) não acorda mais a aba, o histórico e a interface: com 20 trocas/s, principal 910 → 460 ms e interface 550 → 0 ms de CPU em 20 s (RNF-PERF-01) · [FEAT-128](docs/spec/features/128-carregamento-so-do-documento-principal.md)
 - [~] **P2** Páginas internas (gerenciador de tarefas, conexões, rastreadores, permissões, abas guardadas) param de ler números com a janela escondida: com o gerenciador aberto e a janela escondida, principal 140 → 90 ms e interface 80 → 40 ms de CPU por minuto (RNF-PERF-01) · [FEAT-129](docs/spec/features/129-leituras-paradas-com-a-janela-escondida.md)
+- [~] **P2** Contadores (bloqueios, bytes de download) vão à interface uma vez por segundo, não quatro: com 30 abas e a da frente pedindo 20 rastreadores/s, interface 440 → 170 ms e principal 520 → 440 ms de CPU em 20 s (RNF-PERF-01) · [FEAT-131](docs/spec/features/131-contadores-uma-vez-por-segundo.md)
+- [x] ~~Memorizar as abas na interface (`React.memo` + abas iguais reaproveitadas)~~: na mesma medição, interface 440 → 420 ms, no ruído; descartado (2026-12-04)
 
 ## Fase 16 — Rotina diária de aparência e acessibilidade (2026-11-28)
 

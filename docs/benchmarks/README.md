@@ -187,6 +187,22 @@ npm run build && GLOVE_MEASURE=hidden-panels xvfb-run -a npx playwright test -c 
 
 Com a janela escondida e o gerenciador aberto, o principal volta ao ritmo de quando nenhuma página interna está aberta (~80–90 ms por minuto, FEAT-126). Memória: nada muda.
 
+## Medido em 2026-12-04 (rotina diária de RAM e CPU, 2ª)
+
+Mesmo tipo de contêiner, `develop` depois do PR #201. Medição nova, fora da suíte de sempre: [`blocked-burst.spec.ts`](../../tests/benchmark/blocked-burst.spec.ts) abre 30 abas, e a da frente pede 20 rastreadores por segundo (barrados pelo bloqueador, ~400 em 20 s); conta, em 20 s, a CPU do processo principal e da interface:
+
+```sh
+npm run build && GLOVE_MEASURE=blocked-burst xvfb-run -a npx playwright test -c playwright.benchmark.config.ts blocked-burst
+```
+
+| Ideia | Resultado | Decisão |
+|---|---|---|
+| Memorizar as abas na interface (`React.memo` no `TabItem` e abas iguais reaproveitadas do estado anterior) | 3 rodadas: interface 420 / 400 / 440 ms, contra 440 / 450 / 370 ms antes | Descartado: o React é pouco do custo de cada envio |
+| Contadores (`background` do `StatePublisher`) a cada 500 ms, não 250 | Principal 500 / 480 / 550 ms, interface 250 / 250 / 280 ms | Superado pelo de 1 s |
+| Contadores a cada 1 s ([FEAT-131](../spec/features/131-contadores-uma-vez-por-segundo.md)) | Principal 540 / 520 / 460 → 400 / 440 / 510 ms (mediana −15%, perto do ruído); interface 440 / 450 / 370 → 170 / 160 / 190 ms (mediana −61%) | Adotado |
+
+Sem a página de rastreadores, as 30 abas paradas gastam 20 ms no principal e 0 na interface. Cada envio custa à interface ~5–8 ms, quase tudo do Chromium redesenhando e recebendo o estado, não do JavaScript.
+
 ## Medido em 2026-11-29 (3ª rodada de propostas)
 
 Item 11 de [PROPOSTAS-RODADA-3.md](../PROPOSTAS-RODADA-3.md): a interface em Preact (`preact/compat` 11.2.0, por apelido no `electron.vite.config.ts`, sem mudar nenhum componente) contra o React 19 de sempre. O Glove abriu 7 vezes de cada jeito, num perfil novo e sem ferramenta conectada (`UnattachedGlove`). Em cada abertura, a medição esperou 5 s depois da interface aparecer e leu a memória de trabalho do processo da interface e o heap de JavaScript dela (`performance.memory`).
