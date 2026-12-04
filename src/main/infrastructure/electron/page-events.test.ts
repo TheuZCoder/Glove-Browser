@@ -84,3 +84,22 @@ describe('forwardPageEvents: carregamento só do documento principal (FEAT-128)'
     expect(events.onLoadingStopped).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('forwardPageEvents: troca de documento e falhas', () => {
+  it('avisa só a navegação do documento principal, dizendo se recarrega', () => {
+    const { contents, events } = setup();
+    contents.emit('did-start-navigation', navigation(false, false));
+    contents.emit('did-start-navigation', navigation(true, true));
+    expect(events.onDocumentNavigationStarted).toHaveBeenCalledTimes(1);
+    expect(events.onDocumentNavigationStarted).toHaveBeenCalledWith({ isSameDocument: true });
+  });
+
+  it('ignora a navegação cancelada e a falha de um quadro', () => {
+    const { contents, events } = setup();
+    contents.emit('did-fail-load', {}, -3, 'ERR_ABORTED', 'https://site.example/', true);
+    contents.emit('did-fail-load', {}, -105, 'ERR_NAME_NOT_RESOLVED', 'https://ad.example/', false);
+    expect(events.onLoadFailed).not.toHaveBeenCalled();
+    contents.emit('did-fail-load', {}, -105, 'ERR_NAME_NOT_RESOLVED', 'https://x.example/', true);
+    expect(events.onLoadFailed).toHaveBeenCalledWith('https://x.example/', 'ERR_NAME_NOT_RESOLVED');
+  });
+});
