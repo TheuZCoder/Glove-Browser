@@ -32,4 +32,26 @@ describe('pageBounds', () => {
     expect(bounds.width).toBe(0);
     expect(bounds.height).toBe(0);
   });
+
+  it('na tela dividida, cada página fica com a sua parte e sobra o vão da divisória (FEAT-123)', () => {
+    const layout = { sidePanelOpen: false, fullscreen: false };
+    const left = pageBounds(1008, 700, { ...layout, split: { half: 'left', ratio: 0.5 } });
+    const right = pageBounds(1008, 700, { ...layout, split: { half: 'right', ratio: 0.5 } });
+    expect(left).toMatchObject({ x: 0, width: 500 });
+    expect(right).toMatchObject({ x: 508, width: 500 });
+    // A proporção fica entre 20% e 80%.
+    expect(pageBounds(1008, 700, { ...layout, split: { half: 'left', ratio: 0.01 } }).width).toBe(
+      200,
+    );
+  });
+
+  it('a tela cheia ganha da divisão', () => {
+    expect(
+      pageBounds(1000, 700, {
+        sidePanelOpen: false,
+        fullscreen: true,
+        split: { half: 'right', ratio: 0.5 },
+      }),
+    ).toEqual({ x: 0, y: 0, width: 1000, height: 700 });
+  });
 });

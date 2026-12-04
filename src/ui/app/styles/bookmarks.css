@@ -6,14 +6,16 @@
   padding: 0;
   display: grid;
 }
-.address-reader {
+.address-reader,
+.address-mini-player {
   color: light-dark(#596277, #768096);
   border: 0;
   background: none;
   padding: 0;
   display: grid;
 }
-.address-reader:hover {
+.address-reader:hover,
+.address-mini-player:hover {
   color: light-dark(#1c2435, #e3e8f4);
 }
 .address-star:hover,
@@ -42,6 +44,7 @@
   color: light-dark(#4c5670, #8f99b3);
 }
 .history-tools .bookmarks-crumb {
+  min-height: 24px;
   color: light-dark(#161b29, #d5dbea);
   background: transparent;
   border: 0;
@@ -107,4 +110,8 @@
   display: flex;
   align-items: center;
   gap: 6px;
+}
+/* Modo mini (FEAT-125): com o vídeo flutuando, o botão fica na cor do foco, como ligado. */
+.address-mini-player.open {
+  color: var(--focus-ring);
 }

@@ -1,5 +1,6 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import type { Page } from '@playwright/test';
 import { expect, navigate, openPrivateWindow, test } from './glove-app';
 
 // FEAT-034 (D-11 = A). O Glove abre em português do Brasil.
@@ -34,6 +35,15 @@ const PAGE = `<script>
   })();
 </script>`;
 
+/** O que a página leu, separado: assim a falha mostra o valor de cada item, não só "não achou". */
+async function pageReport(ui: Page, url: string) {
+  await navigate(ui, url);
+  const tab = ui.getByRole('tab', { name: /\|/ });
+  await expect(tab).toBeVisible({ timeout: 15_000 });
+  const [languages = '', header = '', fonts, ua, ip] = (await tab.innerText()).trim().split('|');
+  return { languages: languages.split(','), header, fonts, ua, ip };
+}
+
 async function startEchoServer(): Promise<{ server: Server; url: string }> {
   const server = createServer((request, response) => {
     response.setHeader('content-type', 'text/html; charset=utf-8');
@@ -50,15 +60,17 @@ test('CA-01..CA-05: o que a página vê sem permissão, nas janelas normal e pri
 }) => {
   const { server, url } = await startEchoServer();
   try {
-    // Idiomas: só o principal, igual no JS e no cabeçalho. Sem a API de fontes, UA neutro e
-    // nenhum IP pelo WebRTC.
-    const expected = 'pt-BR|pt-BR|sem-api|neutro|sem-ip';
-    await navigate(ui, url);
-    await expect(ui.getByRole('tab', { name: expected })).toBeVisible({ timeout: 15_000 });
+    // Sem a API de fontes, UA neutro e nenhum IP pelo WebRTC. Idiomas: o cabeçalho leva só o
+    // principal, e o JS começa por ele. O resto da lista do JS vem dos idiomas do sistema
+    // (`LANG=C.UTF-8` da CI vira "c"): BUG-007, o Electron não deixa trocar sem script.
+    const expected = { header: 'pt-BR', fonts: 'sem-api', ua: 'neutro', ip: 'sem-ip' };
+    const normal = await pageReport(ui, url);
+    expect(normal).toMatchObject(expected);
+    expect(normal.languages[0]).toBe('pt-BR');
 
-    const privateUi = await openPrivateWindow(app, ui);
-    await navigate(privateUi, url);
-    await expect(privateUi.getByRole('tab', { name: expected })).toBeVisible({ timeout: 15_000 });
+    const privateWindow = await pageReport(await openPrivateWindow(app, ui), url);
+    expect(privateWindow).toMatchObject(expected);
+    expect(privateWindow.languages[0]).toBe('pt-BR');
   } finally {
     await new Promise((done) => server.close(done));
   }

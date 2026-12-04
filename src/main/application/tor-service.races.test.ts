@@ -23,7 +23,7 @@ function setup() {
     launcher: {
       launch: (port, events) => {
         launches.push({ port, events });
-        return { stop: vi.fn() };
+        return { stop: vi.fn(() => Promise.resolve()) };
       },
     },
     freePort,

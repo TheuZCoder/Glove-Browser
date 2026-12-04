@@ -132,4 +132,16 @@ describe('TabManager: menu da aba (FEAT-090)', () => {
     runTabMenuCommand(manager, idOf(0), 'toggle-pin');
     expect(manager.snapshot()[0]?.pinned).toBe(true);
   });
+
+  it('FEAT-118: "Suspender" suspende a aba clicada', async () => {
+    const { manager, idOf } = await threePages();
+    runTabMenuCommand(manager, idOf(1), 'suspend');
+    await vi.waitFor(() => {
+      expect(manager.snapshot().map(({ isSuspended }) => isSuspended)).toEqual([
+        false,
+        true,
+        false,
+      ]);
+    });
+  });
 });

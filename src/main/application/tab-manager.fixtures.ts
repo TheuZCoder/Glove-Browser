@@ -3,6 +3,7 @@ import type { TabFossil } from '../../contracts/fossil';
 import type {
   Logger,
   PopupContents,
+  SplitViews,
   TabHistory,
   TabSurface,
   TabView,
@@ -36,6 +37,16 @@ export class FakeTabView implements TabView {
   readonly setZoomFactor = vi.fn();
   readonly setNetworkCut = vi.fn();
   readonly setAudioMuted = vi.fn();
+  /** A página tem vídeo para o modo mini (FEAT-125). */
+  hasVideo = true;
+  readonly openMiniPlayer = vi.fn(() => {
+    if (this.hasVideo) this.events.onMiniPlayerChanged('open');
+    return Promise.resolve(this.hasVideo);
+  });
+  readonly closeMiniPlayer = vi.fn(() => {
+    this.events.onMiniPlayerChanged(this.hasVideo ? 'available' : 'none');
+    return Promise.resolve();
+  });
   audible = false;
   frozen = false;
   readonly setFrozen = vi.fn((frozen: boolean) => {
@@ -121,6 +132,10 @@ export class FakeSurface implements TabSurface {
   setSidePanel(open: boolean): void {
     this.sidePanelOpen = open;
   }
+  split: SplitViews | null = null;
+  setSplit(split: SplitViews | null): void {
+    this.split = split;
+  }
   historyOf({ url }: { url: string; title: string }): TabHistory {
     return { kind: 'tab-history', state: url };
   }
@@ -145,6 +160,8 @@ export type SetupOptions = Partial<Pick<TabManagerOptions, 'maxTabs' | 'beforeNa
     | 'siteZoom'
     | 'isVault'
     | 'loadsBackgroundTabsAtOnce'
+    | 'dangerousSites'
+    | 'autoMiniPlayer'
   >;
 
 export function setup({ maxTabs, beforeNavigate, ...callbacks }: SetupOptions = {}) {

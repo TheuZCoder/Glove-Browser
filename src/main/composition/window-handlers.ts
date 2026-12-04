@@ -1,6 +1,6 @@
 import type { IpcHandlers, IpcSender } from '../ipc/router';
 import type { BrowserRuntime } from './runtime';
-import { showTabMenu } from './tab-menu';
+import { splitHandlers } from './split-drag';
 
 type RuntimeOf = (sender: IpcSender) => BrowserRuntime;
 
@@ -21,6 +21,7 @@ function tabHandlers(
   | 'tabs:reset-zoom'
   | 'tabs:toggle-network-cut'
   | 'tabs:toggle-mute'
+  | 'tabs:toggle-mini-player'
   | 'tabs:continue-insecure'
   | 'tabs:find'
   | 'tabs:stop-find'
@@ -63,14 +64,15 @@ function tabHandlers(
     'tabs:toggle-mute': (tabId, sender) => {
       runtimeOf(sender).tabs.toggleMute(tabId);
     },
+    'tabs:toggle-mini-player': (_input, sender) => runtimeOf(sender).tabs.miniPlayers.toggle(),
     'tabs:continue-insecure': (_input, sender) => {
       runtimeOf(sender).tabs.continueInsecure();
     },
     'tabs:find': ({ text, forward }, sender) => {
-      runtimeOf(sender).tabs.findInPage(text, forward);
+      runtimeOf(sender).tabs.pageTools.findInPage(text, forward);
     },
     'tabs:stop-find': (_input, sender) => {
-      runtimeOf(sender).tabs.stopFindInPage();
+      runtimeOf(sender).tabs.pageTools.stopFindInPage();
     },
     'tabs:open-blocked-popup': (index, sender) => {
       runtimeOf(sender).tabs.openBlockedPopup(index);
@@ -79,19 +81,16 @@ function tabHandlers(
       snapshot: await runtimeOf(sender).tabs.setOverlay(overlay),
     }),
     'protocols:answer': ({ promptId, open }, sender) => {
-      runtimeOf(sender).tabs.answerExternalProtocol(promptId, open);
+      runtimeOf(sender).tabs.pageTools.answerExternalProtocol(promptId, open);
     },
   };
 }
 
-/** A cópia da aba suspensa (FEAT-052), o modo leitura (FEAT-086) e o menu da aba (FEAT-090). */
+/** A cópia da aba suspensa (FEAT-052) e o modo leitura (FEAT-086); o menu da aba está em saved-tabs. */
 function readingHandlers(
   runtimeOf: RuntimeOf,
-): Pick<IpcHandlers, 'tabs:fossil' | 'tabs:open-reader' | 'tabs:show-menu'> {
+): Pick<IpcHandlers, 'tabs:fossil' | 'tabs:open-reader'> {
   return {
-    'tabs:show-menu': (tabId, sender) => {
-      showTabMenu(runtimeOf(sender), tabId);
-    },
     'tabs:fossil': (_input, sender) => runtimeOf(sender).tabs.activeFossil(),
     'tabs:open-reader': (_input, sender) => runtimeOf(sender).tabs.openReader(),
   };
@@ -153,5 +152,6 @@ export function windowHandlers(runtimeOf: RuntimeOf, openPrivate: OpenPrivateWin
     ...readingHandlers(runtimeOf),
     ...downloadHandlers(runtimeOf),
     ...newWindowHandlers(openPrivate),
+    ...splitHandlers(runtimeOf),
   };
 }

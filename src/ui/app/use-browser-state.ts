@@ -22,6 +22,7 @@ const INITIAL_STATE: BrowserState = {
   proxied: false,
   tor: null,
   presenting: false,
+  split: null,
   settings: {
     searchEngine: null,
     resourceProfile: 'balanced',
@@ -32,6 +33,7 @@ const INITIAL_STATE: BrowserState = {
     restoreSession: false,
     clearOnExit: { enabled: false, keepSites: [] },
     forgetSitesAfter: 90,
+    searchShortcuts: [],
     autoUpdate: true,
     updateStatus: 'unsupported',
     proxy: NO_PROXY,
@@ -48,6 +50,7 @@ const INITIAL_STATE: BrowserState = {
     forceDarkPagesNow: false,
     lessMotion: false,
     lessMotionNow: false,
+    autoMiniPlayer: true,
     batterySaver: true,
     batterySavingNow: false,
   },

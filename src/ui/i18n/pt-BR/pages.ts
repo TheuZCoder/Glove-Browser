@@ -9,7 +9,29 @@ const dayFormat = new Intl.DateTimeFormat('pt-BR', {
 const timeFormat = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
 /** As páginas cheias e a nova guia. */
+const savedFormat = new Intl.DateTimeFormat('pt-BR', {
+  day: 'numeric',
+  month: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
 export const pages = {
+  savedTabs: {
+    title: 'Abas guardadas',
+    close: 'Fechar abas guardadas',
+    note: 'Ficam só neste computador, fora da memória. Ctrl+Shift+G guarda as abas da janela (menos as fixadas); abrir uma tira ela da lista.',
+    privateNote:
+      'Esta janela é privada: ela não guarda abas, mas pode abrir as que a janela normal guardou.',
+    empty: 'Nenhuma aba guardada.',
+    group: (savedAt: number, tabs: number) =>
+      `Guardadas em ${savedFormat.format(savedAt)}, ${String(tabs)} ${tabs === 1 ? 'aba' : 'abas'}`,
+    openAll: 'Abrir todas',
+    removeAll: 'Apagar o grupo',
+    openAllLabel: (group: string) => `Abrir todas: ${group}`,
+    removeAllLabel: (group: string) => `Apagar o grupo: ${group}`,
+    remove: (title: string) => `Apagar ${title} da lista`,
+  },
   taskManager: {
     title: 'Gerenciador de tarefas',
     close: 'Fechar gerenciador de tarefas',
@@ -45,6 +67,11 @@ export const pages = {
     privateNote: 'Esta janela é privada: o que você abre nela não entra no histórico.',
     empty: 'Nenhuma página no histórico ainda.',
     noResults: 'Nenhuma página encontrada.',
+    found: (count: number, hasMore: boolean) => {
+      if (count === 0) return 'Nenhuma página encontrada';
+      if (hasMore) return `Mais de ${String(count)} páginas encontradas`;
+      return count === 1 ? '1 página encontrada' : `${String(count)} páginas encontradas`;
+    },
     day: (start: number, daysAgo: number) => {
       if (daysAgo === 0) return 'Hoje';
       if (daysAgo === 1) return 'Ontem';
@@ -171,6 +198,10 @@ export const pages = {
         title: 'Esta página foi bloqueada',
         text: 'O endereço está nas listas de anúncios e rastreadores que o Glove bloqueia, por isso a página não foi aberta.',
       },
+      dangerous: {
+        title: 'Site perigoso',
+        text: 'Este endereço está numa lista pública de sites de golpe ou de vírus, conferida aqui no computador, sem mandar nada para fora. Ele pode tentar roubar senhas e dados do cartão, ou baixar um programa que danifica o computador.',
+      },
       crashed: {
         title: 'Esta página parou de funcionar',
         text: 'O processo da página terminou de repente. As outras abas continuam abertas. Recarregue para abrir a página de novo.',
@@ -193,5 +224,7 @@ export const pages = {
       'O Glove tentou abrir o site com HTTPS e não conseguiu. Em HTTP, quem estiver na mesma rede pode ver e alterar o que você envia e recebe, como senhas e formulários.',
     retryHttps: 'Tentar de novo com HTTPS',
     continueInsecure: 'Continuar em HTTP (não seguro)',
+    dangerousBack: 'Sair deste site',
+    dangerousContinue: 'Abrir mesmo assim',
   },
 } as const;

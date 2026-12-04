@@ -53,6 +53,11 @@ const SAVED: Omit<Preferences, 'version'> = {
   spellcheck: false,
   lessMotion: false,
   forgetSitesAfter: 7,
+  // Ainda sem arquivo de teste salvo nesta versão: só confere que entra com o padrão.
+  autoMiniPlayer: true,
+  searchShortcuts: [
+    { keyword: 'dic', name: 'Dicio', url: 'https://www.dicio.com.br/pesquisa.php?q=%s' },
+  ],
 };
 
 /**
@@ -85,6 +90,8 @@ const ADDED_IN: Record<keyof typeof SAVED, number> = {
   spellcheck: 22,
   lessMotion: 23,
   forgetSitesAfter: 24,
+  autoMiniPlayer: 25,
+  searchShortcuts: 26,
 };
 
 function expectedFor(version: number): Preferences {

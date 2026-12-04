@@ -12,6 +12,7 @@ import { applySecureDns } from './infrastructure/electron/secure-dns';
 import { DEFAULT_PREFERENCES, type Preferences } from './domain/preferences';
 import type { KeyInput } from './domain/shortcuts';
 import { consoleLogger as logger } from './infrastructure/console-logger';
+import { disableAdApis } from './infrastructure/electron/ad-apis';
 import { hardenApp } from './infrastructure/electron/app-hardening';
 import { createMainWindow } from './infrastructure/electron/main-window';
 import { createAppearance } from './composition/appearance';
@@ -48,6 +49,7 @@ import { createResourceGuards } from './composition/resource-guards';
 import { createInsights } from './composition/insights';
 import { createUpdates } from './composition/updates';
 import { createSessionSaving } from './composition/session-saving';
+import { createSavedTabs } from './composition/saved-tabs';
 import { createVault } from './composition/vault';
 import { createPresenting } from './composition/presenting';
 import { createExternalLinks } from './composition/external-links';
@@ -102,13 +104,7 @@ const { repository: sessionRepository, saver: sessionSaver } = createSessionSavi
 });
 
 /** O processo tor das janelas Tor: só existe enquanto uma delas está aberta (FEAT-035). */
-const torService = createTorService({
-  connections,
-  publish: () => {
-    publishState();
-  },
-  logger,
-});
+const torService = createTorService({ connections, publish: publishState, logger });
 
 const updates = createUpdates({
   enabled: () => preferences.autoUpdate,
@@ -124,28 +120,32 @@ function publishState(urgency?: Parameters<StatePublisher<BrowserState>['schedul
 }
 
 /** Modo tela compartilhada (FEAT-061): só na memória, em todas as janelas. */
-const presenting = createPresenting(() => {
-  publishState();
-});
+const presenting = createPresenting(publishState);
 
 /** "Quem te segue" (FEAT-056) e o diário de permissões (FEAT-062): abrem em `start`. */
 const insights = createInsights({ runtimes: () => runtimes.values(), logger });
 
-const { contentBlocker, blocker, customFilters, scheduleFilterUpdates } = createBlocking({
-  logger,
-  publishState,
-  filterUpdatesEnabled: () => preferences.filterUpdatesEnabled,
-  recordBlocked: (contentsId, category, site) =>
-    [...runtimes.values()].some(({ tabs }) => tabs.recordBlocked(contentsId, category, site)),
-  sighted: insights.trackers.sighted,
-  beforeCustomListDownload: (url) => {
-    connections.expectCustomList(url);
-  },
-});
+const { contentBlocker, blocker, customFilters, dangerousSites, scheduleFilterUpdates } =
+  createBlocking({
+    logger,
+    publishState,
+    filterUpdatesEnabled: () => preferences.filterUpdatesEnabled,
+    recordBlocked: (contentsId, category, site) =>
+      [...runtimes.values()].some(({ tabs }) => tabs.recordBlocked(contentsId, category, site)),
+    sighted: insights.trackers.sighted,
+    beforeCustomListDownload: (url) => {
+      connections.expectCustomList(url);
+    },
+  });
 
 /** HTTP aceito por site (FEAT-011): só na memória; o das janelas privadas some com elas. */
 const httpExceptions = new HttpExceptions();
 let privateHttpExceptions = new HttpExceptions();
+
+/** Janela privada; com `tor`, saindo pela rede Tor (FEAT-004, FEAT-035). */
+function openPrivate({ tor }: { tor: boolean }): void {
+  openBrowserWindow('private', undefined, { tor });
+}
 
 function runtimeOf(sender: IpcSender): BrowserRuntime {
   const runtime = runtimes.get(sender.id);
@@ -162,6 +162,7 @@ function onKeyInput(runtime: BrowserRuntime, input: KeyInput): boolean {
       toggleActiveBookmark(tabs, { bookmarks, publish: publishState });
     },
     togglePresenting: presenting.toggle,
+    saveTabs: savedTabs.saveAndShow,
   });
 }
 
@@ -262,8 +263,8 @@ const preferencesStore: PreferencesStore = {
   logger,
 };
 
-// Escudo de formulário (FEAT-055) e detector de fingerprinting que aprende (FEAT-057).
-const fingerprinting = createPageGuards({
+// Escudo de formulário (FEAT-055), fingerprinting (FEAT-057) e incorporados (FEAT-121).
+const pageGuards = createPageGuards({
   runtimes: () => [...runtimes.values()],
   blocker,
   contentBlocker,
@@ -277,6 +278,7 @@ const siteData = createSiteData({
   bookmarks: () => bookmarks,
   runtimes: () => runtimes.values(),
   preferences: () => preferences,
+  permissions: () => permissions,
   logger,
 });
 
@@ -298,6 +300,7 @@ const vault = createVault({
   publish: publishState,
   runtimeOf,
 });
+const savedTabs = createSavedTabs({ runtimeOf, isVault: vault.tabSources.isVault, logger });
 
 /** Suspensão de abas, orçamento de CPU e dieta de página, pelo perfil de recursos. */
 const resources = createResourceGuards({
@@ -315,11 +318,9 @@ const browsingSessions = createBrowsingSessions({
   permissions,
   torService,
   preferences: () => preferences,
-  downloadStarted: (contentsId) => {
-    for (const { tabs } of runtimes.values()) tabs.downloadStarted(contentsId);
-  },
+  tabManagers: () => [...runtimes.values()].map(({ tabs }) => tabs),
   publish: publishState,
-  onPrepared: [resources.sessionPrepared, vault.sessionPrepared],
+  onPrepared: [resources, vault, dangerousSites, pageGuards].map((part) => part.sessionPrepared),
   logger,
 });
 
@@ -337,6 +338,7 @@ const tabManagerSources: TabManagerSources = {
   normalSiteZoom,
   pageStatusOf: resources.pageStatusOf,
   recordSiteVisit: siteData.recordVisit,
+  dangerousSites: dangerousSites.service,
   ...vault.tabSources,
 };
 
@@ -367,9 +369,7 @@ function registerIpc(): void {
     isTrustedSender: isTrustedUiSender(runtimes),
     handlers: {
       'browser:get-state': (_input, sender) => snapshot(runtimeOf(sender)),
-      ...windowHandlers(runtimeOf, ({ tor }) => {
-        openBrowserWindow('private', undefined, { tor });
-      }),
+      ...windowHandlers(runtimeOf, openPrivate),
       ...bookmarkHandlers({ bookmarks: () => bookmarks, runtimeOf, publishState, importHome }),
       ...sync.handlers(),
       ...settingsHandlers({
@@ -381,7 +381,7 @@ function registerIpc(): void {
         applyAppearance: appearance.apply,
       }),
       ...insights.handlers(),
-      ...fingerprinting.handlers(),
+      ...pageGuards.handlers(),
       ...externalLinks.handlers(),
       ...dataHandlers({
         history: () => history,
@@ -391,15 +391,17 @@ function registerIpc(): void {
         browsingData: siteData.browsingData,
         permissions,
         presenting: presenting.isOn,
+        searchShortcuts: () => preferences.searchShortcuts,
       }),
       ...protectionHandlers({ store: preferencesStore, blocker, customFilters, runtimeOf }),
       ...taskHandlers({ runtimes, runtimeOf }),
+      ...savedTabs.handlers(),
       ...connectionHandlers(connections),
       ...resources.handlers(),
       ...vault.handlers(),
       ...siteData.handlers(),
       ...presenting.handlers(),
-      ...appHandlers({ noticesDir: __dirname, torService, permissions, runtimeOf }),
+      ...appHandlers({ noticesDir: __dirname, torService, openPrivate, permissions, runtimeOf }),
     },
   });
 }
@@ -407,7 +409,7 @@ function registerIpc(): void {
 async function start(): Promise<void> {
   // As preferências vêm antes de `whenReady`: algumas viram opções do Chromium (ADR-0011).
   preferences = await preferencesRepository.load();
-  fingerprinting.applyLearned();
+  pageGuards.applyLearned();
   resources.reschedule();
   startupPreferences = preferences;
   hardenApp(app, { ...preferences, menu: Menu });
@@ -457,6 +459,7 @@ watchExit(app, {
     history = null;
     insights.close();
     siteData.close();
+    savedTabs.close();
     bookmarks?.close();
     bookmarks = null;
   },
@@ -467,6 +470,9 @@ watchExit(app, {
 app.on('window-all-closed', () => {
   app.quit();
 });
+
+// FEAT-113: antes de qualquer `await`, senão o Chromium ignora a opção (ver `ad-apis.ts`).
+disableAdApis(app.commandLine);
 
 // Uma instância por perfil: abrir o Glove de novo, ou um link de outro app, cai nesta.
 if (app.requestSingleInstanceLock()) {

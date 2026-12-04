@@ -21,7 +21,7 @@ test.beforeEach(() => {
 });
 
 test.afterEach(() => {
-  rmSync(root, { recursive: true, force: true });
+  rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 });
 
 async function chooseFolder(app: ElectronApplication, folder: string): Promise<void> {

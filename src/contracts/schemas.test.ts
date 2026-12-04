@@ -63,8 +63,18 @@ describe('invokeInputSchemas', () => {
       }
     });
 
+    // Os canais que recebem uma lista de ids (FEAT-120) aceitam `[1]`; o resto não aceita lista.
+    const listChannels = channels.filter((channel) => v.is(schemaOf(channel), []));
+
     it.each(channels)('%s recusa funções, símbolos e listas', (channel) => {
-      for (const payload of [() => 1, Symbol('x'), [1], ['https://a.example/']]) {
+      const lists = listChannels.includes(channel) ? [] : [[1]];
+      for (const payload of [() => 1, Symbol('x'), ['https://a.example/'], ...lists]) {
+        expect(v.is(schemaOf(channel), payload)).toBe(false);
+      }
+    });
+
+    it.each(listChannels)('%s recusa lista enorme e ids que não são inteiros', (channel) => {
+      for (const payload of [Array.from({ length: 5001 }, (_, i) => i + 1), [1.5], [-1]]) {
         expect(v.is(schemaOf(channel), payload)).toBe(false);
       }
     });

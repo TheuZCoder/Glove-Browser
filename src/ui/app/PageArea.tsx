@@ -43,6 +43,9 @@ export function PageArea(props: PageAreaProps) {
           onContinueInsecure={() => {
             run(tabs.continueInsecure());
           }}
+          onBack={() => {
+            run(activeTab.canGoBack ? tabs.goBack() : tabs.close(activeTab.id));
+          }}
         />
       )}
       {content === 'fossil' && activeTab && (

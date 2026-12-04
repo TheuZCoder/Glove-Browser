@@ -18,6 +18,7 @@ O navegador só pode fazer, sem ação explícita do usuário, as requisições 
 | Conectar à rede Tor (FEAT-035) | Relays da rede Tor, escolhidos pelo `tor` oficial | O que o tor manda para montar circuitos; nenhum dado do Glove | Só enquanto houver uma janela Tor aberta | Sim: não abrir janela Tor; fechar a última encerra o tor |
 | Baixar listas personalizadas (FEAT-032) | Só os endereços `https://` que o próprio usuário adicionou | Nenhum identificador; GET sem cookies | Ao adicionar a lista e, depois, no máximo uma vez a cada 24 h | Sim: remover a lista, ou o mesmo interruptor das listas embutidas |
 | Resolver nomes por DNS sobre HTTPS (FEAT-040) | Só o servidor que o usuário escolheu em Configurações → DNS seguro (Quad9, Mullvad, Cloudflare ou um endereço próprio). No padrão ("DNS do sistema"), nenhum: o DoH fica desligado, inclusive a troca automática do Chromium por `dns.google` | O nome de cada site aberto nas janelas sem proxy, como qualquer DNS faria; nenhum identificador do Glove | A cada nome a resolver | Sim: voltar para "DNS do sistema" |
+| Baixar listas de sites perigosos (FEAT-119, [ADR-0021](0021-lista-de-sites-perigosos-no-computador.md)) | `malware-filter.gitlab.io` (listas públicas do URLhaus e de phishing) | Nenhum identificador; só o GET dos dois arquivos | No máximo uma vez a cada 24 h, junto com as listas de filtros | Sim, pelo mesmo interruptor das listas |
 
 Proibido por padrão:
 - `crashReporter` (nunca envia; se um dia existir, será local e com envio manual).
