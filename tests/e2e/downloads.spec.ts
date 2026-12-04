@@ -78,7 +78,7 @@ test.beforeEach(async ({ glove: { app, ui } }) => {
 });
 
 test.afterEach(() => {
-  rmSync(downloadsDir, { recursive: true, force: true });
+  rmSync(downloadsDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 });
 
 const panel = (ui: Page) => ui.getByRole('dialog', { name: 'Downloads' });

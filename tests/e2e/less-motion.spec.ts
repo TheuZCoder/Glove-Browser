@@ -33,6 +33,6 @@ test('CA-01/CA-02: menos animações vale depois de reiniciar', async () => {
     await expect(ui.getByTestId('less-motion-restart-notice')).toHaveCount(0);
     await app.close();
   } finally {
-    rmSync(userDataDir, { recursive: true, force: true });
+    rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 });

@@ -22,7 +22,7 @@ test.use({
 });
 
 test.afterAll(() => {
-  rmSync(work, { recursive: true, force: true });
+  rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 });
 
 test('CA-01/CA-02: o site da lista vira "Site perigoso", e "Sair deste site" volta à página anterior', async ({

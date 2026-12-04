@@ -114,6 +114,6 @@ test('CA-04/CA-05: escurecer sites sem tema escuro vale depois de reiniciar', as
     await expect(ui.getByTestId('force-dark-restart-notice')).toHaveCount(0);
     await app.close();
   } finally {
-    rmSync(userDataDir, { recursive: true, force: true });
+    rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 });

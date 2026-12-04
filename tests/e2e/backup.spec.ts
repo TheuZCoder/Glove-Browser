@@ -17,7 +17,7 @@ test.beforeEach(() => {
 });
 
 test.afterEach(() => {
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 });
 
 async function answerFileDialogs(app: ElectronApplication, path: string): Promise<void> {

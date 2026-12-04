@@ -70,7 +70,8 @@ export const test = base.extend<GloveFixtures>({
     const { app, ui } = await launchGlove(userDataDir, launchArgs);
     await use({ app, ui, userDataDir });
     await app.close();
-    rmSync(userDataDir, { recursive: true, force: true });
+    // No Windows o Chromium solta os arquivos do perfil um instante depois de fechar.
+    rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   },
 });
 
