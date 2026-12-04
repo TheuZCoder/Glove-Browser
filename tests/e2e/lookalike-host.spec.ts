@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { violations } from './axe-audit';
 import { expect, navigate, test } from './glove-app';
 
@@ -10,6 +11,18 @@ test.use({
     '/': '<title>Entrar</title><body><input type="password"></body>',
   },
 });
+
+type SuggestionsApi = {
+  glove: { suggestions: { query(text: string): Promise<{ ok: boolean; value?: unknown[] }> } };
+};
+
+/** Quantas sugestões a barra teria para o texto; a lista só pergunta uma vez ao digitar. */
+async function historyMatches(ui: Page, text: string): Promise<number> {
+  return ui.evaluate(async (query) => {
+    const result = await (window as unknown as SuggestionsApi).glove.suggestions.query(query);
+    return result.ok ? (result.value?.length ?? 0) : 0;
+  }, text);
+}
 
 test('CA-01/CA-02/CA-04: domínio que imita outro troca o cadeado pelo aviso; o comum não', async ({
   glove: { ui },
@@ -63,8 +76,12 @@ test('CA-08: a sugestão que leva ao domínio disfarçado mostra o aviso; a comu
 }) => {
   await navigate(ui, server.url('/', CYRILLIC_APPLE));
   await expect(ui.getByRole('img', { name: /^Endereço disfarçado/ })).toBeVisible();
+  // O aviso vem do endereço digitado; só o título prova que a página abriu e entrou no
+  // histórico. Na CI (sandbox ligado, listas baixando) a primeira página demora.
+  await expect(ui.getByRole('tab', { name: 'Entrar' })).toBeVisible();
   await navigate(ui, server.url('/', 'apple.test'));
   await expect(ui.getByRole('img', { name: /Endereço disfarçado/ })).toBeHidden();
+  await expect.poll(() => historyMatches(ui, 'entrar')).toBe(2);
 
   // As duas páginas se chamam "Entrar": o título não diz qual é a falsa, o aviso diz.
   await ui.getByRole('combobox', { name: 'Barra de endereço' }).fill('entrar');

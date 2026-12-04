@@ -25,6 +25,13 @@ type GloveFixtures = {
   server: { url: (path: string, host?: string) => string };
   /** `userDataDir` é o perfil descartável do teste, para conferir o que foi gravado em disco. */
   glove: { app: ElectronApplication; ui: Page; userDataDir: string };
+  /** Perfil para testes que fecham e reabrem o Glove; `launch` abre nele. */
+  profile: ReusableProfile;
+};
+
+type ReusableProfile = {
+  dir: string;
+  launch: (launchArgs?: readonly string[]) => Promise<{ app: ElectronApplication; ui: Page }>;
 };
 
 /** O tipo de cada arquivo pelo fim do endereço; o resto é página. */
@@ -70,9 +77,40 @@ export const test = base.extend<GloveFixtures>({
     const { app, ui } = await launchGlove(userDataDir, launchArgs);
     await use({ app, ui, userDataDir });
     await app.close();
-    rmSync(userDataDir, { recursive: true, force: true });
+    removeProfile(userDataDir);
+  },
+
+  // O Playwright só entrega fixtures pedidas por desestruturação; este não usa nenhuma.
+  // eslint-disable-next-line no-empty-pattern
+  profile: async ({}, use) => {
+    const dir = mkdtempSync(join(tmpdir(), 'glove-profile-'));
+    const opened: ElectronApplication[] = [];
+    await use({
+      dir,
+      launch: async (launchArgs = []) => {
+        const glove = await launchGlove(dir, launchArgs);
+        opened.push(glove.app);
+        return glove;
+      },
+    });
+    // O teste que falha no meio deixa o Glove aberto. Com o processo vivo, o Windows não apaga
+    // o perfil (EBUSY), e esse erro escondia a falha de verdade.
+    await Promise.all(opened.map((app) => app.close().catch(() => undefined)));
+    removeProfile(dir);
   },
 });
+
+/**
+ * Apaga um perfil temporário. No Windows o Chromium solta os arquivos um instante depois de
+ * fechar; se ainda assim não sair, sobra uma pasta no temporário, o que não é falha do teste.
+ */
+export function removeProfile(dir: string): void {
+  try {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  } catch (error) {
+    console.warn(`Perfil temporário não apagado: ${dir}`, error);
+  }
+}
 
 /**
  * Opções do Playwright para abrir o Glove com o perfil dado. Também usadas pelo benchmark

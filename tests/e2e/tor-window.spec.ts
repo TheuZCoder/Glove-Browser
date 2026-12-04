@@ -11,9 +11,11 @@ const work = mkdtempSync(join(tmpdir(), 'glove-e2e-tor-'));
 const control = join(work, 'control');
 const hostsLog = join(work, 'hosts');
 const startsLog = join(work, 'starts');
+const hold = join(work, 'hold');
 process.env.FAKE_TOR_STARTS = startsLog;
 process.env.FAKE_TOR_CONTROL = control;
 process.env.FAKE_TOR_LOG = hostsLog;
+process.env.FAKE_TOR_HOLD = hold;
 process.env.FAKE_TOR_DELAY_MS = '800';
 
 test.use({
@@ -24,13 +26,14 @@ test.beforeEach(() => {
   writeFileSync(control, 'ok');
   rmSync(hostsLog, { force: true });
   rmSync(startsLog, { force: true });
+  rmSync(hold, { force: true });
 });
 
 const torStarts = () =>
   existsSync(startsLog) ? readFileSync(startsLog, 'utf8').split('\n').filter(Boolean).length : 0;
 
 test.afterAll(() => {
-  rmSync(work, { recursive: true, force: true });
+  rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 });
 
 async function openTorWindow(app: ElectronApplication, ui: Page): Promise<Page> {
@@ -57,6 +60,8 @@ function requestedHosts(): string[] {
 test('CA-02/CA-03/CA-06: conecta, mostra o progresso e abre o site pelo nome, sem IP no WebRTC', async ({
   glove: { app, ui },
 }) => {
+  // Segura o tor falso nos 10%: no Windows da CI a janela demorava mais que o atraso fixo.
+  writeFileSync(hold, '');
   const torUi = await openTorWindow(app, ui);
   await expect(torUi).toHaveTitle('Glove Browser (janela Tor)');
   await expect(torUi.getByTestId('tor-badge')).toHaveText('Tor 10%');
@@ -64,6 +69,7 @@ test('CA-02/CA-03/CA-06: conecta, mostra o progresso e abre o site pelo nome, se
 
   // Pedida antes de conectar, a página espera o Tor em vez de sair direto.
   await navigate(torUi, 'http://site-pelo-tor/');
+  rmSync(hold, { force: true });
   await expect(torUi.getByTestId('tor-badge')).toHaveAttribute('data-status', 'ready');
   await expect(torUi.getByRole('tab', { name: 'tor:site-pelo-tor|sem-ip' })).toBeVisible({
     timeout: 15_000,

@@ -20,6 +20,7 @@ import type { TabHost } from './tab-host';
 import { tabFreezingOf, type WindowFreezing } from './tab-freezing';
 import { miniPlayersOf, type MiniPlayers } from './tab-mini-player';
 import { TabLoader } from './tab-loader';
+import { snapshotForCover } from './settle-within';
 import { splitControlOf, TabFront, type SplitControl } from './tab-split';
 import type { TabManagerOptions } from './tab-manager-options';
 import { pageToolsOf, type PageTools } from './tab-page-tools';
@@ -431,7 +432,8 @@ export class TabManager {
   async setOverlay({ cover, beside }: PageOverlay): Promise<string | null> {
     this.options.surface.setSidePanel(beside);
     const view = this.front.mainView;
-    const snapshot = cover && view ? await this.options.surface.capture(view) : null;
+    const capture = cover && view ? this.options.surface.capture(view) : null;
+    const snapshot = capture && (await snapshotForCover(capture, this.options.logger));
     this.overlayOpen = cover;
     this.syncVisibility();
     return snapshot;

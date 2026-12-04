@@ -1,8 +1,7 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ElectronApplication, Page } from '@playwright/test';
-import { expect, launchGlove, navigate, openPrivateWindow, test } from './glove-app';
+import { expect, navigate, openPrivateWindow, test } from './glove-app';
 
 // FEAT-065. A página de teste diz o tema que vê e tem um quadrado branco sem tema escuro, para
 // conferir o modo escuro forçado do Chromium.
@@ -88,32 +87,28 @@ test('CA-03: a janela privada fica escura mesmo com a aparência clara', async (
 });
 
 test('CA-04/CA-05: escurecer sites sem tema escuro vale depois de reiniciar', async ({
+  profile,
   server,
 }) => {
-  const userDataDir = mkdtempSync(join(tmpdir(), 'glove-appearance-'));
-  try {
-    let { app, ui } = await launchGlove(userDataDir);
-    await navigate(ui, server.url('/tema'));
-    await expect(ui.getByRole('tab', { name: 'escuro' })).toBeVisible();
-    // Sem a opção, o branco da página continua branco.
-    await expect.poll(() => pagePixel(app)).toBeGreaterThan(240);
+  let { app, ui } = await profile.launch();
+  await navigate(ui, server.url('/tema'));
+  await expect(ui.getByRole('tab', { name: 'escuro' })).toBeVisible();
+  // Sem a opção, o branco da página continua branco.
+  await expect.poll(() => pagePixel(app)).toBeGreaterThan(240);
 
-    await openSettings(ui);
-    await section(ui)
-      .getByRole('switch', { name: /^Escurecer/ })
-      .click();
-    await expect(ui.getByTestId('force-dark-restart-notice')).toBeVisible();
-    await app.close();
+  await openSettings(ui);
+  await section(ui)
+    .getByRole('switch', { name: /^Escurecer/ })
+    .click();
+  await expect(ui.getByTestId('force-dark-restart-notice')).toBeVisible();
+  await app.close();
 
-    ({ app, ui } = await launchGlove(userDataDir));
-    await navigate(ui, server.url('/tema'));
-    await expect(ui.getByRole('tab', { name: 'escuro' })).toBeVisible();
-    await expect.poll(() => pagePixel(app)).toBeLessThan(80);
-    await openSettings(ui);
-    await expect(section(ui).getByRole('switch', { name: /^Escurecer/ })).toBeChecked();
-    await expect(ui.getByTestId('force-dark-restart-notice')).toHaveCount(0);
-    await app.close();
-  } finally {
-    rmSync(userDataDir, { recursive: true, force: true });
-  }
+  ({ app, ui } = await profile.launch());
+  await navigate(ui, server.url('/tema'));
+  await expect(ui.getByRole('tab', { name: 'escuro' })).toBeVisible();
+  await expect.poll(() => pagePixel(app)).toBeLessThan(80);
+  await openSettings(ui);
+  await expect(section(ui).getByRole('switch', { name: /^Escurecer/ })).toBeChecked();
+  await expect(ui.getByTestId('force-dark-restart-notice')).toHaveCount(0);
+  await app.close();
 });
