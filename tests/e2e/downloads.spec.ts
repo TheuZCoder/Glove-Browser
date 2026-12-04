@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import type { ElectronApplication, Page } from '@playwright/test';
 import { expect, navigate, openPrivateWindow, test } from './glove-app';
 
-// FEAT-016. Um servidor próprio entrega os arquivos: `/relatorio` de uma vez e `/lento` aos
-// poucos, para dar tempo de pausar e cancelar.
+// FEAT-016. Um servidor próprio entrega os arquivos: `/relatorio` de uma vez e `/lento` só
+// quando o teste solta, para dar tempo de pausar e cancelar.
 const CHUNK = Buffer.alloc(64 * 1024, 'x');
 const SLOW_CHUNKS = 40;
 
@@ -28,22 +28,11 @@ test.beforeAll(async () => {
       response.setHeader('content-type', 'application/octet-stream');
       response.setHeader('content-disposition', 'attachment; filename="grande.bin"');
       response.setHeader('content-length', String(CHUNK.length * SLOW_CHUNKS));
-      let sent = 0;
-      const timer = setInterval(() => {
-        if (sent >= SLOW_CHUNKS || response.destroyed) {
-          clearInterval(timer);
-          response.end();
-          return;
-        }
-        response.write(CHUNK);
-        sent++;
-      }, 250);
+      // Só o primeiro pedaço sai; o resto espera o teste soltar. Com um ritmo fixo, o Windows
+      // lento da CI às vezes não mostrava a barra de progresso antes do tempo do teste.
+      response.write(CHUNK);
       releases.push(() => {
-        clearInterval(timer);
-        while (sent < SLOW_CHUNKS && !response.destroyed) {
-          response.write(CHUNK);
-          sent++;
-        }
+        for (let sent = 1; sent < SLOW_CHUNKS && !response.destroyed; sent++) response.write(CHUNK);
         response.end();
       });
       return;
