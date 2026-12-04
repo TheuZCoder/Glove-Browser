@@ -1,4 +1,5 @@
 import { BOOKMARK_SOURCES } from '../../contracts/bookmarks';
+import { withLookalikeWarning } from '../application/lookalike-warning';
 import { toggleBookmark } from '../application/toggle-bookmark';
 import type { TabManager } from '../application/tab-manager';
 import { GloveFailure } from '../domain/glove-failure';
@@ -58,7 +59,8 @@ export function bookmarkHandlers({
   | 'bookmarks:export'
 > {
   return {
-    'bookmarks:list': () => current()?.list() ?? [],
+    // O aviso de disfarce (FEAT-100) vai junto: a página de favoritos só mostra.
+    'bookmarks:list': () => (current()?.list() ?? []).map(withLookalikeWarning),
     'bookmarks:toggle': (_input, sender) => {
       toggleActiveBookmark(runtimeOf(sender).tabs, {
         bookmarks: current(),

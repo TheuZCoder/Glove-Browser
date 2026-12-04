@@ -1,7 +1,7 @@
 import { AppWindow, History, Search, Star } from 'lucide-react';
 import type { AddressSuggestion } from '../../../contracts/suggestions';
 import { t } from '../../i18n';
-import { LookalikeWarning } from './LookalikeWarning';
+import { LookalikeWarning } from '../../shared/LookalikeWarning';
 
 type SuggestionListProps = {
   id: string;

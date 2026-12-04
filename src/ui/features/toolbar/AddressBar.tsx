@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, type SubmitEvent } from 'react';
 import type { TabState } from '../../../contracts/browser-state';
 import type { AddressSuggestion } from '../../../contracts/suggestions';
 import { t } from '../../i18n';
-import { LookalikeWarning } from './LookalikeWarning';
+import { LookalikeWarning } from '../../shared/LookalikeWarning';
 import { SuggestionList } from './SuggestionList';
 import { useAddressInput } from './use-address-input';
 

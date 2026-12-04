@@ -109,3 +109,42 @@ test('CA-09: nome internacional digitado sem protocolo abre o site, não a busca
   await expect(bar).toHaveValue(`https://münchen.test:${port}/`);
   await expect(bar).not.toHaveValue(/duckduckgo/);
 });
+
+test('CA-10: o histórico e os favoritos mostram o aviso no lugar do domínio disfarçado', async ({
+  glove: { ui },
+  server,
+}) => {
+  await navigate(ui, server.url('/', CYRILLIC_APPLE));
+  await expect(ui.getByRole('tab', { name: 'Entrar' })).toBeVisible();
+  await ui.getByRole('button', { name: 'Favoritar esta página' }).click();
+  await navigate(ui, server.url('/', 'apple.test'));
+  await expect(ui.getByRole('img', { name: /Endereço disfarçado/ })).toBeHidden();
+
+  // Histórico: as duas se chamam "Entrar"; só a falsa troca o domínio pelo aviso.
+  await expect.poll(() => historyMatches(ui, 'entrar')).toBe(2);
+  await ui.getByRole('button', { name: 'Histórico', exact: true }).click();
+  const history = ui.getByRole('main', { name: 'Histórico' });
+  await expectOnlyDisguisedWarns(history);
+  expect(await violations(ui)).toEqual([]);
+  await ui.keyboard.press('Escape');
+
+  // Favoritos: o favorito da página falsa também avisa.
+  await ui.getByRole('button', { name: 'Favoritos', exact: true }).click();
+  const bookmarks = ui.getByRole('main', { name: 'Favoritos' });
+  const warning = bookmarks.getByRole('img', { name: /^Endereço disfarçado: аррӏе\.test/ });
+  await expect(warning).toBeVisible();
+  await expect(warning).toContainText('Disfarçado');
+  expect(await violations(ui)).toEqual([]);
+});
+
+/** Na lista, só a entrada do domínio disfarçado avisa; a verdadeira mostra o domínio. */
+async function expectOnlyDisguisedWarns(list: ReturnType<Page['getByRole']>): Promise<void> {
+  const entries = list.getByRole('button', { name: /^Entrar/ });
+  await expect(entries).toHaveCount(2);
+  const disguised = entries.filter({ hasText: 'Disfarçado' });
+  await expect(disguised).toHaveCount(1);
+  await expect(disguised).toHaveAccessibleName(/Endereço disfarçado: аррӏе\.test/);
+  await expect(disguised).not.toContainText(CYRILLIC_APPLE);
+  const genuine = entries.filter({ hasText: 'apple.test' }).filter({ hasNotText: 'Disfarçado' });
+  await expect(genuine).toHaveCount(1);
+}

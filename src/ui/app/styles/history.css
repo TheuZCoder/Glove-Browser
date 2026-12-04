@@ -104,6 +104,11 @@
 .history-list .history-open small {
   margin-top: 1px;
 }
+/* FEAT-100: o aviso de disfarce no lugar do domínio, um pouco menor que o da barra. */
+.history-list .history-open .address-lookalike {
+  margin-top: 2px;
+  font-size: 11px;
+}
 .history-list .icon-button {
   width: 30px;
   height: 30px;

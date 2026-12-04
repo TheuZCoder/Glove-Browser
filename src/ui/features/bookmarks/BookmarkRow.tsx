@@ -2,6 +2,7 @@ import { Folder, Pencil, Trash2 } from 'lucide-react';
 import type { BookmarkNode } from '../../../contracts/bookmarks';
 import { t } from '../../i18n';
 import { hostOf } from '../../shared/host-of';
+import { LookalikeWarning } from '../../shared/LookalikeWarning';
 import { folderChoices } from './bookmark-tree';
 import { TitleForm } from './TitleForm';
 import type { BookmarksModel } from './use-bookmarks';
@@ -155,7 +156,12 @@ function BookmarkEntry({ node, onOpen }: { node: BookmarkNode; onOpen: () => voi
   return (
     <button type="button" className="history-open" title={node.url ?? ''} onClick={onOpen}>
       <span className="history-title">{node.title}</span>
-      <small>{node.url ? hostOf(node.url) : ''}</small>
+      {/* FEAT-100: o domínio em Punycode não diz nada; o aviso diz que é disfarce. */}
+      {node.lookalike ? (
+        <LookalikeWarning lookalike={node.lookalike} />
+      ) : (
+        <small>{node.url ? hostOf(node.url) : ''}</small>
+      )}
     </button>
   );
 }

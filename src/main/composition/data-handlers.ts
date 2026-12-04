@@ -5,7 +5,13 @@ import {
   type ClearBrowsingDataDependencies,
 } from '../application/clear-browsing-data';
 import { suggestAddresses, type OpenTab } from '../application/address-suggestions';
-import { TOP_SITES_LIMIT, TOP_SITES_WINDOW_MS } from '../../contracts/history';
+import { withLookalikeWarning } from '../application/lookalike-warning';
+import {
+  TOP_SITES_LIMIT,
+  TOP_SITES_WINDOW_MS,
+  type HistorySearchInput,
+  type HistorySearchResult,
+} from '../../contracts/history';
 import { siteOf } from '../domain/blocker/site';
 import { MAX_CLEAR_ORIGINS } from '../infrastructure/electron/browsing-data';
 import type { SqliteBookmarkRepository } from '../infrastructure/storage/sqlite-bookmark-repository';
@@ -51,8 +57,7 @@ export function dataHandlers({
   | 'suggestions:query'
 > {
   return {
-    'history:search': (input) =>
-      (presenting() ? null : history()?.search(input)) ?? { entries: [], hasMore: false },
+    'history:search': (input) => searchHistory(presenting() ? null : history(), input),
     'history:remove': (id) => {
       history()?.remove(id);
     },
@@ -129,4 +134,14 @@ export function knownOriginsOf(
     }
   }
   return [...origins];
+}
+
+/** Uma página do histórico, com o aviso de disfarce nos domínios que imitam outro (FEAT-100). */
+function searchHistory(
+  history: Pick<SqliteHistoryRepository, 'search'> | null,
+  input: HistorySearchInput,
+): HistorySearchResult {
+  if (!history) return { entries: [], hasMore: false };
+  const { entries, hasMore } = history.search(input);
+  return { entries: entries.map(withLookalikeWarning), hasMore };
 }
