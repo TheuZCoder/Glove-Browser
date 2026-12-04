@@ -13,6 +13,8 @@ export function useHistorySearch(query: string, call: ReturnType<typeof useGlove
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  /** O texto da busca a que `entries` responde; durante a espera da busca nova, é o anterior. */
+  const [resultsFor, setResultsFor] = useState<string | null>(null);
   /** Só a resposta da busca mais recente vale; as anteriores chegam atrasadas e são ignoradas. */
   const latestSearch = useRef(0);
 
@@ -23,6 +25,7 @@ export function useHistorySearch(query: string, call: ReturnType<typeof useGlove
       if (!result || id !== latestSearch.current) return;
       setEntries((current) => (before === null ? result.entries : [...current, ...result.entries]));
       setHasMore(result.hasMore);
+      setResultsFor(searchText);
       setLoaded(true);
     },
     [call],
@@ -40,6 +43,8 @@ export function useHistorySearch(query: string, call: ReturnType<typeof useGlove
   return {
     entries,
     loaded,
+    /** A lista já responde ao texto atual (não é a da busca anterior, ainda na espera). */
+    isCurrent: resultsFor === query,
     /** Há mais resultados antes do último mostrado. */
     canLoadMore: hasMore && lastVisit !== null,
     loadMore: () => {

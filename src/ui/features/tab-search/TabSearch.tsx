@@ -47,7 +47,7 @@ export function TabSearch(props: TabSearchProps) {
             role="combobox"
             aria-label={text.input}
             aria-expanded="true"
-            aria-controls={LIST_ID}
+            aria-controls={search.results.length > 0 ? LIST_ID : undefined}
             aria-activedescendant={active ? optionId(active.id) : undefined}
             autoFocus
             value={search.query}
@@ -56,6 +56,9 @@ export function TabSearch(props: TabSearchProps) {
             }}
             onKeyDown={search.onInputKeyDown}
           />
+          <span role="status" className="visually-hidden">
+            {search.query.trim() === '' ? '' : text.found(search.results.length)}
+          </span>
           {search.results.length === 0 ? (
             <p className="tab-search-none">{text.none}</p>
           ) : (

@@ -67,6 +67,11 @@ export const pages = {
     privateNote: 'Esta janela é privada: o que você abre nela não entra no histórico.',
     empty: 'Nenhuma página no histórico ainda.',
     noResults: 'Nenhuma página encontrada.',
+    found: (count: number, hasMore: boolean) => {
+      if (count === 0) return 'Nenhuma página encontrada';
+      if (hasMore) return `Mais de ${String(count)} páginas encontradas`;
+      return count === 1 ? '1 página encontrada' : `${String(count)} páginas encontradas`;
+    },
     day: (start: number, daysAgo: number) => {
       if (daysAgo === 0) return 'Hoje';
       if (daysAgo === 1) return 'Ontem';
