@@ -205,6 +205,7 @@ Uma tarefa só está pronta quando:
 | RNF-A11Y-02 | Leitores de tela | Controles com nome acessível; abas usam `role="tab"` com estado |
 | RNF-A11Y-03 | Contraste e movimento | Contraste AA; respeita `prefers-reduced-motion` |
 | RNF-A11Y-04 | Alvos de clique | Todo controle clicável da UI tem pelo menos 24 × 24 px (WCAG 2.5.8); ícones de controle com contraste ≥ 3:1 (WCAG 1.4.11) |
+| RNF-A11Y-05 | Alto contraste do sistema | No modo de cores forçadas (alto contraste do Windows, `forced-colors: active`), todo estado que só se distinguia pelo fundo (interruptor, opção escolhida, aba e item atuais, opção escolhida pelo teclado) usa as cores do sistema e continua visível |
 
 ### RNF-I18N — Idioma
 

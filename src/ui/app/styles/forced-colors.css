@@ -1,0 +1,52 @@
+/*
+ * Alto contraste do Windows (forced-colors, FEAT-132, RNF-A11Y-05). O sistema troca as cores da
+ * UI pelas da paleta do usuário e apaga fundos e sombras: o que só se distinguia pelo fundo
+ * (interruptor ligado, opção escolhida, aba atual, item atual) ficaria igual ao resto. Aqui esses
+ * estados ganham as cores do sistema (Highlight / HighlightText), que o usuário escolheu e o
+ * Windows garante legíveis. Só vale nesse modo: nada muda nos temas claro e escuro.
+ */
+@media (forced-colors: active) {
+  /* Interruptor: trilho com borda e bolinha visível; ligado, trilho cheio na cor de destaque. */
+  .switch {
+    forced-color-adjust: none;
+    background: Canvas;
+    border: 1px solid ButtonText;
+    padding: 2px;
+  }
+  .switch span {
+    background: ButtonText;
+    box-shadow: none;
+  }
+  .switch.on {
+    background: Highlight;
+    border-color: Highlight;
+  }
+  .switch.on span {
+    background: HighlightText;
+  }
+
+  /* Opção escolhida de um grupo (buscador, aparência...): a marca fica cheia. */
+  .settings-choice.checked .settings-choice-mark {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    box-shadow: inset 0 0 0 3px Canvas;
+  }
+
+  /* Aba atual, item atual das configurações e opção escolhida pelo teclado nas listas. */
+  .tab.selected,
+  .settings-nav button[aria-current='true'],
+  .settings-nav .settings-nav-sections button[aria-current='location'],
+  .address-suggestions li.highlighted,
+  .tab-search-list li.selected {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+  .tab.selected *,
+  .address-suggestions li.highlighted *,
+  .tab-search-list li.selected * {
+    color: HighlightText;
+  }
+}
