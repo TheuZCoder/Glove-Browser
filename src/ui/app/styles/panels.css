@@ -199,9 +199,17 @@
   margin-top: 3px;
 }
 .popover-head button {
+  /* 28 px: o X de 16 px ganha área de clique acima dos 24 px da WCAG 2.5.8 (FEAT-129). */
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   color: light-dark(#283146, #b9c2d7);
   margin-left: auto;
   border: 0;
+  border-radius: 6px;
   background: none;
 }
 .popover-shield {
@@ -238,8 +246,9 @@
   overflow-wrap: anywhere;
 }
 .switch {
-  width: 39px;
-  height: 23px;
+  /* Alvo de pelo menos 24 px (WCAG 2.5.8, FEAT-127). */
+  width: 40px;
+  height: 24px;
   border-radius: 15px;
   padding: 3px;
   border: 0;
@@ -252,8 +261,8 @@
   justify-content: end;
 }
 .switch span {
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
   background: #fff;
   border-radius: 50%;
   box-shadow: 0 1px 4px light-dark(#0000001e, #0005);
@@ -297,6 +306,13 @@
 .tab-search-list li:hover,
 .tab-search-list li.selected {
   background: light-dark(#d5d9e2, #343b4d);
+}
+.tab-search-option {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
 }
 .tab-search-icon {
   flex: none;

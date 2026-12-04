@@ -1,3 +1,4 @@
+import type { SearchShortcut } from './search-shortcuts';
 import type {
   BookmarkExportResult,
   BookmarkSource,
@@ -17,7 +18,8 @@ import type { BackupExportResult, BackupImportResult } from './backup';
 import type { ForgetSitesAfter, ForgottenSitesReport } from './forgotten-sites';
 import type { PermissionDiary } from './permission-diary';
 import type { TabFossil } from './fossil';
-import type { TaskList, TaskTarget } from './tasks';
+import type { SavedTabGroup, SavedTabsResult } from './saved-tabs';
+import type { TabMemory, TaskList, TaskTarget } from './tasks';
 import type { BrowserState } from './browser-state';
 import type { ClearDataInput } from './clear-data';
 import type { ClearOnExitSettings } from './clear-on-exit';
@@ -76,6 +78,7 @@ export const InvokeChannel = {
   openPrivateWindow: 'window:open-private',
   openTorWindow: 'window:open-tor',
   retryTor: 'tor:retry',
+  newTorIdentity: 'tor:new-identity',
   answerPermission: 'permissions:answer',
   answerExternalProtocol: 'protocols:answer',
   revokePermission: 'permissions:revoke',
@@ -93,10 +96,12 @@ export const InvokeChannel = {
   setSecureDns: 'settings:set-secure-dns',
   setClearOnExit: 'settings:set-clear-on-exit',
   setForgetSitesAfter: 'settings:set-forget-sites-after',
+  setSearchShortcuts: 'settings:set-search-shortcuts',
   forgottenSites: 'settings:forgotten-sites',
   setAppearance: 'settings:set-appearance',
   setForceDarkPages: 'settings:set-force-dark-pages',
   setLessMotion: 'settings:set-less-motion',
+  setAutoMiniPlayer: 'settings:set-auto-mini-player',
   pauseDownload: 'downloads:pause',
   resumeDownload: 'downloads:resume',
   cancelDownload: 'downloads:cancel',
@@ -133,13 +138,24 @@ export const InvokeChannel = {
   listTasks: 'tasks:list',
   suspendTask: 'tasks:suspend',
   closeTask: 'tasks:close',
+  tabMemory: 'tasks:tab-memory',
+  saveWindowTabs: 'saved-tabs:save-window',
+  listSavedTabs: 'saved-tabs:list',
+  openSavedTabs: 'saved-tabs:open',
+  removeSavedTabs: 'saved-tabs:remove',
   listConnections: 'connections:list',
   getFossil: 'tabs:fossil',
   openReader: 'tabs:open-reader',
   releaseCpu: 'tabs:release-cpu',
   toggleNetworkCut: 'tabs:toggle-network-cut',
   toggleMute: 'tabs:toggle-mute',
+  toggleMiniPlayer: 'tabs:toggle-mini-player',
   showTabMenu: 'tabs:show-menu',
+  splitTab: 'tabs:split',
+  unsplitTabs: 'tabs:unsplit',
+  dragSplit: 'tabs:drag-split',
+  endSplitDrag: 'tabs:end-split-drag',
+  setSplitRatio: 'tabs:set-split-ratio',
   openNormally: 'tabs:open-normally',
   releaseDiet: 'tabs:release-diet',
   toggleVault: 'blocker:toggle-vault',
@@ -188,6 +204,7 @@ export type InvokeContract = {
   'window:open-tor': { input: undefined; output: void };
   /** Reinicia o tor depois de uma falha. */
   'tor:retry': { input: undefined; output: void };
+  'tor:new-identity': { input: undefined; output: void };
   'permissions:answer': { input: PermissionAnswerInput; output: void };
   'protocols:answer': { input: ExternalProtocolAnswerInput; output: void };
   'permissions:revoke': { input: PermissionRevokeInput; output: void };
@@ -207,10 +224,12 @@ export type InvokeContract = {
   'settings:set-secure-dns': { input: SecureDnsSettings; output: void };
   'settings:set-clear-on-exit': { input: ClearOnExitSettings; output: void };
   'settings:set-forget-sites-after': { input: ForgetSitesAfter; output: void };
+  'settings:set-search-shortcuts': { input: SearchShortcut[]; output: void };
   'settings:forgotten-sites': { input: undefined; output: ForgottenSitesReport };
   'settings:set-appearance': { input: Appearance; output: void };
   'settings:set-force-dark-pages': { input: boolean; output: void };
   'settings:set-less-motion': { input: boolean; output: void };
+  'settings:set-auto-mini-player': { input: boolean; output: void };
   /** Comandos sobre um download da janela, pelo id da lista (FEAT-016). */
   'downloads:pause': { input: number; output: void };
   'downloads:resume': { input: number; output: void };
@@ -262,6 +281,13 @@ export type InvokeContract = {
   'tasks:list': { input: undefined; output: TaskList };
   'tasks:suspend': { input: TaskTarget; output: void };
   'tasks:close': { input: TaskTarget; output: void };
+  /** Memória da aba `input` desta janela, lida uma vez quando a dica abre (FEAT-118). */
+  'tasks:tab-memory': { input: number; output: TabMemory | null };
+  /** Abas guardadas (FEAT-120): guarda as da janela que pede, lista, abre e apaga. */
+  'saved-tabs:save-window': { input: undefined; output: SavedTabsResult };
+  'saved-tabs:list': { input: undefined; output: SavedTabGroup[] };
+  'saved-tabs:open': { input: number[]; output: void };
+  'saved-tabs:remove': { input: number[]; output: void };
   /** Pedidos do próprio navegador (FEAT-051): só é lido enquanto a página está aberta. */
   'connections:list': { input: undefined; output: ConnectionsState };
   /** Foto e texto da aba ativa suspensa; `null` sem cópia (FEAT-052). */
@@ -272,8 +298,17 @@ export type InvokeContract = {
   'tabs:release-cpu': { input: undefined; output: void };
   'tabs:toggle-network-cut': { input: undefined; output: void };
   'tabs:toggle-mute': { input: number; output: void };
+  'tabs:toggle-mini-player': { input: undefined; output: void };
   /** Menu do botão direito da aba, pelo id (FEAT-090). */
   'tabs:show-menu': { input: number; output: void };
+  /** Tela dividida (FEAT-123): a aba ativa e esta lado a lado. */
+  'tabs:split': { input: number; output: void };
+  'tabs:unsplit': { input: undefined; output: void };
+  /** A divisória foi agarrada; a entrada é a largura da área das páginas, em pixels. */
+  'tabs:drag-split': { input: number; output: void };
+  'tabs:end-split-drag': { input: undefined; output: void };
+  /** Proporção da metade da esquerda, pelo teclado na divisória. */
+  'tabs:set-split-ratio': { input: number; output: void };
   'tabs:open-normally': { input: undefined; output: void };
   'tabs:release-diet': { input: undefined; output: void };
   'blocker:toggle-vault': { input: undefined; output: void };
@@ -302,4 +337,5 @@ export const EventChannel = {
   openBookmarks: 'browser:open-bookmarks',
   openTaskManager: 'browser:open-task-manager',
   openTabSearch: 'browser:open-tab-search',
+  openSavedTabs: 'browser:open-saved-tabs',
 } as const;

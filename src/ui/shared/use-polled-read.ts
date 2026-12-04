@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { GloveError, Result } from '../../contracts/result';
+import { pollWhileVisible } from './poll-while-visible';
 import { COMMUNICATION_ERROR } from './use-command';
 
 /**
  * Lê um valor do principal ao montar e de novo a cada `intervalMs`, só enquanto o componente
- * está na tela. Mudar `version` lê de novo na hora.
+ * está na tela e a janela está visível (FEAT-129). Mudar `version` lê de novo na hora.
  */
 export function usePolledRead<T>(
   read: () => Promise<Result<T>>,
@@ -28,11 +29,10 @@ export function usePolledRead<T>(
         },
       );
     };
-    run();
-    const timer = setInterval(run, intervalMs);
+    const stop = pollWhileVisible(run, intervalMs);
     return () => {
       current = false;
-      clearInterval(timer);
+      stop();
     };
   }, [read, onError, intervalMs, version]);
 

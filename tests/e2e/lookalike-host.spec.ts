@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { violations } from './axe-audit';
 import { expect, navigate, test } from './glove-app';
 
@@ -10,6 +11,18 @@ test.use({
     '/': '<title>Entrar</title><body><input type="password"></body>',
   },
 });
+
+type SuggestionsApi = {
+  glove: { suggestions: { query(text: string): Promise<{ ok: boolean; value?: unknown[] }> } };
+};
+
+/** Quantas sugestões a barra teria para o texto; a lista só pergunta uma vez ao digitar. */
+async function historyMatches(ui: Page, text: string): Promise<number> {
+  return ui.evaluate(async (query) => {
+    const result = await (window as unknown as SuggestionsApi).glove.suggestions.query(query);
+    return result.ok ? (result.value?.length ?? 0) : 0;
+  }, text);
+}
 
 test('CA-01/CA-02/CA-04: domínio que imita outro troca o cadeado pelo aviso; o comum não', async ({
   glove: { ui },
@@ -55,4 +68,44 @@ test('CA-06/CA-07: a barra mostra o nome internacional legítimo em Unicode; o d
   await navigate(ui, disguised);
   await expect(ui.getByRole('img', { name: /^Endereço disfarçado/ })).toBeVisible();
   await expect(bar).toHaveValue(disguised);
+});
+
+test('CA-08: a sugestão que leva ao domínio disfarçado mostra o aviso; a comum não', async ({
+  glove: { ui },
+  server,
+}) => {
+  await navigate(ui, server.url('/', CYRILLIC_APPLE));
+  await expect(ui.getByRole('img', { name: /^Endereço disfarçado/ })).toBeVisible();
+  // O aviso vem do endereço digitado; só o título prova que a página abriu e entrou no
+  // histórico. Na CI (sandbox ligado, listas baixando) a primeira página demora.
+  await expect(ui.getByRole('tab', { name: 'Entrar' })).toBeVisible();
+  await navigate(ui, server.url('/', 'apple.test'));
+  await expect(ui.getByRole('img', { name: /Endereço disfarçado/ })).toBeHidden();
+  await expect.poll(() => historyMatches(ui, 'entrar')).toBe(2);
+
+  // As duas páginas se chamam "Entrar": o título não diz qual é a falsa, o aviso diz.
+  await ui.getByRole('combobox', { name: 'Barra de endereço' }).fill('entrar');
+  const list = ui.getByRole('listbox', { name: 'Sugestões do histórico e dos favoritos' });
+  await expect(list.getByRole('option')).toHaveCount(2);
+  const disguised = list.getByRole('option', { name: /Endereço disfarçado: аррӏе\.test/ });
+  await expect(disguised).toHaveCount(1);
+  await expect(disguised).toContainText('Disfarçado');
+  await expect(disguised).not.toContainText(CYRILLIC_APPLE);
+  const genuine = list.getByRole('option').filter({ hasText: '//apple.test' });
+  await expect(genuine).toHaveCount(1);
+  await expect(genuine).not.toContainText('Disfarçado');
+  expect(await violations(ui)).toEqual([]);
+});
+
+test('CA-09: nome internacional digitado sem protocolo abre o site, não a busca', async ({
+  glove: { ui },
+  server,
+}) => {
+  // Sem protocolo, a barra completa com HTTPS; o servidor de teste é HTTP, então a prova é o
+  // endereço que a aba tenta abrir (em Unicode na barra), e não uma busca no DuckDuckGo.
+  const port = new URL(server.url('/')).port;
+  await navigate(ui, `münchen.test:${port}/`);
+  const bar = ui.getByLabel('Barra de endereço');
+  await expect(bar).toHaveValue(`https://münchen.test:${port}/`);
+  await expect(bar).not.toHaveValue(/duckduckgo/);
 });

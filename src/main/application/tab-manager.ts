@@ -1,7 +1,6 @@
 import type { BlockCategory } from '../../contracts/block-count';
 import type { TabState } from '../../contracts/browser-state';
 import type { PageOverlay } from '../../contracts/channels';
-import type { ExternalProtocolPrompt } from '../../contracts/external-protocols';
 import type { TabFossil } from '../../contracts/fossil';
 import { oldestBackgroundTab } from '../domain/resources/memory-pressure';
 import type { SavedWindow } from '../domain/session/saved-session';
@@ -19,16 +18,18 @@ import { sessionWindowOf, tabStates } from './tab-states';
 import { idAtShortcut, moveInList, neighborId, pinnedCount, stepPosition } from './tab-positions';
 import type { TabHost } from './tab-host';
 import { tabFreezingOf, type WindowFreezing } from './tab-freezing';
+import { miniPlayersOf, type MiniPlayers } from './tab-mini-player';
 import { TabLoader } from './tab-loader';
+import { snapshotForCover } from './settle-within';
+import { splitControlOf, TabFront, type SplitControl } from './tab-split';
 import type { TabManagerOptions } from './tab-manager-options';
+import { pageToolsOf, type PageTools } from './tab-page-tools';
 import {
   backFromDownload,
-  endFind,
-  findInTab,
   goInHistory,
+  leaveFront,
   reloadTab,
   setNetworkCut,
-  takeExternalPrompt,
   tabSite,
   toggleMuted,
   zoomSite,
@@ -60,26 +61,46 @@ export class TabManager {
   private nextTabId = 1;
   private overlayOpen = false;
   private nextPromptId = 1;
-  private shownView: TabView | null = null;
+  /** As views na janela: a da ativa e, na tela dividida, a da outra metade (FEAT-123). */
+  private readonly front: TabFront;
   private readonly closedTabs = new ClosedTabs();
   private readonly host: TabHost;
   private readonly loader: TabLoader;
   /** As abas desta janela para o congelamento (FEAT-095, FEAT-103). */
   readonly freezing: WindowFreezing;
+  /** O modo mini dos vídeos desta janela (FEAT-125). */
+  readonly miniPlayers: MiniPlayers;
+  /** A tela dividida desta janela (FEAT-123). */
+  readonly splitView: SplitControl;
+  /** Busca na página e pedido de abrir outro aplicativo, na aba ativa (FEAT-010, FEAT-012). */
+  readonly pageTools: PageTools;
 
   constructor(private readonly options: TabManagerOptions) {
     this.host = {
       options,
       find: (id) => this.find(id),
-      isActive: (tab) => tab.id === this.activeTabId,
+      isActive: (tab) => this.isFront(tab.id),
       refresh: () => {
         this.syncVisibility();
         options.onChange();
       },
       now: () => this.now(),
     };
+    this.front = new TabFront(options.surface, this.host);
     this.loader = new TabLoader(this.host, (id) => this.eventsFor(id));
-    this.freezing = tabFreezingOf(this.tabs, () => this.activeTabId, this.host);
+    this.freezing = tabFreezingOf(this.tabs, (id) => this.isFront(id), this.host);
+    this.miniPlayers = miniPlayersOf(this.host, () => this.active());
+    this.pageTools = pageToolsOf(() => this.active(), options);
+    this.splitView = splitControlOf(this.front.split, this.host, {
+      activeId: () => this.activeTabId,
+      activate: (id) => {
+        this.activate(id);
+      },
+      wake: (tab) => this.loader.wake(tab),
+      layout: () => {
+        this.syncVisibility();
+      },
+    });
   }
 
   get activeId(): number | null {
@@ -92,7 +113,7 @@ export class TabManager {
 
   /** As abas para o gerenciador de tarefas (FEAT-031). */
   taskTabs(): TaskTab[] {
-    return this.tabs.map((tab) => taskTabOf(tab, tab.id === this.activeTabId));
+    return this.tabs.map((tab) => taskTabOf(tab, this.isFront(tab.id)));
   }
 
   /**
@@ -101,7 +122,7 @@ export class TabManager {
    */
   async suspendTab(id: number): Promise<boolean> {
     const tab = this.find(id);
-    if (!tab || id === this.activeTabId || !tab.view || tab.isNewTab) return false;
+    if (!tab || this.isFront(id) || !tab.view || tab.isNewTab) return false;
     await this.loader.suspend(tab);
     return tab.suspended !== null;
   }
@@ -146,11 +167,11 @@ export class TabManager {
    * Abre o endereço numa aba nova ao lado da ativa, sem trocar de aba (FEAT-085). Fora do perfil
    * Desempenho, só carrega quando o usuário for para a aba (FEAT-102).
    */
-  openInBackground(address: string): void {
+  openInBackground(address: string, title?: string): void {
     const destination = this.loader.resolve(address);
     ensureRoomForTab(this.tabs.length, this.options.maxTabs);
     const tab = this.addBackgroundTab();
-    this.loader.openInBackground(tab, destination);
+    this.loader.openInBackground(tab, destination, title);
     this.options.onChange();
   }
 
@@ -172,12 +193,11 @@ export class TabManager {
     const target = this.find(id);
     if (!target || this.activeTabId === id) return;
     const previous = this.active();
-    if (previous) {
-      previous.inactiveSince = this.now();
-      // A busca é da aba que estava na frente; a barra de busca fecha ao trocar de aba.
-      endFind(previous);
-    }
+    if (previous) leaveFront(previous, this.now());
     this.activeTabId = id;
+    // Uma aba fora da divisão ocupa a área inteira; a outra metade vira de fundo (FEAT-123).
+    if (!this.front.split.has(id)) this.front.split.end();
+    void this.miniPlayers.switched(previous, target);
     // Com a cópia, a aba se lê sem recarregar (FEAT-052); sem ela, acorda ou carrega (FEAT-102).
     if (!target.fossil) void this.loader.wake(target);
     this.syncVisibility();
@@ -293,6 +313,7 @@ export class TabManager {
     const tab = this.tabs[index];
     if (!tab) return;
     const wasActive = this.activeTabId === id;
+    const leavesSplit = this.front.split.has(id) && this.front.split.end();
     this.closedTabs.remember(tab, index);
     this.tabs.splice(index, 1);
     if (wasActive) {
@@ -300,6 +321,7 @@ export class TabManager {
       this.syncVisibility();
     }
     this.destroyView(tab);
+    if (leavesSplit && !wasActive) this.syncVisibility();
     if (wasActive) {
       const neighbor = this.tabs[Math.min(index, this.tabs.length - 1)];
       if (neighbor) this.activate(neighbor.id);
@@ -315,39 +337,6 @@ export class TabManager {
   continueInsecure(): void {
     const tab = this.active();
     if (tab) this.loader.continueInsecure(tab);
-  }
-
-  /**
-   * Busca na página da aba ativa (FEAT-010). O mesmo texto vai ao próximo (ou anterior)
-   * resultado; texto novo recomeça; texto vazio encerra.
-   */
-  findInPage(text: string, forward: boolean): void {
-    const tab = this.active();
-    if (!tab) return;
-    const step = findInTab(tab, text, forward);
-    if (step === 'searching') this.options.onChange();
-    else if (step === 'stop') this.stopFindInPage();
-  }
-
-  /** Encerra a busca na aba ativa. */
-  stopFindInPage(): void {
-    const tab = this.active();
-    if (tab?.findText == null) return;
-    endFind(tab);
-    this.options.onChange();
-  }
-
-  /** Pedido da aba ativa para abrir outro aplicativo, se houver (FEAT-012). */
-  activeExternalPrompt(): ExternalProtocolPrompt | null {
-    return this.active()?.externalPrompt ?? null;
-  }
-
-  /** Resposta ao pedido da aba ativa; outro `promptId` (pedido antigo ou de outra aba) é ignorado. */
-  answerExternalProtocol(promptId: number, open: boolean): void {
-    const url = takeExternalPrompt(this.active(), promptId);
-    if (url === null) return;
-    if (open) this.options.openExternal?.(url);
-    this.options.onChange();
   }
 
   /** Ctrl+W; a aba fixada não fecha por engano, só pelo menu dela (FEAT-090). */
@@ -420,11 +409,12 @@ export class TabManager {
 
   /**
    * O Glove pegou a página fazendo algo e barrou: mandar o que foi digitado a outro site
-   * (FEAT-055) ou medir o aparelho (FEAT-057). O site entra no aviso da aba.
+   * (FEAT-055) ou medir o aparelho (FEAT-057); o site entra no aviso da aba. Ou a página
+   * anunciou a versão `.onion` (FEAT-116), que a barra oferece.
    */
-  recordFinding(contentsId: number, finding: PageFinding, site: string): void {
-    recordFinding(tabOfContents(this.tabs, contentsId), finding, site);
-    this.options.onChange();
+  recordFinding(contentsId: number, finding: PageFinding, value: string): void {
+    if (recordFinding(tabOfContents(this.tabs, contentsId), finding, value))
+      this.options.onChange();
   }
 
   /**
@@ -441,8 +431,9 @@ export class TabManager {
    */
   async setOverlay({ cover, beside }: PageOverlay): Promise<string | null> {
     this.options.surface.setSidePanel(beside);
-    const view = this.shownView;
-    const snapshot = cover && view ? await this.options.surface.capture(view) : null;
+    const view = this.front.mainView;
+    const capture = cover && view ? this.options.surface.capture(view) : null;
+    const snapshot = capture && (await snapshotForCover(capture, this.options.logger));
     this.overlayOpen = cover;
     this.syncVisibility();
     return snapshot;
@@ -469,7 +460,11 @@ export class TabManager {
   }
 
   private suspensionCandidates(): SuspensionCandidate[] {
-    return suspensionCandidatesOf(this.tabs, this.activeTabId, this.options.usesCameraOrMicrophone);
+    return suspensionCandidatesOf(
+      this.tabs,
+      (id) => this.isFront(id),
+      this.options.usesCameraOrMicrophone,
+    );
   }
 
   /** Encerra todas as abas; usado quando a janela é fechada. */
@@ -477,7 +472,7 @@ export class TabManager {
     for (const tab of this.tabs) this.destroyView(tab);
     this.tabs.length = 0;
     this.activeTabId = null;
-    this.shownView = null;
+    this.front.reset();
   }
 
   private now(): number {
@@ -493,6 +488,9 @@ export class TabManager {
         this.close(tabId);
       },
       nextPromptId: () => this.nextPromptId++,
+      focused: (tabId) => {
+        this.splitView.pageFocused(tabId);
+      },
     });
   }
 
@@ -550,24 +548,19 @@ export class TabManager {
     this.options.onChange();
   }
 
-  /** Coloca na janela apenas a view que deve aparecer agora (no máximo uma). */
+  /** Coloca na janela as views que devem aparecer agora: a ativa e, dividida, a outra metade. */
   private syncVisibility(): void {
-    const tab = this.active();
-    const desired = tab?.view && !tab.isNewTab && !tab.error && !this.overlayOpen ? tab.view : null;
-    if (desired === this.shownView) return;
-    // Mesmo com a página já fechada (pop-up que se fechou), a view precisa sair da janela.
-    if (this.shownView) this.options.surface.hide(this.shownView);
-    if (desired) this.options.surface.show(desired);
-    this.shownView = desired;
+    this.front.sync(this.active(), this.overlayOpen);
   }
 
   private destroyView(tab: TabRecord): void {
-    if (tab.view && tab.view === this.shownView) {
-      this.options.surface.hide(tab.view);
-      this.shownView = null;
-    }
+    if (tab.view) this.front.hide(tab.view);
     if (tab.view && !tab.view.isDestroyed()) tab.view.destroy();
     tab.view = null;
+  }
+
+  private isFront(id: number): boolean {
+    return this.front.isFront(id, this.activeTabId);
   }
 
   private active(): TabRecord | undefined {

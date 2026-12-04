@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildTaskList, type WindowTasks } from './task-list';
+import { buildTaskList, tabMemoryOf, type WindowTasks } from './task-list';
 
 const WINDOWS: WindowTasks[] = [
   {
@@ -51,5 +51,32 @@ describe('buildTaskList', () => {
   it('processo que já saiu da lista de métricas fica sem números', () => {
     const { tabs } = buildTaskList(WINDOWS, [], pidOf, false);
     expect(tabs[0]).toMatchObject({ memoryKb: null, cpuPercent: null });
+  });
+});
+
+describe('tabMemoryOf (FEAT-118)', () => {
+  it('a aba que divide o processo mostra o número do grupo e quantas abas são', () => {
+    expect(tabMemoryOf({ windowId: 10, tabId: 2 }, WINDOWS, METRICS, pidOf)).toEqual({
+      windowId: 10,
+      memoryKb: 60_000,
+      tabs: 2,
+    });
+  });
+
+  it('aba sozinha no processo; a mesma id em outra janela não se confunde', () => {
+    expect(tabMemoryOf({ windowId: 20, tabId: 1 }, WINDOWS, METRICS, pidOf)).toEqual({
+      windowId: 20,
+      memoryKb: 30_000,
+      tabs: 1,
+    });
+  });
+
+  it('suspensa não tem processo; aba que não existe não tem dica', () => {
+    expect(tabMemoryOf({ windowId: 10, tabId: 3 }, WINDOWS, METRICS, pidOf)).toEqual({
+      windowId: 10,
+      memoryKb: null,
+      tabs: 1,
+    });
+    expect(tabMemoryOf({ windowId: 10, tabId: 9 }, WINDOWS, METRICS, pidOf)).toBeNull();
   });
 });

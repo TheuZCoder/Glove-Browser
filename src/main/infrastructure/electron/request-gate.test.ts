@@ -111,4 +111,37 @@ describe('RequestGate: conteúdo vigiado (FEAT-055)', () => {
     gate.setVault(null);
     expect(installed()).toBe(false);
   });
+
+  it('FEAT-119: a lista de perigo confere só páginas e frames', () => {
+    const { session, request, installed } = fakeSession();
+    const gate = new RequestGate(session);
+    const inspect = vi.fn((details: OnBeforeRequestListenerDetails) =>
+      details.url.includes('golpe'),
+    );
+    gate.setDanger(inspect);
+    expect(installed()).toBe(true);
+    const golpe = { webContentsId: 3, url: 'https://golpe.top/' };
+    expect(request({ ...golpe, resourceType: 'mainFrame' })).toHaveBeenCalledWith({ cancel: true });
+    expect(request({ ...golpe, resourceType: 'subFrame' })).toHaveBeenCalledWith({ cancel: true });
+    expect(request({ ...golpe, resourceType: 'image' })).toHaveBeenCalledWith({});
+    expect(inspect).toHaveBeenCalledTimes(2);
+    gate.setDanger(null);
+    expect(installed()).toBe(false);
+  });
+
+  it('FEAT-121: o incorporado só é conferido como quadro', () => {
+    const { session, request, installed } = fakeSession();
+    const gate = new RequestGate(session);
+    const inspect = vi.fn(
+      (details: OnBeforeRequestListenerDetails) => details.resourceType === 'subFrame',
+    );
+    gate.setEmbeds(inspect);
+    expect(installed()).toBe(true);
+    const video = { webContentsId: 3, url: 'https://www.youtube.com/embed/a' };
+    expect(request({ ...video, resourceType: 'subFrame' })).toHaveBeenCalledWith({ cancel: true });
+    expect(request({ ...video, resourceType: 'script' })).toHaveBeenCalledWith({});
+    expect(inspect).toHaveBeenCalledTimes(1);
+    gate.setEmbeds(null);
+    expect(installed()).toBe(false);
+  });
 });

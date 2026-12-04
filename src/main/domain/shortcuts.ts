@@ -17,11 +17,13 @@ export type BrowserCommand =
   | 'toggle-bookmark'
   | 'open-bookmarks'
   | 'open-task-manager'
+  | 'save-tabs'
   | 'zoom-in'
   | 'zoom-out'
   | 'zoom-reset'
   | 'toggle-network-cut'
   | 'toggle-mute'
+  | 'toggle-mini-player'
   | 'toggle-presenting'
   | 'open-reader'
   | 'reload-ignoring-cache'
@@ -85,6 +87,8 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { modifier: 'primary', key: 'o', shift: true, command: 'open-bookmarks' },
   // Gerenciador de tarefas (FEAT-031), a mesma tecla do Chrome.
   { modifier: 'none', key: 'escape', shift: true, command: 'open-task-manager' },
+  // Guardar as abas da janela numa lista (FEAT-120): "G" de guardar; livre nos outros também.
+  { modifier: 'primary', key: 'g', shift: true, command: 'save-tabs' },
   // Zoom (FEAT-022). O "+" vem com Shift no teclado principal e sem Shift no numérico.
   { modifier: 'primary', key: '=', command: 'zoom-in' },
   { modifier: 'primary', key: '+', command: 'zoom-in' },
@@ -95,6 +99,8 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { modifier: 'primary', key: 'x', shift: true, command: 'toggle-network-cut' },
   // Silenciar a aba (FEAT-077): a mesma tecla do Firefox.
   { modifier: 'primary', key: 'm', command: 'toggle-mute' },
+  // Modo mini (FEAT-125): "M" de mini, ao lado do silenciar.
+  { modifier: 'primary', key: 'm', shift: true, command: 'toggle-mini-player' },
   // Modo tela compartilhada (FEAT-061): "P" de apresentar, com Alt para não pegar o Ctrl+Shift+P
   // da janela privada dos outros navegadores.
   { modifier: 'alt', key: 'p', shift: true, command: 'toggle-presenting' },

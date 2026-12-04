@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { adsAndTrackingLists } from '@ghostery/adblocker-electron';
+import { DANGER_LISTS } from '../src/main/domain/dangerous-sites/danger-sources';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   buildThirdPartyNotices,
@@ -90,7 +91,9 @@ describe('sourceUrlOf', () => {
 
 describe('listas de filtros', () => {
   it('toda lista usada pelo Ghostery tem origem e licença conhecidas', () => {
-    for (const url of adsAndTrackingLists) expect(filterListSourceOf(url), url).toBeDefined();
+    for (const url of [...adsAndTrackingLists, ...DANGER_LISTS]) {
+      expect(filterListSourceOf(url), url).toBeDefined();
+    }
   });
 });
 

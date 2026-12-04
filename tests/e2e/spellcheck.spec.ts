@@ -3,6 +3,8 @@ import { expect, navigate, test } from './glove-app';
 // FEAT-099. O corretor só existe no Windows e no macOS. No Linux (onde o E2E roda), a opção nem
 // aparece, e ligá-la pelo IPC não liga nada: o Chromium baixaria dicionários do Google (RF-PRV-08).
 test.use({ pages: { '/campo': '<title>Campo</title><body><textarea></textarea></body>' } });
+// No Windows (CI) o corretor do sistema existe e a opção aparece: o caso daqui é só do Linux.
+test.skip(process.platform !== 'linux', 'O corretor do sistema só falta no Linux.');
 
 test('CA-03: no Linux, sem opção e sem corretor, mesmo pedindo pelo IPC', async ({
   glove: { app, ui },

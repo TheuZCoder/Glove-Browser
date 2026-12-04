@@ -10,8 +10,12 @@ import { expect, navigate, test } from './glove-app';
 const work = mkdtempSync(join(tmpdir(), 'glove-e2e-tor-'));
 const control = join(work, 'control');
 const hostsLog = join(work, 'hosts');
+const startsLog = join(work, 'starts');
+const hold = join(work, 'hold');
+process.env.FAKE_TOR_STARTS = startsLog;
 process.env.FAKE_TOR_CONTROL = control;
 process.env.FAKE_TOR_LOG = hostsLog;
+process.env.FAKE_TOR_HOLD = hold;
 process.env.FAKE_TOR_DELAY_MS = '800';
 
 test.use({
@@ -21,10 +25,15 @@ test.use({
 test.beforeEach(() => {
   writeFileSync(control, 'ok');
   rmSync(hostsLog, { force: true });
+  rmSync(startsLog, { force: true });
+  rmSync(hold, { force: true });
 });
 
+const torStarts = () =>
+  existsSync(startsLog) ? readFileSync(startsLog, 'utf8').split('\n').filter(Boolean).length : 0;
+
 test.afterAll(() => {
-  rmSync(work, { recursive: true, force: true });
+  rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 });
 
 async function openTorWindow(app: ElectronApplication, ui: Page): Promise<Page> {
@@ -51,6 +60,8 @@ function requestedHosts(): string[] {
 test('CA-02/CA-03/CA-06: conecta, mostra o progresso e abre o site pelo nome, sem IP no WebRTC', async ({
   glove: { app, ui },
 }) => {
+  // Segura o tor falso nos 10%: no Windows da CI a janela demorava mais que o atraso fixo.
+  writeFileSync(hold, '');
   const torUi = await openTorWindow(app, ui);
   await expect(torUi).toHaveTitle('Glove Browser (janela Tor)');
   await expect(torUi.getByTestId('tor-badge')).toHaveText('Tor 10%');
@@ -58,6 +69,7 @@ test('CA-02/CA-03/CA-06: conecta, mostra o progresso e abre o site pelo nome, se
 
   // Pedida antes de conectar, a página espera o Tor em vez de sair direto.
   await navigate(torUi, 'http://site-pelo-tor/');
+  rmSync(hold, { force: true });
   await expect(torUi.getByTestId('tor-badge')).toHaveAttribute('data-status', 'ready');
   await expect(torUi.getByRole('tab', { name: 'tor:site-pelo-tor|sem-ip' })).toBeVisible({
     timeout: 15_000,
@@ -85,6 +97,44 @@ test('CA-05: tor que não sobe deixa a página falhar e "Tentar de novo" reinici
   await expect(torUi.getByTestId('tor-badge')).toHaveAttribute('data-status', 'ready');
   await navigate(torUi, 'http://depois-de-tentar/');
   await expect(torUi.getByRole('tab', { name: 'tor:depois-de-tentar|sem-ip' })).toBeVisible({
+    timeout: 15_000,
+  });
+});
+
+test('FEAT-116: nova identidade troca a janela por uma vazia e sobe o tor de novo', async ({
+  glove: { app, ui },
+}) => {
+  const torUi = await openTorWindow(app, ui);
+  await navigate(torUi, 'http://antes-da-troca/');
+  await expect(torUi.getByRole('tab', { name: 'tor:antes-da-troca|sem-ip' })).toBeVisible({
+    timeout: 15_000,
+  });
+  expect(torStarts()).toBe(1);
+
+  const known = new Set(app.windows());
+  const closed = torUi.waitForEvent('close');
+  await torUi.getByRole('button', { name: 'Nova identidade' }).click();
+  await closed;
+  let fresh: Page | undefined;
+  await expect
+    .poll(async () => {
+      for (const candidate of app.windows()) {
+        if (known.has(candidate)) continue;
+        if ((await candidate.getByTestId('tor-badge').count()) > 0) fresh = candidate;
+      }
+      return fresh !== undefined;
+    })
+    .toBe(true);
+  if (!fresh) throw new Error('A janela Tor nova não abriu.');
+  // Vazia: só a nova guia, nada da janela anterior.
+  await expect(fresh.getByRole('tab')).toHaveCount(1);
+  await expect(fresh.getByRole('tab', { name: /antes-da-troca/ })).toHaveCount(0);
+  await expect.poll(torStarts).toBe(2);
+  await expect(fresh.getByTestId('tor-badge')).toHaveAttribute('data-status', 'ready', {
+    timeout: 15_000,
+  });
+  await navigate(fresh, 'http://depois-da-troca/');
+  await expect(fresh.getByRole('tab', { name: 'tor:depois-da-troca|sem-ip' })).toBeVisible({
     timeout: 15_000,
   });
 });

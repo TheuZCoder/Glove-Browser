@@ -42,7 +42,7 @@ test('CA-02/CA-05: escolher o Quad9 manda os nomes só para ele e fica salvo', a
     await expect(dnsSection(ui).getByRole('radio', { name: /Quad9/ })).toBeChecked();
     await app.close();
   } finally {
-    rmSync(workDir, { recursive: true, force: true });
+    rmSync(workDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 });
 

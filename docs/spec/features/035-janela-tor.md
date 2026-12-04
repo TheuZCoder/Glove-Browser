@@ -28,7 +28,6 @@ A janela diz que **oculta o IP dos sites**, nunca que é "anônima", e indica o 
 
 **Fora de escopo:**
 - Pontes e pluggable transports (obfs4, Snowflake), para redes que bloqueiam o Tor. Ficam fora do pacote por enquanto.
-- "Nova identidade" (trocar os circuitos sem fechar a janela).
 - macOS (D-03).
 
 ## 3. O binário
@@ -90,3 +89,4 @@ Nos testes, `--glove-test-tor=<script>` (só fora do app instalado) troca o tor 
 | Data | Mudança |
 |---|---|
 | 2026-11-23 | Criação, depois da escolha "Janela Tor" |
+| 2026-11-30 | "Nova identidade" saiu de "Fora de escopo": feita na FEAT-116 |

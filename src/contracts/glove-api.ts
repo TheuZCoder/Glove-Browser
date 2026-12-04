@@ -1,3 +1,4 @@
+import type { SearchShortcut } from './search-shortcuts';
 import type { AboutInfo } from './about';
 import type { CustomFilters } from './custom-filters';
 import type { ConnectionsState } from './connections';
@@ -7,7 +8,8 @@ import type { BackupExportResult, BackupImportResult } from './backup';
 import type { ForgetSitesAfter, ForgottenSitesReport } from './forgotten-sites';
 import type { PermissionDiary } from './permission-diary';
 import type { TabFossil } from './fossil';
-import type { TaskList, TaskTarget } from './tasks';
+import type { SavedTabGroup, SavedTabsResult } from './saved-tabs';
+import type { TabMemory, TaskList, TaskTarget } from './tasks';
 import type {
   BookmarkExportResult,
   BookmarkImportResult,
@@ -48,6 +50,8 @@ export type GloveAPI = {
     onOpenTaskManager(callback: () => void): Unsubscribe;
     /** Ctrl+Shift+A abre a busca nas abas (FEAT-106). */
     onOpenTabSearch(callback: () => void): Unsubscribe;
+    /** Ctrl+Shift+G (e o menu da aba) guardou as abas: abre a lista (FEAT-120). */
+    onOpenSavedTabs(callback: () => void): Unsubscribe;
   };
   tabs: {
     open(address?: string): Promise<Result<void>>;
@@ -78,8 +82,18 @@ export type GloveAPI = {
     toggleNetworkCut: Command;
     /** Silencia ou devolve o som da aba (FEAT-077). */
     toggleMute(tabId: number): Promise<Result<void>>;
+    /** Abre ou fecha o modo mini do vídeo da aba ativa (FEAT-125). */
+    toggleMiniPlayer(): Promise<Result<void>>;
     /** Menu do botão direito da aba (FEAT-090). */
     showMenu(tabId: number): Promise<Result<void>>;
+    /** Tela dividida (FEAT-123): a aba ativa e esta lado a lado; `unsplit` desfaz. */
+    split(tabId: number): Promise<Result<void>>;
+    unsplit: Command;
+    /** A divisória foi agarrada; o principal segue o mouse até `endSplitDrag` ou soltar o botão. */
+    dragSplit(areaWidth: number): Promise<Result<void>>;
+    endSplitDrag: Command;
+    /** Proporção da metade da esquerda, de 0 a 1 (fica entre 20% e 80%). */
+    setSplitRatio(ratio: number): Promise<Result<void>>;
     /** Leva a aba em quarentena para uma janela normal (FEAT-058). */
     openNormally: Command;
     /** Libera o site da aba ativa da dieta de página e recarrega (FEAT-059). */
@@ -105,6 +119,11 @@ export type GloveAPI = {
   tor: {
     /** Reinicia o tor depois de uma falha (FEAT-035). */
     retry: Command;
+    /**
+     * Nova identidade (FEAT-116): troca esta janela Tor por uma nova, vazia, e reinicia o tor
+     * com circuitos novos.
+     */
+    newIdentity: Command;
   };
   permissions: {
     /** Responde ao diálogo de permissão da aba ativa (FEAT-006). */
@@ -140,12 +159,16 @@ export type GloveAPI = {
     setClearOnExit(settings: ClearOnExitSettings): Promise<Result<void>>;
     /** Faxina dos sites esquecidos (FEAT-108); `null` desliga. */
     setForgetSitesAfter(days: ForgetSitesAfter): Promise<Result<void>>;
+    /** Grava a lista inteira de atalhos de busca do usuário (FEAT-117). */
+    setSearchShortcuts(shortcuts: SearchShortcut[]): Promise<Result<void>>;
     forgottenSites(): Promise<Result<ForgottenSitesReport>>;
     /** Tema da interface e dos sites; vale na hora (FEAT-065). */
     setAppearance(appearance: Appearance): Promise<Result<void>>;
     /** Escurecer sites sem modo escuro; vale depois de reiniciar (FEAT-065). */
     setForceDarkPages(force: boolean): Promise<Result<void>>;
     setLessMotion(less: boolean): Promise<Result<void>>;
+    /** Vídeo flutua sozinho ao sair da aba ou minimizar (FEAT-125). */
+    setAutoMiniPlayer(auto: boolean): Promise<Result<void>>;
     /** O site volta a ter orçamento de CPU (FEAT-053). */
     removeCpuException(site: string): Promise<Result<void>>;
     /** Tira o domínio da lista do detector de fingerprinting (FEAT-057). */
@@ -217,6 +240,15 @@ export type GloveAPI = {
     list(): Promise<Result<TaskList>>;
     suspend(target: TaskTarget): Promise<Result<void>>;
     close(target: TaskTarget): Promise<Result<void>>;
+    /** Memória da aba desta janela, para a dica dela (FEAT-118). */
+    tabMemory(tabId: number): Promise<Result<TabMemory | null>>;
+  };
+  /** Abas guardadas numa lista (FEAT-120). */
+  savedTabs: {
+    saveWindow(): Promise<Result<SavedTabsResult>>;
+    list(): Promise<Result<SavedTabGroup[]>>;
+    open(ids: number[]): Promise<Result<void>>;
+    remove(ids: number[]): Promise<Result<void>>;
   };
   /** O que o próprio Glove pediu à rede nesta execução (FEAT-051). */
   connections: {

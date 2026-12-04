@@ -30,5 +30,5 @@ test('o site que abusa da CPU fica mais lento, avisa e pode ser liberado', async
   const list = settings.getByRole('list', { name: 'Sites liberados do limite de CPU' });
   await expect(list).toContainText('minerador.test');
   await list.getByRole('button', { name: 'Limitar minerador.test de novo' }).click();
-  await expect(settings.getByText('Nenhum site liberado.', { exact: false })).toBeVisible();
+  await expect(settings.getByText(/^Nenhum site liberado\. Sites que usam CPU/)).toBeVisible();
 });

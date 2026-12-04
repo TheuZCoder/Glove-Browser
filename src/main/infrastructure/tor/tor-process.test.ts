@@ -48,7 +48,7 @@ describe('torProcessLauncher (FEAT-035)', () => {
     expect(created).toHaveLength(1);
     await done;
     expect(progress).toEqual([10, 100]);
-    handle.stop();
+    void handle.stop();
     await exited;
     expect(existsSync(join(tmpdir(), created[0] ?? 'x'))).toBe(false);
   });
@@ -107,8 +107,8 @@ describe('torProcessLauncher (FEAT-035)', () => {
       onProgress: () => undefined,
       onExit,
     });
-    handle.stop();
-    handle.stop();
+    void handle.stop();
+    void handle.stop();
     await exited;
     expect(onExit).toHaveBeenCalledOnce();
   });
@@ -123,5 +123,17 @@ describe('bundledTorCommand', () => {
     expect(command.libraryDirectory).toBe(join('/opt', 'glove', 'tor-bundle', 'tor'));
     expect(command.geoipDirectory).toBe(join('/opt', 'glove', 'tor-bundle', 'data'));
     expect(command.args).toEqual([]);
+  });
+
+  it('FEAT-116: stop resolve só depois que o processo terminou', async () => {
+    const port = await freeLocalPort();
+    const onExit = vi.fn();
+    const handle = torProcessLauncher(fakeCommand()).launch(port, {
+      onProgress: () => undefined,
+      onExit,
+    });
+    await handle.stop();
+    expect(onExit).toHaveBeenCalledOnce();
+    await expect(handle.stop()).resolves.toBeUndefined();
   });
 });

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import {
   APPEARANCES,
   RESOURCE_PROFILES,
@@ -14,8 +15,12 @@ import { SwitchRow } from './SwitchRow';
 
 type SectionProps = SettingsActions & { settings: SettingsState };
 
-/** Buscador padrão (FEAT-008). */
-export function SearchSection({ settings, onSetSearchEngine }: SectionProps) {
+/** Buscador padrão (FEAT-008), com os atalhos de busca dentro (FEAT-117). */
+export function SearchSection({
+  settings,
+  onSetSearchEngine,
+  children,
+}: SectionProps & { children?: ReactNode }) {
   return (
     <section aria-labelledby="settings-search">
       <h3 id="settings-search">{t.settings.search.title}</h3>
@@ -31,6 +36,7 @@ export function SearchSection({ settings, onSetSearchEngine }: SectionProps) {
           />
         ))}
       </RadioGroup>
+      {children}
     </section>
   );
 }
@@ -240,6 +246,22 @@ export function StartupSection({ settings, onSetRestoreSession }: SectionProps) 
         hint={<small>{text.restoreHint}</small>}
         checked={settings.restoreSession}
         onChange={onSetRestoreSession}
+      />
+    </section>
+  );
+}
+
+/** Modo mini automático: o vídeo flutua ao sair da aba ou minimizar (FEAT-125). */
+export function VideoSection({ settings, onSetAutoMiniPlayer }: SectionProps) {
+  const text = t.settings.video;
+  return (
+    <section aria-labelledby="settings-video">
+      <h3 id="settings-video">{text.title}</h3>
+      <SwitchRow
+        label={text.autoMiniPlayer}
+        hint={<small>{text.autoMiniPlayerHint}</small>}
+        checked={settings.autoMiniPlayer}
+        onChange={onSetAutoMiniPlayer}
       />
     </section>
   );

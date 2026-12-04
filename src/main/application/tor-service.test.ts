@@ -8,7 +8,7 @@ function setup() {
   const service = new TorService({
     launcher: {
       launch: (port, events) => {
-        const stop = vi.fn();
+        const stop = vi.fn(() => Promise.resolve());
         launches.push({ port, events, stop });
         return { stop };
       },
@@ -126,6 +126,40 @@ describe('TorService (FEAT-035)', () => {
     port.resolve(9150);
     await acquiring;
     expect(launches).toHaveLength(0);
+    expect(service.state.status).toBe('off');
+  });
+
+  it('FEAT-116: nova identidade encerra o tor e sobe outro na mesma porta, sem virar falha', async () => {
+    const { service, launches } = setup();
+    await service.acquire();
+    launches[0]?.events.onProgress(100);
+    const renewing = service.renew();
+    expect(service.state).toEqual({ status: 'starting', progress: 0 });
+    expect(launches[0]?.stop).toHaveBeenCalledOnce();
+    // O processo antigo avisa que terminou: não é falha.
+    launches[0]?.events.onExit();
+    await renewing;
+    expect(service.state.status).toBe('starting');
+    expect(launches).toHaveLength(2);
+    expect(launches[1]?.port).toBe(9150);
+    const ready = service.whenReady();
+    launches[1]?.events.onProgress(100);
+    await expect(ready).resolves.toBeUndefined();
+  });
+
+  it('FEAT-116: sem janela Tor, nova identidade não faz nada', async () => {
+    const { service, launches } = setup();
+    await service.renew();
+    expect(launches).toHaveLength(0);
+  });
+
+  it('FEAT-116: a última janela fechando durante a renovação não sobe outro tor', async () => {
+    const { service, launches } = setup();
+    await service.acquire();
+    const renewing = service.renew();
+    service.release();
+    await renewing;
+    expect(launches).toHaveLength(1);
     expect(service.state.status).toBe('off');
   });
 });

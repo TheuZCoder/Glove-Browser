@@ -108,7 +108,7 @@ describe('TabManager: aba que travou (FEAT-044)', () => {
 
   it('a busca na página acaba quando ela cai', async () => {
     const { manager, view } = await openedPage();
-    manager.findInPage('gato', true);
+    manager.pageTools.findInPage('gato', true);
     view.events.onFindResult({ activeMatch: 1, matches: 3 });
     view.events.onPageGone('crashed');
     expect(manager.snapshot()[0]?.find).toBeNull();

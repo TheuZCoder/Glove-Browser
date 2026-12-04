@@ -44,6 +44,6 @@ test('Ctrl+S salva a página na pasta de downloads', async ({ glove: { app, ui }
     // A aba continua na página: salvar não navega.
     await expect(ui.getByRole('tab', { name: /^Artigo/, selected: true })).toBeVisible();
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 });

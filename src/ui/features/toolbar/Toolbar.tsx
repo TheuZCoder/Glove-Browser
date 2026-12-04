@@ -41,6 +41,8 @@ type ToolbarProps = {
   onResetZoom: () => void;
   /** Modo leitura da aba ativa (FEAT-086). */
   onOpenReader: () => void;
+  /** Modo mini do vídeo da página (FEAT-125). */
+  onToggleMiniPlayer: () => void;
   /** Desfaz o que o Glove está fazendo com a página (Fase 8). */
   onPageAction: (action: PageAction) => void;
   onSuggestionsOpenChange: (open: boolean) => void;
@@ -149,6 +151,7 @@ export function Toolbar(props: ToolbarProps) {
         onToggleBookmark={props.onToggleBookmark}
         onResetZoom={props.onResetZoom}
         onOpenReader={props.onOpenReader}
+        onToggleMiniPlayer={props.onToggleMiniPlayer}
         onSuggestionsOpenChange={props.onSuggestionsOpenChange}
       />
       {activeTab && <MediaCaptureIndicator kinds={activeTab.mediaCapture} variant="toolbar" />}

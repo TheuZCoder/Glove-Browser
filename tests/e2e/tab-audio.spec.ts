@@ -29,6 +29,10 @@ test('CA-01 a CA-03: a aba que toca som mostra o alto-falante, e o clique ou Ctr
 
   const speaker = ui.getByTestId('tab-audio');
   await expect(speaker).toHaveAttribute('title', 'Silenciar Som (Ctrl+M)');
+  // Alvo de clique de 24 px ou mais, como o botão de fechar ao lado (FEAT-127, WCAG 2.5.8).
+  const speakerBox = await speaker.boundingBox();
+  expect(speakerBox?.width).toBeGreaterThanOrEqual(24);
+  expect(speakerBox?.height).toBeGreaterThanOrEqual(24);
   await expect(ui.getByRole('tab', { name: 'Som' })).toHaveAccessibleDescription('Tocando som');
 
   const mutedPages = () =>

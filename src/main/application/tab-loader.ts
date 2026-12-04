@@ -4,6 +4,7 @@ import { EMPTY_BLOCK_COUNT } from '../domain/blocker/block-counter';
 import { HttpExceptions, httpsUpgradeOf } from '../domain/https-first';
 import { classifyLoadError, netErrorCode } from '../domain/load-errors';
 import { resolveNavigation } from '../domain/navigation';
+import { shortcutSearch } from '../domain/search-shortcuts';
 import { withoutTracking } from '../domain/tracking-redirects';
 import type { TabViewEvents } from './ports';
 import type { TabHost } from './tab-host';
@@ -24,8 +25,13 @@ export class TabLoader {
     this.httpExceptions = host.options.httpExceptions ?? new HttpExceptions();
   }
 
-  /** Endereço digitado para endereço navegável, com o buscador escolhido (FEAT-008). */
+  /**
+   * Endereço digitado para endereço navegável: atalho de busca (`w gato`, FEAT-117) ou o
+   * buscador escolhido (FEAT-008).
+   */
   resolve(address: string): string {
+    const shortcut = shortcutSearch(address, this.host.options.searchShortcuts?.());
+    if (shortcut) return shortcut.url;
     const searchUrl = this.host.options.searchUrl?.();
     return searchUrl === undefined
       ? resolveNavigation(address)
@@ -70,9 +76,9 @@ export class TabLoader {
   }
 
   /** Carrega a aba de fundo na hora ou deixa esperando o usuário ir para ela (FEAT-102). */
-  openInBackground(tab: TabRecord, url: string): void {
+  openInBackground(tab: TabRecord, url: string, title?: string): void {
     if (this.loadsBackgroundTabsAtOnce()) void this.load(tab, url);
-    else showWaiting(tab, url);
+    else showWaiting(tab, url, title);
   }
 
   /** A aba que esperava (FEAT-102) carrega agora, pelas mesmas regras de toda navegação. */
@@ -91,7 +97,9 @@ export class TabLoader {
   /** Erro da aba; se falhou o HTTPS tentado no lugar do HTTP pedido, oferece o HTTP. */
   loadError(tab: TabRecord, url: string, message: string): TabLoadError {
     const insecureUrl = tab.upgradedFrom;
-    const kind = classifyLoadError(message);
+    const blocked = classifyLoadError(message);
+    const dangerous = blocked === 'blocked' && this.host.options.dangerousSites?.isDangerous(url);
+    const kind = dangerous === true ? 'dangerous' : blocked;
     const description = netErrorCode(message) ?? message;
     if (insecureUrl !== null && url === httpsUpgradeOf(insecureUrl, () => false)) {
       return { url, description, kind, insecureUrl };
@@ -179,8 +187,17 @@ export class TabLoader {
     return withoutTracking(url) ?? url;
   }
 
-  /** O usuário confirmou abrir em HTTP o site sem HTTPS (FEAT-011); vale até fechar o Glove. */
+  /**
+   * O usuário confirmou abrir em HTTP o site sem HTTPS (FEAT-011), ou o site da lista de perigo
+   * (FEAT-119); vale até fechar o Glove.
+   */
   continueInsecure(tab: TabRecord): void {
+    if (tab.error?.kind === 'dangerous') {
+      const { url } = tab.error;
+      this.host.options.dangerousSites?.allow(url);
+      void this.load(tab, url);
+      return;
+    }
     const insecureUrl = tab.error?.insecureUrl;
     if (insecureUrl === undefined) return;
     this.httpExceptions.allow(new URL(insecureUrl).hostname);

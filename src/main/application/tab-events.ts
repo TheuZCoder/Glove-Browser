@@ -18,6 +18,8 @@ export type TabEventsDeps = {
   close: (id: number) => void;
   /** Id novo para o pedido de abrir outro aplicativo. */
   nextPromptId: () => number;
+  /** A página da aba ganhou o foco (FEAT-123). */
+  focused: (id: number) => void;
 };
 
 /** Aplica uma mudança na aba, se ela ainda existir, e avisa a UI. */
@@ -37,6 +39,9 @@ export function tabViewEvents(id: number, deps: TabEventsDeps): TabViewEvents {
     ...pageRequestEvents(id, deps, withTab),
     ...processEvents(deps, withTab),
     ...iconEvents(id, deps, withTab),
+    onFocused: () => {
+      deps.focused(id);
+    },
   };
 }
 
@@ -101,8 +106,12 @@ function navigationEvents(
           tab.formLeaks = [];
           tab.receipt = [];
           tab.fingerprinters = [];
+          tab.onionLocation = null;
           tab.favicon = null;
           tab.faviconRequest = null;
+          // O Chromium fecha o modo mini quando o documento troca.
+          tab.miniPlayer = 'none';
+          tab.miniPlayerByLeaving = false;
         }
       })();
     },
@@ -162,7 +171,10 @@ function pageRequestEvents(
 function processEvents(
   { host }: TabEventsDeps,
   withTab: WithTab,
-): Pick<TabViewEvents, 'onPageGone' | 'onUnresponsive' | 'onResponsive' | 'onAudioStateChanged'> {
+): Pick<
+  TabViewEvents,
+  'onPageGone' | 'onUnresponsive' | 'onResponsive' | 'onAudioStateChanged' | 'onMiniPlayerChanged'
+> {
   return {
     onPageGone: (reason) => {
       const kind = pageGoneKind(reason);
@@ -188,6 +200,12 @@ function processEvents(
     onAudioStateChanged: (audible) => {
       withTab((tab) => {
         tab.audible = audible;
+      })();
+    },
+    onMiniPlayerChanged: (state) => {
+      withTab((tab) => {
+        tab.miniPlayer = state;
+        if (state !== 'open') tab.miniPlayerByLeaving = false;
       })();
     },
   };
