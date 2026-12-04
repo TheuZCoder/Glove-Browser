@@ -52,7 +52,7 @@ places.close();
 test.use({ launchArgs: [`--glove-test-home=${home}`] });
 
 test.afterAll(() => {
-  rmSync(home, { recursive: true, force: true });
+  rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 });
 
 const bookmarksPage = (ui: Page) => ui.getByRole('main', { name: 'Favoritos' });

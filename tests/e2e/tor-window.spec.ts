@@ -33,7 +33,7 @@ const torStarts = () =>
   existsSync(startsLog) ? readFileSync(startsLog, 'utf8').split('\n').filter(Boolean).length : 0;
 
 test.afterAll(() => {
-  rmSync(work, { recursive: true, force: true });
+  rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 });
 
 async function openTorWindow(app: ElectronApplication, ui: Page): Promise<Page> {

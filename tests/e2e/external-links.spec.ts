@@ -64,7 +64,7 @@ test('CA-01, CA-02: aberto por um link, só a janela privada dele; um clique lev
     await expect(normal.getByRole('button', { name: /abriu em quarentena/ })).toHaveCount(0);
   } finally {
     await app.close();
-    rmSync(userDataDir, { recursive: true, force: true });
+    rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 });
 
@@ -100,6 +100,6 @@ test('FEAT-068: depois do `--` do registro do Windows, nada do link vira opção
     expect(injected).toBe(false);
   } finally {
     await app.close();
-    rmSync(userDataDir, { recursive: true, force: true });
+    rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 });

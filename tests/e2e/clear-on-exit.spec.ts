@@ -70,7 +70,7 @@ test('CA-01..CA-03: ao fechar apaga cookies e dados, menos os do site mantido', 
     await expect(section(ui).getByRole('switch')).toBeChecked();
     await app.close();
   } finally {
-    rmSync(userDataDir, { recursive: true, force: true });
+    rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 });
 
@@ -89,7 +89,7 @@ test('CA-04: desligado por padrão, nada é apagado ao fechar', async ({ server 
     expect(await cookieDomains(app)).toEqual(['sai.test']);
     await app.close();
   } finally {
-    rmSync(userDataDir, { recursive: true, force: true });
+    rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 });
 

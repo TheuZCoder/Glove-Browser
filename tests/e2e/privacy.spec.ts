@@ -63,7 +63,7 @@ test('CA-01/CA-02: sem visitar a web, nada sai fora do ADR-0005', async ({ serve
     ...contactsFromNetLog(JSON.parse(readFileSync(netLogPath, 'utf8')) as NetLog),
     ...contactsFromNodeLog(nodeLog),
   ];
-  rmSync(workDir, { recursive: true, force: true });
+  rmSync(workDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   // Os dois logs precisam ter funcionado; senão o teste não mediu nada.
   expect(nodeLog).toContain(`"kind":"${NODE_HOOK_LOADED}"`);
   expect(contacts.map(({ host }) => host)).toEqual(

@@ -27,7 +27,7 @@ test.beforeEach(async ({ glove: { app, ui } }) => {
 });
 
 test.afterEach(() => {
-  rmSync(downloadsDir, { recursive: true, force: true });
+  rmSync(downloadsDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 });
 
 /** Ctrl+Shift+S de verdade na página da frente: o atalho é lido no principal. */
