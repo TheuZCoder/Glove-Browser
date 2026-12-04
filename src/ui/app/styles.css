@@ -19,6 +19,7 @@
 @import './styles/motion.css'; /* Movimento reduzido */
 @import './styles/custom-filters.css'; /* Regras e listas personalizadas */
 @import './styles/a11y.css'; /* Só para leitor de tela */
+@import './styles/forced-colors.css'; /* Alto contraste do Windows */
 @import './styles/task-manager.css'; /* Gerenciador de tarefas */
 @import './styles/proxy.css'; /* Proteção de IP */
 @import './styles/tor.css'; /* Janela Tor */

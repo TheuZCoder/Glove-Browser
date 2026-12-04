@@ -248,6 +248,8 @@
 .switch {
   /* Alvo de pelo menos 24 px (WCAG 2.5.8, FEAT-127). */
   width: 40px;
+  /* Ao lado de um texto longo, o interruptor não encolhe até virar uma bolinha (FEAT-132). */
+  flex: none;
   height: 24px;
   border-radius: 15px;
   padding: 3px;
