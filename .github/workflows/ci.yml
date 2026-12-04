@@ -52,6 +52,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # O Ubuntu do runner barra o sandbox por namespace; sem o helper SUID (como o .deb instala),
+      # a segunda instância do Glove aborta. O Playwright abre a primeira sem sandbox.
+      - name: Sandbox SUID do Chromium (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
       - name: Playwright + Electron (Linux, tela virtual)
         if: runner.os == 'Linux'
         run: xvfb-run -a npx playwright test

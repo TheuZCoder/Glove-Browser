@@ -67,7 +67,8 @@ test('CA-01/CA-02/CA-05: o site esquecido perde cookies e dados; o favorito fica
     await expect(section(ui).getByRole('radio', { name: 'Depois de 90 dias' })).toBeChecked();
     await app.close();
   } finally {
-    rmSync(userDataDir, { recursive: true, force: true });
+    // No Windows o Chromium solta o `lockfile` um instante depois de fechar.
+    rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 });
 
@@ -89,7 +90,8 @@ test('CA-04: com a faxina em "Nunca", nada sai', async ({ server }) => {
     expect(await cookieDomains(app)).toEqual(['esquecido.test']);
     await app.close();
   } finally {
-    rmSync(userDataDir, { recursive: true, force: true });
+    // No Windows o Chromium solta o `lockfile` um instante depois de fechar.
+    rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 });
 
@@ -116,6 +118,7 @@ test('FEAT-115 CA-01/CA-02: o site esquecido, mesmo sem cookie, perde a permiss√
     await expect(ui.getByRole('alertdialog')).toBeVisible();
     await app.close();
   } finally {
-    rmSync(userDataDir, { recursive: true, force: true });
+    // No Windows o Chromium solta o `lockfile` um instante depois de fechar.
+    rmSync(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 });
