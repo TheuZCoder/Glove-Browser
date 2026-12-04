@@ -88,7 +88,8 @@ test('CA-06/CA-07: religar um site liberado e esquecer uma permissão', async ({
   await openSettings(ui);
   const page = settingsPage(ui);
   await page.getByRole('button', { name: 'Proteger alpha.test de novo' }).click();
-  await expect(page.getByText('Nenhum site liberado.')).toBeVisible();
+  // Exato: a lista de sites liberados do limite de CPU começa com a mesma frase.
+  await expect(page.getByText('Nenhum site liberado.', { exact: true })).toBeVisible();
   await expect.poll(() => saved(userDataDir).protectionExceptions).toEqual([]);
 
   await expect(page.getByText('Notificações: permitida')).toBeVisible();
