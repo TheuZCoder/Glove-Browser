@@ -58,6 +58,9 @@ export function HistoryPage({ isPrivate, onClose, onOpen, onError }: HistoryPage
             onClear={() => void history.clear()}
           />
         </div>
+        <span role="status" className="visually-hidden">
+          {query !== '' && history.isCurrent ? text.found(entries.length, history.canLoadMore) : ''}
+        </span>
 
         {history.loaded && entries.length === 0 && (
           <p className="settings-empty">{query ? text.noResults : text.empty}</p>
