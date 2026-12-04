@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterTabs, stepSelection } from './filter-tabs';
+import { filterTabs, selectionAfterRemoval, stepSelection } from './filter-tabs';
 
 const tab = (title: string, url: string, isNewTab = false) => ({ title, url, isNewTab });
 
@@ -39,5 +39,14 @@ describe('stepSelection (FEAT-106)', () => {
     expect(stepSelection(2, 1, 3)).toBe(0);
     expect(stepSelection(0, -1, 3)).toBe(2);
     expect(stepSelection(0, 1, 0)).toBe(-1);
+  });
+});
+
+describe('selectionAfterRemoval (FEAT-130)', () => {
+  it('CA-03: fica no item que veio para o lugar, no último se era o fim, -1 sem itens', () => {
+    expect(selectionAfterRemoval(0, 3)).toBe(0);
+    expect(selectionAfterRemoval(1, 3)).toBe(1);
+    expect(selectionAfterRemoval(2, 3)).toBe(1);
+    expect(selectionAfterRemoval(0, 1)).toBe(-1);
   });
 });
