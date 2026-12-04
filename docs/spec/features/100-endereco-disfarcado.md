@@ -29,7 +29,7 @@ Nomes internacionais comuns (`münchen.de`, `пример.рф`, `中国.cn`, gr
 
 **Fora de escopo (próximos incrementos, no TODO):**
 - ~~Mostrar na barra o nome em Unicode dos domínios internacionais legítimos~~: feito no 2º incremento (§5.1).
-- Aceitar nome internacional digitado sem esquema: `münchen.de` sem `https://` ainda vira busca, porque o reconhecimento de domínio da barra é só ASCII.
+- ~~Aceitar nome internacional digitado sem esquema~~: feito no 4º incremento (§5.3).
 - Unicode também na dica da aba, no histórico e nos favoritos (hoje mostram o endereço real).
 - ~~Aviso também nas sugestões da barra~~: feito no 3º incremento (§5.2).
 - Aviso também nas páginas de histórico e de favoritos.
@@ -51,6 +51,7 @@ Nomes internacionais comuns (`münchen.de`, `пример.рф`, `中国.cn`, gr
 | CA-05 | Punycode inválido | A regra decodifica | Recusa sem lançar erro | unitário |
 | CA-06 | Domínio internacional legítimo (`xn--mnchen-3ya.de`, `пример.рф`, `中国.cn`) | A página abre | A barra mostra `münchen.de` etc.; Enter nesse texto abre o mesmo site | unitário + E2E |
 | CA-07 | Disfarce, mistura de alfabetos não latinos, latino estendido que imita (`ɑ`), Punycode inválido | A página abre | A barra continua em Punycode | unitário + E2E |
+| CA-09 | Nome internacional digitado sem `https://` (`münchen.de`, `пример.рф`, `中国.cn`, `例子.中国`, `εχαμπλε.gr:8443/a`) | Aperto Enter na barra | Abre o site em HTTPS, como `example.com`; texto com ponto que não é domínio (`olá.você`, `münchen.d`, caractere invisível, símbolo, espaço) continua virando busca | unitário + E2E |
 | CA-08 | Uma página disfarçada no histórico, nos favoritos ou aberta noutra aba | Digito um texto que a sugere (`apple`, o título dela) | A sugestão mostra o aviso "Disfarçado" ao lado do endereço, com a explicação no nome acessível; as sugestões comuns não | unitário + E2E |
 
 ## 5. Comportamento e interface
@@ -68,6 +69,12 @@ A barra mostra `münchen.de` no lugar de `xn--mnchen-3ya.de`. Mostrar Unicode é
 O golpe não acaba na primeira visita: quem abriu `аррӏе.com` por um link de e-mail fica com a página no histórico, com o título "Apple". Dias depois, digitar `apple` na barra sugere a página falsa, e o endereço da sugestão é só um `xn--...` que ninguém lê. Agora a sugestão de histórico, de favorito ou de aba aberta cujo domínio é um disfarce mostra o mesmo aviso laranja "Disfarçado" no lugar do endereço, com a explicação completa no `title` e no nome acessível da opção. A sugestão continua na lista (o usuário pode querer mesmo aquele site), só deixa de parecer confiável.
 
 A regra é a mesma do cadeado (`lookalikeHostOf`), aplicada no processo principal ao montar as sugestões; a UI só mostra o campo `lookalike` que recebe. O atalho de busca (FEAT-117) não passa pela regra, porque o endereço é do buscador.
+
+### 5.3 Nome internacional digitado (4º incremento, 2026-12-04)
+
+Digitar `münchen.de` (ou `пример.рф`, `中国.cn`) e apertar Enter buscava o texto, porque a barra só reconhecia domínio em ASCII; só abria com `https://` na frente. Agora os rótulos do domínio aceitam letras de qualquer alfabeto (com acentos e algarismos), e o domínio de topo precisa ser ASCII (`de`, `com`), Punycode (`xn--p1ai`) ou todo fora do alfabeto latino (`рф`, `中国`). Essa última condição mantém como busca um texto em português que só por acaso tem um ponto sem espaço (`olá.você`), já que não existe domínio de topo latino com acento. Caractere invisível, símbolo ou espaço no meio não casam e o texto vira busca. O endereço é convertido para Punycode pelo próprio analisador de URL antes de navegar, e o aviso de disfarce do cadeado (§2) vale para o site aberto como para qualquer outro: digitar um disfarce não o torna confiável.
+
+A mudança é uma expressão regular em `resolveNavigation`; não há nada residente, rede nova nem custo de memória ou CPU mensurável.
 
 **Estados de erro**
 | Situação | O que o usuário vê | Log |
@@ -115,6 +122,8 @@ Sem canal IPC novo: o campo vai no estado da aba que já é publicado e, no 3º 
 | CA-06, CA-07 | Casos da regra de legibilidade | `src/main/domain/lookalike-host/readable-url.test.ts` |
 | CA-08 | Sugestões de histórico, favorito e aba com e sem disfarce; atalho de busca sem regra | `src/main/application/address-suggestions.test.ts` |
 | CA-08 | Visita `xn--80ak6aa92e.test` e `apple.test`, digita `entrar`: só a disfarçada avisa; axe na lista | `tests/e2e/lookalike-host.spec.ts` |
+| CA-09 | Domínios internacionais sem esquema e textos com ponto que continuam busca | `src/main/domain/navigation.test.ts` |
+| CA-09 | Digita `münchen.test` sem esquema e Enter abre o site local | `tests/e2e/lookalike-host.spec.ts` |
 | CA-06, CA-07 | Abre `xn--mnchen-3ya.test` (barra em Unicode, Enter abre o mesmo) e o disfarce (barra em Punycode) | `tests/e2e/lookalike-host.spec.ts` |
 
 ## 9. Tarefas
@@ -150,3 +159,4 @@ Sem canal IPC novo: o campo vai no estado da aba que já é publicado e, no 3º 
 | 2026-11-28 | Criação, implementação e PR (rotina diária de novas funções) |
 | 2026-11-29 | 2º incremento: nome internacional legítimo em Unicode na barra (CA-06, CA-07) |
 | 2026-11-30 | 3º incremento: aviso de disfarce nas sugestões da barra (CA-08) |
+| 2026-12-04 | 4º incremento: nome internacional digitado sem esquema abre o site (CA-09) |

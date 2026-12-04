@@ -5,7 +5,14 @@ import { GloveFailure } from './glove-failure';
 const DEFAULT_SEARCH_URL = SEARCH_ENGINES[FALLBACK_SEARCH_ENGINE].searchUrl;
 const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/.*)?$/i;
 const LOCAL_HOST_PREFIX = /^(localhost|127\.0\.0\.1|\[::1\])(?::|\/|$)/i;
-const DOMAIN_NAME = /^(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:[/?#].*)?$/i;
+/**
+ * Domínio digitado sem esquema. Os rótulos aceitam letras de qualquer alfabeto (`münchen.de`,
+ * `пример.рф`, FEAT-100); o domínio de topo é ASCII, Punycode (`xn--p1ai`) ou todo fora do
+ * alfabeto latino (`рф`, `中国`), para "olá.você" continuar virando busca. Caractere invisível ou
+ * símbolo não casa: vira busca. O aviso de disfarce (FEAT-100) vale depois, como para qualquer site.
+ */
+const DOMAIN_NAME =
+  /^(?:[\p{L}\p{M}\p{N}-]+\.)+(?:[a-z]{2,}|xn--[a-z0-9-]+|(?:(?!\p{Script=Latin})[\p{L}\p{M}]){2,})(?::\d+)?(?:[/?#].*)?$/iu;
 const IPV4_ADDRESS = /^(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?(?:\/.*)?$/;
 const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 const LOCALHOST_WITH_PORT = /^localhost:\d+(?:\/|$)/i;
