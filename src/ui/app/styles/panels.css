@@ -307,6 +307,13 @@
 .tab-search-list li.selected {
   background: light-dark(#d5d9e2, #343b4d);
 }
+.tab-search-option {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
 .tab-search-icon {
   flex: none;
   width: 16px;

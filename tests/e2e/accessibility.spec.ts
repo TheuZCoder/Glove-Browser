@@ -40,6 +40,13 @@ async function auditMainScreens(ui: Page, pageUrl: string): Promise<void> {
   report['sugestões'] = await violations(ui);
   await ui.keyboard.press('Escape');
 
+  // FEAT-130: a lista da busca nas abas não pode ter controle dentro de uma opção.
+  await ui.getByRole('button', { name: 'Buscar nas abas (Ctrl+Shift+A)' }).click();
+  await expect(ui.getByRole('option', { name: /Inicio/ })).toBeVisible();
+  report['busca nas abas'] = await violations(ui);
+  await ui.keyboard.press('Escape');
+  await expect(ui.getByRole('dialog', { name: 'Buscar nas abas' })).toBeHidden();
+
   for (const name of ['Configurações', 'Histórico', 'Favoritos']) {
     await ui.getByRole('button', { name, exact: true }).click();
     await expect(ui.getByRole('main', { name })).toBeVisible();
