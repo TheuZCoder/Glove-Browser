@@ -298,7 +298,7 @@ Uma função nova e pequena por noite, pela rotina das 18:43. Numeração: FEAT-
 
 - [~] **P1** Aviso de endereço disfarçado: domínio com letras cirílicas ou gregas que imitam as latinas troca o cadeado pelo aviso "Disfarçado" (RF-PRV-26) · [FEAT-100](docs/spec/features/100-endereco-disfarcado.md)
 - [~] **P2** Mostrar em Unicode, na barra, os domínios internacionais legítimos (hoje em Punycode): latino com acento e um alfabeto só (cirílico, grego, árabe, hebraico, tailandês, devanágari, coreano, chinês/japonês); o resto fica em Punycode · [FEAT-100](docs/spec/features/100-endereco-disfarcado.md) §5.1
-- [ ] **P3** Aceitar nome internacional digitado sem `https://` (`münchen.de` hoje vira busca) · FEAT-100 §2
+- [~] **P3** Aceitar nome internacional digitado sem `https://` (`münchen.de` abre o site em vez de buscar) · [FEAT-100](docs/spec/features/100-endereco-disfarcado.md) §5.3
 - [~] **P2** Aviso de endereço disfarçado nas sugestões da barra (histórico, favoritos e abas abertas) · [FEAT-100](docs/spec/features/100-endereco-disfarcado.md) §5.2
 - [ ] **P3** Aviso de endereço disfarçado também nas páginas de histórico e de favoritos · FEAT-100 §2
 

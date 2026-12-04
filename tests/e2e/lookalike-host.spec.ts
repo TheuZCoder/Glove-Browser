@@ -1,9 +1,21 @@
+import type { Page } from '@playwright/test';
+import type { GloveAPI } from '../../src/contracts/glove-api';
 import { violations } from './axe-audit';
 import { expect, navigate, test } from './glove-app';
 
 // FEAT-100. Todo `*.test` aponta para o servidor local, inclusive os nomes em Punycode.
 const CYRILLIC_APPLE = 'xn--80ak6aa92e.test'; // аррӏе.test, todo em cirílico
 const MIXED_APPLE = 'www.xn--pple-43d.test'; // www.аpple.test, um "а" cirílico
+
+/** O endereço que a aba ativa pediu, mesmo que a carga ainda não tenha terminado. */
+function activeUrl(ui: Page): Promise<string | undefined> {
+  return ui.evaluate(async () => {
+    const { glove } = globalThis as unknown as { glove: GloveAPI };
+    const result = await glove.browser.getState();
+    if (!result.ok) return undefined;
+    return result.value.tabs.find(({ id }) => id === result.value.activeTabId)?.url;
+  });
+}
 
 test.use({
   pages: {
@@ -78,4 +90,18 @@ test('CA-08: a sugestão que leva ao domínio disfarçado mostra o aviso; a comu
   await expect(genuine).toHaveCount(1);
   await expect(genuine).not.toContainText('Disfarçado');
   expect(await violations(ui)).toEqual([]);
+});
+
+test('CA-09: nome internacional digitado sem https:// abre o site em vez de buscar', async ({
+  glove: { ui },
+  server,
+}) => {
+  const port = new URL(server.url('/')).port;
+  // Sem esquema, o Glove tenta HTTPS; o servidor de teste só fala HTTP, então basta ver o pedido.
+  await navigate(ui, `münchen.test:${port}/`);
+  await expect.poll(() => activeUrl(ui)).toBe(`https://xn--mnchen-3ya.test:${port}/`);
+
+  // Texto acentuado sem cara de domínio continua busca.
+  await navigate(ui, 'café com leite');
+  await expect.poll(() => activeUrl(ui)).toBe('https://duckduckgo.com/?q=caf%C3%A9%20com%20leite');
 });
