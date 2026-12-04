@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { GloveError, Result } from '../../../contracts/result';
 import type { TaskList, TaskRow, TaskTarget } from '../../../contracts/tasks';
 import { t } from '../../i18n';
 import { PageHead } from '../../shared/PageHead';
 import { useEscape } from '../../shared/use-escape';
-import { COMMUNICATION_ERROR, useGloveCall } from '../../shared/use-command';
+import { useGloveCall } from '../../shared/use-command';
+import { usePolledRead } from '../../shared/use-polled-read';
 import { formatCpu, formatMemory } from './task-format';
 
-/** Intervalo entre leituras. A página só pede números enquanto está aberta. */
+/** Intervalo entre leituras. A página só pede números enquanto está aberta e visível. */
 const REFRESH_MS = 2000;
 
 type TaskManagerPageProps = {
@@ -15,37 +16,18 @@ type TaskManagerPageProps = {
   onError: (error: GloveError) => void;
 };
 
+/** Lê a lista de tarefas; fora do componente para a referência não mudar a cada desenho. */
+const listTasks = () => window.glove.tasks.list();
+
 /**
  * Os números do gerenciador de tarefas, lidos de novo a cada `REFRESH_MS` enquanto a página
- * está aberta, e na hora depois de suspender ou fechar uma aba.
+ * está aberta e a janela visível (FEAT-129), e na hora depois de suspender ou fechar uma aba.
  */
 function useTaskList(onError: (error: GloveError) => void) {
-  const [list, setList] = useState<TaskList | null>(null);
   const call = useGloveCall(onError);
   /** Muda depois de suspender ou fechar, para ler os números de novo na hora. */
   const [version, setVersion] = useState(0);
-
-  useEffect(() => {
-    let current = true;
-    const read = () => {
-      window.glove.tasks.list().then(
-        (result) => {
-          if (!current) return;
-          if (result.ok) setList(result.value);
-          else onError(result.error);
-        },
-        () => {
-          if (current) onError(COMMUNICATION_ERROR);
-        },
-      );
-    };
-    read();
-    const timer = setInterval(read, REFRESH_MS);
-    return () => {
-      current = false;
-      clearInterval(timer);
-    };
-  }, [onError, version]);
+  const list = usePolledRead<TaskList>(listTasks, onError, REFRESH_MS, version);
 
   const act = async (request: Promise<Result<void>>) => {
     if ((await call(request)) !== null) setVersion((value) => value + 1);

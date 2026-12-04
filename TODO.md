@@ -262,6 +262,7 @@ Uma melhoria pequena por manhã, medida com o benchmark antes e depois. O que n�
 - [~] **P1** Sonda de fingerprinting só olha o WebGL quando a página cria um contexto: −22 MB com 30 abas, ~0,75 MB por aba (RNF-PERF-01) · [FEAT-082](docs/spec/features/082-sonda-webgl-sob-demanda.md)
 - [x] ~~Respostas de imagens, scripts e XHR sem passar pelo processo principal (`onHeadersReceived` só para documentos)~~: medido com a página de 300 imagens, CPU do principal e da rede no ruído (o JavaScript do Glove custa ~0,15 ms por pedido); descartado, ver `docs/benchmarks/README.md` (2026-11-29)
 - [~] **P2** Orçamento de CPU para de medir com a janela escondida e tudo congelado: processo principal 100 → 80 ms de CPU por minuto escondido (RNF-PERF-01) · [FEAT-126](docs/spec/features/126-orcamento-de-cpu-com-janela-escondida.md)
+- [~] **P2** Páginas internas (gerenciador de tarefas, conexões, rastreadores, permissões, abas guardadas) param de ler números com a janela escondida: com o gerenciador aberto e a janela escondida, principal 140 → 90 ms e interface 80 → 40 ms de CPU por minuto (RNF-PERF-01) · [FEAT-129](docs/spec/features/129-leituras-paradas-com-a-janela-escondida.md)
 
 ## Fase 16 — Rotina diária de aparência e acessibilidade (2026-11-28)
 

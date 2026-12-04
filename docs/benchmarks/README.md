@@ -161,6 +161,20 @@ npm run build && GLOVE_MEASURE=hidden xvfb-run -a npx playwright test -c playwri
 
 O que a medição mostrou: com a janela escondida e tudo congelado, o principal já fica quase parado (~0,15% de um núcleo). A thread do Node acorda ~0,3 vez por segundo (orçamento de CPU a cada 10 s, pressão de memória a cada 30 s); o resto é do próprio Chromium. Uma medição do orçamento custa ~0,6 ms com 10 abas.
 
+## Medido em 2026-12-04 (rotina diária de RAM e CPU)
+
+Mesmo tipo de contêiner, `develop` depois do PR #192. Medição nova, fora da suíte de sempre: [`hidden-panels.spec.ts`](../../tests/benchmark/hidden-panels.spec.ts) abre 10 abas e o gerenciador de tarefas (que lê os números a cada 2 s), esconde a janela e conta, num minuto parado, a CPU do processo principal e da interface:
+
+```sh
+npm run build && GLOVE_MEASURE=hidden-panels xvfb-run -a npx playwright test -c playwright.benchmark.config.ts hidden-panels
+```
+
+| Ideia | Resultado | Decisão |
+|---|---|---|
+| Leituras periódicas das páginas internas (gerenciador de tarefas, "O que o Glove enviou", "Quem te segue", diário de permissões, abas guardadas) só com a interface visível ([FEAT-129](../spec/features/129-leituras-paradas-com-a-janela-escondida.md)): a FEAT-103 congela as abas, mas a interface seguia lendo | 3 rodadas alternadas: principal 140 / 140 / 150 ms antes, 90 / 90 / 90 ms depois (mediana −36%); interface 70 / 80 / 80 ms antes, 40 / 50 / 30 ms depois (mediana 80 → 40 ms, −50%) | Adotado |
+
+Com a janela escondida e o gerenciador aberto, o principal volta ao ritmo de quando nenhuma página interna está aberta (~80–90 ms por minuto, FEAT-126). Memória: nada muda.
+
 ## Medido em 2026-11-29 (3ª rodada de propostas)
 
 Item 11 de [PROPOSTAS-RODADA-3.md](../PROPOSTAS-RODADA-3.md): a interface em Preact (`preact/compat` 11.2.0, por apelido no `electron.vite.config.ts`, sem mudar nenhum componente) contra o React 19 de sempre. O Glove abriu 7 vezes de cada jeito, num perfil novo e sem ferramenta conectada (`UnattachedGlove`). Em cada abertura, a medição esperou 5 s depois da interface aparecer e leu a memória de trabalho do processo da interface e o heap de JavaScript dela (`performance.memory`).
