@@ -51,6 +51,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # As listas já compiladas, como no instalador: sem elas, cada um dos ~200 Glove abertos
+      # baixava e compilava as listas na partida, e o Windows da CI ficava lento a ponto de
+      # páginas não abrirem nos 10 s dos testes.
+      - run: npm run filters:build
       - run: npm run build
       # O Ubuntu do runner barra o sandbox por namespace; sem o helper SUID (como o .deb instala),
       # a segunda instância do Glove aborta. O Playwright abre a primeira sem sandbox.
