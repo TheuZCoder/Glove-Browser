@@ -270,7 +270,8 @@ Uma melhoria pequena por tarde, com teste que trava a acessibilidade.
 - [~] **P1** Contraste do tema claro: texto digitado na busca da nova guia (era branco no branco) e cadeado HTTPS (1,7:1 → 5,4:1) (RNF-A11Y-03) · [FEAT-084](docs/spec/features/084-contraste-tema-claro.md)
 - [~] **P2** Anel de foco do teclado igual em todo controle: listas de escolha e áreas de texto ganham o anel azul da UI (RNF-A11Y-01) · [FEAT-101](docs/spec/features/101-foco-visivel.md)
 - [~] **P2** Alvos de clique de 24 px (fechar aba, alto-falante da aba, interruptores) e X da aba sem opacidade, 2,8:1 → 4,1:1 ou mais (RNF-A11Y-04) · [FEAT-127](docs/spec/features/127-alvos-de-clique.md)
-- [~] **P2** Leitor de tela anuncia quantos resultados a busca do histórico e a busca nas abas acharam (RNF-A11Y-02) · [FEAT-128](docs/spec/features/128-anuncio-dos-resultados.md)
+- [~] **P2** Leitor de tela anuncia quantos resultados a busca do histórico e a busca nas abas acharam (RNF-A11Y-02) · [FEAT-130](docs/spec/features/130-anuncio-dos-resultados.md)
+- [~] **P2** Alvos de 24 px dentro dos painéis: X dos painéis da barra (28 × 22), link do recibo de rastreio (15 px) e trilha dos favoritos (23 px) (RNF-A11Y-04) · [FEAT-129](docs/spec/features/129-alvos-nos-paineis.md)
 
 ## Fase 17 — Propostas de melhorias (2026-11-28)
 
@@ -299,7 +300,7 @@ Uma função nova e pequena por noite, pela rotina das 18:43. Numeração: FEAT-
 
 - [~] **P1** Aviso de endereço disfarçado: domínio com letras cirílicas ou gregas que imitam as latinas troca o cadeado pelo aviso "Disfarçado" (RF-PRV-26) · [FEAT-100](docs/spec/features/100-endereco-disfarcado.md)
 - [~] **P2** Mostrar em Unicode, na barra, os domínios internacionais legítimos (hoje em Punycode): latino com acento e um alfabeto só (cirílico, grego, árabe, hebraico, tailandês, devanágari, coreano, chinês/japonês); o resto fica em Punycode · [FEAT-100](docs/spec/features/100-endereco-disfarcado.md) §5.1
-- [ ] **P3** Aceitar nome internacional digitado sem `https://` (`münchen.de` hoje vira busca) · FEAT-100 §2
+- [~] **P3** Aceitar nome internacional digitado sem `https://` (`münchen.de` virava busca) · [FEAT-100](docs/spec/features/100-endereco-disfarcado.md) §5.3
 - [~] **P2** Aviso de endereço disfarçado nas sugestões da barra (histórico, favoritos e abas abertas) · [FEAT-100](docs/spec/features/100-endereco-disfarcado.md) §5.2
 - [ ] **P3** Aviso de endereço disfarçado também nas páginas de histórico e de favoritos · FEAT-100 §2
 

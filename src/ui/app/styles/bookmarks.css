@@ -44,6 +44,7 @@
   color: light-dark(#4c5670, #8f99b3);
 }
 .history-tools .bookmarks-crumb {
+  min-height: 24px;
   color: light-dark(#161b29, #d5dbea);
   background: transparent;
   border: 0;

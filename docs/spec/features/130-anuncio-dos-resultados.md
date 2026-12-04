@@ -1,9 +1,9 @@
-# FEAT-128 — Leitor de tela anuncia quantos resultados a busca achou
+# FEAT-130 — Leitor de tela anuncia quantos resultados a busca achou
 
 | Campo | Valor |
 |---|---|
 | **Status** | Em homologação |
-| **Branch** | `feature/128-anuncio-dos-resultados` |
+| **Branch** | `feature/130-anuncio-dos-resultados` |
 | **Requisitos** | RNF-A11Y-02 |
 | **Pilar principal** | Recursos (acessibilidade da interface) |
 | **Fase do TODO** | Fase 16 |

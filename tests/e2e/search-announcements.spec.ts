@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, navigate, test } from './glove-app';
 
-// FEAT-128: quem usa leitor de tela ouve quantos resultados a busca achou, sem sair do campo.
+// FEAT-130: quem usa leitor de tela ouve quantos resultados a busca achou, sem sair do campo.
 test.use({
   pages: {
     '/gatos': '<title>Gatos pretos</title>gatos',
