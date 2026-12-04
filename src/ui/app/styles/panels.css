@@ -199,9 +199,17 @@
   margin-top: 3px;
 }
 .popover-head button {
+  /* 28 px: o X de 16 px ganha área de clique acima dos 24 px da WCAG 2.5.8 (FEAT-129). */
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   color: light-dark(#283146, #b9c2d7);
   margin-left: auto;
   border: 0;
+  border-radius: 6px;
   background: none;
 }
 .popover-shield {
