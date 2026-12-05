@@ -6,6 +6,7 @@ import type { TrackerReport } from './trackers';
 import type { SyncStatus } from './sync';
 import type { BackupExportResult, BackupImportResult } from './backup';
 import type { ForgetSitesAfter, ForgottenSitesReport } from './forgotten-sites';
+import type { ArchiveIdleTabsAfter } from './idle-tabs';
 import type { PermissionDiary } from './permission-diary';
 import type { TabFossil } from './fossil';
 import type { SavedTabGroup, SavedTabsResult } from './saved-tabs';
@@ -159,6 +160,7 @@ export type GloveAPI = {
     setClearOnExit(settings: ClearOnExitSettings): Promise<Result<void>>;
     /** Faxina dos sites esquecidos (FEAT-108); `null` desliga. */
     setForgetSitesAfter(days: ForgetSitesAfter): Promise<Result<void>>;
+    setArchiveIdleTabsAfter(days: ArchiveIdleTabsAfter): Promise<Result<void>>;
     /** Grava a lista inteira de atalhos de busca do usuário (FEAT-117). */
     setSearchShortcuts(shortcuts: SearchShortcut[]): Promise<Result<void>>;
     forgottenSites(): Promise<Result<ForgottenSitesReport>>;

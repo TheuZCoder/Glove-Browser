@@ -58,6 +58,8 @@ const SAVED: Omit<Preferences, 'version'> = {
   searchShortcuts: [
     { keyword: 'dic', name: 'Dicio', url: 'https://www.dicio.com.br/pesquisa.php?q=%s' },
   ],
+  // Ainda sem arquivo de teste salvo nesta versão: só confere que entra com o padrão.
+  archiveIdleTabsAfter: null,
 };
 
 /**
@@ -92,6 +94,7 @@ const ADDED_IN: Record<keyof typeof SAVED, number> = {
   forgetSitesAfter: 24,
   autoMiniPlayer: 25,
   searchShortcuts: 26,
+  archiveIdleTabsAfter: 27,
 };
 
 function expectedFor(version: number): Preferences {

@@ -437,7 +437,8 @@ async function start(): Promise<void> {
   });
   permissions.start(preferences.sitePermissions);
   scheduleFilterUpdates();
-  const saved = preferences.restoreSession ? sessionRepository.load() : [];
+  // As abas paradas há dias vão para "Abas guardadas" em vez de voltar à barra (FEAT-135).
+  const saved = savedTabs.sessionToRestore(preferences, sessionRepository);
   // Aberto por um link de fora: só a janela dele, sem uma normal vazia ao lado.
   if (saved.length === 0 && !externalLinks.opensWindow(process.argv)) openBrowserWindow('normal');
   for (const window of saved) openBrowserWindow('normal', window);

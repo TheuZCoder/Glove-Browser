@@ -138,6 +138,7 @@ const api: GloveAPI = {
     setSecureDns: (secureDns) => invoke(InvokeChannel.setSecureDns, secureDns),
     setClearOnExit: (settings) => invoke(InvokeChannel.setClearOnExit, settings),
     setForgetSitesAfter: (days) => invoke(InvokeChannel.setForgetSitesAfter, days),
+    setArchiveIdleTabsAfter: (days) => invoke(InvokeChannel.setArchiveIdleTabsAfter, days),
     setSearchShortcuts: (shortcuts) => invoke(InvokeChannel.setSearchShortcuts, shortcuts),
     forgottenSites: () => invoke(InvokeChannel.forgottenSites),
     setAppearance: (appearance) => invoke(InvokeChannel.setAppearance, appearance),

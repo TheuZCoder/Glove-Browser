@@ -1,8 +1,11 @@
 import { join } from 'node:path';
 import { app } from 'electron';
 import { EventChannel } from '../../contracts/channels';
+import { archiveIdleTabs } from '../application/idle-tab-archive';
 import type { Logger } from '../application/ports';
-import { tabsToSave } from '../domain/saved-tabs/saved-tabs';
+import type { Preferences } from '../domain/preferences';
+import type { SavedWindow } from '../domain/session/saved-session';
+import { tabsToSave, type TabToSave } from '../domain/saved-tabs/saved-tabs';
 import { SqliteSavedTabsRepository } from '../infrastructure/storage/sqlite-saved-tabs-repository';
 import type { IpcHandlers, IpcSender } from '../ipc/router';
 import { showInUi, type BrowserRuntime } from './runtime';
@@ -37,6 +40,28 @@ function lazyRepository(logger: Logger) {
 }
 
 /**
+ * Ao abrir, com "Reabrir as abas" ligado: as janelas da sessão sem as abas paradas, que vão para
+ * a lista num grupo (FEAT-135). Desligado, nada é lido; sem aba parada, o arquivo nem abre.
+ */
+function idleTabsArchive(store: () => SqliteSavedTabsRepository | null) {
+  const archive = (tabs: readonly TabToSave[]): boolean => {
+    const target = store();
+    return target?.isOpen === true && target.save(tabs, Date.now()) >= tabs.length;
+  };
+  return (
+    preferences: Pick<Preferences, 'restoreSession' | 'archiveIdleTabsAfter'>,
+    session: { load: () => SavedWindow[] },
+  ): SavedWindow[] =>
+    preferences.restoreSession
+      ? archiveIdleTabs(session.load(), {
+          afterDays: preferences.archiveIdleTabsAfter,
+          now: Date.now(),
+          save: archive,
+        })
+      : [];
+}
+
+/**
  * "Guardar as abas desta janela" (FEAT-120): as abas saem da barra e da memória e viram linhas
  * num arquivo, lido só quando a página da lista abre. Só as janelas normais guardam.
  */
@@ -55,6 +80,8 @@ export function createSavedTabs({ runtimeOf, isVault, logger }: SavedTabsDepende
     return count;
   };
 
+  const sessionToRestore = idleTabsArchive(store);
+
   const showList = (runtime: BrowserRuntime) => {
     showInUi(runtime, EventChannel.openSavedTabs);
   };
@@ -67,6 +94,7 @@ export function createSavedTabs({ runtimeOf, isVault, logger }: SavedTabsDepende
 
   return {
     close,
+    sessionToRestore,
     saveAndShow,
     handlers: (): Pick<
       IpcHandlers,

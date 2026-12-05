@@ -8,13 +8,14 @@ import {
 
 const tab = (
   url: string,
-  extra: Partial<{ isNewTab: boolean; active: boolean; pinned: boolean }> = {},
+  extra: Partial<{ isNewTab: boolean; active: boolean; pinned: boolean; usedAt: number }> = {},
 ) => ({
   url,
   title: url,
   isNewTab: false,
   active: false,
   pinned: false,
+  usedAt: 0,
   ...extra,
 });
 
@@ -24,8 +25,8 @@ describe('savedWindowOf', () => {
       savedWindowOf([tab('https://a.example/', { pinned: true }), tab('https://b.example/')]),
     ).toEqual({
       tabs: [
-        { url: 'https://a.example/', title: 'https://a.example/', pinned: true },
-        { url: 'https://b.example/', title: 'https://b.example/' },
+        { url: 'https://a.example/', title: 'https://a.example/', pinned: true, usedOn: 0 },
+        { url: 'https://b.example/', title: 'https://b.example/', usedOn: 0 },
       ],
       active: 0,
     });
@@ -41,8 +42,8 @@ describe('savedWindowOf', () => {
       ]),
     ).toEqual({
       tabs: [
-        { url: 'https://a.example/', title: 'https://a.example/' },
-        { url: 'https://b.example/', title: 'https://b.example/' },
+        { url: 'https://a.example/', title: 'https://a.example/', usedOn: 0 },
+        { url: 'https://b.example/', title: 'https://b.example/', usedOn: 0 },
       ],
       active: 1,
     });
@@ -116,5 +117,28 @@ describe('parseSavedSession', () => {
     expect(windows[0]).toEqual({ tabs: [{ url: 'https://a.example/', title: '' }], active: 0 });
     expect(windows).toHaveLength(MAX_SAVED_WINDOWS - 1);
     expect(windows[1]?.tabs).toHaveLength(MAX_SAVED_TABS);
+  });
+});
+
+describe('dia em que a aba esteve na frente (FEAT-135)', () => {
+  const DAY = 86_400_000;
+
+  it('CA-05: grava o dia, não a hora: trocar de aba no mesmo dia não muda a sessão', () => {
+    const at = (usedAt: number) =>
+      savedWindowOf([tab('https://a.example/', { usedAt })])?.tabs[0]?.usedOn;
+    expect(at(20_000 * DAY + 1)).toBe(20_000);
+    expect(at(20_000 * DAY + DAY - 1)).toBe(20_000);
+    expect(at(20_001 * DAY)).toBe(20_001);
+  });
+
+  it('lê o dia salvo e ignora o que não é um dia válido', () => {
+    const read = (usedOn: unknown) =>
+      parseSavedSession({
+        version: 1,
+        windows: [{ active: 0, tabs: [{ url: 'https://a.example/', title: 'A', usedOn }] }],
+      })[0]?.tabs[0]?.usedOn;
+    expect(read(20_000)).toBe(20_000);
+    expect(read(undefined)).toBeUndefined();
+    for (const bad of [-1, 1.5, '20000', 2_000_000]) expect(read(bad)).toBeUndefined();
   });
 });

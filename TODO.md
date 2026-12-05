@@ -344,7 +344,7 @@ Os 12 itens de [docs/PROPOSTAS-RODADA-4.md](docs/PROPOSTAS-RODADA-4.md), todos p
 - [~] **P2** Dica da aba: título, site e memória com o mouse ou o foco, e "Suspender" na dica e no menu da aba (RF-RES-19) · [FEAT-118](docs/spec/features/118-dica-da-aba.md)
 - [~] **P1** Sites de golpe e malware: "Site perigoso" com a lista do URLhaus e de phishing conferida no computador, num índice de 1,2 MB (RF-ADB-11, ADR-0021) · [FEAT-119](docs/spec/features/119-sites-perigosos.md)
 - [~] **P2** Guardar as abas da janela numa lista (Ctrl+Shift+G ou menu da aba) e abrir uma, todas ou apagar depois (RF-RES-20) · [FEAT-120](docs/spec/features/120-guardar-abas.md)
-- [ ] **P3** Arquivar sozinho as abas paradas há mais de N dias, desligado por padrão · FEAT-120 §2
+- [~] **P3** Guardar sozinho as abas paradas: ao abrir, com "Reabrir as abas" ligado, as restauradas que não foram para a frente há 7 ou 30 dias vão para "Abas guardadas"; desligado por padrão, nada residente (RF-RES-23) · [FEAT-135](docs/spec/features/135-arquivar-abas-paradas.md)
 - [~] **P1** Vídeos e posts incorporados só carregam ao clicar: um processo a menos por quadro de fora, e o serviço só sabe da visita se o usuário carregar (RF-RES-21) · [FEAT-121](docs/spec/features/121-incorporados-ao-clicar.md)
 - [~] **P1** Vídeo pelo decodificador da placa: AV1 ou VP9 que iriam para o processador "não tocam" e o site escolhe o formato da placa; falta medir no Windows (RF-RES-22) · [FEAT-122](docs/spec/features/122-video-pela-placa.md)
 - [~] **P2** Duas abas lado a lado: Ctrl+clique ou menu da aba, divisória que se arrasta, a barra vale para a metade com foco (RF-NAV-41) · [FEAT-123](docs/spec/features/123-tela-dividida.md)

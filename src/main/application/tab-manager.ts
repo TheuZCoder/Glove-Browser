@@ -27,6 +27,7 @@ import { pageToolsOf, type PageTools } from './tab-page-tools';
 import {
   backFromDownload,
   goInHistory,
+  keepUsedDays,
   leaveFront,
   reloadTab,
   setNetworkCut,
@@ -206,7 +207,7 @@ export class TabManager {
 
   /** As abas com página web desta janela, para restaurar ao iniciar (FEAT-024). */
   sessionWindow(): SavedWindow | null {
-    return sessionWindowOf(this.tabs, this.activeTabId);
+    return sessionWindowOf(this.tabs, this.activeTabId, this.now());
   }
 
   /**
@@ -224,6 +225,8 @@ export class TabManager {
     const target = created[saved.active] ?? created.at(-1);
     if (!target) return;
     this.activate(target.id);
+    // Depois de criar todas: cada aba nova tirava a anterior da frente e zerava a data (FEAT-135).
+    keepUsedDays(created, saved, target);
     if (target.suspended) void this.loader.wake(target);
     this.options.onChange();
   }

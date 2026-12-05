@@ -19,7 +19,7 @@ Quem junta 40 abas "para ler depois" paga por elas em memória e em atenção. S
 **Objetivo:** Ctrl+Shift+G (ou "Guardar as abas desta janela" no menu da aba) guarda as abas da janela num grupo, fecha todas e mostra a página "Abas guardadas". Nela, cada grupo tem "Abrir todas" e "Apagar o grupo", e cada aba abre ou sai da lista sozinha. Abrir tira da lista e põe a aba esperando na barra, com o título guardado, sem carregar até o usuário ir para ela (FEAT-102).
 
 **Fora de escopo (etapa 2, PR à parte):**
-- Arquivar sozinho as abas paradas há mais de N dias (desligado por padrão).
+- Arquivar sozinho as abas paradas há mais de N dias (desligado por padrão): feito no [FEAT-135](135-arquivar-abas-paradas.md).
 - Dar nome aos grupos e reordenar.
 
 ## 4. Critérios de aceite

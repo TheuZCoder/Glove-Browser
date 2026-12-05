@@ -8,6 +8,7 @@ import {
 } from '../../../contracts/settings';
 import { t } from '../../i18n';
 import { SiteList } from '../../shared/SiteList';
+import { ArchiveIdleTabs } from './ArchiveIdleTabs';
 import { Choice } from './Choice';
 import { RadioGroup } from './RadioGroup';
 import type { SettingsActions } from './SettingsPage';
@@ -246,6 +247,10 @@ export function StartupSection({ settings, onSetRestoreSession }: SectionProps) 
         hint={<small>{text.restoreHint}</small>}
         checked={settings.restoreSession}
         onChange={onSetRestoreSession}
+      />
+      <ArchiveIdleTabs
+        archiveIdleTabsAfter={settings.archiveIdleTabsAfter}
+        enabled={settings.restoreSession}
       />
     </section>
   );

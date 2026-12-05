@@ -6,6 +6,7 @@ import { MAX_KEEP_SITE_INPUT_LENGTH, MAX_KEEP_SITES } from './clear-on-exit';
 import { MAX_HISTORY_QUERY_LENGTH } from './history';
 import { MAX_BACKUP_PASSWORD_LENGTH, MIN_BACKUP_PASSWORD_LENGTH } from './backup';
 import { FORGET_SITES_CHOICES } from './forgotten-sites';
+import { ARCHIVE_IDLE_TABS_CHOICES } from './idle-tabs';
 import { MAX_SUGGESTION_QUERY_LENGTH } from './suggestions';
 import {
   MAX_SEARCH_SHORTCUT_NAME,
@@ -118,6 +119,7 @@ export const invokeInputSchemas = {
   'settings:set-less-motion': v.boolean(),
   'settings:set-auto-mini-player': v.boolean(),
   'settings:set-forget-sites-after': v.nullable(v.picklist(FORGET_SITES_CHOICES)),
+  'settings:set-archive-idle-tabs-after': v.nullable(v.picklist(ARCHIVE_IDLE_TABS_CHOICES)),
   // O domínio confere cada atalho (FEAT-117); aqui só forma, tamanho e quantidade.
   'settings:set-search-shortcuts': v.pipe(
     v.array(

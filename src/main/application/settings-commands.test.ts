@@ -11,6 +11,7 @@ import {
   setForceDarkPages,
   setLessMotion,
   setForgetSitesAfter,
+  setArchiveIdleTabsAfter,
   setResourceProfile,
   setRestoreSession,
   setAutoUpdate,
@@ -144,6 +145,17 @@ describe('aparência (FEAT-065)', () => {
     await setLessMotion(deps, true);
     expect(current().lessMotion).toBe(true);
     expect(publish).toHaveBeenCalledOnce();
+  });
+});
+
+describe('abas paradas guardadas ao abrir (FEAT-135)', () => {
+  it('CA-06: grava o prazo e avisa as janelas', async () => {
+    const { deps, current, publish } = setup();
+    await setArchiveIdleTabsAfter(deps, 30);
+    expect(current().archiveIdleTabsAfter).toBe(30);
+    await setArchiveIdleTabsAfter(deps, null);
+    expect(current().archiveIdleTabsAfter).toBeNull();
+    expect(publish).toHaveBeenCalledTimes(2);
   });
 });
 

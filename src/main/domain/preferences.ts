@@ -27,8 +27,13 @@ import {
   isForgetSitesAfter,
   type ForgetSitesAfter,
 } from '../../contracts/forgotten-sites';
+import {
+  DEFAULT_ARCHIVE_IDLE_TABS_AFTER,
+  isArchiveIdleTabsAfter,
+  type ArchiveIdleTabsAfter,
+} from '../../contracts/idle-tabs';
 
-export const PREFERENCES_VERSION = 26;
+export const PREFERENCES_VERSION = 27;
 
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
@@ -85,6 +90,8 @@ export type Preferences = {
   autoMiniPlayer: boolean;
   /** Atalhos de busca criados pelo usuário (FEAT-117). Desde a versão 26. */
   searchShortcuts: readonly SearchShortcut[];
+  /** Ao abrir, abas restauradas paradas há tantos dias vão para a lista; `null` desligado (FEAT-135). Desde a versão 27. */
+  archiveIdleTabsAfter: ArchiveIdleTabsAfter;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -116,6 +123,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   forgetSitesAfter: DEFAULT_FORGET_SITES_AFTER,
   autoMiniPlayer: true,
   searchShortcuts: [],
+  archiveIdleTabsAfter: DEFAULT_ARCHIVE_IDLE_TABS_AFTER,
 };
 
 export type ParsedPreferences =
@@ -200,6 +208,10 @@ const FIELDS: { [K in FieldKey]: Field<Preferences[K]> } = {
   searchShortcuts: {
     since: 26,
     read: (value) => (Array.isArray(value) ? normalizeSearchShortcuts(value) : REJECT),
+  },
+  archiveIdleTabsAfter: {
+    since: 27,
+    read: (value) => (isArchiveIdleTabsAfter(value) ? value : REJECT),
   },
 };
 

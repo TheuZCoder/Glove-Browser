@@ -25,10 +25,14 @@ export function tabStates(tabs: readonly TabRecord[], options: TabManagerOptions
   );
 }
 
-/** As abas com página web da janela, para restaurar ao iniciar (FEAT-024), fixadas também. */
+/**
+ * As abas com página web da janela, para restaurar ao iniciar (FEAT-024), fixadas também, com o
+ * dia em que cada uma esteve na frente (FEAT-135): a da frente está em uso agora.
+ */
 export function sessionWindowOf(
   tabs: readonly TabRecord[],
   activeId: number | null,
+  now: number,
 ): SavedWindow | null {
   return savedWindowOf(
     tabs.map((tab) => ({
@@ -37,6 +41,7 @@ export function sessionWindowOf(
       isNewTab: tab.isNewTab,
       active: tab.id === activeId,
       pinned: tab.pinned,
+      usedAt: tab.id === activeId ? now : tab.inactiveSince,
     })),
   );
 }
