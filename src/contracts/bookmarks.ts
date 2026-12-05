@@ -1,3 +1,5 @@
+import type { LookalikeHost } from './browser-state';
+
 /** Favoritos (FEAT-020, RF-DAT-02). Ficam só neste computador. */
 export type BookmarkKind = 'folder' | 'bookmark';
 
@@ -9,6 +11,8 @@ export type BookmarkNode = {
   title: string;
   /** Só nos favoritos; `null` nas pastas. */
   url: string | null;
+  /** Só quando o domínio imita outro (FEAT-100 §5.4); a página mostra o aviso no lugar dele. */
+  lookalike?: LookalikeHost;
 };
 
 export type CreateBookmarkFolderInput = { parentId: number | null; title: string };

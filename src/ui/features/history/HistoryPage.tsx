@@ -6,6 +6,7 @@ import { t } from '../../i18n';
 import { PageHead } from '../../shared/PageHead';
 import { useEscape } from '../../shared/use-escape';
 import { hostOf } from '../../shared/host-of';
+import { LookalikeWarning } from '../../shared/LookalikeWarning';
 import { useGloveCall } from '../../shared/use-command';
 import { daysAgo, groupByDay } from './history-days';
 import { useHistorySearch } from './use-history-search';
@@ -161,7 +162,12 @@ function HistoryItem({
         }}
       >
         <span className="history-title">{title}</span>
-        <small>{hostOf(entry.url)}</small>
+        {/* FEAT-100: o domínio em Punycode não diz nada; o aviso diz que é disfarce. */}
+        {entry.lookalike ? (
+          <LookalikeWarning lookalike={entry.lookalike} />
+        ) : (
+          <small>{hostOf(entry.url)}</small>
+        )}
       </button>
       <button
         type="button"

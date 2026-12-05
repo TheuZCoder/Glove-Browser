@@ -1,3 +1,5 @@
+import type { LookalikeHost } from './browser-state';
+
 /** Uma página do histórico local (FEAT-019). Só existe neste computador. */
 export type HistoryEntry = {
   id: number;
@@ -5,6 +7,8 @@ export type HistoryEntry = {
   title: string;
   /** Última visita, em ms desde 1970. */
   visitedAt: number;
+  /** Só quando o domínio imita outro (FEAT-100 §5.4); a página mostra o aviso no lugar dele. */
+  lookalike?: LookalikeHost;
 };
 
 /**
