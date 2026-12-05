@@ -75,7 +75,8 @@ try {
 
   const extracted = join(work, 'extracted');
   mkdirSync(extracted);
-  execFileSync('tar', ['-xzf', archive, '-C', extracted]);
+  // Caminhos relativos: o tar GNU do Git Bash (CI do Windows) lê "C:\\..." como servidor remoto.
+  execFileSync('tar', ['-xzf', 'bundle.tar.gz', '-C', 'extracted'], { cwd: work });
 
   rmSync(OUTPUT, { recursive: true, force: true });
   mkdirSync(OUTPUT, { recursive: true });
