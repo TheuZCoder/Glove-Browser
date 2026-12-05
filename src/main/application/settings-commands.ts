@@ -3,6 +3,7 @@ import type { ProxySettings } from '../../contracts/proxy';
 import type { SecureDnsSettings } from '../../contracts/secure-dns';
 import type { ClearOnExitSettings } from '../../contracts/clear-on-exit';
 import type { ForgetSitesAfter } from '../../contracts/forgotten-sites';
+import type { ArchiveIdleTabsAfter } from '../../contracts/idle-tabs';
 import { keepSitesOf } from '../domain/clear-on-exit';
 import type { Appearance, ResourceProfile, SearchEngineId } from '../../contracts/settings';
 import { GloveFailure } from '../domain/glove-failure';
@@ -264,6 +265,16 @@ export async function setForgetSitesAfter(
   forgetSitesAfter: ForgetSitesAfter,
 ): Promise<void> {
   const saving = savePreferences(deps, { forgetSitesAfter });
+  deps.publish();
+  await saving;
+}
+
+/** O prazo só vale na próxima abertura do Glove: é quando as abas restauradas são conferidas (FEAT-135). */
+export async function setArchiveIdleTabsAfter(
+  deps: SettingsDependencies,
+  archiveIdleTabsAfter: ArchiveIdleTabsAfter,
+): Promise<void> {
+  const saving = savePreferences(deps, { archiveIdleTabsAfter });
   deps.publish();
   await saving;
 }

@@ -3,6 +3,7 @@ import { planFind } from '../domain/find/find-in-page';
 import { historyTitle, historyUrl } from '../domain/history';
 import { isSafeWebUrl } from '../domain/navigation';
 import { isPageFailure } from '../domain/page-failure';
+import { startOfDay, type SavedWindow } from '../domain/session/saved-session';
 import { DEFAULT_ZOOM, stepZoom, type SiteZoomStore } from '../domain/zoom/site-zoom';
 import type { HistoryRepository, TabView } from './ports';
 import { liveView, type TabRecord } from './tab-record';
@@ -29,6 +30,21 @@ export function endFind(tab: TabRecord): void {
 export function leaveFront(tab: TabRecord, now: number): void {
   tab.inactiveSince = now;
   endFind(tab);
+}
+
+/**
+ * As abas restauradas voltam com o dia em que estiveram na frente (FEAT-135): reabrir o Glove
+ * não conta como usar a aba. A da frente está em uso agora e fica como está.
+ */
+export function keepUsedDays(
+  created: readonly TabRecord[],
+  saved: SavedWindow,
+  front: TabRecord,
+): void {
+  created.forEach((tab, index) => {
+    const usedOn = saved.tabs[index]?.usedOn;
+    if (tab !== front && usedOn !== undefined) tab.inactiveSince = startOfDay(usedOn);
+  });
 }
 
 /**

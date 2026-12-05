@@ -2,6 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { MAX_CLOSED_TABS } from './tab-manager';
 import { setup } from './tab-manager.fixtures';
 
+const DAY = 86_400_000;
+const TODAY = 20_000;
+const NOW = TODAY * DAY + 3_600_000;
+
 describe('TabManager: sessão, abas fechadas, histórico e favoritos', () => {
   describe('restaurar sessão (FEAT-024)', () => {
     const saved = {
@@ -45,14 +49,31 @@ describe('TabManager: sessão, abas fechadas, histórico e favoritos', () => {
     });
 
     it('guarda só as páginas web da janela', async () => {
-      const { manager } = setup();
+      const { manager } = setup({ now: () => NOW });
       manager.open('a.example');
       await Promise.resolve();
       manager.open();
       expect(manager.sessionWindow()).toEqual({
-        tabs: [{ url: 'https://a.example/', title: 'a.example' }],
+        tabs: [{ url: 'https://a.example/', title: 'a.example', usedOn: TODAY }],
         active: 0,
       });
+    });
+
+    it('CA-05 (FEAT-135): a aba restaurada mantém o dia em que foi usada; a da frente é hoje', () => {
+      const { manager } = setup({ now: () => NOW });
+      manager.restore({
+        tabs: [
+          { url: 'https://a.example/', title: 'A', usedOn: TODAY - 12 },
+          { url: 'https://b.example/', title: 'B', usedOn: TODAY - 3 },
+          { url: 'https://c.example/', title: 'C' },
+        ],
+        active: 1,
+      });
+      expect(manager.sessionWindow()?.tabs.map(({ usedOn }) => usedOn)).toEqual([
+        TODAY - 12,
+        TODAY,
+        TODAY,
+      ]);
     });
   });
 

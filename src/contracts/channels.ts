@@ -16,6 +16,7 @@ import type { TrackerReport } from './trackers';
 import type { SyncStatus } from './sync';
 import type { BackupExportResult, BackupImportResult } from './backup';
 import type { ForgetSitesAfter, ForgottenSitesReport } from './forgotten-sites';
+import type { ArchiveIdleTabsAfter } from './idle-tabs';
 import type { PermissionDiary } from './permission-diary';
 import type { TabFossil } from './fossil';
 import type { SavedTabGroup, SavedTabsResult } from './saved-tabs';
@@ -96,6 +97,7 @@ export const InvokeChannel = {
   setSecureDns: 'settings:set-secure-dns',
   setClearOnExit: 'settings:set-clear-on-exit',
   setForgetSitesAfter: 'settings:set-forget-sites-after',
+  setArchiveIdleTabsAfter: 'settings:set-archive-idle-tabs-after',
   setSearchShortcuts: 'settings:set-search-shortcuts',
   forgottenSites: 'settings:forgotten-sites',
   setAppearance: 'settings:set-appearance',
@@ -224,6 +226,7 @@ export type InvokeContract = {
   'settings:set-secure-dns': { input: SecureDnsSettings; output: void };
   'settings:set-clear-on-exit': { input: ClearOnExitSettings; output: void };
   'settings:set-forget-sites-after': { input: ForgetSitesAfter; output: void };
+  'settings:set-archive-idle-tabs-after': { input: ArchiveIdleTabsAfter; output: void };
   'settings:set-search-shortcuts': { input: SearchShortcut[]; output: void };
   'settings:forgotten-sites': { input: undefined; output: ForgottenSitesReport };
   'settings:set-appearance': { input: Appearance; output: void };

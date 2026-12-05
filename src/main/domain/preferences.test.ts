@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
 
 const CURRENT = {
-  version: 26,
+  version: 27,
   adblockEnabled: false,
   protectionExceptions: ['a.com'],
   filterUpdatesEnabled: false,
@@ -30,6 +30,7 @@ const CURRENT = {
   forgetSitesAfter: 90,
   autoMiniPlayer: true,
   searchShortcuts: [],
+  archiveIdleTabsAfter: null,
 };
 
 /** Arquivo antigo migrado: o que veio dele, mais o padrão dos campos novos. */
@@ -93,6 +94,17 @@ describe('parsePreferences', () => {
       preferences: CURRENT,
     });
     expect(parsePreferences({ ...CURRENT, forgetSitesAfter: 15 }).status).toBe('invalid');
+  });
+
+  it('guarda o prazo das abas paradas e migra a versão 26 desligado (FEAT-135)', () => {
+    expect(
+      parsePreferences({ ...CURRENT, archiveIdleTabsAfter: 7 }).preferences.archiveIdleTabsAfter,
+    ).toBe(7);
+    expect(parsePreferences({ ...CURRENT, version: 26, archiveIdleTabsAfter: 7 })).toEqual({
+      status: 'migrated',
+      preferences: CURRENT,
+    });
+    expect(parsePreferences({ ...CURRENT, archiveIdleTabsAfter: 3 }).status).toBe('invalid');
   });
 
   it('guarda o modo mini automático e migra a versão 24 com ele ligado (FEAT-125)', () => {

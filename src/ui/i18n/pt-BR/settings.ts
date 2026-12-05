@@ -49,7 +49,8 @@ export const settings = {
         'tema escuro claro modo noturno dark cores sistema escurecer sites animações movimento gif acessibilidade',
       video:
         'vídeo youtube modo mini flutuante picture-in-picture pip janela pequena por cima jogos canto da tela',
-      startup: 'iniciar abrir restaurar sessão abas da última vez',
+      startup:
+        'iniciar abrir restaurar sessão abas da última vez guardar paradas arquivar esquecidas',
       downloads: 'baixar arquivos pasta salvar onde',
       sync: 'sincronizar sincronização pasta syncthing onedrive google drive dois computadores favoritos',
       backup:
@@ -196,6 +197,11 @@ export const settings = {
       restore: 'Reabrir as abas da última vez',
       restoreHint:
         'Só as abas das janelas normais, nunca as privadas. Elas carregam quando você as abre.',
+      archiveIdle: 'Guardar as abas paradas',
+      archiveIdleHint:
+        'Ao abrir o Glove, as abas que você não abre há esse tempo vão para "Abas guardadas" (Ctrl+Shift+G) em vez de voltar para a barra. A aba da frente e as fixadas sempre voltam. Vale só com "Reabrir as abas da última vez" ligado.',
+      archiveIdleChoice: (days: number | null) =>
+        days === null ? 'Nunca' : `Paradas há ${String(days)} dias`,
     },
     updates: {
       title: 'Atualizações',

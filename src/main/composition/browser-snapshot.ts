@@ -60,6 +60,7 @@ export function browserSnapshot(
       secureDns: preferences.secureDns,
       clearOnExit: preferences.clearOnExit,
       forgetSitesAfter: preferences.forgetSitesAfter,
+      archiveIdleTabsAfter: preferences.archiveIdleTabsAfter,
       searchShortcuts: preferences.searchShortcuts,
       cpuUnlimitedSites: preferences.cpuUnlimitedSites,
       learnedFingerprinters: preferences.learnedFingerprinters,
