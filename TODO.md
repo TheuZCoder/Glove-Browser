@@ -279,6 +279,7 @@ Uma melhoria pequena por tarde, com teste que trava a acessibilidade.
 - [~] **P2** Alvos de 24 px dentro dos painéis: X dos painéis da barra (28 × 22), link do recibo de rastreio (15 px) e trilha dos favoritos (23 px) (RNF-A11Y-04) · [FEAT-129](docs/spec/features/129-alvos-nos-paineis.md)
 - [~] **P2** Busca nas abas: X fora da opção da lista (axe `nested-interactive`) e Delete fecha a aba escolhida pelo teclado (RNF-A11Y-01, RNF-A11Y-02) · [FEAT-130](docs/spec/features/130-busca-nas-abas-teclado.md)
 - [~] **P2** Alto contraste do Windows: interruptores, opção escolhida, aba atual e item atual visíveis nas cores do sistema; interruptor não encolhe ao lado de texto longo (RNF-A11Y-05) · [FEAT-132](docs/spec/features/132-alto-contraste.md)
+- [~] **P2** Foco do teclado continua na lista depois de apagar ou abrir uma linha no histórico e nas abas guardadas; lista vazia leva o foco ao aviso (RNF-A11Y-01) · [FEAT-134](docs/spec/features/134-foco-depois-de-apagar.md)
 
 ## Fase 17 — Propostas de melhorias (2026-11-28)
 

@@ -8,6 +8,7 @@ import { useEscape } from '../../shared/use-escape';
 import { hostOf } from '../../shared/host-of';
 import { LookalikeWarning } from '../../shared/LookalikeWarning';
 import { useGloveCall } from '../../shared/use-command';
+import { useFocusAfterRemoval } from '../../shared/use-focus-after-removal';
 import { daysAgo, groupByDay } from './history-days';
 import { useHistorySearch } from './use-history-search';
 
@@ -30,12 +31,13 @@ export function HistoryPage({ isPrivate, onClose, onOpen, onError }: HistoryPage
   const history = useHistorySearch(query, useGloveCall(onError));
   const { entries } = history;
   const days = useMemo(() => groupByDay(entries), [entries]);
+  const { containerRef, mark } = useFocusAfterRemoval<HTMLDivElement>(entries);
 
   useEscape(onClose);
 
   return (
     <main className="settings-page history-page" aria-labelledby="history-title">
-      <div className="settings-content">
+      <div className="settings-content" ref={containerRef}>
         <PageHead id="history-title" title={text.title} closeLabel={text.close} onClose={onClose} />
         <p className="history-note">{isPrivate ? text.privateNote : text.localNote}</p>
 
@@ -56,7 +58,10 @@ export function HistoryPage({ isPrivate, onClose, onOpen, onError }: HistoryPage
           </label>
           <ClearHistory
             available={entries.length > 0 && !query}
-            onClear={() => void history.clear()}
+            onClear={(pressed) => {
+              mark(pressed, 'remove');
+              void history.clear();
+            }}
           />
         </div>
         <span role="status" className="visually-hidden">
@@ -64,7 +69,9 @@ export function HistoryPage({ isPrivate, onClose, onOpen, onError }: HistoryPage
         </span>
 
         {history.loaded && entries.length === 0 && (
-          <p className="settings-empty">{query ? text.noResults : text.empty}</p>
+          <p className="settings-empty" tabIndex={-1} data-empty-focus>
+            {query ? text.noResults : text.empty}
+          </p>
         )}
         {days.map((day) => {
           const label = text.day(day.start, daysAgo(day.start, openedAt));
@@ -77,7 +84,10 @@ export function HistoryPage({ isPrivate, onClose, onOpen, onError }: HistoryPage
                     key={entry.id}
                     entry={entry}
                     onOpen={onOpen}
-                    onRemove={(id) => void history.remove(id)}
+                    onRemove={(id, pressed) => {
+                      mark(pressed);
+                      void history.remove(id);
+                    }}
                   />
                 ))}
               </ul>
@@ -98,7 +108,13 @@ export function HistoryPage({ isPrivate, onClose, onOpen, onError }: HistoryPage
  * "Apagar histórico", com a confirmação no lugar do botão. O botão só aparece quando há o que
  * apagar e nenhuma busca; a confirmação já aberta continua até a resposta.
  */
-function ClearHistory({ available, onClear }: { available: boolean; onClear: () => void }) {
+function ClearHistory({
+  available,
+  onClear,
+}: {
+  available: boolean;
+  onClear: (pressed: HTMLElement) => void;
+}) {
   const text = t.history;
   const [confirming, setConfirming] = useState(false);
   if (!confirming) {
@@ -121,9 +137,9 @@ function ClearHistory({ available, onClear }: { available: boolean; onClear: () 
       <button
         type="button"
         className="danger"
-        onClick={() => {
+        onClick={(event) => {
           setConfirming(false);
-          onClear();
+          onClear(event.currentTarget);
         }}
       >
         {text.confirmClear}
@@ -147,7 +163,7 @@ function HistoryItem({
 }: {
   entry: HistoryEntry;
   onOpen: (url: string) => void;
-  onRemove: (id: number) => void;
+  onRemove: (id: number, pressed: HTMLElement) => void;
 }) {
   const title = entry.title || entry.url;
   return (
@@ -173,8 +189,9 @@ function HistoryItem({
         type="button"
         className="icon-button"
         aria-label={t.history.remove(title)}
-        onClick={() => {
-          onRemove(entry.id);
+        data-row-focus="remove"
+        onClick={(event) => {
+          onRemove(entry.id, event.currentTarget);
         }}
       >
         <Trash2 size={15} />
