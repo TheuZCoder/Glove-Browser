@@ -6,6 +6,15 @@ on:
   push:
     tags: ['v*.*.*']
   workflow_dispatch:
+    inputs:
+      publicar:
+        description: 'Anexar os instaladores à release da versão do package.json (vX.Y.Z), que já precisa existir'
+        type: boolean
+        default: false
+      pre_lancamento:
+        description: 'A release é um pré-lançamento (o electron-builder só anexa numa release do mesmo tipo)'
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -39,11 +48,14 @@ jobs:
       - run: npm run tor:fetch
         shell: bash
       - run: npm run build
-      # Rodado à mão (workflow_dispatch), só gera os arquivos para baixar; com tag, publica no rascunho.
+      # Com tag, publica no rascunho. Rodado à mão, só gera os arquivos para baixar, ou, com
+      # "publicar", anexa na release que já existe (ex.: um pré-lançamento criado na página).
       - name: Empacotar
-        run: npx electron-builder ${{ matrix.targets }} --publish ${{ startsWith(github.ref, 'refs/tags/') && 'always' || 'never' }}
+        run: npx electron-builder ${{ matrix.targets }} --publish ${{ (startsWith(github.ref, 'refs/tags/') || inputs.publicar) && 'always' || 'never' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # O electron-builder lê EP_PRE_RELEASE no lugar do `releaseType: draft` do package.json.
+          EP_PRE_RELEASE: ${{ inputs.publicar && inputs.pre_lancamento && 'true' || '' }}
           # Assinatura (RF-UPD-02) entra quando houver certificado: CSC_LINK e CSC_KEY_PASSWORD.
       - uses: actions/upload-artifact@v7
         with:
