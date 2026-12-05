@@ -7,7 +7,7 @@ import type { ProtectionScope } from './application/ports';
 import { HttpExceptions } from './domain/https-first';
 import { savePreferences, type PreferencesStore } from './application/save-preferences';
 import type { SettingsDependencies } from './application/settings-commands';
-import { StatePublisher } from './application/state-publisher';
+import { StatePublisher, type PublishUrgency } from './application/state-publisher';
 import { applySecureDns } from './infrastructure/electron/secure-dns';
 import { DEFAULT_PREFERENCES, type Preferences } from './domain/preferences';
 import type { KeyInput } from './domain/shortcuts';
@@ -216,8 +216,8 @@ function openBrowserWindow(
       customFilters,
     }),
   });
-  const onChange = () => {
-    publisher.schedule();
+  const onChange = (urgency?: PublishUrgency) => {
+    publisher.schedule(urgency);
     if (scope === 'normal') sessionSaver.schedule();
     resources.reschedule();
     vault.syncWindow(runtime);

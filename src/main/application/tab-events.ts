@@ -5,6 +5,7 @@ import { faviconCandidate } from '../domain/favicon/favicon';
 import { pageGoneKind } from '../domain/page-failure';
 import { rememberBlockedPopup } from '../domain/popups/popup-policy';
 import type { PopupAcceptor, TabViewEvents } from './ports';
+import type { PublishUrgency } from './state-publisher';
 import type { TabHost } from './tab-host';
 import type { TabLoader } from './tab-loader';
 import { recordTitle, recordVisit, restoreZoom, syncUrl } from './tab-page';
@@ -23,15 +24,15 @@ export type TabEventsDeps = {
 };
 
 /** Aplica uma mudança na aba, se ela ainda existir, e avisa a UI. */
-type WithTab = (update: (tab: TabRecord) => void) => () => void;
+type WithTab = (update: (tab: TabRecord) => void, urgency?: PublishUrgency) => () => void;
 
 /** Os eventos da página de uma aba, separados por grupo. */
 export function tabViewEvents(id: number, deps: TabEventsDeps): TabViewEvents {
-  const withTab: WithTab = (update) => () => {
+  const withTab: WithTab = (update, urgency) => () => {
     const tab = deps.host.find(id);
     if (!tab) return;
     update(tab);
-    deps.host.refresh();
+    deps.host.refresh(urgency);
   };
   return {
     ...loadEvents(deps, withTab),
@@ -45,6 +46,24 @@ export function tabViewEvents(id: number, deps: TabEventsDeps): TabViewEvents {
   };
 }
 
+/**
+ * Trocas de título mais próximas que isso são uma rajada (FEAT-133): um chat que pisca
+ * "(1) Nova mensagem", um cronômetro ou um letreiro no título. A primeira troca chega à UI no
+ * próximo quadro; as seguintes da rajada vão juntas, no máximo uma vez por segundo.
+ */
+export const TITLE_BURST_MS = 1000;
+
+/** Pressa de cada troca de título da página, pelo tempo desde a anterior. */
+export function titleUrgencyOf(now: () => number): () => PublishUrgency {
+  let lastChangeAt = Number.NEGATIVE_INFINITY;
+  return () => {
+    const at = now();
+    const urgency = at - lastChangeAt < TITLE_BURST_MS ? 'background' : 'interaction';
+    lastChangeAt = at;
+    return urgency;
+  };
+}
+
 /** Título, carregamento e falha de carregamento. */
 function loadEvents(
   { host, loader }: TabEventsDeps,
@@ -53,12 +72,13 @@ function loadEvents(
   TabViewEvents,
   'onTitleChanged' | 'onLoadingStarted' | 'onLoadingStopped' | 'onNavigated' | 'onLoadFailed'
 > {
+  const titleUrgency = titleUrgencyOf(() => host.now());
   return {
     onTitleChanged: (title) => {
       withTab((tab) => {
         tab.title = title.trim();
         recordTitle(tab, host.options.history);
-      })();
+      }, titleUrgency())();
     },
     onLoadingStarted: withTab((tab) => {
       tab.isLoading = true;

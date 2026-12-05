@@ -203,6 +203,19 @@ npm run build && GLOVE_MEASURE=blocked-burst xvfb-run -a npx playwright test -c 
 
 Sem a página de rastreadores, as 30 abas paradas gastam 20 ms no principal e 0 na interface. Cada envio custa à interface ~5–8 ms, quase tudo do Chromium redesenhando e recebendo o estado, não do JavaScript.
 
+## Medido em 2026-12-05 (rotina diária de RAM e CPU)
+
+Mesmo tipo de contêiner, `develop` depois do PR #205. Medição nova, fora da suíte de sempre: [`title-changes.spec.ts`](../../tests/benchmark/title-changes.spec.ts) abre uma página que troca o próprio título 10 vezes por segundo (como um chat que pisca, um placar ou um letreiro) e conta, em 20 s parado, a CPU do processo principal e da interface:
+
+```sh
+npm run build && GLOVE_MEASURE=titles xvfb-run -a npx playwright test -c playwright.benchmark.config.ts title-changes
+```
+
+| Ideia | Resultado | Decisão |
+|---|---|---|
+| Trocas de título em rajada (menos de 1 s depois da anterior) vão à interface com urgência `background`, no máximo uma vez por segundo; a primeira segue em um quadro ([FEAT-133](../spec/features/133-titulo-que-muda-sem-parar.md)) | 3 rodadas: principal 190 / 170 / 180 ms antes, 130 / 100 / 90 ms depois (mediana 180 → 100, −44%); interface 500 / 490 / 530 ms antes, 60 / 60 / 60 ms depois (mediana 500 → 60, −88%) | Adotado |
+| Além disso, não gravar no histórico os títulos da rajada | Principal 80 / 80 / 80 ms (~0,1 ms por gravação no SQLite) | Descartado: perderia o último título da rajada, ou exigiria gravar depois com mais estado |
+
 ## Medido em 2026-11-29 (3ª rodada de propostas)
 
 Item 11 de [PROPOSTAS-RODADA-3.md](../PROPOSTAS-RODADA-3.md): a interface em Preact (`preact/compat` 11.2.0, por apelido no `electron.vite.config.ts`, sem mudar nenhum componente) contra o React 19 de sempre. O Glove abriu 7 vezes de cada jeito, num perfil novo e sem ferramenta conectada (`UnattachedGlove`). Em cada abertura, a medição esperou 5 s depois da interface aparecer e leu a memória de trabalho do processo da interface e o heap de JavaScript dela (`performance.memory`).

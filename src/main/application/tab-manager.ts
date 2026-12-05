@@ -80,9 +80,9 @@ export class TabManager {
       options,
       find: (id) => this.find(id),
       isActive: (tab) => this.isFront(tab.id),
-      refresh: () => {
+      refresh: (urgency) => {
         this.syncVisibility();
-        options.onChange();
+        options.onChange(urgency);
       },
       now: () => this.now(),
     };
