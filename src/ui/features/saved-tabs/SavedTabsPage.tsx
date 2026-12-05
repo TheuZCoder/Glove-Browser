@@ -6,6 +6,7 @@ import { t } from '../../i18n';
 import { PageHead } from '../../shared/PageHead';
 import { hostOf } from '../../shared/host-of';
 import { useEscape } from '../../shared/use-escape';
+import { useFocusAfterRemoval } from '../../shared/use-focus-after-removal';
 import { usePolledRead } from '../../shared/use-polled-read';
 
 /** Outra janela pode guardar ou abrir abas; relê de vez em quando, só com a página aberta. */
@@ -28,6 +29,7 @@ export function SavedTabsPage({ isPrivate, onClose, onError }: SavedTabsPageProp
   const text = t.savedTabs;
   const [version, setVersion] = useState(0);
   const groups = usePolledRead<SavedTabGroup[]>(listSavedTabs, onError, REFRESH_MS, version);
+  const { containerRef, mark } = useFocusAfterRemoval<HTMLDivElement>(groups);
 
   // Ctrl+Shift+G com a lista já aberta guarda mais abas: lê de novo.
   useEffect(
@@ -40,17 +42,20 @@ export function SavedTabsPage({ isPrivate, onClose, onError }: SavedTabsPageProp
 
   useEscape(onClose);
 
-  const act = (call: Promise<{ ok: true } | { ok: false; error: GloveError }>) => {
+  /** Abre ou apaga abas; `pressed` diz para onde o foco vai quando a linha sair (FEAT-134). */
+  const act: TabAction = (kind, tabIds, pressed) => {
+    mark(pressed, kind);
+    const call =
+      kind === 'open' ? window.glove.savedTabs.open(tabIds) : window.glove.savedTabs.remove(tabIds);
     void call.then((result) => {
       if (!result.ok) onError(result.error);
       setVersion((value) => value + 1);
     });
   };
-  const ids = (tabs: readonly SavedTab[]) => tabs.map(({ id }) => id);
 
   return (
     <main className="settings-page history-page saved-tabs-page" aria-labelledby="saved-tabs-title">
-      <div className="settings-content">
+      <div className="settings-content" ref={containerRef}>
         <PageHead
           id="saved-tabs-title"
           title={text.title}
@@ -58,52 +63,64 @@ export function SavedTabsPage({ isPrivate, onClose, onError }: SavedTabsPageProp
           onClose={onClose}
         />
         <p className="history-note">{isPrivate ? text.privateNote : text.note}</p>
-        {groups?.length === 0 && <p className="settings-empty">{text.empty}</p>}
-        {groups?.map((group) => {
-          const label = text.group(group.savedAt, group.tabs.length);
-          return (
-            <section key={group.id} aria-label={label}>
-              <div className="saved-tabs-head">
-                <h2>{label}</h2>
-                <button
-                  type="button"
-                  aria-label={text.openAllLabel(label)}
-                  onClick={() => {
-                    act(window.glove.savedTabs.open(ids(group.tabs)));
-                  }}
-                >
-                  {text.openAll}
-                </button>
-                <button
-                  type="button"
-                  className="secondary"
-                  aria-label={text.removeAllLabel(label)}
-                  onClick={() => {
-                    act(window.glove.savedTabs.remove(ids(group.tabs)));
-                  }}
-                >
-                  {text.removeAll}
-                </button>
-              </div>
-              <ul className="settings-list history-list">
-                {group.tabs.map((tab) => (
-                  <SavedTabItem
-                    key={tab.id}
-                    tab={tab}
-                    onOpen={() => {
-                      act(window.glove.savedTabs.open([tab.id]));
-                    }}
-                    onRemove={() => {
-                      act(window.glove.savedTabs.remove([tab.id]));
-                    }}
-                  />
-                ))}
-              </ul>
-            </section>
-          );
-        })}
+        {groups?.length === 0 && (
+          <p className="settings-empty" tabIndex={-1} data-empty-focus>
+            {text.empty}
+          </p>
+        )}
+        {groups?.map((group) => (
+          <SavedTabGroupSection key={group.id} group={group} act={act} />
+        ))}
       </div>
     </main>
+  );
+}
+
+type TabAction = (kind: 'open' | 'remove', tabIds: number[], pressed: HTMLElement) => void;
+
+function SavedTabGroupSection({ group, act }: { group: SavedTabGroup; act: TabAction }) {
+  const text = t.savedTabs;
+  const label = text.group(group.savedAt, group.tabs.length);
+  const ids = group.tabs.map(({ id }) => id);
+  return (
+    <section aria-label={label}>
+      <div className="saved-tabs-head">
+        <h2>{label}</h2>
+        <button
+          type="button"
+          aria-label={text.openAllLabel(label)}
+          onClick={(event) => {
+            act('open', ids, event.currentTarget);
+          }}
+        >
+          {text.openAll}
+        </button>
+        <button
+          type="button"
+          className="secondary"
+          aria-label={text.removeAllLabel(label)}
+          onClick={(event) => {
+            act('remove', ids, event.currentTarget);
+          }}
+        >
+          {text.removeAll}
+        </button>
+      </div>
+      <ul className="settings-list history-list">
+        {group.tabs.map((tab) => (
+          <SavedTabItem
+            key={tab.id}
+            tab={tab}
+            onOpen={(pressed) => {
+              act('open', [tab.id], pressed);
+            }}
+            onRemove={(pressed) => {
+              act('remove', [tab.id], pressed);
+            }}
+          />
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -113,8 +130,8 @@ function SavedTabItem({
   onRemove,
 }: {
   tab: SavedTab;
-  onOpen: () => void;
-  onRemove: () => void;
+  onOpen: (pressed: HTMLElement) => void;
+  onRemove: (pressed: HTMLElement) => void;
 }) {
   const title = tab.title || tab.url;
   return (
@@ -124,7 +141,15 @@ function SavedTabItem({
       ) : (
         <Globe2 className="saved-tab-icon" size={16} aria-hidden="true" />
       )}
-      <button type="button" className="history-open" title={tab.url} onClick={onOpen}>
+      <button
+        type="button"
+        className="history-open"
+        title={tab.url}
+        data-row-focus="open"
+        onClick={(event) => {
+          onOpen(event.currentTarget);
+        }}
+      >
         <span className="history-title">{title}</span>
         <small>{hostOf(tab.url)}</small>
       </button>
@@ -132,7 +157,10 @@ function SavedTabItem({
         type="button"
         className="icon-button"
         aria-label={t.savedTabs.remove(title)}
-        onClick={onRemove}
+        data-row-focus="remove"
+        onClick={(event) => {
+          onRemove(event.currentTarget);
+        }}
       >
         <Trash2 size={15} />
       </button>
