@@ -4,6 +4,7 @@ import type { MediaCaptureKind } from '../../contracts/permissions';
 import type { HttpExceptions } from '../domain/https-first';
 import type { SiteZoomStore } from '../domain/zoom/site-zoom';
 import type { HistoryRepository, Logger, TabSurface } from './ports';
+import type { PublishUrgency } from './state-publisher';
 
 export type TabManagerOptions = {
   surface: TabSurface;
@@ -11,7 +12,8 @@ export type TabManagerOptions = {
   maxTabs: number;
   /** Aguardado antes de cada navegação; usado para não abrir páginas antes do bloqueador. */
   beforeNavigate: () => Promise<void>;
-  onChange: () => void;
+  /** Algo mudou nas abas; `background` pode esperar até 1 s junto com outras mudanças. */
+  onChange: (urgency?: PublishUrgency) => void;
   now?: () => number;
   /** Endereço de busca do buscador escolhido, terminando no parâmetro da consulta (FEAT-008). */
   searchUrl?: () => string;
