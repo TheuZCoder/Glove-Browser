@@ -1,6 +1,9 @@
+import type { SearchShortcut } from './search-shortcuts';
 import type { PermissionKind } from './permissions';
 import type { ProxySettings } from './proxy';
 import type { ClearOnExitSettings } from './clear-on-exit';
+import type { ForgetSitesAfter } from './forgotten-sites';
+import type { ArchiveIdleTabsAfter } from './idle-tabs';
 import type { SecureDnsSettings } from './secure-dns';
 
 /** Buscadores oferecidos (RF-NAV-10, D-07). A ordem é a da tela de escolha. */
@@ -78,6 +81,12 @@ export type SettingsState = {
   secureDns: SecureDnsSettings;
   /** Limpar ao sair (FEAT-046). */
   clearOnExit: ClearOnExitSettings;
+  /** Faxina dos sites esquecidos: dias sem visita até apagar; `null` desligada (FEAT-108). */
+  forgetSitesAfter: ForgetSitesAfter;
+  /** Ao abrir, abas restauradas paradas há tantos dias vão para a lista; `null` desligado (FEAT-135). */
+  archiveIdleTabsAfter: ArchiveIdleTabsAfter;
+  /** Atalhos de busca criados pelo usuário (FEAT-117); os do Glove estão no contrato. */
+  searchShortcuts: readonly SearchShortcut[];
   /** Sites liberados do orçamento de CPU, em ordem alfabética (FEAT-053). */
   cpuUnlimitedSites: readonly string[];
   /** Domínios que o detector de fingerprinting aprendeu e bloqueia (FEAT-057). */
@@ -86,10 +95,26 @@ export type SettingsState = {
   quarantineExternalLinks: boolean;
   /** Sites em modo cofre, em ordem alfabética (FEAT-060). */
   vaultSites: readonly string[];
+  /** Sites com JavaScript desligado, em ordem alfabética (FEAT-093). */
+  scriptsOffSites: readonly string[];
+  /** Corretor ortográfico do sistema ligado (FEAT-099). */
+  spellcheck: boolean;
+  /** O sistema tem corretor próprio (Windows, macOS); no Linux a opção nem aparece. */
+  spellcheckAvailable: boolean;
   /** Tema da interface e dos sites (FEAT-065). */
   appearance: Appearance;
   /** Preferência salva: escurecer sites que não têm modo escuro (FEAT-065). */
   forceDarkPages: boolean;
   /** O que vale nesta execução: a opção do Chromium só muda ao reiniciar. */
   forceDarkPagesNow: boolean;
+  /** Preferência salva: menos animações nos sites (FEAT-107). */
+  lessMotion: boolean;
+  /** O que vale nesta execução: também só muda ao reiniciar. */
+  lessMotionNow: boolean;
+  /** Na bateria, o Equilíbrio usa as regras do Economia (FEAT-080). */
+  batterySaver: boolean;
+  /** O vídeo que está tocando flutua sozinho ao trocar de aba, minimizar ou ir para outro programa (FEAT-125). */
+  autoMiniPlayer: boolean;
+  /** A economia na bateria está valendo agora (o computador está fora da tomada). */
+  batterySavingNow: boolean;
 };

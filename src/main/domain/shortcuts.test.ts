@@ -34,6 +34,8 @@ describe('commandForKey', () => {
     [key({ key: 'd', control: true }), 'toggle-bookmark'],
     [key({ key: 'O', control: true, shift: true }), 'open-bookmarks'],
     [key({ key: 'Escape', shift: true }), 'open-task-manager'],
+    [key({ key: 'G', control: true, shift: true }), 'save-tabs'],
+    [key({ key: 'A', control: true, shift: true }), 'open-tab-search'],
     [key({ key: '=', control: true }), 'zoom-in'],
     [key({ key: '+', control: true, shift: true }), 'zoom-in'],
     [key({ key: '+', control: true }), 'zoom-in'],
@@ -41,6 +43,20 @@ describe('commandForKey', () => {
     [key({ key: '0', control: true }), 'zoom-reset'],
     [key({ key: 'X', control: true, shift: true }), 'toggle-network-cut'],
     [key({ key: 'P', alt: true, shift: true }), 'toggle-presenting'],
+    [key({ key: 'm', control: true }), 'toggle-mute'],
+    [key({ key: 'r', control: true, alt: true }), 'open-reader'],
+    [key({ key: 'R', control: true, shift: true }), 'reload-ignoring-cache'],
+    [key({ key: 'F5' }), 'reload'],
+    [key({ key: 'F5', control: true }), 'reload-ignoring-cache'],
+    [key({ key: 'F5', shift: true }), 'reload-ignoring-cache'],
+    [key({ key: 'Escape' }), 'stop-loading'],
+    [key({ key: 'Escape', shift: true }), 'open-task-manager'],
+    [key({ key: 'F11' }), 'toggle-fullscreen'],
+    [key({ key: '1', control: true }), 'select-tab-1'],
+    [key({ key: '8', meta: true }), 'select-tab-8'],
+    [key({ key: '9', control: true }), 'select-last-tab'],
+    [key({ key: 'p', control: true }), 'print-page'],
+    [key({ key: 's', control: true }), 'save-page'],
   ] as const)('mapeia o atalho %o para %s', (input, command) => {
     expect(commandForKey(input)).toBe(command);
   });
@@ -50,6 +66,10 @@ describe('commandForKey', () => {
     expect(commandForKey(key({ key: 'ArrowLeft', control: true }))).toBeNull();
     // Tab sozinho continua mudando o foco.
     expect(commandForKey(key({ key: 'Tab' }))).toBeNull();
+  });
+
+  it('Ctrl+Alt não casa com o atalho só de Ctrl (FEAT-086)', () => {
+    expect(commandForKey(key({ key: 't', control: true, alt: true }))).toBeNull();
   });
 
   it('diferencia atalhos com e sem Shift', () => {

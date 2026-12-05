@@ -3,8 +3,9 @@ import { planFind } from '../domain/find/find-in-page';
 import { historyTitle, historyUrl } from '../domain/history';
 import { isSafeWebUrl } from '../domain/navigation';
 import { isPageFailure } from '../domain/page-failure';
+import { startOfDay, type SavedWindow } from '../domain/session/saved-session';
 import { DEFAULT_ZOOM, stepZoom, type SiteZoomStore } from '../domain/zoom/site-zoom';
-import type { HistoryRepository } from './ports';
+import type { HistoryRepository, TabView } from './ports';
 import { liveView, type TabRecord } from './tab-record';
 
 /** Onde as visitas da janela são registradas; as janelas privadas não têm. */
@@ -20,6 +21,30 @@ export function endFind(tab: TabRecord): void {
   if (tab.findText !== null) liveView(tab)?.stopFind();
   tab.findText = null;
   tab.find = null;
+}
+
+/**
+ * A aba saiu da frente: conta o tempo em segundo plano (FEAT-007) e fecha a busca, que é da aba
+ * que estava na frente.
+ */
+export function leaveFront(tab: TabRecord, now: number): void {
+  tab.inactiveSince = now;
+  endFind(tab);
+}
+
+/**
+ * As abas restauradas voltam com o dia em que estiveram na frente (FEAT-135): reabrir o Glove
+ * não conta como usar a aba. A da frente está em uso agora e fica como está.
+ */
+export function keepUsedDays(
+  created: readonly TabRecord[],
+  saved: SavedWindow,
+  front: TabRecord,
+): void {
+  created.forEach((tab, index) => {
+    const usedOn = saved.tabs[index]?.usedOn;
+    if (tab !== front && usedOn !== undefined) tab.inactiveSince = startOfDay(usedOn);
+  });
 }
 
 /**
@@ -44,9 +69,12 @@ export function findInTab(
 
 /**
  * A navegação virou download (FEAT-016): a aba volta para a página que a view ainda mostra,
- * ou para a nova guia, sem página de erro.
+ * ou para a nova guia, sem página de erro. `false` sem página viva.
  */
-export function backFromDownload(tab: TabRecord, current: string): void {
+export function backFromDownload(tab: TabRecord): boolean {
+  const view = liveView(tab);
+  if (!view) return false;
+  const current = view.currentUrl();
   tab.downloading = true;
   tab.error = null;
   tab.isLoading = false;
@@ -58,6 +86,7 @@ export function backFromDownload(tab: TabRecord, current: string): void {
     if (tab.beforeLoad?.url === current) tab.title = tab.beforeLoad.title;
     tab.url = current;
   }
+  return true;
 }
 
 /** Copia para a aba o endereço que a página mostra agora, se for web. */
@@ -101,6 +130,22 @@ export function setNetworkCut(tab: TabRecord, cut: boolean): boolean {
   return true;
 }
 
+/**
+ * Silencia ou devolve o som da aba (FEAT-077); vale também para as próximas páginas dela. Devolve
+ * `false` se a aba não existe.
+ */
+export function toggleMuted(tab: TabRecord | undefined): boolean {
+  if (!tab) return false;
+  tab.muted = !tab.muted;
+  liveView(tab)?.setAudioMuted(tab.muted);
+  return true;
+}
+
+/** A view nova da aba (primeira página, aba acordada) nasce silenciada se a aba estava. */
+export function applyMuted(tab: TabRecord, view: TabView): void {
+  if (tab.muted) view.setAudioMuted(true);
+}
+
 /** Antes de uma navegação pedida pelo usuário pelo Glove, a rede volta (FEAT-054). */
 export function restoreNetwork(tab: TabRecord): void {
   if (!tab.networkCut) return;
@@ -119,16 +164,21 @@ export function goInHistory(tab: TabRecord | undefined, step: 1 | -1): boolean {
 }
 
 /** Recarrega a aba; a cópia de uma aba suspensa acorda a página de verdade (FEAT-052). */
-export function reloadTab(tab: TabRecord, wake: (tab: TabRecord) => void): void {
+export function reloadTab(
+  tab: TabRecord,
+  wake: (tab: TabRecord) => void,
+  ignoringCache = false,
+): void {
   if (tab.isNewTab) return;
-  if (tab.suspended) {
+  // A aba de fundo que espera (FEAT-102) também acorda: carrega pela primeira vez.
+  if (tab.suspended || tab.waitingUrl !== null) {
     wake(tab);
     return;
   }
   restoreNetwork(tab);
   // A página caiu ou travou: só um processo novo a traz de volta (FEAT-044).
   if (tab.error && isPageFailure(tab.error.kind)) tab.view?.recover();
-  else tab.view?.reload();
+  else tab.view?.reload(ignoringCache);
 }
 
 /** Aplica o zoom na aba e na página dela, se estiver aberta (FEAT-022). */
@@ -163,4 +213,15 @@ export function restoreZoom(tab: TabRecord, siteZoom: SiteZoomStore | undefined)
   if (site === null) return;
   const factor = siteZoom?.get(site) ?? DEFAULT_ZOOM;
   if (factor !== tab.zoom || factor !== DEFAULT_ZOOM) applyZoom(tab, factor);
+}
+
+/**
+ * Tira da aba o pedido de abrir outro aplicativo e devolve o endereço dele (FEAT-012). Outro
+ * `promptId` (pedido antigo ou de outra aba) é ignorado e devolve `null`.
+ */
+export function takeExternalPrompt(tab: TabRecord | undefined, promptId: number): string | null {
+  const prompt = tab?.externalPrompt;
+  if (!tab || prompt?.id !== promptId) return null;
+  tab.externalPrompt = null;
+  return prompt.url;
 }

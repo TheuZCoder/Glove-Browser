@@ -104,10 +104,30 @@
 .history-list .history-open small {
   margin-top: 1px;
 }
+/* FEAT-100: o aviso de disfarce no lugar do domínio, um pouco menor que o da barra. */
+.history-list .history-open .address-lookalike {
+  margin-top: 2px;
+  font-size: 11px;
+}
 .history-list .icon-button {
   width: 30px;
   height: 30px;
   padding: 0;
   border: 0;
   background: transparent;
+}
+
+/* Abas guardadas (FEAT-120): o título do grupo com "Abrir todas" e "Apagar o grupo" ao lado. */
+.saved-tabs-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.saved-tabs-head h2 {
+  margin-right: auto;
+}
+.saved-tab-icon {
+  flex: none;
+  color: light-dark(#5b6378, #9aa3b8);
 }

@@ -6,6 +6,7 @@ import {
   type HistoryEntry,
   type HistorySearchInput,
   type HistorySearchResult,
+  type TopSite,
 } from '../../../contracts/history';
 import type { HistoryRepository, Logger } from '../../application/ports';
 import { siteOf } from '../../domain/blocker/site';
@@ -24,6 +25,7 @@ const SCHEMA = `
     visit_count INTEGER NOT NULL DEFAULT 1
   );
   CREATE INDEX IF NOT EXISTS pages_last_visit ON pages (last_visit);
+  CREATE TABLE IF NOT EXISTS hidden_top_sites (site TEXT PRIMARY KEY);
 `;
 
 type Statements = {
@@ -147,11 +149,48 @@ export class SqliteHistoryRepository implements HistoryRepository {
     this.write((statements) => statements.remove.run(id));
   }
 
+  /**
+   * Os sites com mais visitas desde `since` (FEAT-096), menos os que o usuário tirou. Cada um
+   * abre na origem da página mais visitada dele.
+   */
+  topSites(since: number, limit: number): TopSite[] {
+    const database = this.database;
+    if (!database) return [];
+    try {
+      // Com um só MAX(), o SQLite tira `url` da linha que tem o máximo.
+      const rows = database
+        .prepare(
+          `SELECT glove_site(url) AS site, url, MAX(visit_count), SUM(visit_count) AS visits
+           FROM pages
+           WHERE last_visit >= ? AND (url LIKE 'https://%' OR url LIKE 'http://%')
+           GROUP BY site
+           HAVING site IS NOT NULL AND site NOT IN (SELECT site FROM hidden_top_sites)
+           ORDER BY visits DESC, MAX(last_visit) DESC LIMIT ?`,
+        )
+        .all(since, limit) as { site: string; url: string }[];
+      return rows.map(({ site, url }) => ({ site, url: `${new URL(url).origin}/` }));
+    } catch (error) {
+      this.options.logger.error('Glove: falha ao ler os mais visitados.', error);
+      return [];
+    }
+  }
+
+  hideTopSite(site: string): void {
+    const database = this.database;
+    if (!database) return;
+    try {
+      database.prepare('INSERT OR IGNORE INTO hidden_top_sites (site) VALUES (?)').run(site);
+    } catch (error) {
+      this.options.logger.error('Glove: falha ao tirar dos mais visitados.', error);
+    }
+  }
+
   clear(): void {
     const database = this.database;
     if (!database) return;
     try {
       database.exec('DELETE FROM pages');
+      database.exec('DELETE FROM hidden_top_sites');
       // Tira do disco o que foi apagado: o diário (WAL) e as páginas livres do arquivo.
       database.exec('PRAGMA wal_checkpoint(TRUNCATE)');
       database.exec('VACUUM');

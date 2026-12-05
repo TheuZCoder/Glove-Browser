@@ -2,6 +2,7 @@ import type { BlockCategory } from '../../contracts/block-count';
 import type { BookmarkNode } from '../../contracts/bookmarks';
 import type { TabFossil } from '../../contracts/fossil';
 import type { TrackerSighting } from '../../contracts/trackers';
+import type { MiniPlayerState } from '../../contracts/mini-player';
 import type { PermissionUse } from '../../contracts/permission-diary';
 import type { ImportedBookmark } from '../domain/bookmarks/netscape-html';
 import type { HistorySearchInput, HistorySearchResult } from '../../contracts/history';
@@ -38,9 +39,10 @@ export type TabViewEvents = {
   /**
    * A página abriu uma janela nova logo depois de um gesto do usuário (clique, tecla), como
    * `target=_blank` ou `window.open` (FEAT-009). A URL já foi validada. Devolve quem recebe o
-   * conteúdo do pop-up numa aba nova, ou `null` se não cabe mais aba.
+   * conteúdo do pop-up numa aba nova, ou `null` se não cabe mais aba. `inBackground`: Ctrl+clique
+   * ou clique do meio num link, que abre a aba sem tirar o usuário da página (FEAT-085).
    */
-  onPopupRequested(url: string): PopupAcceptor | null;
+  onPopupRequested(url: string, inBackground?: boolean): PopupAcceptor | null;
   /** A página tentou abrir uma janela sem gesto do usuário, e o Glove bloqueou. */
   onPopupBlocked(url: string): void;
   /** A própria página se fechou (`window.close()` num pop-up); a view já não existe. */
@@ -54,6 +56,14 @@ export type TabViewEvents = {
   onUnresponsive(): void;
   /** A página que tinha parado voltou a responder sozinha. */
   onResponsive(): void;
+  /** A página começou (`true`) ou parou de tocar som (FEAT-077). */
+  onAudioStateChanged(audible: boolean): void;
+  /** A página declarou os ícones dela, em ordem de preferência (FEAT-089). */
+  onFaviconsFound(urls: readonly string[]): void;
+  /** Um vídeo começou, parou, ou entrou ou saiu do modo mini (FEAT-125). */
+  onMiniPlayerChanged(state: MiniPlayerState): void;
+  /** A página ganhou o foco (clique, Tab): na tela dividida, a metade vira a ativa (FEAT-123). */
+  onFocused(): void;
 };
 
 /**
@@ -76,7 +86,8 @@ export type TabView = {
   /** Identificador do conteúdo web; liga eventos do bloqueador à aba. */
   readonly contentsId: number;
   load(url: string): Promise<void>;
-  reload(): void;
+  /** `ignoringCache`: baixa tudo de novo, sem o cache (Ctrl+Shift+R). */
+  reload(ignoringCache?: boolean): void;
   /** Recarrega a página num processo novo, encerrando o travado se preciso (FEAT-044). */
   recover(): void;
   stop(): void;
@@ -98,8 +109,24 @@ export type TabView = {
    * sai deste conteúdo web. A página continua aberta.
    */
   setNetworkCut(cut: boolean): void;
-  /** A página está tocando som agora. */
+  /** A página está tocando som agora, silenciada ou não. */
   isAudible(): boolean;
+  /**
+   * Congela (`true`) ou descongela a página de fundo (FEAT-095): congelada, ela não roda nada
+   * mas continua na memória. Mostrar, navegar ou suspender a aba descongela antes.
+   */
+  setFrozen(frozen: boolean): Promise<void>;
+  /** O Glove pediu para congelar a página e ainda não a descongelou. */
+  isFrozen(): boolean;
+  /** Silencia (`true`) ou devolve o som da página (FEAT-077). */
+  setAudioMuted(muted: boolean): void;
+  /**
+   * Põe o vídeo principal da página numa janelinha flutuante, sempre por cima (FEAT-125).
+   * Devolve se abriu; o estado novo também chega por `onMiniPlayerChanged`.
+   */
+  openMiniPlayer(): Promise<boolean>;
+  /** Devolve o vídeo do modo mini à página. */
+  closeMiniPlayer(): Promise<void>;
   /**
    * Fecha a página para liberar o processo, guardando o histórico (FEAT-007). Devolve `null`, e
    * a página continua aberta, se ela recusar sair (ex.: formulário editado, via `beforeunload`).
@@ -110,6 +137,10 @@ export type TabView = {
    * página não deixou ler nada.
    */
   fossil(): Promise<TabFossil | null>;
+  /** O artigo da página para o modo leitura, ou `null` sem texto bastante (FEAT-086). */
+  article(): Promise<TabFossil | null>;
+  /** O ícone em `data:` pronto para a aba, ou `null` se não deu para baixá-lo (FEAT-089). */
+  favicon(url: string): Promise<string | null>;
   /** Histórico de navegação agora, sem fechar a página; `null` se ela já fechou (FEAT-017). */
   historySnapshot(): TabHistory | null;
   /** Recarrega numa view nova o histórico guardado por `discard`. */
@@ -117,6 +148,8 @@ export type TabView = {
 };
 
 /** Cria abas e controla quais aparecem na janela. */
+export type SplitViews = { left: TabView; right: TabView; ratio: number };
+
 export type TabSurface = {
   /** Cria a view de uma aba; com `popup`, a view mostra o conteúdo já criado para ele. */
   createView(events: TabViewEvents, popup?: PopupContents): TabView;
@@ -126,6 +159,8 @@ export type TabSurface = {
   capture(view: TabView): Promise<string>;
   /** Com `open`, a página encolhe para um painel da barra caber ao lado dela (FEAT-075). */
   setSidePanel(open: boolean): void;
+  /** Tela dividida (FEAT-123): as duas views e a proporção da esquerda; `null` desfaz. */
+  setSplit(split: SplitViews | null): void;
   /** Histórico de uma página só, para uma aba restaurada que carrega ao ser aberta (FEAT-024). */
   historyOf(page: { url: string; title: string }): TabHistory;
 };
@@ -281,4 +316,6 @@ export type StoredCustomFilters = { rules: string; lists: StoredCustomList[] };
 export type CustomFiltersRepository = {
   load(): StoredCustomFilters;
   save(filters: StoredCustomFilters): Promise<void>;
+  /** Confere regras vindas de fora (um backup, FEAT-111); `null` se não valem. */
+  parse(raw: unknown): StoredCustomFilters | null;
 };

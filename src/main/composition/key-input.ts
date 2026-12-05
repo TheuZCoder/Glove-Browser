@@ -1,6 +1,8 @@
 import { EventChannel } from '../../contracts/channels';
 import { executeBrowserCommand } from '../application/browser-commands';
 import { commandForKey, type KeyInput } from '../domain/shortcuts';
+import { outputPageOf, printPage, savePage } from '../infrastructure/electron/page-output';
+import { capturePage, capturable } from './page-capture';
 import { showInUi, type BrowserRuntime } from './runtime';
 
 /** O que um atalho pode pedir fora da janela em que foi apertado. */
@@ -8,6 +10,8 @@ export type KeyInputActions = {
   openPrivateWindow: () => void;
   toggleBookmark: (runtime: BrowserRuntime) => void;
   togglePresenting: () => void;
+  /** Ctrl+Shift+G (FEAT-120). */
+  saveTabs: (runtime: BrowserRuntime) => void;
 };
 
 /** Executa o atalho da tecla, se houver; devolve se a tecla foi usada. */
@@ -18,6 +22,8 @@ export function handleKeyInput(
 ): boolean {
   const command = commandForKey(input);
   if (!command) return false;
+  // Com a página parada, o Esc é da página (FEAT-087).
+  if (command === 'stop-loading' && !runtime.tabs.activeIsLoading) return false;
   const show = (channel: (typeof EventChannel)[keyof typeof EventChannel]) => () => {
     showInUi(runtime, channel);
   };
@@ -32,7 +38,27 @@ export function handleKeyInput(
     },
     openBookmarks: show(EventChannel.openBookmarks),
     openTaskManager: show(EventChannel.openTaskManager),
+    saveTabs: () => {
+      actions.saveTabs(runtime);
+    },
+    openTabSearch: show(EventChannel.openTabSearch),
     togglePresenting: actions.togglePresenting,
+    printPage: () => {
+      const page = outputPageOf(runtime.tabs.activeContentsId());
+      if (page) printPage(page);
+    },
+    savePage: () => {
+      const page = outputPageOf(runtime.tabs.activeContentsId());
+      if (page) savePage(page);
+    },
+    capturePage: () => {
+      const page = outputPageOf(runtime.tabs.activeContentsId());
+      if (page && capturable(runtime, page.getURL())) void capturePage(page, 'visible');
+    },
+    toggleFullScreen: () => {
+      const { window } = runtime;
+      if (!window.isDestroyed()) window.setFullScreen(!window.isFullScreen());
+    },
   });
   return true;
 }

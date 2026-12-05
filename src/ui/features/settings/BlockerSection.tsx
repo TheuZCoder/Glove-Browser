@@ -15,7 +15,7 @@ export function BlockerSection(props: BlockerSectionProps) {
   const text = t.settings.blocker;
   return (
     <section aria-labelledby="settings-blocker">
-      <h2 id="settings-blocker">{text.title}</h2>
+      <h3 id="settings-blocker">{text.title}</h3>
       <SwitchRow
         label={t.protection.toggleLabel}
         checked={blocker.enabled}
@@ -32,7 +32,7 @@ export function BlockerSection(props: BlockerSectionProps) {
         onChange={props.onSetFilterUpdates}
       />
       <CustomFiltersSection />
-      <h3>{text.exceptions}</h3>
+      <h4>{text.exceptions}</h4>
       {blocker.exceptions.length === 0 ? (
         <p className="settings-empty">{text.noExceptions}</p>
       ) : (

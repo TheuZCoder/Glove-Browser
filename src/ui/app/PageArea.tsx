@@ -43,6 +43,9 @@ export function PageArea(props: PageAreaProps) {
           onContinueInsecure={() => {
             run(tabs.continueInsecure());
           }}
+          onBack={() => {
+            run(activeTab.canGoBack ? tabs.goBack() : tabs.close(activeTab.id));
+          }}
         />
       )}
       {content === 'fossil' && activeTab && (
@@ -61,7 +64,7 @@ export function PageArea(props: PageAreaProps) {
   );
 }
 
-function NewTab({ state, run, onNavigate }: PageAreaProps) {
+function NewTab({ state, run, onNavigate, onError }: PageAreaProps) {
   return (
     <NewTabPage
       isPrivate={state.isPrivate}
@@ -74,6 +77,7 @@ function NewTab({ state, run, onNavigate }: PageAreaProps) {
       onChooseSearchEngine={(id) => {
         run(window.glove.settings.setSearchEngine(id));
       }}
+      onError={onError}
     />
   );
 }

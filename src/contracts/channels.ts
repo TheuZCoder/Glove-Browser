@@ -1,3 +1,4 @@
+import type { SearchShortcut } from './search-shortcuts';
 import type {
   BookmarkExportResult,
   BookmarkSource,
@@ -12,15 +13,20 @@ import type { AboutInfo } from './about';
 import type { CustomFilters } from './custom-filters';
 import type { ConnectionsState } from './connections';
 import type { TrackerReport } from './trackers';
+import type { SyncStatus } from './sync';
+import type { BackupExportResult, BackupImportResult } from './backup';
+import type { ForgetSitesAfter, ForgottenSitesReport } from './forgotten-sites';
+import type { ArchiveIdleTabsAfter } from './idle-tabs';
 import type { PermissionDiary } from './permission-diary';
 import type { TabFossil } from './fossil';
-import type { TaskList, TaskTarget } from './tasks';
+import type { SavedTabGroup, SavedTabsResult } from './saved-tabs';
+import type { TabMemory, TaskList, TaskTarget } from './tasks';
 import type { BrowserState } from './browser-state';
 import type { ClearDataInput } from './clear-data';
 import type { ClearOnExitSettings } from './clear-on-exit';
 import type { AddressSuggestion } from './suggestions';
 import type { ExternalProtocolAnswerInput } from './external-protocols';
-import type { HistorySearchInput, HistorySearchResult } from './history';
+import type { HistorySearchInput, HistorySearchResult, TopSite } from './history';
 import type { PermissionAnswer, PermissionKind } from './permissions';
 import type { ProxySettings } from './proxy';
 import type { SecureDnsSettings } from './secure-dns';
@@ -73,6 +79,7 @@ export const InvokeChannel = {
   openPrivateWindow: 'window:open-private',
   openTorWindow: 'window:open-tor',
   retryTor: 'tor:retry',
+  newTorIdentity: 'tor:new-identity',
   answerPermission: 'permissions:answer',
   answerExternalProtocol: 'protocols:answer',
   revokePermission: 'permissions:revoke',
@@ -82,13 +89,21 @@ export const InvokeChannel = {
   setThirdPartyCookies: 'settings:set-third-party-cookies',
   setAskDownloadLocation: 'settings:set-ask-download-location',
   setQuarantineExternalLinks: 'settings:set-quarantine-external-links',
+  setSpellcheck: 'settings:set-spellcheck',
+  setBatterySaver: 'settings:set-battery-saver',
   setRestoreSession: 'settings:set-restore-session',
   setAutoUpdate: 'settings:set-auto-update',
   setProxy: 'settings:set-proxy',
   setSecureDns: 'settings:set-secure-dns',
   setClearOnExit: 'settings:set-clear-on-exit',
+  setForgetSitesAfter: 'settings:set-forget-sites-after',
+  setArchiveIdleTabsAfter: 'settings:set-archive-idle-tabs-after',
+  setSearchShortcuts: 'settings:set-search-shortcuts',
+  forgottenSites: 'settings:forgotten-sites',
   setAppearance: 'settings:set-appearance',
   setForceDarkPages: 'settings:set-force-dark-pages',
+  setLessMotion: 'settings:set-less-motion',
+  setAutoMiniPlayer: 'settings:set-auto-mini-player',
   pauseDownload: 'downloads:pause',
   resumeDownload: 'downloads:resume',
   cancelDownload: 'downloads:cancel',
@@ -97,6 +112,8 @@ export const InvokeChannel = {
   searchHistory: 'history:search',
   removeHistoryEntry: 'history:remove',
   clearHistory: 'history:clear',
+  topSites: 'history:top-sites',
+  hideTopSite: 'history:hide-top-site',
   clearBrowsingData: 'data:clear',
   listBookmarks: 'bookmarks:list',
   toggleBookmark: 'bookmarks:toggle',
@@ -106,6 +123,12 @@ export const InvokeChannel = {
   removeBookmark: 'bookmarks:remove',
   importBookmarks: 'bookmarks:import',
   exportBookmarks: 'bookmarks:export',
+  exportBackup: 'backup:export',
+  importBackup: 'backup:import',
+  syncStatus: 'sync:status',
+  enableSync: 'sync:enable',
+  disableSync: 'sync:disable',
+  syncNow: 'sync:now',
   bookmarkSources: 'bookmarks:sources',
   importBookmarksFrom: 'bookmarks:import-from',
   suggestAddresses: 'suggestions:query',
@@ -117,14 +140,30 @@ export const InvokeChannel = {
   listTasks: 'tasks:list',
   suspendTask: 'tasks:suspend',
   closeTask: 'tasks:close',
+  tabMemory: 'tasks:tab-memory',
+  saveWindowTabs: 'saved-tabs:save-window',
+  listSavedTabs: 'saved-tabs:list',
+  openSavedTabs: 'saved-tabs:open',
+  removeSavedTabs: 'saved-tabs:remove',
   listConnections: 'connections:list',
   getFossil: 'tabs:fossil',
+  openReader: 'tabs:open-reader',
   releaseCpu: 'tabs:release-cpu',
   toggleNetworkCut: 'tabs:toggle-network-cut',
+  toggleMute: 'tabs:toggle-mute',
+  toggleMiniPlayer: 'tabs:toggle-mini-player',
+  showTabMenu: 'tabs:show-menu',
+  splitTab: 'tabs:split',
+  unsplitTabs: 'tabs:unsplit',
+  dragSplit: 'tabs:drag-split',
+  endSplitDrag: 'tabs:end-split-drag',
+  setSplitRatio: 'tabs:set-split-ratio',
   openNormally: 'tabs:open-normally',
   releaseDiet: 'tabs:release-diet',
   toggleVault: 'blocker:toggle-vault',
   removeVaultSite: 'settings:remove-vault-site',
+  toggleScripts: 'blocker:toggle-scripts',
+  removeScriptsOffSite: 'settings:remove-scripts-off-site',
   trackerReport: 'insights:trackers',
   permissionDiary: 'insights:permission-diary',
   forgetFingerprinter: 'settings:forget-fingerprinter',
@@ -167,6 +206,7 @@ export type InvokeContract = {
   'window:open-tor': { input: undefined; output: void };
   /** Reinicia o tor depois de uma falha. */
   'tor:retry': { input: undefined; output: void };
+  'tor:new-identity': { input: undefined; output: void };
   'permissions:answer': { input: PermissionAnswerInput; output: void };
   'protocols:answer': { input: ExternalProtocolAnswerInput; output: void };
   'permissions:revoke': { input: PermissionRevokeInput; output: void };
@@ -176,6 +216,8 @@ export type InvokeContract = {
   'settings:set-third-party-cookies': { input: boolean; output: void };
   'settings:set-ask-download-location': { input: boolean; output: void };
   'settings:set-quarantine-external-links': { input: boolean; output: void };
+  'settings:set-spellcheck': { input: boolean; output: void };
+  'settings:set-battery-saver': { input: boolean; output: void };
   'settings:set-restore-session': { input: boolean; output: void };
   'settings:set-auto-update': { input: boolean; output: void };
   /** Proxy das janelas normais e privadas (FEAT-033). */
@@ -183,8 +225,14 @@ export type InvokeContract = {
   /** DNS sobre HTTPS de todas as janelas (FEAT-040). */
   'settings:set-secure-dns': { input: SecureDnsSettings; output: void };
   'settings:set-clear-on-exit': { input: ClearOnExitSettings; output: void };
+  'settings:set-forget-sites-after': { input: ForgetSitesAfter; output: void };
+  'settings:set-archive-idle-tabs-after': { input: ArchiveIdleTabsAfter; output: void };
+  'settings:set-search-shortcuts': { input: SearchShortcut[]; output: void };
+  'settings:forgotten-sites': { input: undefined; output: ForgottenSitesReport };
   'settings:set-appearance': { input: Appearance; output: void };
   'settings:set-force-dark-pages': { input: boolean; output: void };
+  'settings:set-less-motion': { input: boolean; output: void };
+  'settings:set-auto-mini-player': { input: boolean; output: void };
   /** Comandos sobre um download da janela, pelo id da lista (FEAT-016). */
   'downloads:pause': { input: number; output: void };
   'downloads:resume': { input: number; output: void };
@@ -197,6 +245,8 @@ export type InvokeContract = {
   'history:search': { input: HistorySearchInput; output: HistorySearchResult };
   'history:remove': { input: number; output: void };
   'history:clear': { input: undefined; output: void };
+  'history:top-sites': { input: undefined; output: TopSite[] };
+  'history:hide-top-site': { input: string; output: void };
   /** Limpar dados de navegação da sessão normal, por período e site (FEAT-023). */
   'data:clear': { input: ClearDataInput; output: void };
   /** Favoritos (FEAT-020). A árvore inteira, só quando a página de favoritos pede. */
@@ -211,6 +261,12 @@ export type InvokeContract = {
   'bookmarks:import': { input: undefined; output: BookmarkImportResult };
   /** Abre o "salvar como" do sistema e grava os favoritos em HTML. */
   'bookmarks:export': { input: undefined; output: BookmarkExportResult };
+  'backup:export': { input: { password: string }; output: BackupExportResult };
+  'backup:import': { input: { password: string }; output: BackupImportResult };
+  'sync:status': { input: undefined; output: SyncStatus };
+  'sync:enable': { input: { password: string }; output: SyncStatus };
+  'sync:disable': { input: undefined; output: SyncStatus };
+  'sync:now': { input: undefined; output: SyncStatus };
   /** Navegadores instalados com favoritos para importar (FEAT-036). */
   'bookmarks:sources': { input: undefined; output: BookmarkSource[] };
   /** Importa os favoritos do navegador escolhido, sem arquivo HTML. */
@@ -228,17 +284,41 @@ export type InvokeContract = {
   'tasks:list': { input: undefined; output: TaskList };
   'tasks:suspend': { input: TaskTarget; output: void };
   'tasks:close': { input: TaskTarget; output: void };
+  /** Memória da aba `input` desta janela, lida uma vez quando a dica abre (FEAT-118). */
+  'tasks:tab-memory': { input: number; output: TabMemory | null };
+  /** Abas guardadas (FEAT-120): guarda as da janela que pede, lista, abre e apaga. */
+  'saved-tabs:save-window': { input: undefined; output: SavedTabsResult };
+  'saved-tabs:list': { input: undefined; output: SavedTabGroup[] };
+  'saved-tabs:open': { input: number[]; output: void };
+  'saved-tabs:remove': { input: number[]; output: void };
   /** Pedidos do próprio navegador (FEAT-051): só é lido enquanto a página está aberta. */
   'connections:list': { input: undefined; output: ConnectionsState };
   /** Foto e texto da aba ativa suspensa; `null` sem cópia (FEAT-052). */
   'tabs:fossil': { input: undefined; output: TabFossil | null };
+  /** Modo leitura da aba ativa; `false` se a página não tem artigo (FEAT-086). */
+  'tabs:open-reader': { input: undefined; output: boolean };
   /** Libera do orçamento de CPU o site da aba ativa, de vez (FEAT-053). */
   'tabs:release-cpu': { input: undefined; output: void };
   'tabs:toggle-network-cut': { input: undefined; output: void };
+  'tabs:toggle-mute': { input: number; output: void };
+  'tabs:toggle-mini-player': { input: undefined; output: void };
+  /** Menu do botão direito da aba, pelo id (FEAT-090). */
+  'tabs:show-menu': { input: number; output: void };
+  /** Tela dividida (FEAT-123): a aba ativa e esta lado a lado. */
+  'tabs:split': { input: number; output: void };
+  'tabs:unsplit': { input: undefined; output: void };
+  /** A divisória foi agarrada; a entrada é a largura da área das páginas, em pixels. */
+  'tabs:drag-split': { input: number; output: void };
+  'tabs:end-split-drag': { input: undefined; output: void };
+  /** Proporção da metade da esquerda, pelo teclado na divisória. */
+  'tabs:set-split-ratio': { input: number; output: void };
   'tabs:open-normally': { input: undefined; output: void };
   'tabs:release-diet': { input: undefined; output: void };
   'blocker:toggle-vault': { input: undefined; output: void };
   'settings:remove-vault-site': { input: string; output: void };
+  /** Liga ou desliga o JavaScript no site da aba ativa (FEAT-093). */
+  'blocker:toggle-scripts': { input: undefined; output: void };
+  'settings:remove-scripts-off-site': { input: string; output: void };
   'insights:trackers': { input: undefined; output: TrackerReport };
   /** Diário de permissões (FEAT-062). */
   'insights:permission-diary': { input: undefined; output: PermissionDiary };
@@ -259,4 +339,6 @@ export const EventChannel = {
   openHistory: 'browser:open-history',
   openBookmarks: 'browser:open-bookmarks',
   openTaskManager: 'browser:open-task-manager',
+  openTabSearch: 'browser:open-tab-search',
+  openSavedTabs: 'browser:open-saved-tabs',
 } as const;

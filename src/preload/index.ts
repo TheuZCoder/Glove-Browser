@@ -60,6 +60,14 @@ const api: GloveAPI = {
       subscribe(EventChannel.openTaskManager, () => {
         callback();
       }),
+    onOpenSavedTabs: (callback) =>
+      subscribe(EventChannel.openSavedTabs, () => {
+        callback();
+      }),
+    onOpenTabSearch: (callback) =>
+      subscribe(EventChannel.openTabSearch, () => {
+        callback();
+      }),
   },
   tabs: {
     open: (address) => invoke(InvokeChannel.openTab, address),
@@ -77,8 +85,17 @@ const api: GloveAPI = {
     stopFindInPage: () => invoke(InvokeChannel.stopFindInPage),
     openBlockedPopup: (index) => invoke(InvokeChannel.openBlockedPopup, index),
     fossil: () => invoke(InvokeChannel.getFossil),
+    openReader: () => invoke(InvokeChannel.openReader),
     releaseCpu: () => invoke(InvokeChannel.releaseCpu),
     toggleNetworkCut: () => invoke(InvokeChannel.toggleNetworkCut),
+    toggleMute: (tabId) => invoke(InvokeChannel.toggleMute, tabId),
+    toggleMiniPlayer: () => invoke(InvokeChannel.toggleMiniPlayer),
+    showMenu: (tabId) => invoke(InvokeChannel.showTabMenu, tabId),
+    split: (tabId) => invoke(InvokeChannel.splitTab, tabId),
+    unsplit: () => invoke(InvokeChannel.unsplitTabs),
+    dragSplit: (areaWidth) => invoke(InvokeChannel.dragSplit, areaWidth),
+    endSplitDrag: () => invoke(InvokeChannel.endSplitDrag),
+    setSplitRatio: (ratio) => invoke(InvokeChannel.setSplitRatio, ratio),
     openNormally: () => invoke(InvokeChannel.openNormally),
     releaseDiet: () => invoke(InvokeChannel.releaseDiet),
   },
@@ -86,6 +103,7 @@ const api: GloveAPI = {
     toggle: () => invoke(InvokeChannel.toggleBlocker),
     toggleSite: () => invoke(InvokeChannel.toggleSiteProtection),
     toggleVault: () => invoke(InvokeChannel.toggleVault),
+    toggleScripts: () => invoke(InvokeChannel.toggleScripts),
     setFilterUpdates: (enabled) => invoke(InvokeChannel.setFilterUpdates, enabled),
   },
   windows: {
@@ -99,6 +117,7 @@ const api: GloveAPI = {
   },
   tor: {
     retry: () => invoke(InvokeChannel.retryTor),
+    newIdentity: () => invoke(InvokeChannel.newTorIdentity),
   },
   protocols: {
     answer: (promptId, open) => invoke(InvokeChannel.answerExternalProtocol, { promptId, open }),
@@ -111,16 +130,25 @@ const api: GloveAPI = {
     setAskDownloadLocation: (ask) => invoke(InvokeChannel.setAskDownloadLocation, ask),
     setQuarantineExternalLinks: (quarantine) =>
       invoke(InvokeChannel.setQuarantineExternalLinks, quarantine),
+    setSpellcheck: (enabled) => invoke(InvokeChannel.setSpellcheck, enabled),
+    setBatterySaver: (saver) => invoke(InvokeChannel.setBatterySaver, saver),
     setRestoreSession: (restore) => invoke(InvokeChannel.setRestoreSession, restore),
     setAutoUpdate: (enabled) => invoke(InvokeChannel.setAutoUpdate, enabled),
     setProxy: (proxy) => invoke(InvokeChannel.setProxy, proxy),
     setSecureDns: (secureDns) => invoke(InvokeChannel.setSecureDns, secureDns),
     setClearOnExit: (settings) => invoke(InvokeChannel.setClearOnExit, settings),
+    setForgetSitesAfter: (days) => invoke(InvokeChannel.setForgetSitesAfter, days),
+    setArchiveIdleTabsAfter: (days) => invoke(InvokeChannel.setArchiveIdleTabsAfter, days),
+    setSearchShortcuts: (shortcuts) => invoke(InvokeChannel.setSearchShortcuts, shortcuts),
+    forgottenSites: () => invoke(InvokeChannel.forgottenSites),
     setAppearance: (appearance) => invoke(InvokeChannel.setAppearance, appearance),
     setForceDarkPages: (force) => invoke(InvokeChannel.setForceDarkPages, force),
+    setLessMotion: (less) => invoke(InvokeChannel.setLessMotion, less),
+    setAutoMiniPlayer: (auto) => invoke(InvokeChannel.setAutoMiniPlayer, auto),
     removeCpuException: (site) => invoke(InvokeChannel.removeCpuException, site),
     forgetFingerprinter: (site) => invoke(InvokeChannel.forgetFingerprinter, site),
     removeVaultSite: (site) => invoke(InvokeChannel.removeVaultSite, site),
+    removeScriptsOffSite: (site) => invoke(InvokeChannel.removeScriptsOffSite, site),
   },
   downloads: {
     pause: (id) => invoke(InvokeChannel.pauseDownload, id),
@@ -132,6 +160,8 @@ const api: GloveAPI = {
   history: {
     search: (query, before) => invoke(InvokeChannel.searchHistory, { query, before }),
     remove: (id) => invoke(InvokeChannel.removeHistoryEntry, id),
+    topSites: () => invoke(InvokeChannel.topSites, undefined),
+    hideTopSite: (site) => invoke(InvokeChannel.hideTopSite, site),
     clear: () => invoke(InvokeChannel.clearHistory),
   },
   browsingData: {
@@ -150,6 +180,16 @@ const api: GloveAPI = {
     sources: () => invoke(InvokeChannel.bookmarkSources),
     importFrom: (source) => invoke(InvokeChannel.importBookmarksFrom, source),
   },
+  backup: {
+    export: (password) => invoke(InvokeChannel.exportBackup, { password }),
+    import: (password) => invoke(InvokeChannel.importBackup, { password }),
+  },
+  sync: {
+    status: () => invoke(InvokeChannel.syncStatus),
+    enable: (password) => invoke(InvokeChannel.enableSync, { password }),
+    disable: () => invoke(InvokeChannel.disableSync),
+    now: () => invoke(InvokeChannel.syncNow),
+  },
   suggestions: {
     query: (text) => invoke(InvokeChannel.suggestAddresses, text),
   },
@@ -163,6 +203,13 @@ const api: GloveAPI = {
     list: () => invoke(InvokeChannel.listTasks),
     suspend: (target) => invoke(InvokeChannel.suspendTask, target),
     close: (target) => invoke(InvokeChannel.closeTask, target),
+    tabMemory: (tabId) => invoke(InvokeChannel.tabMemory, tabId),
+  },
+  savedTabs: {
+    saveWindow: () => invoke(InvokeChannel.saveWindowTabs),
+    list: () => invoke(InvokeChannel.listSavedTabs),
+    open: (ids) => invoke(InvokeChannel.openSavedTabs, ids),
+    remove: (ids) => invoke(InvokeChannel.removeSavedTabs, ids),
   },
   connections: {
     list: () => invoke(InvokeChannel.listConnections),

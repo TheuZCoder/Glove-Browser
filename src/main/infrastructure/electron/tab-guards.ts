@@ -46,7 +46,7 @@ export function guardPage(
       events.onExternalProtocol(url);
     }
   };
-  contents.setWindowOpenHandler(({ url }) => {
+  contents.setWindowOpenHandler(({ url, disposition }) => {
     if (!isSafeWebUrl(url)) {
       requestExternal(url);
       return { action: 'deny' };
@@ -55,7 +55,7 @@ export function guardPage(
       events.onPopupBlocked(url);
       return { action: 'deny' };
     }
-    const accept = events.onPopupRequested(url);
+    const accept = events.onPopupRequested(url, disposition === 'background-tab');
     if (!accept) return { action: 'deny' };
     return {
       action: 'allow',

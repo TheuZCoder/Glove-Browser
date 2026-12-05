@@ -14,6 +14,7 @@ function tab(overrides: Partial<SuspensionCandidate>): SuspensionCandidate {
   return {
     id: 1,
     isActive: false,
+    isPinned: false,
     hasPage: true,
     isLoading: false,
     inactiveSince: 0,

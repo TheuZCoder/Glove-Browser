@@ -116,6 +116,151 @@ Também foi conferido:
 - O heap de JavaScript do processo principal tem ~9 MB usados, mais ~13 MB de motores de filtro fora do heap.
 - Até 2026-11-24, o Playwright abria o Electron com `--inspect` e `--remote-debugging-port`. A FEAT-063 tirou isso, e a diferença foi maior que a esperada (seção de 2026-11-27).
 
+## Medido em 2026-11-28 (rotina diária de RAM e CPU)
+
+Mesmo tipo de contêiner, `develop` depois do PR #132, Electron 45.5.0. Nesse dia, 1 aba deu 332 MB e 10 abas 453 MB (Electron e features novas desde a linha de base de 2026-11-27).
+
+| Ideia | Resultado | Decisão |
+|---|---|---|
+| Sonda de fingerprinting sem ler os protótipos do WebGL até a página criar um contexto ([FEAT-082](../spec/features/082-sonda-webgl-sob-demanda.md)) | Mediana de 3 rodadas alternadas: 30 abas 696,3 → 674,0 MB, 10 abas 453,5 → 446,7 MB; o resto no ruído | Adotado |
+| Custo dos scripts das abas, medido tirando cada um | Script de página (escudo, fingerprinting, GPC): ~0,9 MB por aba, quase todo da leitura do WebGL; script cosmético: ~0,3 MB por aba | Só o WebGL valia mexer |
+| `--disable-renderer-backgrounding` | Os despertares das abas de fundo vão de 1/s para 0 (12 → 3/s com 10 abas), sem mudar a CPU ociosa (0,1%) | Descartado: tira a prioridade baixa das abas de fundo, que deixa a da frente responder primeiro quando a CPU aperta |
+| Congelar as abas de fundo pelo ciclo de vida do Chromium ([FEAT-095](../spec/features/095-congelar-abas.md)), medido com `GLOVE_MEASURE=freeze` em `background-freeze.spec.ts`: 10 abas com temporizador e worker, 9 de fundo | CPU 24,4% → 4,3%, despertares 19 → 10/s, memória 454,8 → 450,9 MB; ligar o depurador, congelar e soltar: menos de 1 ms por aba | Adotado (5 min no Equilíbrio, 1 min no Economia) |
+| Fundo da nova guia com `radial-gradient` no lugar de `filter: blur(90px)` ([FEAT-097](../spec/features/097-fundo-sem-blur.md)), só a nova guia, 2 rodadas | CPU redimensionando a janela 57,6% → 24,2%, memória 310,4 → 294,1 MB, GPU igual | Adotado |
+| Páginas internas sob demanda (`React.lazy` de `FullPageView`, item 15 de [PROPOSTAS-MELHORIAS.md](../PROPOSTAS-MELHORIAS.md)), 3 rodadas de cada | O pacote inicial da UI cai de 358 para 311 KB (as páginas são só 50 KB; React e ícones pesam mais). Medianas: partida 339 → 345 ms, nova guia 295,6 → 295,2 MB, renderer da UI 64,3 → 63,4 MB, tudo dentro do ruído | Descartado: não paga o atraso na primeira abertura de cada página nem o código a mais |
+| `IntensiveWakeUpThrottling` com 1 s de carência, `--disable-background-timer-throttling` | Sem efeito nos despertares: a página de teste não tem temporizador; o 1/s vem do processo da aba em segundo plano | Descartado |
+
+## Medido em 2026-11-29 (rotina diária de RAM e CPU)
+
+Mesmo tipo de contêiner, `develop` depois do PR #153. Medição nova, fora da suíte de sempre: [`page-requests.spec.ts`](../../tests/benchmark/page-requests.spec.ts) carrega 5 vezes (depois de uma de aquecimento) uma página com 300 imagens pequenas, cada vez com nomes novos para nada vir do cache, e conta a CPU do processo principal e do serviço de rede:
+
+```sh
+npm run build && GLOVE_MEASURE=requests xvfb-run -a npx playwright test -c playwright.benchmark.config.ts page-requests
+```
+
+| Ideia | Resultado | Decisão |
+|---|---|---|
+| `onHeadersReceived` só para documentos (filtro `types: ['mainFrame', 'subFrame']` do Electron no `RequestGate`): o Ghostery só mexe na CSP de documentos, e a CSP do JavaScript desligado também é de documento, então as respostas de imagens, scripts e XHR deixariam de ir ao processo principal e voltar | 3 rodadas alternadas, mediana de cada: processo principal 340 / 340 / 340 ms antes, 380 / 350 / 320 ms depois; serviço de rede 290 / 310 / 320 ms antes, 370 / 320 / 280 ms depois; tempo de carga 2,3 a 2,5 s dos dois lados | Descartado: ganho no ruído |
+
+O que a medição mostrou, para não procurar de novo no mesmo lugar:
+
+- Um perfil de CPU do JavaScript do processo principal durante as cargas (`node:inspector`) deu só ~45 ms de JavaScript por carga de 300 pedidos, ~0,15 ms por pedido, somando bloqueador (`onBeforeRequest` do Ghostery, ~11 ms), cabeçalhos (`Referer` e GPC, ~4 ms) e respostas (~4 ms). O resto dos ~340 ms é código nativo do Chromium no processo principal (navegação e carga dos recursos), que o Glove não controla.
+- A CPU do processo principal sobe um pouco a cada carga na mesma aba (290 → 410 ms em 5 cargas), mas o JavaScript do Glove não acompanha: é do próprio Chromium.
+
+## Medido em 2026-11-30 (rotina diária de RAM e CPU)
+
+Mesmo tipo de contêiner, `develop` depois do PR #176. Medição nova, fora da suíte de sempre: [`hidden-window.spec.ts`](../../tests/benchmark/hidden-window.spec.ts) abre 10 abas, esconde a janela (as abas congelam, FEAT-103) e conta, num minuto parado, a CPU do processo principal e as vezes que as threads dele acordaram (`voluntary_ctxt_switches` de `/proc`):
+
+```sh
+npm run build && GLOVE_MEASURE=hidden xvfb-run -a npx playwright test -c playwright.benchmark.config.ts hidden-window
+```
+
+| Ideia | Resultado | Decisão |
+|---|---|---|
+| Orçamento de CPU (FEAT-053) parado enquanto nenhuma página está acordada ([FEAT-126](../spec/features/126-orcamento-de-cpu-com-janela-escondida.md)): com a janela escondida, ele seguia medindo as abas congeladas a cada 10 s | 5 rodadas alternadas: CPU do principal 100 ms em todas antes, 80 / 80 / 90 / 80 / 80 ms depois (mediana −20%); despertares 395 → 353 por minuto na mediana, no ruído (277 a 493 dos dois lados) | Adotado |
+
+O que a medição mostrou: com a janela escondida e tudo congelado, o principal já fica quase parado (~0,15% de um núcleo). A thread do Node acorda ~0,3 vez por segundo (orçamento de CPU a cada 10 s, pressão de memória a cada 30 s); o resto é do próprio Chromium. Uma medição do orçamento custa ~0,6 ms com 10 abas.
+
+## Medido em 2026-12-01 (rotina diária de RAM e CPU)
+
+Mesmo tipo de contêiner, `develop` depois do PR #192. Medição nova, fora da suíte de sempre: [`frame-navigation.spec.ts`](../../tests/benchmark/frame-navigation.spec.ts) abre uma página com um quadro de outro site que troca o próprio endereço com `history.replaceState` 20 vezes por segundo (como um carrossel ou um anúncio que gira) e conta, em 20 s parado, a CPU do processo principal e a da interface:
+
+```sh
+npm run build && GLOVE_MEASURE=frames xvfb-run -a npx playwright test -c playwright.benchmark.config.ts frame-navigation
+```
+
+| Ideia | Resultado | Decisão |
+|---|---|---|
+| Carregamento e navegação sem recarregar só do documento principal ([FEAT-128](../spec/features/128-carregamento-so-do-documento-principal.md)): cada troca do quadro chegava como `did-start-loading`, `did-navigate-in-page` e `did-stop-loading`, e o Glove atualizava a aba, gravava a visita duas vezes no SQLite e mandava o estado à interface (100 envios em 5 s) | Antes (3 rodadas): principal 910 / 950 / 900 ms, interface 550 / 560 / 540 ms. Só filtrar `did-navigate-in-page`: principal 830 ms, interface 570 ms (o par de carregamento seguia acordando tudo). Com o par filtrado também (5 rodadas): principal 470 / 470 / 460 / 460 / 440 ms, interface 0 / 0 / 0 / 0 / 10 ms | Adotado: principal −49%, interface −100% na mediana |
+
+## Medido em 2026-12-04 (rotina diária de RAM e CPU)
+
+Mesmo tipo de contêiner, `develop` depois do PR #192 (FEAT-128 ainda fora). Medição nova, fora da suíte de sempre: [`hidden-panels.spec.ts`](../../tests/benchmark/hidden-panels.spec.ts) abre 10 abas e o gerenciador de tarefas (que lê os números a cada 2 s), esconde a janela e conta, num minuto parado, a CPU do processo principal e da interface:
+
+```sh
+npm run build && GLOVE_MEASURE=hidden-panels xvfb-run -a npx playwright test -c playwright.benchmark.config.ts hidden-panels
+```
+
+| Ideia | Resultado | Decisão |
+|---|---|---|
+| Leituras periódicas das páginas internas (gerenciador de tarefas, "O que o Glove enviou", "Quem te segue", diário de permissões, abas guardadas) só com a interface visível ([FEAT-129](../spec/features/129-leituras-paradas-com-a-janela-escondida.md)): a FEAT-103 congela as abas, mas a interface seguia lendo | 3 rodadas alternadas: principal 140 / 140 / 150 ms antes, 90 / 90 / 90 ms depois (mediana −36%); interface 70 / 80 / 80 ms antes, 40 / 50 / 30 ms depois (mediana 80 → 40 ms, −50%) | Adotado |
+
+Com a janela escondida e o gerenciador aberto, o principal volta ao ritmo de quando nenhuma página interna está aberta (~80–90 ms por minuto, FEAT-126). Memória: nada muda.
+
+## Medido em 2026-12-04 (rotina diária de RAM e CPU, 2ª)
+
+Mesmo tipo de contêiner, `develop` depois do PR #201. Medição nova, fora da suíte de sempre: [`blocked-burst.spec.ts`](../../tests/benchmark/blocked-burst.spec.ts) abre 30 abas, e a da frente pede 20 rastreadores por segundo (barrados pelo bloqueador, ~400 em 20 s); conta, em 20 s, a CPU do processo principal e da interface:
+
+```sh
+npm run build && GLOVE_MEASURE=blocked-burst xvfb-run -a npx playwright test -c playwright.benchmark.config.ts blocked-burst
+```
+
+| Ideia | Resultado | Decisão |
+|---|---|---|
+| Memorizar as abas na interface (`React.memo` no `TabItem` e abas iguais reaproveitadas do estado anterior) | 3 rodadas: interface 420 / 400 / 440 ms, contra 440 / 450 / 370 ms antes | Descartado: o React é pouco do custo de cada envio |
+| Contadores (`background` do `StatePublisher`) a cada 500 ms, não 250 | Principal 500 / 480 / 550 ms, interface 250 / 250 / 280 ms | Superado pelo de 1 s |
+| Contadores a cada 1 s ([FEAT-131](../spec/features/131-contadores-uma-vez-por-segundo.md)) | Principal 540 / 520 / 460 → 400 / 440 / 510 ms (mediana −15%, perto do ruído); interface 440 / 450 / 370 → 170 / 160 / 190 ms (mediana −61%) | Adotado |
+
+Sem a página de rastreadores, as 30 abas paradas gastam 20 ms no principal e 0 na interface. Cada envio custa à interface ~5–8 ms, quase tudo do Chromium redesenhando e recebendo o estado, não do JavaScript.
+
+## Medido em 2026-12-05 (rotina diária de RAM e CPU)
+
+Mesmo tipo de contêiner, `develop` depois do PR #205. Medição nova, fora da suíte de sempre: [`title-changes.spec.ts`](../../tests/benchmark/title-changes.spec.ts) abre uma página que troca o próprio título 10 vezes por segundo (como um chat que pisca, um placar ou um letreiro) e conta, em 20 s parado, a CPU do processo principal e da interface:
+
+```sh
+npm run build && GLOVE_MEASURE=titles xvfb-run -a npx playwright test -c playwright.benchmark.config.ts title-changes
+```
+
+| Ideia | Resultado | Decisão |
+|---|---|---|
+| Trocas de título em rajada (menos de 1 s depois da anterior) vão à interface com urgência `background`, no máximo uma vez por segundo; a primeira segue em um quadro ([FEAT-133](../spec/features/133-titulo-que-muda-sem-parar.md)) | 3 rodadas: principal 190 / 170 / 180 ms antes, 130 / 100 / 90 ms depois (mediana 180 → 100, −44%); interface 500 / 490 / 530 ms antes, 60 / 60 / 60 ms depois (mediana 500 → 60, −88%) | Adotado |
+| Além disso, não gravar no histórico os títulos da rajada | Principal 80 / 80 / 80 ms (~0,1 ms por gravação no SQLite) | Descartado: perderia o último título da rajada, ou exigiria gravar depois com mais estado |
+
+## Medido em 2026-11-29 (3ª rodada de propostas)
+
+Item 11 de [PROPOSTAS-RODADA-3.md](../PROPOSTAS-RODADA-3.md): a interface em Preact (`preact/compat` 11.2.0, por apelido no `electron.vite.config.ts`, sem mudar nenhum componente) contra o React 19 de sempre. O Glove abriu 7 vezes de cada jeito, num perfil novo e sem ferramenta conectada (`UnattachedGlove`). Em cada abertura, a medição esperou 5 s depois da interface aparecer e leu a memória de trabalho do processo da interface e o heap de JavaScript dela (`performance.memory`).
+
+| Ideia | Resultado (medianas) | Decisão |
+|---|---|---|
+| Interface em Preact | Pacote da UI 364 → 154 KB; heap de JavaScript 2,7 → 1,8 MB; processo da interface 129 → 134 MB (as 7 aberturas de cada lado ficaram entre 124 e 135 MB); partida até a interface no ruído (as aberturas variaram de 420 a 1.500 ms) | Descartado: o ganho de memória fica abaixo dos 2 MB combinados, e o processo inteiro não mudou além do ruído. Uma dependência nova não se paga |
+
+O processo da interface é quase todo o próprio Chromium (Blink, V8, GPU): o código do React é menos de 1 MB do heap.
+
+Item 12: a linha do tempo da partida. Marcas de tempo temporárias em `start()` (`src/main/index.ts`), no motor do bloqueador e no `did-finish-load` da interface, com o build de produção, perfil já usado e sem ferramenta conectada, em 4 aberturas:
+
+| Trecho | Tempo |
+|---|---|
+| Processo aberto até `app.whenReady()` | ~110–160 ms (carga do Electron e dos módulos; ler as preferências termina antes, ~4 ms antes do `ready`) |
+| `ready` até a janela criada (tudo de `start()`) | 35–55 ms, dos quais a janela leva ~17 ms, `hardenSession` ~5 ms e o resto 1–2 ms cada |
+| Motor do bloqueador pronto (ler 7 MB e desserializar, ~20–24 ms no processo principal) | ~240–300 ms desde o processo aberto |
+| Interface carregada (`did-finish-load`) | ~250–310 ms desde o processo aberto |
+
+| Ideia | Resultado | Decisão |
+|---|---|---|
+| Adiar o que não é preciso para a primeira janela (histórico de rastreadores, faxina de sites, agenda das listas, atualizações) | Somam menos de 3 ms do trecho de 35–55 ms | Descartado: dentro do ruído |
+| Começar a ler o motor do bloqueador antes do `ready`, em paralelo com o Electron | Motor pronto em 0,248/0,241/0,259 s sem e 0,266/0,249/0,266 s com, em 3 aberturas de cada | Descartado: a leitura não é o gargalo; o processo principal está ocupado com a janela nesse tempo |
+
+A partida é quase toda do Chromium: o Electron até o `ready` e o processo da interface. O código do Glove em `start()` é menos de 1/6 do total, e o bloqueador já fica pronto junto da interface, antes de qualquer página da web.
+
+## Medido em 2026-11-30 (4ª rodada de propostas)
+
+Item 12: o V8 econômico (`--js-flags=--optimize-for-size`) no perfil Economia. Build de produção, listas de filtros reais, `GLOVE_BENCHMARK_ARGS="--js-flags=--optimize-for-size"`, duas rodadas de cada lado na mesma máquina (4 núcleos, Xvfb):
+
+| Cenário | Sem a opção | Com a opção | Diferença |
+|---|---|---|---|
+| 10 abas carregadas (PSS) | 434,3 / 433,4 MB | 430,2 / 430,0 MB | −0,8% |
+| 30 abas carregadas (PSS) | 664,2 / 667,9 MB | 658,5 / 662,2 MB | −0,9% |
+| Só os processos das 30 abas | 416,6 / 419,8 MB | 417,6 / 419,6 MB | 0 |
+| Carga de JavaScript na página | 96 / 109 ms | 154 / 129 ms | +38% |
+
+| Ideia | Resultado | Decisão |
+|---|---|---|
+| V8 com `--optimize-for-size` só no perfil Economia (item 12 de `PROPOSTAS-RODADA-4.md`) | Menos de 1% de RAM no total, nada nos processos das abas, e o JavaScript das páginas 38% mais lento | Descartado: a regra era ganhar ao menos 3% da RAM com 30 abas sem piorar o carregamento mais de 10% |
+
+O que a opção poupa é código compilado, pouco perto do resto de um processo de aba (Blink, layout, GPU). Os sites pesados que a proposta citava não entram aqui porque o benchmark não sai para a internet; com eles o JavaScript pesa mais, e a lentidão também.
+
+Item 2 (FEAT-121), vídeos e posts incorporados só ao clicar: uma página com 3 `iframe`s de outros sites, vazios, Electron 45, 4 s depois de abrir. Com os quadros carregados, 7 processos e 680 a 689 MB somados; com os quadros parados no portão de pedidos, 4 processos e 441 MB. Cada quadro parado é um processo a menos.
+
 ## Limites conhecidos
 
 - Ainda não roda na CI: os números dependem da máquina, e o GitHub Actions do repositório não está iniciando os jobs (2026-11-24). A comparação com `GLOVE_BENCHMARK_BASELINE` já falha com regressão acima de 10% quando for ligada.

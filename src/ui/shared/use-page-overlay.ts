@@ -16,10 +16,17 @@ export type OverlayReason =
   | 'suggestions'
   | 'popups'
   | 'protocol'
-  | 'downloads';
+  | 'downloads'
+  | 'tab-search'
+  | 'saved-tabs';
 
 /** Painéis da barra: ficam ao lado da página, que encolhe e continua rodando (FEAT-075). */
-const BESIDE_REASONS: ReadonlySet<OverlayReason> = new Set(['panel', 'popups', 'downloads']);
+const BESIDE_REASONS: ReadonlySet<OverlayReason> = new Set([
+  'panel',
+  'popups',
+  'downloads',
+  'tab-search',
+]);
 
 const NO_OVERLAY: PageOverlay = { cover: false, beside: false };
 

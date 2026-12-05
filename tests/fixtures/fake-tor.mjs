@@ -4,6 +4,9 @@
 //   responde com uma página cujo título é `tor:<nome pedido>|<IPs vistos pelo WebRTC>`.
 // - FAKE_TOR_LOG: anota cada nome pedido, um por linha.
 // - FAKE_TOR_CONTROL: arquivo lido ao iniciar; se contém "fail", o tor falso sai com erro.
+// - FAKE_TOR_STARTS: ganha uma linha a cada vez que o tor falso sobe (FEAT-116).
+// - FAKE_TOR_HOLD: enquanto esse arquivo existir, o tor falso fica nos 10% (o teste decide
+//   quando conecta, em vez de depender da velocidade da máquina).
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { connect, createServer } from 'node:net';
 
@@ -14,6 +17,7 @@ const target = Number(process.env.FAKE_TOR_TARGET ?? 0);
 const log = process.env.FAKE_TOR_LOG;
 const control = process.env.FAKE_TOR_CONTROL;
 if (process.env.FAKE_TOR_FAIL === '1') process.exit(1);
+if (process.env.FAKE_TOR_STARTS) appendFileSync(process.env.FAKE_TOR_STARTS, 'start\n');
 if (control && existsSync(control) && readFileSync(control, 'utf8').includes('fail')) {
   process.exit(1);
 }
@@ -86,11 +90,14 @@ const server = createServer((client) => {
 
 server.listen(port, '127.0.0.1', () => {
   process.stdout.write('[notice] Bootstrapped 10% (conn_done): Connected to a relay\n');
-  setTimeout(
-    () => {
-      process.stdout.write('[notice] Bootstrapped 100% (done): Done\n');
-    },
-    Number(process.env.FAKE_TOR_DELAY_MS ?? 200),
-  );
+  const hold = process.env.FAKE_TOR_HOLD;
+  const finish = () => {
+    if (hold && existsSync(hold)) {
+      setTimeout(finish, 50);
+      return;
+    }
+    process.stdout.write('[notice] Bootstrapped 100% (done): Done\n');
+  };
+  setTimeout(finish, Number(process.env.FAKE_TOR_DELAY_MS ?? 200));
 });
 process.on('SIGTERM', () => process.exit(0));

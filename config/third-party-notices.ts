@@ -45,6 +45,18 @@ export const FILTER_LIST_SOURCES: readonly FilterListSource[] = [
     license: 'GPL-3.0-or-later',
     homepage: 'https://github.com/uBlockOrigin/uAssets',
   },
+  {
+    match: '/malware-filter/urlhaus-',
+    name: 'Malicious URL Blocklist (curbengh), com dados do URLhaus (abuse.ch)',
+    license: 'CC0-1.0 e MIT; dados do URLhaus em CC0',
+    homepage: 'https://gitlab.com/malware-filter/urlhaus-filter',
+  },
+  {
+    match: '/malware-filter/phishing-',
+    name: 'Phishing URL Blocklist (curbengh), com dados de OpenPhish, PhishTank e IPThreat',
+    license: 'CC0-1.0 e MIT',
+    homepage: 'https://gitlab.com/malware-filter/phishing-filter',
+  },
 ];
 
 export function filterListSourceOf(url: string): FilterListSource | undefined {
@@ -186,7 +198,7 @@ export function renderNotices({ packages, electron, filterLists }: NoticesInput)
     ),
     section(
       'Listas de filtros',
-      'O bloqueador usa estas listas, compiladas pela biblioteca do Ghostery:\n\n' +
+      'O bloqueador e o aviso de site perigoso usam estas listas:\n\n' +
         lists
           .map((list) => `- ${list.name}\n  Licença: ${list.license}\n  ${list.homepage}`)
           .join('\n\n'),

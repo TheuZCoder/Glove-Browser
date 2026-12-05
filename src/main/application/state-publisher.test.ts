@@ -63,4 +63,24 @@ describe('StatePublisher', () => {
     vi.advanceTimersByTime(50);
     expect(send).not.toHaveBeenCalled();
   });
+
+  it('FEAT-131: com os prazos de fábrica, rajada de bloqueios gera no máximo 1 envio por segundo', () => {
+    const send = vi.fn();
+    const publisher = new StatePublisher(() => 'estado', send);
+    for (let ms = 0; ms < 3000; ms += 2) {
+      publisher.schedule('background');
+      vi.advanceTimersByTime(2);
+    }
+    expect(send.mock.calls.length).toBeLessThanOrEqual(3);
+    expect(send.mock.calls.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('FEAT-131: com os prazos de fábrica, uma interação ainda chega em um quadro', () => {
+    const send = vi.fn();
+    const publisher = new StatePublisher(() => 'estado', send);
+    publisher.schedule('background');
+    publisher.schedule('interaction');
+    vi.advanceTimersByTime(16);
+    expect(send).toHaveBeenCalledOnce();
+  });
 });

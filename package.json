@@ -22,7 +22,7 @@
     "dist:linux": "npm run filters:build && npm run tor:fetch && npm run build && electron-builder --linux AppImage deb --publish never",
     "test:e2e": "npm run build && playwright test",
     "benchmark": "npm run build && playwright test -c playwright.benchmark.config.ts",
-    "filters:build": "node scripts/build-filter-engines.mjs",
+    "filters:build": "node --experimental-strip-types --no-warnings scripts/build-filter-engines.mjs",
     "tor:fetch": "node scripts/fetch-tor.mjs",
     "smoke": "playwright test -c playwright.smoke.config.ts"
   },
@@ -30,17 +30,17 @@
     "@ghostery/adblocker-content": "^2.20.3",
     "@ghostery/adblocker-electron": "^2.20.3",
     "electron-updater": "^6.8.11",
-    "lucide-react": "^1.79.0",
+    "lucide-react": "^1.81.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "tldts-experimental": "^7.5.5",
+    "tldts-experimental": "^7.6.1",
     "valibot": "^1.5.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",
-    "@types/node": "^24.10.0",
-    "@types/react": "^19.3.1",
+    "@types/node": "^24.19.4",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.3.0",
     "@vitest/coverage-v8": "^5.1.2",
@@ -56,7 +56,7 @@
     "selfsigned": "^5.5.0",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.74.0",
-    "vite": "^8.3.8",
+    "vite": "^8.4.0",
     "vitest": "^5.1.2"
   },
   "build": {

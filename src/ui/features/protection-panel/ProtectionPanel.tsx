@@ -31,6 +31,10 @@ type ProtectionPanelProps = {
   /** O site da aba ativa está em modo cofre (FEAT-060). */
   vault: boolean;
   onToggleVault: () => void;
+  /** O JavaScript do site está desligado (FEAT-093); `null` fora da página. */
+  scriptsOff: boolean | null;
+  /** `null` na janela privada: a lista só muda na normal, para não deixar rastro no disco. */
+  onToggleScripts: (() => void) | null;
   /** Avisado quando o painel abre ou fecha, para a página sair da frente (BUG-001). */
   onOpenChange: (open: boolean) => void;
 };
@@ -84,6 +88,8 @@ type PanelBodyProps = Pick<
   | 'onToggleNetworkCut'
   | 'vault'
   | 'onToggleVault'
+  | 'scriptsOff'
+  | 'onToggleScripts'
 > & { siteProtected: boolean };
 
 /** Os interruptores: proteção geral, só neste site e atualização das listas. */
@@ -93,6 +99,7 @@ function ProtectionSwitches({
   siteProtected,
   networkCut,
   vault,
+  scriptsOff,
   ...actions
 }: PanelBodyProps) {
   const { filters } = blocker;
@@ -135,6 +142,14 @@ function ProtectionSwitches({
           detail={<small className="protection-site">{t.vault.toggleDetail}</small>}
           checked={vault}
           onChange={actions.onToggleVault}
+        />
+      )}
+      {site !== null && scriptsOff !== null && actions.onToggleScripts && (
+        <ProtectionRow
+          label={t.scriptsOff.toggleLabel}
+          detail={<small className="protection-site">{t.scriptsOff.toggleDetail}</small>}
+          checked={!scriptsOff}
+          onChange={actions.onToggleScripts}
         />
       )}
     </>

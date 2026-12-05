@@ -2,9 +2,12 @@ import type { PermissionKind } from '../../contracts/permissions';
 import type { ProxySettings } from '../../contracts/proxy';
 import type { SecureDnsSettings } from '../../contracts/secure-dns';
 import type { ClearOnExitSettings } from '../../contracts/clear-on-exit';
+import type { ForgetSitesAfter } from '../../contracts/forgotten-sites';
+import type { ArchiveIdleTabsAfter } from '../../contracts/idle-tabs';
 import { keepSitesOf } from '../domain/clear-on-exit';
 import type { Appearance, ResourceProfile, SearchEngineId } from '../../contracts/settings';
 import { GloveFailure } from '../domain/glove-failure';
+import { normalizeSearchShortcuts, searchShortcutOf } from '../domain/search-shortcuts';
 import { checkProxyServer, type ProxyProblem } from '../domain/proxy';
 import { normalizeDohTemplate } from '../domain/secure-dns';
 import type { BlockerService } from './blocker-service';
@@ -39,6 +42,16 @@ export async function setResourceProfile(
   resourceProfile: ResourceProfile,
 ): Promise<void> {
   const saving = savePreferences(deps, { resourceProfile });
+  deps.publish();
+  await saving;
+}
+
+/** Economia na bateria (FEAT-080): vale na hora, como trocar de perfil. */
+export async function setBatterySaver(
+  deps: SettingsDependencies,
+  batterySaver: boolean,
+): Promise<void> {
+  const saving = savePreferences(deps, { batterySaver });
   deps.publish();
   await saving;
 }
@@ -88,12 +101,44 @@ export async function setForceDarkPages(
   await saving;
 }
 
+/** Só grava: a opção do Chromium é lida ao abrir o Glove (FEAT-107). */
+export async function setLessMotion(
+  deps: SettingsDependencies,
+  lessMotion: boolean,
+): Promise<void> {
+  const saving = savePreferences(deps, { lessMotion });
+  deps.publish();
+  await saving;
+}
+
+/** Vale na próxima troca de aba ou na próxima vez que a janela minimizar (FEAT-125). */
+export async function setAutoMiniPlayer(
+  deps: SettingsDependencies,
+  autoMiniPlayer: boolean,
+): Promise<void> {
+  const saving = savePreferences(deps, { autoMiniPlayer });
+  deps.publish();
+  await saving;
+}
+
 /** Vale para o próximo link vindo de outro aplicativo (FEAT-058). */
 export async function setQuarantineExternalLinks(
   deps: SettingsDependencies,
   quarantineExternalLinks: boolean,
 ): Promise<void> {
   const saving = savePreferences(deps, { quarantineExternalLinks });
+  deps.publish();
+  await saving;
+}
+
+/** Liga ou desliga o corretor em toda sessão aberta, na hora (FEAT-099). */
+export async function setSpellcheck(
+  deps: SettingsDependencies,
+  spellcheck: boolean,
+  { apply }: { apply: () => void },
+): Promise<void> {
+  const saving = savePreferences(deps, { spellcheck });
+  apply();
   deps.publish();
   await saving;
 }
@@ -212,4 +257,48 @@ export async function revokePermission(
   kind: PermissionKind,
 ): Promise<void> {
   await deps.permissions.revoke(site, kind);
+}
+
+/** A faxina lê o prazo a cada volta, uma vez por dia (FEAT-108). */
+export async function setForgetSitesAfter(
+  deps: SettingsDependencies,
+  forgetSitesAfter: ForgetSitesAfter,
+): Promise<void> {
+  const saving = savePreferences(deps, { forgetSitesAfter });
+  deps.publish();
+  await saving;
+}
+
+/** O prazo só vale na próxima abertura do Glove: é quando as abas restauradas são conferidas (FEAT-135). */
+export async function setArchiveIdleTabsAfter(
+  deps: SettingsDependencies,
+  archiveIdleTabsAfter: ArchiveIdleTabsAfter,
+): Promise<void> {
+  const saving = savePreferences(deps, { archiveIdleTabsAfter });
+  deps.publish();
+  await saving;
+}
+
+/**
+ * Atalhos de busca do usuário (FEAT-117): a lista inteira de uma vez. Um atalho inválido ou uma
+ * palavra repetida recusa tudo, com a mensagem para a UI.
+ */
+export async function setSearchShortcuts(
+  deps: SettingsDependencies,
+  shortcuts: readonly unknown[],
+): Promise<void> {
+  const checked = shortcuts.map(searchShortcutOf);
+  if (checked.some((shortcut) => shortcut === null)) {
+    throw new GloveFailure(
+      'INVALID_INPUT',
+      'O atalho precisa de uma palavra (letras e números), um nome e um endereço http(s) com %s.',
+    );
+  }
+  const searchShortcuts = normalizeSearchShortcuts(checked);
+  if (searchShortcuts.length !== checked.length) {
+    throw new GloveFailure('INVALID_INPUT', 'Já existe um atalho com essa palavra.');
+  }
+  const saving = savePreferences(deps, { searchShortcuts });
+  deps.publish();
+  await saving;
 }

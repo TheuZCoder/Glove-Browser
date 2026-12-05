@@ -1,20 +1,30 @@
-import { Globe2, LockKeyhole, Search, Star, X } from 'lucide-react';
+import { BookOpen, Globe2, LockKeyhole, PictureInPicture2, Search, Star, X } from 'lucide-react';
 import { useEffect, useId, useRef, type SubmitEvent } from 'react';
 import type { TabState } from '../../../contracts/browser-state';
+import type { AddressSuggestion } from '../../../contracts/suggestions';
 import { t } from '../../i18n';
+import { LookalikeWarning } from '../../shared/LookalikeWarning';
 import { SuggestionList } from './SuggestionList';
 import { useAddressInput } from './use-address-input';
 
 type AddressBarProps = {
   activeTab: TabState | undefined;
   onNavigate: (address: string) => void;
+  /** Vai para a aba aberta que a sugestão apontou (FEAT-088). */
+  onSwitchToTab: (tabId: number) => void;
   onToggleBookmark: () => void;
   onResetZoom: () => void;
+  /** Modo leitura da página (FEAT-086). */
+  onOpenReader: () => void;
+  /** Abre ou fecha o modo mini do vídeo da página (FEAT-125). */
+  onToggleMiniPlayer: () => void;
   /** A lista de sugestões cobre a página: o principal precisa tirar a página da frente. */
   onSuggestionsOpenChange: (open: boolean) => void;
 };
 
-function SecurityIcon({ url }: { url: string }) {
+function SecurityIcon({ tab }: { tab: TabState | undefined }) {
+  const url = tab?.url ?? '';
+  if (tab?.lookalike) return <LookalikeWarning lookalike={tab.lookalike} />;
   if (!url) return <Search size={17} className="address-security" />;
   if (url.startsWith('https://')) {
     return (
@@ -54,6 +64,61 @@ function ZoomButton({ zoom, onReset }: { zoom: number; onReset: () => void }) {
   );
 }
 
+/** Modo leitura (FEAT-086): o artigo no lugar da página, que sai da memória. */
+function ReaderButton({ onOpen }: { onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      className="address-reader"
+      title={t.addressBar.readerShortcut}
+      aria-label={t.addressBar.reader}
+      onClick={onOpen}
+    >
+      <BookOpen size={16} aria-hidden="true" />
+    </button>
+  );
+}
+
+/** Modo mini (FEAT-125): só aparece com um vídeo tocando ou já flutuando. */
+function MiniPlayerButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      className={open ? 'address-mini-player open' : 'address-mini-player'}
+      title={open ? t.addressBar.miniPlayerClose : t.addressBar.miniPlayerOpen}
+      aria-label={t.addressBar.miniPlayer}
+      aria-pressed={open}
+      onClick={onToggle}
+    >
+      <PictureInPicture2 size={16} aria-hidden="true" />
+    </button>
+  );
+}
+
+type PageButtonsProps = Pick<
+  AddressBarProps,
+  'onOpenReader' | 'onToggleBookmark' | 'onToggleMiniPlayer'
+> & { tab: TabState };
+
+/** Modo mini, modo leitura e favoritar, só numa página carregada. */
+function PageButtons({
+  tab,
+  onOpenReader,
+  onToggleBookmark,
+  onToggleMiniPlayer,
+}: PageButtonsProps) {
+  if (tab.isNewTab || tab.error) return null;
+  return (
+    <>
+      {tab.miniPlayer !== 'none' && (
+        <MiniPlayerButton open={tab.miniPlayer === 'open'} onToggle={onToggleMiniPlayer} />
+      )}
+      {!tab.isSuspended && <ReaderButton onOpen={onOpenReader} />}
+      <BookmarkStar bookmarked={tab.isBookmarked} onToggle={onToggleBookmark} />
+    </>
+  );
+}
+
 /** A estrela de favoritar a página (FEAT-020). */
 function BookmarkStar({ bookmarked, onToggle }: { bookmarked: boolean; onToggle: () => void }) {
   return (
@@ -70,12 +135,27 @@ function BookmarkStar({ bookmarked, onToggle }: { bookmarked: boolean; onToggle:
   );
 }
 
+/** Abre o escolhido; o site que já está aberto vai para a aba, sem abrir outra (FEAT-088). */
+function choose(
+  chosen: AddressSuggestion | undefined,
+  input: ReturnType<typeof useAddressInput>,
+  actions: Pick<AddressBarProps, 'onNavigate' | 'onSwitchToTab'>,
+): void {
+  if (chosen?.source === 'tab') {
+    input.stopEditing();
+    actions.onSwitchToTab(chosen.tabId);
+  } else {
+    actions.onNavigate(input.commit(chosen?.url));
+  }
+}
+
 export function AddressBar({
   activeTab,
   onNavigate,
-  onToggleBookmark,
+  onSwitchToTab,
   onResetZoom,
   onSuggestionsOpenChange,
+  ...pageActions
 }: AddressBarProps) {
   const input = useAddressInput(activeTab, onSuggestionsOpenChange);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -90,19 +170,19 @@ export function AddressBar({
     [],
   );
 
-  function go(chosen?: string): void {
-    onNavigate(input.commit(chosen));
+  function go(chosen?: AddressSuggestion): void {
+    choose(chosen, input, { onNavigate, onSwitchToTab });
     inputRef.current?.blur();
   }
 
   function submit(event: SubmitEvent<HTMLFormElement>): void {
     event.preventDefault();
-    go(input.highlightedSuggestion()?.url);
+    go(input.highlightedSuggestion());
   }
 
   return (
     <form className="address-bar" onSubmit={submit}>
-      <SecurityIcon url={activeTab?.url ?? ''} />
+      <SecurityIcon tab={activeTab} />
       <input
         ref={inputRef}
         value={input.address}
@@ -147,9 +227,7 @@ export function AddressBar({
           onChoose={go}
         />
       )}
-      {activeTab && !activeTab.isNewTab && !activeTab.error && (
-        <BookmarkStar bookmarked={activeTab.isBookmarked} onToggle={onToggleBookmark} />
-      )}
+      {activeTab && <PageButtons tab={activeTab} {...pageActions} />}
     </form>
   );
 }

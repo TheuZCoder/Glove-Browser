@@ -14,6 +14,7 @@ import type { TorService } from '../application/tor-service';
 import type { HttpExceptions } from '../domain/https-first';
 import type { Preferences } from '../domain/preferences';
 import { memorySiteZoom, type SiteZoomStore } from '../domain/zoom/site-zoom';
+import type { TabManagerOptions } from '../application/tab-manager-options';
 import type { ElectronTabSurface } from '../infrastructure/electron/tab-surface';
 import type { BrowsingSessions } from './browsing-sessions';
 
@@ -35,18 +36,31 @@ export type TabManagerSources = {
   pageStatusOf: (contentsId: number) => ExternalPageStatus;
   /** O site do endereço está em modo cofre (FEAT-060). */
   isVault: (url: string) => boolean;
+  /** O site do endereço está com o JavaScript desligado (FEAT-093). */
+  isScriptsOff: (url: string) => boolean;
+  /** O dia da visita, para a faxina dos sites esquecidos (FEAT-108). */
+  recordSiteVisit: (url: string, visitedAt: number) => void;
+  /** Sites de golpe e malware (FEAT-119). */
+  dangerousSites: NonNullable<TabManagerOptions['dangerousSites']>;
 };
 
 type History = Pick<HistoryRepository, 'recordVisit' | 'updateTitle'>;
 
-/** O histórico sem os sites em modo cofre (FEAT-060). */
-function withoutVault(history: History, isVault: (url: string) => boolean): History {
+/**
+ * As visitas das janelas normais: o histórico, sem os sites em modo cofre (FEAT-060), e o dia
+ * da visita para a faxina (FEAT-108), que vale mesmo se o histórico não abriu.
+ */
+function normalVisits(
+  history: History | null,
+  { isVault, recordSiteVisit }: Pick<TabManagerSources, 'isVault' | 'recordSiteVisit'>,
+): History {
   return {
     recordVisit: (url, visitedAt) => {
-      if (!isVault(url)) history.recordVisit(url, visitedAt);
+      recordSiteVisit(url, visitedAt);
+      if (!isVault(url)) history?.recordVisit(url, visitedAt);
     },
     updateTitle: (url, title) => {
-      if (!isVault(url)) history.updateTitle(url, title);
+      if (!isVault(url)) history?.updateTitle(url, title);
     },
   };
 }
@@ -80,6 +94,7 @@ export function createTabManager(
         logger.warn('Glove: nenhum aplicativo abriu o endereço externo.');
       });
     },
+    searchShortcuts: () => sources.preferences().searchShortcuts,
     searchUrl: () =>
       SEARCH_ENGINES[sources.preferences().searchEngine ?? FALLBACK_SEARCH_ENGINE].searchUrl,
     httpExceptions: {
@@ -91,13 +106,19 @@ export function createTabManager(
     removesTrackingParams: (url) => blocker.protects(url, scope),
     usesCameraOrMicrophone: (contentsId, url) =>
       permissions.usesCameraOrMicrophone(contentsId, url, scope),
+    sendsNotifications: (contentsId, url) =>
+      permissions.isGranted({ contentsId, url, kinds: ['notifications'], scope }),
     mediaCaptureOf: (contentsId) => permissions.mediaCaptureOf(contentsId),
     // Janela privada não grava histórico (RF-PRV-02).
-    ...(scope === 'normal' && history && { history: withoutVault(history, sources.isVault) }),
+    ...(scope === 'normal' && { history: normalVisits(history, sources) }),
     isBookmarked: (url) => sources.bookmarks()?.isBookmarked(url) ?? false,
     siteZoom: scope === 'private' ? memorySiteZoom() : sources.normalSiteZoom,
     pageStatusOf: sources.pageStatusOf,
     isVault: sources.isVault,
+    isScriptsOff: sources.isScriptsOff,
+    dangerousSites: sources.dangerousSites,
+    loadsBackgroundTabsAtOnce: () => sources.preferences().resourceProfile === 'performance',
+    autoMiniPlayer: () => sources.preferences().autoMiniPlayer,
     onChange,
   });
 }

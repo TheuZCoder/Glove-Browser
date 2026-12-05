@@ -13,6 +13,7 @@ const NOW = 10 * LIMIT;
 const idle = (overrides: Partial<SuspensionCandidate> = {}): SuspensionCandidate => ({
   id: 1,
   isActive: false,
+  isPinned: false,
   hasPage: true,
   isLoading: false,
   inactiveSince: NOW - LIMIT,

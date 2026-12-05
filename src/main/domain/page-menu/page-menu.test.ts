@@ -1,0 +1,194 @@
+import { describe, expect, it } from 'vitest';
+import {
+  pageMenuEntries,
+  selectionPreview,
+  type PageMenuContext,
+  type PageMenuEntry,
+  type PageMenuTarget,
+} from './page-menu';
+
+const NO_EDIT = {
+  canUndo: false,
+  canRedo: false,
+  canCut: false,
+  canCopy: false,
+  canPaste: false,
+  canSelectAll: false,
+};
+
+function target(overrides: Partial<PageMenuTarget> = {}): PageMenuTarget {
+  return {
+    linkURL: '',
+    srcURL: '',
+    mediaType: 'none',
+    selectionText: '',
+    isEditable: false,
+    editFlags: NO_EDIT,
+    ...overrides,
+  };
+}
+
+const CONTEXT: PageMenuContext = {
+  canGoBack: true,
+  canGoForward: false,
+  offersPrivateWindow: true,
+  canHideElements: false,
+  canCapture: false,
+  searchEngineName: 'DuckDuckGo',
+};
+
+function commands(entries: PageMenuEntry[]): (string | null)[] {
+  return entries.map((entry) => entry?.command ?? null);
+}
+
+describe('pageMenuEntries', () => {
+  it('num lugar vazio, oferece voltar, avançar e recarregar, e depois salvar e imprimir', () => {
+    const entries = pageMenuEntries(target(), CONTEXT);
+    expect(entries.map((entry) => entry?.command ?? null)).toEqual([
+      'go-back',
+      'go-forward',
+      'reload',
+      null,
+      'save-page',
+      'print-page',
+    ]);
+    expect(entries.slice(0, 3).map((entry) => entry?.enabled)).toEqual([true, false, true]);
+  });
+
+  it('numa página da web fora do cofre, oferece as duas capturas junto de salvar e imprimir', () => {
+    const entries = pageMenuEntries(target(), { ...CONTEXT, canCapture: true });
+    expect(commands(entries).slice(4)).toEqual([
+      'save-page',
+      'print-page',
+      'capture-visible',
+      'capture-full',
+    ]);
+  });
+
+  it('num link da web, abre em nova aba, em janela privada ou copia', () => {
+    expect(commands(pageMenuEntries(target({ linkURL: 'https://a.test/x' }), CONTEXT))).toEqual([
+      'open-link-in-background',
+      'open-link-in-private-window',
+      'copy-link',
+    ]);
+  });
+
+  it('não oferece janela privada fora da janela normal (Tor e privada)', () => {
+    const entries = pageMenuEntries(target({ linkURL: 'https://a.test/' }), {
+      ...CONTEXT,
+      offersPrivateWindow: false,
+    });
+    expect(commands(entries)).toEqual(['open-link-in-background', 'copy-link']);
+  });
+
+  it('num link que não é da web (mailto:), só copia o endereço', () => {
+    expect(commands(pageMenuEntries(target({ linkURL: 'mailto:a@b.test' }), CONTEXT))).toEqual([
+      'copy-link',
+    ]);
+  });
+
+  it('numa imagem dentro de um link, mostra os dois grupos separados', () => {
+    const entries = pageMenuEntries(
+      target({ linkURL: 'https://a.test/', mediaType: 'image', srcURL: 'https://a.test/i.png' }),
+      CONTEXT,
+    );
+    expect(commands(entries)).toEqual([
+      'open-link-in-background',
+      'open-link-in-private-window',
+      'copy-link',
+      null,
+      'open-image-in-background',
+      'save-image',
+      'copy-image',
+      'copy-image-address',
+    ]);
+  });
+
+  it('numa imagem data:, salva e copia, sem abrir nem copiar o endereço', () => {
+    const entries = pageMenuEntries(
+      target({ mediaType: 'image', srcURL: 'data:image/png;base64,AA' }),
+      CONTEXT,
+    );
+    expect(commands(entries)).toEqual(['save-image', 'copy-image']);
+  });
+
+  it('num campo editável, os itens de edição seguem o que o campo permite', () => {
+    const entries = pageMenuEntries(
+      target({ isEditable: true, editFlags: { ...NO_EDIT, canPaste: true, canSelectAll: true } }),
+      CONTEXT,
+    );
+    expect(commands(entries)).toEqual(['undo', 'redo', 'cut', 'copy', 'paste', 'select-all']);
+    expect(entries.filter((entry) => entry?.enabled).map((entry) => entry?.command)).toEqual([
+      'paste',
+      'select-all',
+    ]);
+  });
+
+  it('com texto selecionado, copia e pesquisa no buscador escolhido', () => {
+    const entries = pageMenuEntries(target({ selectionText: '  navegador\n leve ' }), CONTEXT);
+    expect(commands(entries)).toEqual(['copy', 'search-selection']);
+    expect(entries[1]?.label).toBe('Pesquisar "navegador leve" no DuckDuckGo');
+  });
+
+  it('com texto selecionado num campo, não repete o "Copiar"', () => {
+    const entries = pageMenuEntries(target({ isEditable: true, selectionText: 'oi' }), CONTEXT);
+    expect(commands(entries).filter((command) => command === 'copy')).toHaveLength(1);
+    expect(commands(entries).at(-1)).toBe('search-selection');
+  });
+});
+
+describe('selectionPreview', () => {
+  it('encurta seleção longa com reticências', () => {
+    expect(selectionPreview('a'.repeat(30))).toBe(`${'a'.repeat(24)}…`);
+  });
+
+  it('seleção só de espaços fica vazia', () => {
+    expect(selectionPreview(' \n\t ')).toBe('');
+  });
+
+  it('"Esconder este elemento" vem por último, fora dos campos de texto (FEAT-094)', () => {
+    const allowed = { ...CONTEXT, canHideElements: true };
+    expect(commands(pageMenuEntries(target(), allowed)).at(-1)).toBe('hide-element');
+    expect(
+      commands(
+        pageMenuEntries(target({ srcURL: 'https://a.test/i.png', mediaType: 'image' }), allowed),
+      ).at(-1),
+    ).toBe('hide-element');
+    expect(commands(pageMenuEntries(target({ isEditable: true }), allowed))).not.toContain(
+      'hide-element',
+    );
+    expect(commands(pageMenuEntries(target(), CONTEXT))).not.toContain('hide-element');
+  });
+
+  it('no campo com palavra errada, as sugestões vêm primeiro (FEAT-099)', () => {
+    const entries = pageMenuEntries(
+      target({
+        isEditable: true,
+        misspelledWord: 'navgador',
+        dictionarySuggestions: ['navegador', 'navegadora', 'a', 'b', 'c', 'd'],
+      }),
+      CONTEXT,
+    );
+    expect(entries.slice(0, 7).map((entry) => entry?.label ?? null)).toEqual([
+      'navegador',
+      'navegadora',
+      'a',
+      'b',
+      'c',
+      'Adicionar "navgador" ao dicionário',
+      null,
+    ]);
+    expect(entries[0]).toMatchObject({ command: 'replace-misspelling', value: 'navegador' });
+  });
+
+  it('sem sugestões, avisa; fora de campo ou sem palavra errada, nada do corretor', () => {
+    const none = pageMenuEntries(target({ isEditable: true, misspelledWord: 'xkq' }), CONTEXT);
+    expect(none[0]).toMatchObject({ label: 'Sem sugestões', enabled: false });
+    for (const clicked of [
+      target({ misspelledWord: 'xkq' }),
+      target({ isEditable: true, misspelledWord: '' }),
+    ]) {
+      expect(commands(pageMenuEntries(clicked, CONTEXT))).not.toContain('add-to-dictionary');
+    }
+  });
+});

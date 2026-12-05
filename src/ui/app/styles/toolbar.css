@@ -36,7 +36,22 @@
   flex: 0 0 auto;
 }
 .address-security.secure {
-  color: #84d6ad;
+  /* FEAT-084: o verde do escuro dava 1,7:1 no fundo branco; ícone pede 3:1 (WCAG 1.4.11). */
+  color: light-dark(#18794e, #84d6ad);
+}
+/* FEAT-100: aviso no lugar do cadeado; laranja com 4,5:1 nos dois temas (texto pequeno). */
+.address-lookalike {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  padding: 1px 7px 1px 5px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: light-dark(#8a3b00, #ffb27a);
+  background: light-dark(#fff1e5, #3a2414);
+  cursor: help;
 }
 .address-bar input {
   background: transparent;
@@ -103,6 +118,17 @@
   text-overflow: ellipsis;
   color: light-dark(#4c5670, #8f99b3);
   font-size: 12px;
+}
+/* "Ir para a aba" (FEAT-088): o site já está aberto nesta janela. */
+.address-suggestion-tab {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: 9px;
+  background: light-dark(#dfe5fb, #24305a);
+  color: light-dark(#253a8a, #c3cffb);
+  font-size: 12px;
+  font-weight: 600;
 }
 .address-clear {
   color: light-dark(#596277, #768096);

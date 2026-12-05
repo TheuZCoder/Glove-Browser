@@ -20,8 +20,20 @@ import { SYSTEM_SECURE_DNS, type SecureDnsSettings } from '../../contracts/secur
 import { normalizeSecureDnsSettings } from './secure-dns';
 import { CLEAR_ON_EXIT_OFF, type ClearOnExitSettings } from '../../contracts/clear-on-exit';
 import { normalizeClearOnExit } from './clear-on-exit';
+import type { SearchShortcut } from '../../contracts/search-shortcuts';
+import { normalizeSearchShortcuts } from './search-shortcuts';
+import {
+  DEFAULT_FORGET_SITES_AFTER,
+  isForgetSitesAfter,
+  type ForgetSitesAfter,
+} from '../../contracts/forgotten-sites';
+import {
+  DEFAULT_ARCHIVE_IDLE_TABS_AFTER,
+  isArchiveIdleTabsAfter,
+  type ArchiveIdleTabsAfter,
+} from '../../contracts/idle-tabs';
 
-export const PREFERENCES_VERSION = 19;
+export const PREFERENCES_VERSION = 27;
 
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
@@ -64,6 +76,22 @@ export type Preferences = {
   appearance: Appearance;
   /** Escurecer sites sem modo escuro; vale ao reiniciar (FEAT-065). Desde a versão 19. */
   forceDarkPages: boolean;
+  /** Na bateria, o perfil Equilíbrio usa as regras do Economia (FEAT-080). Desde a versão 20. */
+  batterySaver: boolean;
+  /** Sites com JavaScript desligado (FEAT-093). Desde a versão 21. */
+  scriptsOffSites: SiteExceptions;
+  /** Corretor ortográfico do sistema, só no Windows e no macOS (FEAT-099). Desde a versão 22. */
+  spellcheck: boolean;
+  /** Menos animações nos sites e GIFs que tocam uma vez só; vale ao reiniciar (FEAT-107). Desde a versão 23. */
+  lessMotion: boolean;
+  /** Faxina dos sites esquecidos: dias sem visita até apagar; `null` desligada (FEAT-108). Desde a versão 24. */
+  forgetSitesAfter: ForgetSitesAfter;
+  /** O vídeo tocando flutua sozinho ao sair da aba ou minimizar (FEAT-125). Desde a versão 25. */
+  autoMiniPlayer: boolean;
+  /** Atalhos de busca criados pelo usuário (FEAT-117). Desde a versão 26. */
+  searchShortcuts: readonly SearchShortcut[];
+  /** Ao abrir, abas restauradas paradas há tantos dias vão para a lista; `null` desligado (FEAT-135). Desde a versão 27. */
+  archiveIdleTabsAfter: ArchiveIdleTabsAfter;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -88,6 +116,14 @@ export const DEFAULT_PREFERENCES: Preferences = {
   vaultSites: [],
   appearance: DEFAULT_APPEARANCE,
   forceDarkPages: false,
+  batterySaver: true,
+  scriptsOffSites: [],
+  spellcheck: false,
+  lessMotion: false,
+  forgetSitesAfter: DEFAULT_FORGET_SITES_AFTER,
+  autoMiniPlayer: true,
+  searchShortcuts: [],
+  archiveIdleTabsAfter: DEFAULT_ARCHIVE_IDLE_TABS_AFTER,
 };
 
 export type ParsedPreferences =
@@ -160,6 +196,23 @@ const FIELDS: { [K in FieldKey]: Field<Preferences[K]> } = {
   },
   appearance: { since: 19, read: (value) => (isAppearance(value) ? value : REJECT) },
   forceDarkPages: flagSince(19),
+  batterySaver: flagSince(20),
+  scriptsOffSites: {
+    since: 21,
+    read: (value) => (Array.isArray(value) ? normalizeExceptions(value) : REJECT),
+  },
+  spellcheck: flagSince(22),
+  lessMotion: flagSince(23),
+  forgetSitesAfter: { since: 24, read: (value) => (isForgetSitesAfter(value) ? value : REJECT) },
+  autoMiniPlayer: flagSince(25),
+  searchShortcuts: {
+    since: 26,
+    read: (value) => (Array.isArray(value) ? normalizeSearchShortcuts(value) : REJECT),
+  },
+  archiveIdleTabsAfter: {
+    since: 27,
+    read: (value) => (isArchiveIdleTabsAfter(value) ? value : REJECT),
+  },
 };
 
 const FIELD_KEYS = Object.keys(FIELDS) as FieldKey[];

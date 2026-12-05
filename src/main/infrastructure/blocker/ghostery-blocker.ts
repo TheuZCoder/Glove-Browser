@@ -29,8 +29,10 @@ import type {
 import { requestGateOf } from '../electron/request-gate';
 import { openCosmeticChannels, type CosmeticEngine } from './cosmetic-filters';
 import { BUNDLED_FILES, bundledEngine, cachedEngine, writeAtomically } from './engine-files';
+import { MAIN_FILTER_LISTS } from './filter-lists';
 import { loadEngine, type LoadedEngine } from './engine-source';
 import { diffRules } from '../../domain/blocker/custom-filters';
+import { isCrossSiteReport } from '../../domain/blocker/cross-site-reports';
 
 /**
  * Listas de privacidade usadas só para classificar um bloqueio como "rastreador" (FEAT-001).
@@ -51,7 +53,6 @@ const DOWNLOAD_TIMEOUT_MS = 30_000;
  * da UI. Substitui o do Ghostery, que aplicava os scriptlets tarde demais (BUG-004).
  */
 const COSMETIC_PRELOAD_PATH = join(__dirname, '../preload/blocker.js');
-const ALL_URLS = { urls: ['<all_urls>'] };
 
 export type GhosteryBlockerOptions = {
   engineCachePath: string;
@@ -212,7 +213,7 @@ export class GhosteryBlocker implements ContentBlocker, CustomRuleEngine {
     requestGateOf(session).setHandler((details, callback) => {
       this.handleBeforeRequest(scope, details, callback);
     });
-    session.webRequest.onHeadersReceived(ALL_URLS, (details, callback) => {
+    requestGateOf(session).setHeadersHandler((details, callback) => {
       this.handleHeadersReceived(scope, details, callback);
     });
   }
@@ -223,7 +224,7 @@ export class GhosteryBlocker implements ContentBlocker, CustomRuleEngine {
     this.preloads.delete(session);
     session.unregisterPreloadScript(preload);
     requestGateOf(session).setHandler(null);
-    session.webRequest.onHeadersReceived(null);
+    requestGateOf(session).setHeadersHandler(null);
   }
 
   private handleBeforeRequest(
@@ -233,6 +234,7 @@ export class GhosteryBlocker implements ContentBlocker, CustomRuleEngine {
   ): void {
     if (details.resourceType === 'mainFrame') this.trackNavigation(details);
     if (!this.engine || this.isExemptRequest(scope, details)) callback({});
+    else if (this.isCrossSiteReport(details)) callback({ cancel: true });
     else this.engine.onBeforeRequest(details, callback);
   }
 
@@ -275,7 +277,7 @@ export class GhosteryBlocker implements ContentBlocker, CustomRuleEngine {
   }
 
   private async downloadEngine(): Promise<LoadedEngine<ElectronBlocker>> {
-    const engine = await ElectronBlocker.fromLists(fetchList, adsAndTrackingLists);
+    const engine = await ElectronBlocker.fromLists(fetchList, [...MAIN_FILTER_LISTS]);
     await writeAtomically(this.options.engineCachePath, engine.serialize());
     return { engine, updatedAt: Date.now() };
   }
@@ -321,6 +323,26 @@ export class GhosteryBlocker implements ContentBlocker, CustomRuleEngine {
       webContents?.once('destroyed', () => this.navigations.delete(webContentsId));
     }
     this.navigations.set(webContentsId, details.url);
+  }
+
+  /**
+   * Beacon, `ping` ou relatório de CSP para outro site (FEAT-104): sai sem lista nenhuma, porque
+   * só serve para contar o que o usuário fez. Conta como rastreador barrado.
+   */
+  private isCrossSiteReport(details: OnBeforeRequestListenerDetails): boolean {
+    const contentsId = details.webContentsId;
+    const pageUrl =
+      topFrameUrl(details.frame) ??
+      (contentsId === undefined ? undefined : this.navigations.get(contentsId));
+    if (!isCrossSiteReport(details.resourceType, details.url, pageUrl ?? null)) return false;
+    const event: BlockedRequest = {
+      contentsId: contentsId ?? null,
+      category: 'trackers',
+      requestUrl: details.url,
+      pageUrl: pageUrl ?? null,
+    };
+    for (const listener of this.listeners) listener(event);
+    return true;
   }
 
   private emit(request: Request): void {

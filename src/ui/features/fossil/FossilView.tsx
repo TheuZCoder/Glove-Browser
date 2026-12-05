@@ -3,6 +3,7 @@ import type { TabFossil } from '../../../contracts/fossil';
 import type { GloveError } from '../../../contracts/result';
 import { t } from '../../i18n';
 import { callGlove } from '../../shared/use-command';
+import { ReaderArticle } from './ReaderArticle';
 
 /** Quem mostra recria o componente (`key`) a cada aba, e a cópia é lida de novo. */
 type FossilViewProps = {
@@ -28,19 +29,28 @@ export function FossilView({ onWake, onError }: FossilViewProps) {
     };
   }, [onError]);
 
+  // Modo leitura (FEAT-086): a mesma aba suspensa, com o artigo em blocos.
+  const reader = fossil?.article !== undefined;
   return (
-    <main className="fossil" aria-label={text.label}>
+    <main
+      className={reader ? 'fossil reader' : 'fossil'}
+      aria-label={reader ? text.readerLabel : text.label}
+    >
       <div className="fossil-bar" role="status">
-        <span>{text.notice}</span>
+        <span>{reader ? text.readerNotice : text.notice}</span>
         <button type="button" className="fossil-wake" onClick={onWake}>
-          {text.wake}
+          {reader ? text.readerWake : text.wake}
         </button>
       </div>
-      {fossil && (
-        <article className="fossil-text">
-          {fossil.title && <h1>{fossil.title}</h1>}
-          {fossil.text}
-        </article>
+      {fossil?.article ? (
+        <ReaderArticle title={fossil.title} blocks={fossil.article} />
+      ) : (
+        fossil && (
+          <article className="fossil-text">
+            {fossil.title && <h1>{fossil.title}</h1>}
+            {fossil.text}
+          </article>
+        )
       )}
     </main>
   );

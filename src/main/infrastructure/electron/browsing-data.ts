@@ -20,6 +20,9 @@ export type ExitDataCleaner = {
   clearAllExcept(keepSites: readonly string[]): Promise<void>;
 };
 
+/** Os sites que têm cookies na sessão normal, para a faxina (FEAT-108). */
+export type CookieSites = { cookieSites(): Promise<string[]> };
+
 export type BrowsingDataOptions = {
   session: () => Session;
   /** Origens conhecidas do site: abas abertas e histórico. */
@@ -41,7 +44,7 @@ function cookieUrl(cookie: Cookie): string {
 export function electronBrowsingData({
   session: sessionOf,
   knownOrigins,
-}: BrowsingDataOptions): BrowsingDataCleaner & ExitDataCleaner {
+}: BrowsingDataOptions): BrowsingDataCleaner & ExitDataCleaner & CookieSites {
   async function siteCookies(site: string): Promise<Cookie[]> {
     const cookies = await sessionOf().cookies.get({});
     return cookies.filter((cookie) => siteOf(`https://${cookieHost(cookie)}/`) === site);
@@ -88,6 +91,11 @@ export function electronBrowsingData({
 
   return {
     clearAllExcept,
+    async cookieSites() {
+      const cookies = await sessionOf().cookies.get({});
+      const sites = cookies.map((cookie) => siteOf(`https://${cookieHost(cookie)}/`));
+      return [...new Set(sites.filter((site) => site !== null))];
+    },
     async clearSiteData(site) {
       const session = sessionOf();
       if (site === null) {

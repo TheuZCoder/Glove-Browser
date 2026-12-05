@@ -5,10 +5,12 @@ import { FindBar } from '../features/find-bar/FindBar';
 import { BlockedPopups } from '../features/blocked-popups/BlockedPopups';
 import { Downloads } from '../features/downloads/Downloads';
 import { ProtectionPanel } from '../features/protection-panel/ProtectionPanel';
+import { TabSearch } from '../features/tab-search/TabSearch';
 import { TabStrip } from '../features/tabs/TabStrip';
 import { Toolbar } from '../features/toolbar/Toolbar';
 import type { PageAction } from '../features/toolbar/PageStatusChips';
 import type { GloveAPI } from '../../contracts/glove-api';
+import { fail, type Result } from '../../contracts/result';
 import type { useCommand } from '../shared/use-command';
 import { useOverlayToggle, type OverlayReason } from '../shared/use-page-overlay';
 import type { useFindBar } from './use-find-bar';
@@ -36,9 +38,18 @@ const pageActions: Record<PageAction, () => ReturnType<GloveAPI['tabs']['release
   'open-normally': () => window.glove.tabs.openNormally(),
   'release-diet': () => window.glove.tabs.releaseDiet(),
   'leave-vault': () => window.glove.blocker.toggleVault(),
+  'enable-scripts': () => window.glove.blocker.toggleScripts(),
 };
 
 const NO_DOWNLOADS: BrowserState['downloads'] = [];
+
+/** Modo leitura (FEAT-086): sem artigo na página, o aviso vem como os outros erros. */
+async function openReader(tabs: GloveAPI['tabs']): Promise<Result<boolean>> {
+  const result = await tabs.openReader();
+  return result.ok && !result.value
+    ? fail('NO_ARTICLE', 'A página não tem artigo para o modo leitura.')
+    : result;
+}
 
 /** Com a tela compartilhada, só a aba ativa mostra título e endereço (FEAT-061). */
 function maskedTabs(tabs: BrowserState['tabs'], activeTabId: number | null) {
@@ -48,6 +59,36 @@ function maskedTabs(tabs: BrowserState['tabs'], activeTabId: number | null) {
 }
 
 /** A parte de cima da janela: abas, barra de ferramentas e os painéis à direita dela. */
+/** O que os cliques na faixa de abas pedem ao processo principal. */
+function tabStripActions(run: ReturnType<typeof useCommand>, tabs: GloveAPI['tabs']) {
+  return {
+    onActivate: (tabId: number) => {
+      run(tabs.activate(tabId));
+    },
+    onSplit: (tabId: number) => {
+      run(tabs.split(tabId));
+    },
+    onClose: (tabId: number) => {
+      run(tabs.close(tabId));
+    },
+    onToggleMute: (tabId: number) => {
+      run(tabs.toggleMute(tabId));
+    },
+    onShowMenu: (tabId: number) => {
+      run(tabs.showMenu(tabId));
+    },
+    onMove: (tabId: number, toIndex: number) => {
+      run(tabs.move(tabId, toIndex));
+    },
+    onOpen: () => {
+      run(tabs.open());
+    },
+    onNewTorIdentity: () => {
+      run(window.glove.tor.newIdentity());
+    },
+  };
+}
+
 export function BrowserChrome(props: BrowserChromeProps) {
   const { state, activeTab, run, onNavigate, onShowPage, setOverlay, find } = props;
   const { tabs, windows } = window.glove;
@@ -59,18 +100,8 @@ export function BrowserChrome(props: BrowserChromeProps) {
         activeTabId={state.activeTabId}
         isPrivate={state.isPrivate}
         tor={state.tor}
-        onActivate={(tabId) => {
-          run(tabs.activate(tabId));
-        }}
-        onClose={(tabId) => {
-          run(tabs.close(tabId));
-        }}
-        onMove={(tabId, toIndex) => {
-          run(tabs.move(tabId, toIndex));
-        }}
-        onOpen={() => {
-          run(tabs.open());
-        }}
+        splitIds={state.split ? [state.split.leftId, state.split.rightId] : []}
+        {...tabStripActions(run, tabs)}
       />
       <Toolbar
         activeTab={activeTab}
@@ -91,6 +122,9 @@ export function BrowserChrome(props: BrowserChromeProps) {
           run(tabs.open());
         }}
         onNavigate={onNavigate}
+        onSwitchToTab={(tabId) => {
+          run(tabs.activate(tabId));
+        }}
         onOpenPrivateWindow={() => {
           run(windows.openPrivate());
         }}
@@ -113,6 +147,12 @@ export function BrowserChrome(props: BrowserChromeProps) {
         onResetZoom={() => {
           run(tabs.resetZoom());
         }}
+        onOpenReader={() => {
+          run(openReader(tabs));
+        }}
+        onToggleMiniPlayer={() => {
+          run(tabs.toggleMiniPlayer());
+        }}
         onPageAction={(action) => {
           run(pageActions[action]());
         }}
@@ -127,14 +167,43 @@ export function BrowserChrome(props: BrowserChromeProps) {
   );
 }
 
+/** A página da janela Tor anunciou a versão `.onion`: um clique abre por ela (FEAT-116). */
+function OnionButton({ url, onNavigate }: { url: string; onNavigate: (address: string) => void }) {
+  return (
+    <button
+      type="button"
+      className="onion-location"
+      title={t.toolbar.onionLocationTitle}
+      onClick={() => {
+        onNavigate(url);
+      }}
+    >
+      {t.toolbar.onionLocation}
+    </button>
+  );
+}
+
 /** Downloads, pop-ups bloqueados e proteção: cada painel pede a área da página ao abrir. */
 function ToolbarPanels(props: BrowserChromeProps) {
   const { state, activeTab, run, setOverlay } = props;
+  const onion = state.presenting ? null : (activeTab?.onionLocation ?? null);
   const { tabs, downloads } = window.glove;
   const onDownloadsOpenChange = useOverlayToggle(setOverlay, 'downloads');
   const onPopupsOpenChange = useOverlayToggle(setOverlay, 'popups');
+  const onTabSearchOpenChange = useOverlayToggle(setOverlay, 'tab-search');
   return (
     <>
+      {onion !== null && <OnionButton url={onion} onNavigate={props.onNavigate} />}
+      <TabSearch
+        tabs={state.presenting ? maskedTabs(state.tabs, state.activeTabId) : state.tabs}
+        onActivate={(tabId) => {
+          run(tabs.activate(tabId));
+        }}
+        onClose={(tabId) => {
+          run(tabs.close(tabId));
+        }}
+        onOpenChange={onTabSearchOpenChange}
+      />
       <Downloads
         downloads={state.presenting ? NO_DOWNLOADS : state.downloads}
         onPause={(id) => {
@@ -177,6 +246,7 @@ function activePage(activeTab: BrowserChromeProps['activeTab']) {
       receipt: NO_RECEIPT,
       networkCut: false,
       vault: false,
+      scriptsOff: null,
     };
   }
   return {
@@ -187,6 +257,7 @@ function activePage(activeTab: BrowserChromeProps['activeTab']) {
     receipt: activeTab.receipt,
     networkCut: activeTab.pageStatus.networkCut,
     vault: activeTab.pageStatus.vault,
+    scriptsOff: activeTab.pageStatus.scriptsOff,
   };
 }
 
@@ -222,6 +293,13 @@ function ActiveProtectionPanel({
       onToggleVault={() => {
         run(blocker.toggleVault());
       }}
+      onToggleScripts={
+        state.isPrivate
+          ? null
+          : () => {
+              run(blocker.toggleScripts());
+            }
+      }
       onOpenChange={onPanelOpenChange}
     />
   );

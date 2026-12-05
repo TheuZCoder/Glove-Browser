@@ -17,7 +17,11 @@ const LEAKY_FORM = `<title>Entrar</title><body>
       );
     };
     document.getElementById('email').addEventListener('input', () => send('digitando'));
-    document.getElementById('enviar').addEventListener('click', () => send('enviado'));
+    // O aviso de envio vai por IPC e o pedido pela rede: os dois disputam quem chega antes ao
+    // principal. Um login de verdade só envia depois; aqui, 100 ms depois do clique.
+    document.getElementById('enviar').addEventListener('click', () => {
+      setTimeout(() => send('enviado'), 100);
+    });
   </script>
 </body>`;
 

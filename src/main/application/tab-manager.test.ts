@@ -313,6 +313,16 @@ describe('TabManager', () => {
       expect(surface.sidePanelOpen).toBe(true);
     });
 
+    it('foto que falha não deixa a página na frente do painel (BUG-001)', async () => {
+      const { manager, surface } = setup();
+      manager.open();
+      await manager.navigate('example.com');
+      surface.capture = () => Promise.reject(new Error('sem quadro'));
+
+      await expect(manager.setOverlay(COVER)).resolves.toBeNull();
+      expect(surface.visible.size).toBe(0);
+    });
+
     it('sobreposição na nova guia não tira foto', async () => {
       const { manager } = setup();
       manager.open();

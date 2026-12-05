@@ -1,9 +1,9 @@
 import { vi } from 'vitest';
-import type { MediaCaptureKind } from '../../contracts/permissions';
 import type { TabFossil } from '../../contracts/fossil';
 import type {
   Logger,
   PopupContents,
+  SplitViews,
   TabHistory,
   TabSurface,
   TabView,
@@ -36,7 +36,23 @@ export class FakeTabView implements TabView {
   readonly stopFind = vi.fn();
   readonly setZoomFactor = vi.fn();
   readonly setNetworkCut = vi.fn();
+  readonly setAudioMuted = vi.fn();
+  /** A página tem vídeo para o modo mini (FEAT-125). */
+  hasVideo = true;
+  readonly openMiniPlayer = vi.fn(() => {
+    if (this.hasVideo) this.events.onMiniPlayerChanged('open');
+    return Promise.resolve(this.hasVideo);
+  });
+  readonly closeMiniPlayer = vi.fn(() => {
+    this.events.onMiniPlayerChanged(this.hasVideo ? 'available' : 'none');
+    return Promise.resolve();
+  });
   audible = false;
+  frozen = false;
+  readonly setFrozen = vi.fn((frozen: boolean) => {
+    this.frozen = frozen;
+    return Promise.resolve();
+  });
   /** Simula uma página com formulário editado, que recusa sair. */
   refusesToLeave = false;
   restoredFrom: TabHistory | null = null;
@@ -66,6 +82,9 @@ export class FakeTabView implements TabView {
   isAudible(): boolean {
     return this.audible;
   }
+  isFrozen(): boolean {
+    return this.frozen;
+  }
   discard(): Promise<TabHistory | null> {
     if (this.refusesToLeave) return Promise.resolve(null);
     this.destroyed = true;
@@ -74,6 +93,13 @@ export class FakeTabView implements TabView {
   fossil(): Promise<TabFossil | null> {
     return Promise.resolve(this.fossilResult);
   }
+  /** O que `article()` devolve no modo leitura (FEAT-086). */
+  articleResult: TabFossil | null = null;
+  article(): Promise<TabFossil | null> {
+    return Promise.resolve(this.articleResult);
+  }
+  /** O que `favicon()` devolve (FEAT-089). */
+  readonly favicon = vi.fn<(url: string) => Promise<string | null>>(() => Promise.resolve(null));
   historySnapshot(): TabHistory | null {
     return this.url === '' ? null : { kind: 'tab-history', state: this.url };
   }
@@ -106,6 +132,10 @@ export class FakeSurface implements TabSurface {
   setSidePanel(open: boolean): void {
     this.sidePanelOpen = open;
   }
+  split: SplitViews | null = null;
+  setSplit(split: SplitViews | null): void {
+    this.split = split;
+  }
   historyOf({ url }: { url: string; title: string }): TabHistory {
     return { kind: 'tab-history', state: url };
   }
@@ -116,39 +146,35 @@ export class FakeSurface implements TabSurface {
   }
 }
 
-export type SetupOptions = {
-  maxTabs?: number;
-  beforeNavigate?: () => Promise<void>;
-  now?: () => number;
-  usesCameraOrMicrophone?: (contentsId: number, url: string) => boolean;
-  removesTrackingParams?: (url: string) => boolean;
-  mediaCaptureOf?: (contentsId: number) => readonly MediaCaptureKind[];
-  history?: TabManagerOptions['history'];
-  isBookmarked?: (url: string) => boolean;
-  siteZoom?: TabManagerOptions['siteZoom'];
-  isVault?: (url: string) => boolean;
-};
+/** As opções do TabManager que os testes trocam; o resto vem com valor de teste. */
+export type SetupOptions = Partial<Pick<TabManagerOptions, 'maxTabs' | 'beforeNavigate'>> &
+  Pick<
+    TabManagerOptions,
+    | 'now'
+    | 'usesCameraOrMicrophone'
+    | 'sendsNotifications'
+    | 'removesTrackingParams'
+    | 'mediaCaptureOf'
+    | 'history'
+    | 'isBookmarked'
+    | 'siteZoom'
+    | 'isVault'
+    | 'loadsBackgroundTabsAtOnce'
+    | 'dangerousSites'
+    | 'autoMiniPlayer'
+  >;
 
-export function setup(options: SetupOptions = {}) {
+export function setup({ maxTabs, beforeNavigate, ...callbacks }: SetupOptions = {}) {
   const surface = new FakeSurface();
   const logger: Logger = { warn: vi.fn(), error: vi.fn() };
   const onChange = vi.fn();
   const manager = new TabManager({
     surface,
     logger,
-    maxTabs: options.maxTabs ?? 5,
-    beforeNavigate: options.beforeNavigate ?? (() => Promise.resolve()),
+    maxTabs: maxTabs ?? 5,
+    beforeNavigate: beforeNavigate ?? (() => Promise.resolve()),
     onChange,
-    ...(options.now && { now: options.now }),
-    ...(options.usesCameraOrMicrophone && {
-      usesCameraOrMicrophone: options.usesCameraOrMicrophone,
-    }),
-    ...(options.mediaCaptureOf && { mediaCaptureOf: options.mediaCaptureOf }),
-    ...(options.removesTrackingParams && { removesTrackingParams: options.removesTrackingParams }),
-    ...(options.history && { history: options.history }),
-    ...(options.isBookmarked && { isBookmarked: options.isBookmarked }),
-    ...(options.siteZoom && { siteZoom: options.siteZoom }),
-    ...(options.isVault && { isVault: options.isVault }),
+    ...callbacks,
   });
   return { manager, surface, logger, onChange };
 }

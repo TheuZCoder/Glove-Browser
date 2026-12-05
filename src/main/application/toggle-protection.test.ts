@@ -40,7 +40,7 @@ describe('toggleProtection', () => {
     await toggleProtection(deps);
     expect(blocker.snapshot().enabled).toBe(false);
     expect(repository.save).toHaveBeenCalledWith({
-      version: 19,
+      version: 27,
       adblockEnabled: false,
       protectionExceptions: [],
       filterUpdatesEnabled: true,
@@ -61,6 +61,14 @@ describe('toggleProtection', () => {
       vaultSites: [],
       appearance: 'dark',
       forceDarkPages: false,
+      batterySaver: true,
+      scriptsOffSites: [],
+      spellcheck: false,
+      lessMotion: false,
+      forgetSitesAfter: 90,
+      autoMiniPlayer: true,
+      searchShortcuts: [],
+      archiveIdleTabsAfter: null,
     });
     expect(current().adblockEnabled).toBe(false);
     expect(reloadActiveTab).toHaveBeenCalledOnce();

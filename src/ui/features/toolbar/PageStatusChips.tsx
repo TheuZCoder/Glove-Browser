@@ -1,10 +1,23 @@
-import { Feather, Gauge, LockKeyhole, ShieldAlert, Unplug, type LucideIcon } from 'lucide-react';
+import {
+  CodeXml,
+  Feather,
+  Gauge,
+  LockKeyhole,
+  ShieldAlert,
+  Unplug,
+  type LucideIcon,
+} from 'lucide-react';
 import type { PageStatus } from '../../../contracts/page-status';
 import { t } from '../../i18n';
 
 /** O que o usuário pode desfazer a partir de um aviso da página (Fase 8). */
 export type PageAction =
-  'release-cpu' | 'restore-network' | 'open-normally' | 'release-diet' | 'leave-vault';
+  | 'release-cpu'
+  | 'restore-network'
+  | 'open-normally'
+  | 'release-diet'
+  | 'leave-vault'
+  | 'enable-scripts';
 
 type PageStatusChipsProps = {
   status: PageStatus;
@@ -22,6 +35,16 @@ export function PageStatusChips({ status, onAction }: PageStatusChipsProps) {
     chips.push({
       action: 'leave-vault',
       icon: LockKeyhole,
+      text: text.chip,
+      label: text.chipLabel,
+      hint: text.chipHint,
+    });
+  }
+  if (status.scriptsOff) {
+    const text = t.scriptsOff;
+    chips.push({
+      action: 'enable-scripts',
+      icon: CodeXml,
       text: text.chip,
       label: text.chipLabel,
       hint: text.chipHint,

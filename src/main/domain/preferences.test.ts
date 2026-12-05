@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
 
 const CURRENT = {
-  version: 19,
+  version: 27,
   adblockEnabled: false,
   protectionExceptions: ['a.com'],
   filterUpdatesEnabled: false,
@@ -23,6 +23,14 @@ const CURRENT = {
   vaultSites: [],
   appearance: 'dark',
   forceDarkPages: false,
+  batterySaver: true,
+  scriptsOffSites: [],
+  spellcheck: false,
+  lessMotion: false,
+  forgetSitesAfter: 90,
+  autoMiniPlayer: true,
+  searchShortcuts: [],
+  archiveIdleTabsAfter: null,
 };
 
 /** Arquivo antigo migrado: o que veio dele, mais o padrão dos campos novos. */
@@ -40,6 +48,94 @@ describe('parsePreferences', () => {
     normalWindows: false,
     privateWindows: true,
   };
+
+  it('guarda os sites sem JavaScript e migra a versão 20 sem nenhum (FEAT-093)', () => {
+    const sites = ['b.com', 'a.com'];
+    expect(
+      parsePreferences({ ...CURRENT, scriptsOffSites: sites }).preferences.scriptsOffSites,
+    ).toEqual(['a.com', 'b.com']);
+    expect(
+      parsePreferences({ ...CURRENT, version: 20, scriptsOffSites: sites, spellcheck: false }),
+    ).toEqual({
+      status: 'migrated',
+      preferences: CURRENT,
+    });
+    expect(parsePreferences({ ...CURRENT, scriptsOffSites: 'a.com' }).status).toBe('invalid');
+  });
+
+  it('guarda o menos animações e migra a versão 22 com ele desligado (FEAT-107)', () => {
+    expect(parsePreferences({ ...CURRENT, lessMotion: true }).preferences.lessMotion).toBe(true);
+    expect(parsePreferences({ ...CURRENT, version: 22, lessMotion: true })).toEqual({
+      status: 'migrated',
+      preferences: CURRENT,
+    });
+    expect(parsePreferences({ ...CURRENT, lessMotion: 'sim' }).status).toBe('invalid');
+  });
+
+  it('guarda os atalhos de busca e migra a versão 24 sem nenhum (FEAT-117)', () => {
+    const dic = { keyword: 'dic', name: 'Dicio', url: 'https://www.dicio.com.br/?q=%s' };
+    expect(
+      parsePreferences({ ...CURRENT, searchShortcuts: [dic, { keyword: 'x y' }] }).preferences
+        .searchShortcuts,
+    ).toEqual([dic]);
+    expect(parsePreferences({ ...CURRENT, version: 24, searchShortcuts: [dic] })).toEqual({
+      status: 'migrated',
+      preferences: CURRENT,
+    });
+    expect(parsePreferences({ ...CURRENT, searchShortcuts: 'w' }).status).toBe('invalid');
+  });
+
+  it('guarda o prazo da faxina e migra a versão 23 com 90 dias (FEAT-108)', () => {
+    expect(
+      parsePreferences({ ...CURRENT, forgetSitesAfter: null }).preferences.forgetSitesAfter,
+    ).toBe(null);
+    expect(parsePreferences({ ...CURRENT, version: 23, forgetSitesAfter: 7 })).toEqual({
+      status: 'migrated',
+      preferences: CURRENT,
+    });
+    expect(parsePreferences({ ...CURRENT, forgetSitesAfter: 15 }).status).toBe('invalid');
+  });
+
+  it('guarda o prazo das abas paradas e migra a versão 26 desligado (FEAT-135)', () => {
+    expect(
+      parsePreferences({ ...CURRENT, archiveIdleTabsAfter: 7 }).preferences.archiveIdleTabsAfter,
+    ).toBe(7);
+    expect(parsePreferences({ ...CURRENT, version: 26, archiveIdleTabsAfter: 7 })).toEqual({
+      status: 'migrated',
+      preferences: CURRENT,
+    });
+    expect(parsePreferences({ ...CURRENT, archiveIdleTabsAfter: 3 }).status).toBe('invalid');
+  });
+
+  it('guarda o modo mini automático e migra a versão 24 com ele ligado (FEAT-125)', () => {
+    const off = { ...CURRENT, autoMiniPlayer: false };
+    expect(parsePreferences(off).preferences.autoMiniPlayer).toBe(false);
+    expect(parsePreferences({ ...off, version: 24 })).toEqual({
+      status: 'migrated',
+      preferences: CURRENT,
+    });
+    expect(parsePreferences({ ...CURRENT, autoMiniPlayer: 'sim' }).status).toBe('invalid');
+  });
+
+  it('guarda o corretor ortográfico e migra a versão 21 com ele desligado (FEAT-099)', () => {
+    expect(parsePreferences({ ...CURRENT, spellcheck: true }).preferences.spellcheck).toBe(true);
+    expect(parsePreferences({ ...CURRENT, version: 21, spellcheck: true })).toEqual({
+      status: 'migrated',
+      preferences: CURRENT,
+    });
+    expect(parsePreferences({ ...CURRENT, spellcheck: 'sim' }).status).toBe('invalid');
+  });
+
+  it('guarda a economia na bateria e migra a versão 19 com ela ligada (FEAT-080)', () => {
+    expect(parsePreferences({ ...CURRENT, batterySaver: false }).preferences.batterySaver).toBe(
+      false,
+    );
+    expect(parsePreferences({ ...CURRENT, version: 19, batterySaver: false })).toEqual({
+      status: 'migrated',
+      preferences: { ...CURRENT, batterySaver: true },
+    });
+    expect(parsePreferences({ ...CURRENT, batterySaver: 'sim' }).status).toBe('invalid');
+  });
 
   it('guarda a aparência e migra a versão 18 escura e sem forçar sites (FEAT-065, CA-07)', () => {
     const chosen = { appearance: 'light', forceDarkPages: true };

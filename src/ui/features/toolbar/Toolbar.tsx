@@ -29,6 +29,8 @@ type ToolbarProps = {
   onStop: () => void;
   onHome: () => void;
   onNavigate: (address: string) => void;
+  /** A sugestão "Ir para a aba" (FEAT-088). */
+  onSwitchToTab: (tabId: number) => void;
   onOpenPrivateWindow: () => void;
   /** Janela que sai pela rede Tor (FEAT-035). */
   onOpenTorWindow: () => void;
@@ -37,6 +39,10 @@ type ToolbarProps = {
   onOpenBookmarks: () => void;
   onToggleBookmark: () => void;
   onResetZoom: () => void;
+  /** Modo leitura da aba ativa (FEAT-086). */
+  onOpenReader: () => void;
+  /** Modo mini do vídeo da página (FEAT-125). */
+  onToggleMiniPlayer: () => void;
   /** Desfaz o que o Glove está fazendo com a página (Fase 8). */
   onPageAction: (action: PageAction) => void;
   onSuggestionsOpenChange: (open: boolean) => void;
@@ -141,8 +147,11 @@ export function Toolbar(props: ToolbarProps) {
       <AddressBar
         activeTab={activeTab}
         onNavigate={props.onNavigate}
+        onSwitchToTab={props.onSwitchToTab}
         onToggleBookmark={props.onToggleBookmark}
         onResetZoom={props.onResetZoom}
+        onOpenReader={props.onOpenReader}
+        onToggleMiniPlayer={props.onToggleMiniPlayer}
         onSuggestionsOpenChange={props.onSuggestionsOpenChange}
       />
       {activeTab && <MediaCaptureIndicator kinds={activeTab.mediaCapture} variant="toolbar" />}

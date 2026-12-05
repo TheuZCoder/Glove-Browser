@@ -12,7 +12,23 @@ export const chrome = {
     newTabShortcut: 'Nova guia (Ctrl+T)',
     untitled: 'Página sem título',
     close: (title: string) => `Fechar ${title}`,
-    suspended: (url: string) => `${url}\nSuspensa para economizar memória.`,
+    mute: (title: string) => `Silenciar ${title} (Ctrl+M)`,
+    unmute: (title: string) => `Devolver o som de ${title} (Ctrl+M)`,
+    audibleDescription: 'Tocando som',
+    mutedDescription: 'Silenciada',
+    pinnedDescription: 'Fixada',
+    splitDescription: 'Na tela dividida',
+    splitDivider: 'Divisória entre as duas abas',
+    splitDividerHint:
+      'Arraste, ou use as setas, para mudar o tamanho das metades; clique duas vezes para igualar',
+    card: {
+      suspended: 'Suspensa: não gasta memória',
+      measuring: 'Medindo a memória…',
+      memory: (amount: string, tabs: number) =>
+        tabs > 1 ? `Este site, em ${String(tabs)} abas: ${amount}` : `Este site: ${amount}`,
+      suspend: 'Suspender',
+      suspendTitle: 'Suspender a aba e liberar a memória dela; ela recarrega ao voltar',
+    },
     privateBadge: 'Privada',
     privateBadgeTitle: 'Janela privada: nada desta janela é guardado ao fechar',
     torBadge: {
@@ -23,15 +39,21 @@ export const chrome = {
     },
     torBadgeTitle:
       'Janela Tor: os sites veem um IP da rede Tor, e nada desta janela é guardado ao fechar',
+    torNewIdentity: 'Nova identidade',
+    torNewIdentityTitle:
+      'Nova identidade: fecha esta janela, abre uma vazia e troca os circuitos do Tor',
   },
   toolbar: {
     proxied: 'Esta janela usa o proxy',
+    onionLocation: '.onion disponível',
+    onionLocationTitle:
+      'Este site tem um endereço .onion: abrir por ele, sem passar por um nó de saída do Tor',
     back: 'Voltar',
     backShortcut: 'Voltar (Alt+←)',
     forward: 'Avançar',
     forwardShortcut: 'Avançar (Alt+→)',
     reload: 'Recarregar',
-    reloadShortcut: 'Atualizar (Ctrl+R)',
+    reloadShortcut: 'Atualizar (Ctrl+R ou F5; Ctrl+Shift+R sem o cache)',
     stop: 'Parar carregamento',
     home: 'Página inicial',
     privateWindow: 'Nova janela privada',
@@ -55,12 +77,26 @@ export const chrome = {
     suggestions: 'Sugestões do histórico e dos favoritos',
     fromBookmarks: 'Favorito',
     fromHistory: 'Histórico',
+    switchToTab: 'Ir para a aba',
+    searchIn: (term: string, site: string) => `Buscar “${term}” em ${site}`,
     bookmark: 'Favoritar esta página (Ctrl+D)',
     unbookmark: 'Tirar dos favoritos (Ctrl+D)',
     secure: 'Conexão HTTPS',
     insecure: 'Conexão HTTP',
     zoomLabel: (percent: number) => `Zoom de ${String(percent)}%. Voltar para 100%`,
     resetZoom: 'Voltar o zoom para 100% (Ctrl+0)',
+    reader: 'Modo leitura',
+    readerShortcut: 'Modo leitura (Ctrl+Alt+R): mostra só o texto e tira a página da memória',
+    miniPlayer: 'Modo mini',
+    miniPlayerOpen: 'Modo mini (Ctrl+Shift+M): o vídeo numa janelinha por cima de tudo',
+    miniPlayerClose: 'Devolver o vídeo à página (Ctrl+Shift+M)',
+    lookalike: {
+      chip: 'Disfarçado',
+      explanation: (shown: string, looksLike: string | null) =>
+        looksLike === null
+          ? `Endereço disfarçado: ${shown} mistura letras de outro alfabeto com as latinas. Não digite senha nem dados de pagamento sem ter certeza do site.`
+          : `Endereço disfarçado: ${shown} usa letras de outro alfabeto e se parece com ${looksLike}, mas não é. Não digite senha nem dados de pagamento.`,
+    },
   },
   find: {
     label: 'Buscar na página',

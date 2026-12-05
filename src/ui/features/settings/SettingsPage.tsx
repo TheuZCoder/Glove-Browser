@@ -6,36 +6,41 @@ import type {
   SearchEngineId,
   SettingsState,
 } from '../../../contracts/settings';
+import { useRef, useState } from 'react';
 import { t } from '../../i18n';
 import { PageHead } from '../../shared/PageHead';
 import { useEscape } from '../../shared/use-escape';
-import { AboutSection } from './AboutSection';
-import { BlockerSection } from './BlockerSection';
-import { ClearDataSection } from './ClearDataSection';
-import { ClearOnExitSection } from './ClearOnExitSection';
 import {
-  AppearanceSection,
-  DownloadsSection,
-  PrivacySection,
-  ResourcesSection,
-  SearchSection,
-  StartupSection,
-  UpdatesSection,
-} from './PreferenceSections';
-import { PermissionDiarySection } from './PermissionDiarySection';
-import { ProxySection } from './ProxySection';
-import { SecureDnsSection } from './SecureDnsSection';
-import { SitePermissionsSection } from './SitePermissionsSection';
+  groupsWith,
+  SETTINGS_GROUP_IDS,
+  SETTINGS_GROUPS,
+  type SettingsGroupId,
+  type SettingsSectionId,
+  sectionsMatching,
+} from './settings-catalog';
+import { jumpToGroup, jumpToSection } from './settings-jump';
+import { SECTION_VIEWS } from './settings-sections';
+import { GroupIcon, groupTitleId, sectionBlockId, SettingsNav } from './SettingsNav';
+import { SettingsSearch } from './SettingsSearch';
+import { useActiveSection } from './use-active-section';
 
 export type SettingsActions = {
   onClose: () => void;
   onSetSearchEngine: (id: SearchEngineId) => void;
   onSetAppearance: (appearance: Appearance) => void;
   onSetForceDarkPages: (force: boolean) => void;
+  /** Menos animações nos sites; vale ao reiniciar (FEAT-107). */
+  onSetLessMotion: (less: boolean) => void;
+  /** O vídeo flutua sozinho ao sair da aba ou minimizar (FEAT-125). */
+  onSetAutoMiniPlayer: (auto: boolean) => void;
   onSetResourceProfile: (profile: ResourceProfile) => void;
+  /** Na bateria, o Equilíbrio usa as regras do Economia (FEAT-080). */
+  onSetBatterySaver: (saver: boolean) => void;
   onSetThirdPartyCookies: (block: boolean) => void;
   onSetAskDownloadLocation: (ask: boolean) => void;
   onSetQuarantineExternalLinks: (quarantine: boolean) => void;
+  /** Corretor ortográfico do sistema (FEAT-099). */
+  onSetSpellcheck: (enabled: boolean) => void;
   onSetRestoreSession: (restore: boolean) => void;
   onSetAutoUpdate: (enabled: boolean) => void;
   onToggleBlocker: () => void;
@@ -49,9 +54,10 @@ export type SettingsActions = {
   onRemoveCpuException: (site: string) => void;
   onForgetFingerprinter: (site: string) => void;
   onRemoveVaultSite: (site: string) => void;
+  onRemoveScriptsOffSite: (site: string) => void;
 };
 
-type SettingsPageProps = SettingsActions & {
+export type SettingsPageProps = SettingsActions & {
   settings: SettingsState;
   blocker: BlockerState;
 };
@@ -59,38 +65,78 @@ type SettingsPageProps = SettingsActions & {
 /**
  * Página de configurações (FEAT-008, RF-DAT-05). Desenhada pela UI por cima da área da
  * página, como os painéis (BUG-001). Toda mudança vale na hora, exceto cookies de terceiros.
+ * Seções em grupos, com navegação lateral e busca (FEAT-081); a navegação leva também a cada
+ * seção (FEAT-083). Seções fora da busca ficam `hidden`, não desmontadas, para um formulário
+ * meio preenchido não se perder.
  */
 export function SettingsPage(props: SettingsPageProps) {
-  const { settings, onClose } = props;
   const text = t.settings;
+  const scroller = useRef<HTMLElement>(null);
+  const [query, setQuery] = useState('');
+  const [active, setActive] = useActiveSection(scroller);
+  const matches = sectionsMatching(query);
+  const groups = groupsWith(matches);
 
-  useEscape(onClose);
+  useEscape(props.onClose);
+
+  const goToGroup = (group: SettingsGroupId) => {
+    jumpToGroup(group);
+    setActive(SETTINGS_GROUPS[group].find((section) => matches.has(section)) ?? null);
+  };
+  const goToSection = (section: SettingsSectionId) => {
+    jumpToSection(section);
+    setActive(section);
+  };
 
   return (
-    <main className="settings-page" aria-labelledby="settings-title">
-      <div className="settings-content">
+    <main
+      ref={scroller}
+      className="settings-page preferences-page"
+      aria-labelledby="settings-title"
+    >
+      <div className="preferences-top">
         <PageHead
           id="settings-title"
           title={text.title}
           closeLabel={text.close}
-          onClose={onClose}
+          onClose={props.onClose}
         />
-
-        <SearchSection {...props} />
-        <AppearanceSection {...props} />
-        <ResourcesSection {...props} />
-        <PrivacySection {...props} />
-        <ClearDataSection />
-        <ClearOnExitSection clearOnExit={settings.clearOnExit} />
-        <ProxySection proxy={settings.proxy} />
-        <SecureDnsSection secureDns={settings.secureDns} />
-        <StartupSection {...props} />
-        <UpdatesSection {...props} />
-        <DownloadsSection {...props} />
-        <BlockerSection {...props} />
-        <SitePermissionsSection {...props} />
-        <PermissionDiarySection />
-        <AboutSection {...props} />
+        <p className="preferences-subtitle">{text.subtitle}</p>
+        <SettingsSearch query={query} found={matches.size} onChange={setQuery} />
+      </div>
+      <div className="preferences-body">
+        <SettingsNav
+          groups={groups}
+          visible={matches}
+          active={active}
+          searching={query.trim() !== ''}
+          onGoToGroup={goToGroup}
+          onGoToSection={goToSection}
+        />
+        <div className="preferences-sections">
+          {groups.length === 0 && (
+            <p className="settings-no-results">{text.noResults(query.trim())}</p>
+          )}
+          {SETTINGS_GROUP_IDS.map((group) => (
+            <div key={group} className="settings-group" hidden={!groups.includes(group)}>
+              <h2 id={groupTitleId(group)} tabIndex={-1}>
+                <GroupIcon group={group} />
+                {text.groups[group]}
+              </h2>
+              {SETTINGS_GROUPS[group].map((section) => (
+                <div
+                  key={section}
+                  id={sectionBlockId(section)}
+                  className="settings-section-block"
+                  data-section={section}
+                  hidden={!matches.has(section)}
+                >
+                  {SECTION_VIEWS[section](props)}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
     </main>
   );

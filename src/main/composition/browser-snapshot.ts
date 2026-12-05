@@ -6,6 +6,7 @@ import type { UpdateService } from '../application/update-service';
 import { listDecisions } from '../domain/permissions/site-permissions';
 import type { Preferences } from '../domain/preferences';
 import { proxyRulesFor } from '../domain/proxy';
+import { spellcheckAvailable } from '../domain/spellcheck/spellcheck';
 import type { BrowserRuntime } from './runtime';
 
 /** De onde vem o estado que a UI de cada janela recebe. */
@@ -23,6 +24,8 @@ export type SnapshotSources = {
   startupPreferences: () => Preferences;
   /** Modo tela compartilhada (FEAT-061). */
   presenting: () => boolean;
+  /** A economia na bateria está valendo agora (FEAT-080). */
+  batterySaving: () => boolean;
 };
 
 /** O estado completo de uma janela, como a UI recebe. */
@@ -37,11 +40,12 @@ export function browserSnapshot(
     isPrivate: scope === 'private',
     blocker: blocker.snapshot(scope),
     permissionPrompt: permissions.promptFor(tabs.activeContentsId()),
-    externalProtocolPrompt: tabs.activeExternalPrompt(),
+    externalProtocolPrompt: tabs.pageTools.activeExternalPrompt(),
     downloads: downloads.snapshot(),
     proxied: tor || proxyRulesFor(preferences.proxy, scope) !== null,
     tor: tor ? torService.state : null,
     presenting: sources.presenting(),
+    split: tabs.splitView.state,
     settings: {
       searchEngine: preferences.searchEngine,
       resourceProfile: preferences.resourceProfile,
@@ -55,13 +59,24 @@ export function browserSnapshot(
       proxy: preferences.proxy,
       secureDns: preferences.secureDns,
       clearOnExit: preferences.clearOnExit,
+      forgetSitesAfter: preferences.forgetSitesAfter,
+      archiveIdleTabsAfter: preferences.archiveIdleTabsAfter,
+      searchShortcuts: preferences.searchShortcuts,
       cpuUnlimitedSites: preferences.cpuUnlimitedSites,
       learnedFingerprinters: preferences.learnedFingerprinters,
       quarantineExternalLinks: preferences.quarantineExternalLinks,
       vaultSites: preferences.vaultSites,
+      scriptsOffSites: preferences.scriptsOffSites,
+      spellcheck: preferences.spellcheck,
+      spellcheckAvailable: spellcheckAvailable(process.platform),
       appearance: preferences.appearance,
       forceDarkPages: preferences.forceDarkPages,
       forceDarkPagesNow: sources.startupPreferences().forceDarkPages,
+      lessMotion: preferences.lessMotion,
+      lessMotionNow: sources.startupPreferences().lessMotion,
+      batterySaver: preferences.batterySaver,
+      autoMiniPlayer: preferences.autoMiniPlayer,
+      batterySavingNow: sources.batterySaving(),
     },
   };
 }

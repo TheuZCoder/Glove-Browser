@@ -5,6 +5,10 @@ export type GloveErrorCode =
   | 'INVALID_ADDRESS'
   | 'TAB_LIMIT_REACHED'
   | 'PREFERENCES_WRITE_FAILED'
+  /** O modo leitura não achou artigo na página (FEAT-086). */
+  | 'NO_ARTICLE'
+  /** A senha não abre o backup, ou o arquivo foi mexido (FEAT-111). */
+  | 'WRONG_PASSWORD'
   | 'INTERNAL';
 
 export type GloveError = {

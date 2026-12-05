@@ -14,10 +14,6 @@
   border: 1px solid light-dark(#d9dbe4, #323746);
   border-radius: 10px;
 }
-.custom-rules-field textarea:focus-visible {
-  outline: 2px solid light-dark(#1732a1, #758ffb);
-  outline-offset: 2px;
-}
 .custom-list-form {
   margin-top: 10px;
 }

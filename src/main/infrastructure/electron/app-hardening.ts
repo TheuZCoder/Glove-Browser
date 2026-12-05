@@ -7,6 +7,8 @@ export type AppHardeningOptions = {
   blockThirdPartyCookies: boolean;
   /** Escurecer sites sem modo escuro (FEAT-065); também só vale antes de `whenReady()`. */
   forceDarkPages: boolean;
+  /** Menos animações (FEAT-107); também só vale antes de `whenReady()`. */
+  lessMotion?: boolean;
   /** `Menu` do Electron; o menu padrão sai (checklist de segurança do Electron). */
   menu: Pick<typeof Menu, 'setApplicationMenu'>;
 };
@@ -49,7 +51,13 @@ export function hardenApp(app: App, options: AppHardeningOptions): void {
     blinkSettings({ forceDarkPages: options.forceDarkPages }),
   );
 
+  // FEAT-107: os sites leem `prefers-reduced-motion: reduce` (CSS e `matchMedia`), como se o
+  // sistema pedisse menos movimento.
+  if (options.lessMotion) app.commandLine.appendSwitch('force-prefers-reduced-motion');
+
   app.on('web-contents-created', (_event, contents) => {
+    // GIF e PNG animados tocam uma vez e param: menos movimento e menos quadros para desenhar.
+    if (options.lessMotion) contents.setImageAnimationPolicy('animateOnce');
     contents.on('will-attach-webview', (event) => {
       event.preventDefault();
     });

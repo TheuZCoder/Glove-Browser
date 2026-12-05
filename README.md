@@ -38,7 +38,7 @@
 O Glove nasceu de quatro pilares. Cada decisão do projeto passa por eles.
 
 1. **Privacidade e anonimato.** Nada de telemetria comportamental, conta ou histórico enviado para servidores. Proteção contra rastreadores, isolamento de dados entre sites, janela privada que não guarda nada e, para quem precisa de mais, proxy por janela e uma janela Tor.
-2. **Consumo mínimo de recursos.** Abas inativas são suspensas, o trabalho em segundo plano é limitado e não há serviços residentes. O usuário escolhe entre os perfis Economia, Equilíbrio e Desempenho. O isolamento de segurança nunca é sacrificado para economizar alguns megabytes.
+2. **Consumo mínimo de recursos.** Abas inativas são suspensas, o trabalho em segundo plano é limitado e não há serviços residentes. O usuário escolhe entre os perfis Economia, Equilíbrio e Desempenho, e no notebook fora da tomada o Equilíbrio passa sozinho para as regras do Economia. O isolamento de segurança nunca é sacrificado para economizar alguns megabytes.
 3. **Bloqueador de anúncios embutido.** Funciona sem instalar extensão, com o motor do [Ghostery](https://github.com/ghostery/adblocker). Bloqueia anúncios e rastreadores, mostra quantos bloqueios aconteceram e aceita exceções por site.
 4. **Segurança.** Páginas isoladas do sistema, permissões sensíveis só com autorização e as recomendações de segurança do Electron aplicadas e revisadas item a item.
 
@@ -47,8 +47,9 @@ O Glove nasceu de quatro pilares. Cada decisão do projeto passa por eles.
 **Proteção**
 - Bloqueio de anúncios e rastreadores com listas embutidas no instalador e atualização diária que pode ser desligada.
 - Contador de bloqueios por aba, separado em anúncios e rastreadores, e exceções por site.
+- Avisos de cookies escondidos sem clicar em "aceitar" nos sites cobertos pela lista do uBlock Origin.
 - Listas e regras de filtro personalizadas.
-- Bloqueio de cookies de terceiros, remoção de parâmetros de rastreio dos links e Referer só com a origem entre sites.
+- Bloqueio de cookies de terceiros, remoção de parâmetros de rastreio dos links, Referer só com a origem entre sites e o sinal Global Privacy Control ("não venda meus dados") em todo pedido.
 - HTTPS por padrão, com aviso antes de abrir uma página HTTP.
 - Resistência básica a fingerprinting e um detector que aprende quais scripts medem o seu aparelho.
 - DNS sobre HTTPS opcional (Quad9, Mullvad, Cloudflare ou um servidor próprio).
@@ -68,7 +69,7 @@ O Glove nasceu de quatro pilares. Cada decisão do projeto passa por eles.
 - **Diário de permissões:** quando cada site usou câmera, microfone e as outras permissões, e por quanto tempo.
 
 **Navegação**
-- Abas com reordenação, reabrir aba fechada, restaurar sessão e buscar na página.
+- Abas com reordenação, reabrir aba fechada, restaurar sessão e buscar na página. A aba que toca som mostra um alto-falante, e um clique (ou `Ctrl+M`) a silencia. Vídeo e áudio com som só começam depois de um clique na página.
 - Histórico e favoritos locais (com pastas, importação de outros navegadores e HTML), sugestões locais na barra de endereço e gerenciador de downloads.
 - Diálogo de permissões com "uma vez / sempre / bloquear", indicador de câmera e microfone e bloqueio de pop-ups.
 - Zoom por site, páginas de erro próprias e recuperação de abas que caíram.
@@ -94,6 +95,7 @@ O Glove nasceu de quatro pilares. Cada decisão do projeto passa por eles.
 | `Ctrl+D` / `Ctrl+Shift+O` | Favoritar / abrir favoritos |
 | `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Zoom |
 | `Shift+Esc` | Gerenciador de tarefas |
+| `Ctrl+M` | Silenciar ou devolver o som da aba |
 | `Ctrl+Shift+X` | Cortar ou devolver a rede da aba |
 | `Alt+Shift+P` | Modo tela compartilhada |
 

@@ -6,6 +6,7 @@ import { TrackersPage } from '../features/trackers/TrackersPage';
 import { BookmarksPage } from '../features/bookmarks/BookmarksPage';
 import { HistoryPage } from '../features/history/HistoryPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
+import { SavedTabsPage } from '../features/saved-tabs/SavedTabsPage';
 import { TaskManagerPage } from '../features/task-manager/TaskManagerPage';
 import type { useCommand } from '../shared/use-command';
 import { PresentingNotice } from '../features/presenting/PresentingNotice';
@@ -69,9 +70,33 @@ export function FullPageView(props: FullPageViewProps) {
           onError={onError}
         />
       );
+    case 'saved-tabs':
+      return <SavedTabsPage isPrivate={state.isPrivate} onClose={close} onError={onError} />;
     case 'bookmarks':
       return <BookmarksPage onClose={close} onOpen={openUrl} onError={onError} />;
   }
+}
+
+/** As listas de sites das configurações (tirar um site de cada uma) e o corretor (FEAT-099). */
+function siteListActions(run: FullPageViewProps['run']) {
+  const { settings } = window.glove;
+  return {
+    onRemoveCpuException: (site: string) => {
+      run(settings.removeCpuException(site));
+    },
+    onForgetFingerprinter: (site: string) => {
+      run(settings.forgetFingerprinter(site));
+    },
+    onRemoveVaultSite: (site: string) => {
+      run(settings.removeVaultSite(site));
+    },
+    onRemoveScriptsOffSite: (site: string) => {
+      run(settings.removeScriptsOffSite(site));
+    },
+    onSetSpellcheck: (enabled: boolean) => {
+      run(settings.setSpellcheck(enabled));
+    },
+  };
 }
 
 /** As configurações ligadas a `window.glove` (FEAT-008, RF-DAT-05). */
@@ -96,8 +121,17 @@ function SettingsView({
       onSetForceDarkPages={(force) => {
         run(settings.setForceDarkPages(force));
       }}
+      onSetLessMotion={(less) => {
+        run(settings.setLessMotion(less));
+      }}
+      onSetAutoMiniPlayer={(auto) => {
+        run(settings.setAutoMiniPlayer(auto));
+      }}
       onSetResourceProfile={(profile) => {
         run(settings.setResourceProfile(profile));
+      }}
+      onSetBatterySaver={(saver) => {
+        run(settings.setBatterySaver(saver));
       }}
       onSetThirdPartyCookies={(block) => {
         run(settings.setThirdPartyCookies(block));
@@ -138,15 +172,7 @@ function SettingsView({
       onOpenTrackers={() => {
         onShow('trackers');
       }}
-      onRemoveCpuException={(site) => {
-        run(settings.removeCpuException(site));
-      }}
-      onForgetFingerprinter={(site) => {
-        run(settings.forgetFingerprinter(site));
-      }}
-      onRemoveVaultSite={(site) => {
-        run(settings.removeVaultSite(site));
-      }}
+      {...siteListActions(run)}
     />
   );
 }

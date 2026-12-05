@@ -15,6 +15,8 @@ Este diretório guia o desenvolvimento por **Spec-Driven Development (SDD)**: ne
 | [spec/features/_TEMPLATE.md](spec/features/_TEMPLATE.md) | Template único para especificar toda feature nova (exemplo: [FEAT-001](spec/features/001-contador-de-bloqueios.md)) |
 | [spec/bugs/_TEMPLATE.md](spec/bugs/_TEMPLATE.md) | Template para correções de bug |
 | [IDEIAS-INEDITAS.md](IDEIAS-INEDITAS.md) | Proposta de 12 melhorias que nenhum outro navegador tem, a escolher antes de virar spec |
+| [PROPOSTAS-MELHORIAS.md](PROPOSTAS-MELHORIAS.md) | 16 propostas de desempenho, interface e funções novas (2026-11-28), com o custo de RAM e CPU de cada uma, a escolher antes de virar spec |
+| [PROPOSTAS-RODADA-3.md](PROPOSTAS-RODADA-3.md) | 12 propostas da 3ª rodada (2026-11-29): leveza, privacidade e funções novas, com custo de RAM e CPU, risco e esforço, a escolher antes de virar spec |
 | [DECISOES-EM-ABERTO.md](DECISOES-EM-ABERTO.md) | **Comece por aqui.** Lista das decisões que precisam ser tomadas, com opções e recomendação |
 | [adr/](adr/) | Architecture Decision Records (ADRs), um arquivo por decisão |
 | [../TODO.md](../TODO.md) | Plano de execução em fases, com tarefas ligadas aos requisitos |

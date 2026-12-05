@@ -1,13 +1,15 @@
 import type { TabLoadError } from '../../contracts/browser-state';
+import type { TabFossil } from '../../contracts/fossil';
 import { EMPTY_BLOCK_COUNT } from '../domain/blocker/block-counter';
 import { HttpExceptions, httpsUpgradeOf } from '../domain/https-first';
 import { classifyLoadError, netErrorCode } from '../domain/load-errors';
 import { resolveNavigation } from '../domain/navigation';
-import { withoutTrackingParams } from '../domain/tracking-params';
+import { shortcutSearch } from '../domain/search-shortcuts';
+import { withoutTracking } from '../domain/tracking-redirects';
 import type { TabViewEvents } from './ports';
 import type { TabHost } from './tab-host';
-import { endFind, restoreNetwork } from './tab-page';
-import { isDownloading, type TabRecord } from './tab-record';
+import { applyMuted, endFind, restoreNetwork } from './tab-page';
+import { isDownloading, showWaiting, type TabRecord } from './tab-record';
 
 /**
  * Carregar, suspender e acordar abas. Aqui moram as regras que mudam o endereço antes de ele
@@ -23,8 +25,13 @@ export class TabLoader {
     this.httpExceptions = host.options.httpExceptions ?? new HttpExceptions();
   }
 
-  /** Endereço digitado para endereço navegável, com o buscador escolhido (FEAT-008). */
+  /**
+   * Endereço digitado para endereço navegável: atalho de busca (`w gato`, FEAT-117) ou o
+   * buscador escolhido (FEAT-008).
+   */
   resolve(address: string): string {
+    const shortcut = shortcutSearch(address, this.host.options.searchShortcuts?.());
+    if (shortcut) return shortcut.url;
     const searchUrl = this.host.options.searchUrl?.();
     return searchUrl === undefined
       ? resolveNavigation(address)
@@ -42,6 +49,7 @@ export class TabLoader {
     // Navegar pelo Glove devolve a rede cortada (FEAT-054); a página sozinha não navega.
     restoreNetwork(tab);
     const view = (tab.view ??= this.host.options.surface.createView(this.eventsFor(tab.id)));
+    applyMuted(tab, view);
     startLoading(tab, destination);
     this.host.refresh();
 
@@ -62,6 +70,25 @@ export class TabLoader {
     }
   }
 
+  /** A aba de fundo carrega na hora, em vez de esperar o usuário ir para ela (FEAT-102)? */
+  loadsBackgroundTabsAtOnce(): boolean {
+    return this.host.options.loadsBackgroundTabsAtOnce?.() ?? false;
+  }
+
+  /** Carrega a aba de fundo na hora ou deixa esperando o usuário ir para ela (FEAT-102). */
+  openInBackground(tab: TabRecord, url: string, title?: string): void {
+    if (this.loadsBackgroundTabsAtOnce()) void this.load(tab, url);
+    else showWaiting(tab, url, title);
+  }
+
+  /** A aba que esperava (FEAT-102) carrega agora, pelas mesmas regras de toda navegação. */
+  loadWaiting(tab: TabRecord): void {
+    const url = tab.waitingUrl;
+    if (url === null) return;
+    tab.waitingUrl = null;
+    void this.load(tab, url);
+  }
+
   /** O link da página precisa de outro endereço: sem rastreio ou em HTTPS. */
   changesOnNavigation(url: string): boolean {
     return this.withoutTracking(url) !== url || this.httpsUpgradeOf(url) !== null;
@@ -70,7 +97,9 @@ export class TabLoader {
   /** Erro da aba; se falhou o HTTPS tentado no lugar do HTTP pedido, oferece o HTTP. */
   loadError(tab: TabRecord, url: string, message: string): TabLoadError {
     const insecureUrl = tab.upgradedFrom;
-    const kind = classifyLoadError(message);
+    const blocked = classifyLoadError(message);
+    const dangerous = blocked === 'blocked' && this.host.options.dangerousSites?.isDangerous(url);
+    const kind = dangerous === true ? 'dangerous' : blocked;
     const description = netErrorCode(message) ?? message;
     if (insecureUrl !== null && url === httpsUpgradeOf(insecureUrl, () => false)) {
       return { url, description, kind, insecureUrl };
@@ -78,12 +107,15 @@ export class TabLoader {
     return { url, description, kind };
   }
 
-  /** Tira a aba da memória e guarda o histórico dela (FEAT-007). A página pode recusar. */
-  async suspend(tab: TabRecord): Promise<void> {
+  /**
+   * Tira a aba da memória e guarda o histórico dela (FEAT-007). A página pode recusar. Com
+   * `article`, a cópia é o artigo do modo leitura (FEAT-086) em vez do texto da página.
+   */
+  async suspend(tab: TabRecord, article?: TabFossil): Promise<void> {
     const view = tab.view;
     if (!view) return;
     // Antes de fechar: depois, não há página para ler (FEAT-052). No cofre, nada fica (FEAT-060).
-    const fossil = this.host.options.isVault?.(tab.url) ? null : await view.fossil();
+    const fossil = this.host.options.isVault?.(tab.url) ? null : (article ?? (await view.fossil()));
     if (this.host.find(tab.id) !== tab || tab.view !== view) return;
     const history = await view.discard();
     if (this.host.find(tab.id) !== tab || tab.view !== view) return;
@@ -103,11 +135,31 @@ export class TabLoader {
     this.host.refresh();
   }
 
+  /**
+   * Modo leitura (FEAT-086): lê o artigo da aba e suspende a página, que sai da memória. A aba
+   * mostra o artigo até o usuário pedir a página de volta. `false` sem artigo, no cofre (nada
+   * fica guardado, FEAT-060) ou se a página recusou sair.
+   */
+  async openReader(tab: TabRecord): Promise<boolean> {
+    const view = tab.view;
+    if (!view || view.isDestroyed() || tab.isNewTab || tab.error) return false;
+    if (this.host.options.isVault?.(tab.url)) return false;
+    const article = await view.article();
+    if (!article || tab.view !== view) return false;
+    await this.suspend(tab, article);
+    return tab.suspended !== null;
+  }
+
   /** Recria a aba suspensa e recarrega a página em que ela estava. */
   async wake(tab: TabRecord): Promise<void> {
+    if (tab.waitingUrl !== null) {
+      this.loadWaiting(tab);
+      return;
+    }
     const history = tab.suspended;
     if (!history) return;
     const view = this.host.options.surface.createView(this.eventsFor(tab.id));
+    applyMuted(tab, view);
     tab.view = view;
     tab.suspended = null;
     tab.fossil = null;
@@ -131,7 +183,25 @@ export class TabLoader {
 
   private withoutTracking(url: string): string {
     if (this.host.options.removesTrackingParams?.(url) === false) return url;
-    return withoutTrackingParams(url) ?? url;
+    // Sem o salto de redirecionamento de rastreio (FEAT-092) e sem os parâmetros (RF-PRV-09).
+    return withoutTracking(url) ?? url;
+  }
+
+  /**
+   * O usuário confirmou abrir em HTTP o site sem HTTPS (FEAT-011), ou o site da lista de perigo
+   * (FEAT-119); vale até fechar o Glove.
+   */
+  continueInsecure(tab: TabRecord): void {
+    if (tab.error?.kind === 'dangerous') {
+      const { url } = tab.error;
+      this.host.options.dangerousSites?.allow(url);
+      void this.load(tab, url);
+      return;
+    }
+    const insecureUrl = tab.error?.insecureUrl;
+    if (insecureUrl === undefined) return;
+    this.httpExceptions.allow(new URL(insecureUrl).hostname);
+    void this.load(tab, insecureUrl);
   }
 
   private httpsUpgradeOf(url: string): string | null {

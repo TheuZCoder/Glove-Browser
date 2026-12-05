@@ -47,6 +47,19 @@ const SAVED: Omit<Preferences, 'version'> = {
   vaultSites: [],
   appearance: 'light',
   forceDarkPages: true,
+  // Ainda sem arquivo de teste salvo nesta versão: só confere que entra com o padrão.
+  batterySaver: true,
+  scriptsOffSites: [],
+  spellcheck: false,
+  lessMotion: false,
+  forgetSitesAfter: 7,
+  // Ainda sem arquivo de teste salvo nesta versão: só confere que entra com o padrão.
+  autoMiniPlayer: true,
+  searchShortcuts: [
+    { keyword: 'dic', name: 'Dicio', url: 'https://www.dicio.com.br/pesquisa.php?q=%s' },
+  ],
+  // Ainda sem arquivo de teste salvo nesta versão: só confere que entra com o padrão.
+  archiveIdleTabsAfter: null,
 };
 
 /**
@@ -74,6 +87,14 @@ const ADDED_IN: Record<keyof typeof SAVED, number> = {
   vaultSites: 18,
   appearance: 19,
   forceDarkPages: 19,
+  batterySaver: 20,
+  scriptsOffSites: 21,
+  spellcheck: 22,
+  lessMotion: 23,
+  forgetSitesAfter: 24,
+  autoMiniPlayer: 25,
+  searchShortcuts: 26,
+  archiveIdleTabsAfter: 27,
 };
 
 function expectedFor(version: number): Preferences {

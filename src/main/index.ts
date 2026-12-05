@@ -1,44 +1,47 @@
-import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { app, ipcMain, Menu, nativeTheme, session, type Session } from 'electron';
 import type { BrowserState } from '../contracts/browser-state';
-import type { SecureDnsSettings } from '../contracts/secure-dns';
 import { EventChannel } from '../contracts/channels';
 import { PermissionService } from './application/permission-service';
 import type { ProtectionScope } from './application/ports';
 import { HttpExceptions } from './domain/https-first';
 import { savePreferences, type PreferencesStore } from './application/save-preferences';
 import type { SettingsDependencies } from './application/settings-commands';
-import { StatePublisher } from './application/state-publisher';
-import { hostResolverOptions } from './domain/secure-dns';
+import { StatePublisher, type PublishUrgency } from './application/state-publisher';
+import { applySecureDns } from './infrastructure/electron/secure-dns';
 import { DEFAULT_PREFERENCES, type Preferences } from './domain/preferences';
 import type { KeyInput } from './domain/shortcuts';
 import { consoleLogger as logger } from './infrastructure/console-logger';
+import { disableAdApis } from './infrastructure/electron/ad-apis';
 import { hardenApp } from './infrastructure/electron/app-hardening';
 import { createMainWindow } from './infrastructure/electron/main-window';
 import { createAppearance } from './composition/appearance';
 import { hardenSession } from './infrastructure/electron/session-hardening';
 import { ElectronTabSurface } from './infrastructure/electron/tab-surface';
 import { JsonPreferencesRepository } from './infrastructure/storage/json-preferences-repository';
-import { SqliteHistoryRepository } from './infrastructure/storage/sqlite-history-repository';
-import { SqliteBookmarkRepository } from './infrastructure/storage/sqlite-bookmark-repository';
+import type { SqliteHistoryRepository } from './infrastructure/storage/sqlite-history-repository';
+import type { SqliteBookmarkRepository } from './infrastructure/storage/sqlite-bookmark-repository';
 import { registerUiScheme, serveUi } from './infrastructure/electron/ui-protocol';
 import type { SavedWindow } from './domain/session/saved-session';
-import { electronBrowsingData } from './infrastructure/electron/browsing-data';
-import { isMainFrame, registerIpcRouter, type IpcSender } from './ipc/router';
+import { createSiteData } from './composition/site-data';
+import { openStorage } from './composition/storage';
+import { createSync } from './composition/sync';
+import { appHandlers } from './composition/app-handlers';
+import { registerIpcRouter, type IpcSender } from './ipc/router';
 import { bookmarkHandlers, toggleActiveBookmark } from './composition/bookmark-handlers';
-import { BROWSING_PARTITION, createBrowsingSessions } from './composition/browsing-sessions';
-import type { BrowserRuntime } from './composition/runtime';
+import { createBrowsingSessions } from './composition/browsing-sessions';
+import { isTrustedUiSender, type BrowserRuntime } from './composition/runtime';
 import { browserSnapshot } from './composition/browser-snapshot';
 import { handleKeyInput } from './composition/key-input';
 import { createTabManager, type TabManagerSources } from './composition/tab-manager-factory';
+import { pageMenuOf } from './composition/page-menu';
 import { watchWindow } from './composition/window-lifecycle';
 import { importHome } from './composition/test-switches';
 import { createTorService } from './composition/tor';
 import { watchExit } from './composition/exit-cleanup';
 import { windowHandlers } from './composition/window-handlers';
 import { settingsHandlers } from './composition/settings-handlers';
-import { dataHandlers, knownOriginsOf } from './composition/data-handlers';
+import { dataHandlers } from './composition/data-handlers';
 import { protectionHandlers } from './composition/protection-handlers';
 import { taskHandlers } from './composition/task-handlers';
 import { createBlocking } from './composition/blocking';
@@ -46,6 +49,7 @@ import { createResourceGuards } from './composition/resource-guards';
 import { createInsights } from './composition/insights';
 import { createUpdates } from './composition/updates';
 import { createSessionSaving } from './composition/session-saving';
+import { createSavedTabs } from './composition/saved-tabs';
 import { createVault } from './composition/vault';
 import { createPresenting } from './composition/presenting';
 import { createExternalLinks } from './composition/external-links';
@@ -100,13 +104,7 @@ const { repository: sessionRepository, saver: sessionSaver } = createSessionSavi
 });
 
 /** O processo tor das janelas Tor: só existe enquanto uma delas está aberta (FEAT-035). */
-const torService = createTorService({
-  connections,
-  publish: () => {
-    publishState();
-  },
-  logger,
-});
+const torService = createTorService({ connections, publish: publishState, logger });
 
 const updates = createUpdates({
   enabled: () => preferences.autoUpdate,
@@ -122,28 +120,32 @@ function publishState(urgency?: Parameters<StatePublisher<BrowserState>['schedul
 }
 
 /** Modo tela compartilhada (FEAT-061): só na memória, em todas as janelas. */
-const presenting = createPresenting(() => {
-  publishState();
-});
+const presenting = createPresenting(publishState);
 
 /** "Quem te segue" (FEAT-056) e o diário de permissões (FEAT-062): abrem em `start`. */
 const insights = createInsights({ runtimes: () => runtimes.values(), logger });
 
-const { contentBlocker, blocker, customFilters, scheduleFilterUpdates } = createBlocking({
-  logger,
-  publishState,
-  filterUpdatesEnabled: () => preferences.filterUpdatesEnabled,
-  recordBlocked: (contentsId, category, site) =>
-    [...runtimes.values()].some(({ tabs }) => tabs.recordBlocked(contentsId, category, site)),
-  sighted: insights.trackers.sighted,
-  beforeCustomListDownload: (url) => {
-    connections.expectCustomList(url);
-  },
-});
+const { contentBlocker, blocker, customFilters, dangerousSites, scheduleFilterUpdates } =
+  createBlocking({
+    logger,
+    publishState,
+    filterUpdatesEnabled: () => preferences.filterUpdatesEnabled,
+    recordBlocked: (contentsId, category, site) =>
+      [...runtimes.values()].some(({ tabs }) => tabs.recordBlocked(contentsId, category, site)),
+    sighted: insights.trackers.sighted,
+    beforeCustomListDownload: (url) => {
+      connections.expectCustomList(url);
+    },
+  });
 
 /** HTTP aceito por site (FEAT-011): só na memória; o das janelas privadas some com elas. */
 const httpExceptions = new HttpExceptions();
 let privateHttpExceptions = new HttpExceptions();
+
+/** Janela privada; com `tor`, saindo pela rede Tor (FEAT-004, FEAT-035). */
+function openPrivate({ tor }: { tor: boolean }): void {
+  openBrowserWindow('private', undefined, { tor });
+}
 
 function runtimeOf(sender: IpcSender): BrowserRuntime {
   const runtime = runtimes.get(sender.id);
@@ -160,6 +162,7 @@ function onKeyInput(runtime: BrowserRuntime, input: KeyInput): boolean {
       toggleActiveBookmark(tabs, { bookmarks, publish: publishState });
     },
     togglePresenting: presenting.toggle,
+    saveTabs: savedTabs.saveAndShow,
   });
 }
 
@@ -172,15 +175,8 @@ function snapshot(runtime: BrowserRuntime): BrowserState {
     preferences: () => preferences,
     startupPreferences: () => startupPreferences,
     presenting: presenting.isOn,
+    batterySaving: resources.batterySaving,
   });
-}
-
-/**
- * DNS sobre HTTPS (FEAT-040). Vale para o processo inteiro, na hora. Janelas com proxy ou Tor
- * não resolvem nomes localmente: o proxy resolve, então o DoH não entra nelas.
- */
-function applySecureDns(settings: SecureDnsSettings): void {
-  app.configureHostResolver(hostResolverOptions(settings));
 }
 
 /** Esquece o que as janelas privadas deixaram, quando a última delas fecha (RF-PRV-02). */
@@ -213,9 +209,15 @@ function openBrowserWindow(
     window,
     partition,
     onKeyInput: (input) => onKeyInput(runtime, input),
+    onContextMenu: pageMenuOf(() => runtime, {
+      preferences: () => preferences,
+      openWindow: openBrowserWindow,
+      logger,
+      customFilters,
+    }),
   });
-  const onChange = () => {
-    publisher.schedule();
+  const onChange = (urgency?: PublishUrgency) => {
+    publisher.schedule(urgency);
     if (scope === 'normal') sessionSaver.schedule();
     resources.reschedule();
     vault.syncWindow(runtime);
@@ -235,7 +237,7 @@ function openBrowserWindow(
     runtimes,
     handleKeyInput: onKeyInput,
     sessionSaver,
-    tabSuspension,
+    tabSuspension: resources.tabSuspension,
     torService,
     discardPrivateSession,
   });
@@ -261,8 +263,8 @@ const preferencesStore: PreferencesStore = {
   logger,
 };
 
-// Escudo de formulário (FEAT-055) e detector de fingerprinting que aprende (FEAT-057).
-const fingerprinting = createPageGuards({
+// Escudo de formulário (FEAT-055), fingerprinting (FEAT-057) e incorporados (FEAT-121).
+const pageGuards = createPageGuards({
   runtimes: () => [...runtimes.values()],
   blocker,
   contentBlocker,
@@ -270,11 +272,14 @@ const fingerprinting = createPageGuards({
   publish: publishState,
 });
 
-/** Cookies, dados e cache das janelas normais, para "Limpar dados de navegação" (FEAT-023). */
-const normalBrowsingData = electronBrowsingData({
-  // A sessão só existe depois que o app fica pronto.
-  session: () => session.fromPartition(BROWSING_PARTITION),
-  knownOrigins: (site) => knownOriginsOf(site, history, runtimes.values()),
+/** Cookies, dados e cache das janelas normais (FEAT-023), e a faxina dos esquecidos (FEAT-108). */
+const siteData = createSiteData({
+  history: () => history,
+  bookmarks: () => bookmarks,
+  runtimes: () => runtimes.values(),
+  preferences: () => preferences,
+  permissions: () => permissions,
+  logger,
 });
 
 /** Zoom por site das janelas normais, guardado nas preferências (FEAT-022). */
@@ -295,6 +300,7 @@ const vault = createVault({
   publish: publishState,
   runtimeOf,
 });
+const savedTabs = createSavedTabs({ runtimeOf, isVault: vault.tabSources.isVault, logger });
 
 /** Suspensão de abas, orçamento de CPU e dieta de página, pelo perfil de recursos. */
 const resources = createResourceGuards({
@@ -306,18 +312,15 @@ const resources = createResourceGuards({
   runtimeOf,
   logger,
 });
-const { tabSuspension } = resources;
 
 const browsingSessions = createBrowsingSessions({
   contentBlocker,
   permissions,
   torService,
   preferences: () => preferences,
-  downloadStarted: (contentsId) => {
-    for (const { tabs } of runtimes.values()) tabs.downloadStarted(contentsId);
-  },
+  tabManagers: () => [...runtimes.values()].map(({ tabs }) => tabs),
   publish: publishState,
-  onPrepared: [resources.sessionPrepared, vault.sessionPrepared],
+  onPrepared: [resources, vault, dangerousSites, pageGuards].map((part) => part.sessionPrepared),
   logger,
 });
 
@@ -334,8 +337,19 @@ const tabManagerSources: TabManagerSources = {
   bookmarks: () => bookmarks,
   normalSiteZoom,
   pageStatusOf: resources.pageStatusOf,
-  isVault: vault.isVault,
+  recordSiteVisit: siteData.recordVisit,
+  dangerousSites: dangerousSites.service,
+  ...vault.tabSources,
 };
+
+const sync = createSync({
+  store: preferencesStore,
+  customFilters,
+  bookmarks: () => bookmarks,
+  runtimeOf,
+  publishState,
+  logger,
+});
 
 const settingsDeps = (): SettingsDependencies => ({
   ...preferencesStore,
@@ -352,55 +366,42 @@ function registerIpc(): void {
   registerIpcRouter({
     registrar: ipcMain,
     logger,
-    isTrustedSender: (sender, frame) => {
-      const window = runtimes.get(sender.id)?.window;
-      return Boolean(
-        window && !window.isDestroyed() && isMainFrame(frame, window.webContents.mainFrame),
-      );
-    },
+    isTrustedSender: isTrustedUiSender(runtimes),
     handlers: {
       'browser:get-state': (_input, sender) => snapshot(runtimeOf(sender)),
-      ...windowHandlers(runtimeOf, ({ tor }) => {
-        openBrowserWindow('private', undefined, { tor });
-      }),
+      ...windowHandlers(runtimeOf, openPrivate),
       ...bookmarkHandlers({ bookmarks: () => bookmarks, runtimeOf, publishState, importHome }),
+      ...sync.handlers(),
       ...settingsHandlers({
         settings: settingsDeps,
         session: sessionSaver,
         updates,
-        reapplyProxy: () => browsingSessions.reapplyProxy(),
+        sessions: browsingSessions,
         applySecureDns,
         applyAppearance: appearance.apply,
       }),
       ...insights.handlers(),
-      ...fingerprinting.handlers(),
+      ...pageGuards.handlers(),
       ...externalLinks.handlers(),
       ...dataHandlers({
         history: () => history,
-        insights: insights.clearable,
+        insights: [...insights.clearable, siteData.clearable],
         bookmarks: () => bookmarks,
         runtimes: () => runtimes.values(),
-        browsingData: normalBrowsingData,
+        browsingData: siteData.browsingData,
         permissions,
         presenting: presenting.isOn,
+        searchShortcuts: () => preferences.searchShortcuts,
       }),
       ...protectionHandlers({ store: preferencesStore, blocker, customFilters, runtimeOf }),
       ...taskHandlers({ runtimes, runtimeOf }),
+      ...savedTabs.handlers(),
       ...connectionHandlers(connections),
       ...resources.handlers(),
       ...vault.handlers(),
+      ...siteData.handlers(),
       ...presenting.handlers(),
-      'tor:retry': () => torService.retry(),
-      'permissions:answer': ({ promptId, answer }, sender) => {
-        // Uma janela só responde ao pedido que ela mesma está mostrando.
-        const shown = permissions.promptFor(runtimeOf(sender).tabs.activeContentsId());
-        return shown?.id === promptId ? permissions.answer(promptId, answer) : undefined;
-      },
-      // Fica aqui: o arquivo de avisos é achado por `__dirname`, que só vale neste arquivo.
-      'app:about': async () => ({
-        version: app.getVersion(),
-        notices: await readFile(join(__dirname, 'third-party-notices.txt'), 'utf8'),
-      }),
+      ...appHandlers({ noticesDir: __dirname, torService, openPrivate, permissions, runtimeOf }),
     },
   });
 }
@@ -408,11 +409,12 @@ function registerIpc(): void {
 async function start(): Promise<void> {
   // As preferências vêm antes de `whenReady`: algumas viram opções do Chromium (ADR-0011).
   preferences = await preferencesRepository.load();
-  fingerprinting.applyLearned();
+  pageGuards.applyLearned();
   resources.reschedule();
   startupPreferences = preferences;
   hardenApp(app, { ...preferences, menu: Menu });
   await app.whenReady();
+  resources.startPowerWatch();
   appearance.apply(preferences.appearance);
   // Antes da primeira janela: nenhum nome pode ser resolvido fora da escolha do usuário.
   // No DNS do sistema não há nada a configurar: é o que o Electron já faz.
@@ -421,17 +423,10 @@ async function start(): Promise<void> {
   hardenSession(session.defaultSession, { appNames: [app.getName()] });
   observeBrowserSessions(connections, app.getName());
   serveUi(session.defaultSession, join(__dirname, '../renderer'));
-  history = new SqliteHistoryRepository({
-    path: join(app.getPath('userData'), 'history.sqlite'),
-    logger,
-    now: Date.now,
-  });
+  ({ history, bookmarks } = openStorage(app.getPath('userData'), logger));
   insights.open(app.getPath('userData'));
-  bookmarks = new SqliteBookmarkRepository({
-    path: join(app.getPath('userData'), 'bookmarks.sqlite'),
-    logger,
-    now: Date.now,
-  });
+  siteData.start(app.getPath('userData'));
+  sync.start(app.getPath('userData'));
   registerIpc();
   // Antes do motor carregar: as regras ficam guardadas e entram quando ele chega.
   customFilters.load();
@@ -442,7 +437,8 @@ async function start(): Promise<void> {
   });
   permissions.start(preferences.sitePermissions);
   scheduleFilterUpdates();
-  const saved = preferences.restoreSession ? sessionRepository.load() : [];
+  // As abas paradas há dias vão para "Abas guardadas" em vez de voltar à barra (FEAT-135).
+  const saved = savedTabs.sessionToRestore(preferences, sessionRepository);
   // Aberto por um link de fora: só a janela dele, sem uma normal vazia ao lado.
   if (saved.length === 0 && !externalLinks.opensWindow(process.argv)) openBrowserWindow('normal');
   for (const window of saved) openBrowserWindow('normal', window);
@@ -458,11 +454,13 @@ app.on('before-quit', () => {
 // Limpar ao sair (FEAT-046), e depois fecha o histórico para o SQLite juntar o diário (WAL).
 watchExit(app, {
   settings: () => preferences.clearOnExit,
-  cleaner: normalBrowsingData,
+  cleaner: siteData.browsingData,
   closeStorage: () => {
     history?.close();
     history = null;
     insights.close();
+    siteData.close();
+    savedTabs.close();
     bookmarks?.close();
     bookmarks = null;
   },
@@ -473,6 +471,9 @@ watchExit(app, {
 app.on('window-all-closed', () => {
   app.quit();
 });
+
+// FEAT-113: antes de qualquer `await`, senão o Chromium ignora a opção (ver `ad-apis.ts`).
+disableAdApis(app.commandLine);
 
 // Uma instância por perfil: abrir o Glove de novo, ou um link de outro app, cai nesta.
 if (app.requestSingleInstanceLock()) {

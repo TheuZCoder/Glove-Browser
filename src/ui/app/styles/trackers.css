@@ -28,6 +28,10 @@
   font-variant-numeric: tabular-nums;
 }
 .page-receipt-open {
+  /* Link de uma linha só: a altura mínima dá o alvo de 24 px sem mudar o texto (FEAT-129). */
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   padding: 0;
   border: 0;
   background: none;

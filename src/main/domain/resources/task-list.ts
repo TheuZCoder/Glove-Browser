@@ -1,4 +1,11 @@
-import type { ResourceUse, TaskList, TaskRow, TaskState } from '../../../contracts/tasks';
+import type {
+  ResourceUse,
+  TabMemory,
+  TaskList,
+  TaskRow,
+  TaskState,
+  TaskTarget,
+} from '../../../contracts/tasks';
 
 /** Aba como o TabManager a descreve, sem números de processo. */
 export type TaskTab = {
@@ -67,4 +74,28 @@ export function buildTaskList(
     browser: sum(metrics.filter(({ pid }) => !tabsPerPid.has(pid))),
     total: sum(metrics),
   };
+}
+
+/**
+ * A memória da aba `tabId` da janela `windowId`, para a dica da aba (FEAT-118). Abas do mesmo
+ * site dividem um processo: o número é do grupo, e `tabs` diz quantas são, em vez de inventar um
+ * número por aba.
+ */
+export function tabMemoryOf(
+  target: TaskTarget,
+  windows: readonly WindowTasks[],
+  metrics: readonly ProcessMetric[],
+  pidOf: (contentsId: number) => number | null,
+): TabMemory | null {
+  const tab = windows
+    .find(({ windowId }) => windowId === target.windowId)
+    ?.tabs.find(({ id }) => id === target.tabId);
+  if (!tab) return null;
+  const pid = tab.contentsId === null ? null : pidOf(tab.contentsId);
+  const metric = pid === null ? undefined : metrics.find((candidate) => candidate.pid === pid);
+  if (!metric) return { windowId: target.windowId, memoryKb: null, tabs: 1 };
+  const tabs = windows
+    .flatMap((window) => window.tabs)
+    .filter(({ contentsId }) => contentsId !== null && pidOf(contentsId) === pid).length;
+  return { windowId: target.windowId, memoryKb: metric.memoryKb, tabs };
 }

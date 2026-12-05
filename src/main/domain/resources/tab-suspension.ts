@@ -22,6 +22,17 @@ export const SUSPEND_AFTER_MS: Record<ResourceProfile, number | null> = {
 };
 
 /**
+ * Tempo em segundo plano até congelar a página (FEAT-095), por perfil: ela fica na memória mas
+ * para de rodar scripts, temporizadores e workers, e volta na hora ao ser aberta. Sempre antes
+ * da suspensão; no perfil Desempenho, nunca.
+ */
+export const FREEZE_AFTER_MS: Record<ResourceProfile, number | null> = {
+  economy: MINUTE,
+  balanced: 5 * MINUTE,
+  performance: null,
+};
+
+/**
  * Uma aba já vencida que não pode sair agora (tocando áudio, em chamada, carregando) é
  * conferida de novo depois deste tempo. O áudio e a câmera não avisam quando param.
  */
@@ -42,7 +53,14 @@ export type SuspensionCandidate = {
   isAudible: boolean;
   /** Câmera ou microfone liberados para a página: pode ser uma chamada em andamento. */
   usesCameraOrMicrophone: boolean;
+  /** O usuário fixou a aba (FEAT-090): ela nunca sai sozinha, só pelo gerenciador de tarefas. */
+  isPinned: boolean;
 };
+
+/** A aba pode um dia ser suspensa sozinha: de fundo, com página e não fixada. */
+function mayBeSuspended(tab: SuspensionCandidate): boolean {
+  return !tab.isActive && tab.hasPage && !tab.isPinned;
+}
 
 /**
  * Abas que podem ser suspensas agora. Nunca entram: a aba ativa, abas sem página, carregando,
@@ -57,11 +75,7 @@ export function selectTabsToSuspend(
   if (suspendAfterMs === null) return [];
   return tabs
     .filter(
-      (tab) =>
-        !tab.isActive &&
-        tab.hasPage &&
-        !isHeldBack(tab) &&
-        now - tab.inactiveSince >= suspendAfterMs,
+      (tab) => mayBeSuspended(tab) && !isHeldBack(tab) && now - tab.inactiveSince >= suspendAfterMs,
     )
     .map(({ id }) => id);
 }
@@ -84,7 +98,7 @@ export function nextSuspensionAt(
   if (suspendAfterMs === null) return null;
   let next: number | null = null;
   for (const tab of tabs) {
-    if (tab.isActive || !tab.hasPage) continue;
+    if (!mayBeSuspended(tab)) continue;
     const due = tab.inactiveSince + suspendAfterMs;
     const at = isHeldBack(tab) ? Math.max(due, now + SUSPENSION_RETRY_MS) : due;
     if (next === null || at < next) next = at;

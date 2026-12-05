@@ -77,3 +77,10 @@
 .clear-data-actions button:disabled {
   opacity: 0.5;
 }
+/* Opções que dependem de outra (FEAT-135): sem moldura; desligadas, os botões já esmaecem. */
+.settings-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}

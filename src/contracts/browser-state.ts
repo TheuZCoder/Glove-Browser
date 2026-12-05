@@ -6,6 +6,7 @@ import type { DownloadState } from './downloads';
 import type { ExternalProtocolPrompt } from './external-protocols';
 import type { PageStatus } from './page-status';
 import type { MediaCaptureKind, PermissionPrompt } from './permissions';
+import type { MiniPlayerState } from './mini-player';
 import type { SettingsState } from './settings';
 import type { TorState } from './tor';
 
@@ -18,6 +19,8 @@ export const LOAD_ERROR_KINDS = [
   'timeout',
   'tls',
   'blocked',
+  // Site da lista de golpe e malware (FEAT-119).
+  'dangerous',
   // A página caiu, ficou sem memória ou parou de responder (FEAT-044).
   'crashed',
   'out-of-memory',
@@ -44,6 +47,14 @@ export type FindResult = {
   /** Posição do resultado em destaque, a partir de 1; 0 sem resultados. */
   activeMatch: number;
   matches: number;
+};
+
+/** Endereço com letras de outro alfabeto que imitam as latinas (FEAT-100, RF-PRV-26). */
+export type LookalikeHost = {
+  /** O domínio como ele se mostra para quem lê (`аррӏе.com`). */
+  shown: string;
+  /** O domínio latino que ele imita (`apple.com`), quando dá para dizer; `null` se não. */
+  looksLike: string | null;
 };
 
 export type TabState = {
@@ -77,6 +88,8 @@ export type TabState = {
   receipt: readonly ReceiptEntry[];
   /** Domínios pegos medindo o aparelho nesta página; bloqueados dali em diante (FEAT-057). */
   fingerprinters: readonly string[];
+  /** A página anunciou a versão `.onion` (só nas janelas Tor): a barra oferece abrir (FEAT-116). */
+  onionLocation: string | null;
   /**
    * Câmera e microfone que a página começou a usar (RF-PRM-04). O Electron não avisa quando a
    * captura termina: a marca fica até a aba trocar de página ou fechar (FEAT-013).
@@ -88,6 +101,26 @@ export type TabState = {
   zoom: number;
   /** O que o Glove está fazendo com a página agora: freio de CPU etc. (Fase 8). */
   pageStatus: PageStatus;
+  /** A página está tocando som agora, silenciada ou não (FEAT-077). */
+  audible: boolean;
+  /** O usuário silenciou a aba. */
+  muted: boolean;
+  /** O vídeo da página pode flutuar ou já está flutuando no modo mini (FEAT-125). */
+  miniPlayer: MiniPlayerState;
+  /** Ícone do site em `data:image/...`, reduzido a 32 px; `null` mostra o globo (FEAT-089). */
+  favicon: string | null;
+  /** Fixada à esquerda, só com o ícone (FEAT-090). */
+  pinned: boolean;
+  /**
+   * O domínio da página usa letras de outro alfabeto que imitam as latinas: a barra avisa
+   * (FEAT-100). `null` no endereço comum, na nova guia e nas páginas internas.
+   */
+  lookalike: LookalikeHost | null;
+  /**
+   * O endereço como a barra mostra: igual a `url`, com o domínio internacional legítimo em
+   * Unicode (`münchen.de` no lugar de `xn--mnchen-3ya.de`). O que pode enganar fica em Punycode.
+   */
+  displayUrl: string;
 };
 
 /** Listas de filtros em uso (FEAT-003). */
@@ -129,4 +162,8 @@ export type BrowserState = {
   settings: SettingsState;
   /** Modo tela compartilhada (FEAT-061): vale em todas as janelas ao mesmo tempo. */
   presenting: boolean;
+  /** Tela dividida (FEAT-123): as abas da esquerda e da direita e a proporção da esquerda. */
+  split: SplitState | null;
 };
+
+export type SplitState = { leftId: number; rightId: number; ratio: number };

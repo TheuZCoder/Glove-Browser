@@ -1,26 +1,10 @@
 import type { Page } from '@playwright/test';
-import axe from 'axe-core';
 import type { GloveAPI } from '../../src/contracts/glove-api';
+import { violations } from './axe-audit';
 import { expect, navigate, test } from './glove-app';
 
 // Auditoria de acessibilidade (FEAT-030, RNF-A11Y). O axe confere cada tela da UI nas regras
 // WCAG 2.1 A e AA; nenhuma violação é tolerada.
-// O `@axe-core/playwright` abre uma página nova, o que o Electron não aceita; o axe entra
-// direto na UI pelo protocolo de depuração, que não passa pela CSP.
-async function violations(ui: Page) {
-  if (!(await ui.evaluate(() => 'axe' in globalThis))) await ui.evaluate(axe.source);
-  const { violations } = await ui.evaluate(() =>
-    (globalThis as unknown as { axe: typeof axe }).axe.run({
-      runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'],
-    }),
-  );
-  return violations.map(({ id, help, nodes }) => ({
-    id,
-    help,
-    targets: nodes.map(({ target }) => target.join(' ')),
-  }));
-}
-
 // Cada tema tem a sua paleta (FEAT-065, CA-08): as duas passam pela mesma auditoria.
 for (const appearance of ['dark', 'light'] as const) {
   test(`telas principais sem violações WCAG 2.1 AA (tema ${appearance})`, async ({
@@ -55,6 +39,13 @@ async function auditMainScreens(ui: Page, pageUrl: string): Promise<void> {
   ).toBeVisible();
   report['sugestões'] = await violations(ui);
   await ui.keyboard.press('Escape');
+
+  // FEAT-130: a lista da busca nas abas não pode ter controle dentro de uma opção.
+  await ui.getByRole('button', { name: 'Buscar nas abas (Ctrl+Shift+A)' }).click();
+  await expect(ui.getByRole('option', { name: /Inicio/ })).toBeVisible();
+  report['busca nas abas'] = await violations(ui);
+  await ui.keyboard.press('Escape');
+  await expect(ui.getByRole('dialog', { name: 'Buscar nas abas' })).toBeHidden();
 
   for (const name of ['Configurações', 'Histórico', 'Favoritos']) {
     await ui.getByRole('button', { name, exact: true }).click();

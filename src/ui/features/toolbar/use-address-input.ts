@@ -2,9 +2,9 @@ import { useEffect, useState, type KeyboardEvent } from 'react';
 import type { TabState } from '../../../contracts/browser-state';
 import { useAddressSuggestions } from './use-address-suggestions';
 
-/** Endereço que a barra mostra para a aba: vazio na nova guia. */
+/** Endereço que a barra mostra para a aba: vazio na nova guia, nome internacional legível. */
 function displayedAddress(activeTab: TabState | undefined): string {
-  return activeTab?.isNewTab ? '' : (activeTab?.url ?? '');
+  return activeTab?.isNewTab ? '' : (activeTab?.displayUrl ?? '');
 }
 
 /**

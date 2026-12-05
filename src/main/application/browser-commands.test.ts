@@ -14,6 +14,10 @@ function dependencies() {
     reopenClosed: vi.fn(),
     zoomActive: vi.fn(),
     toggleNetworkCut: vi.fn(),
+    toggleMute: vi.fn(),
+    openReader: vi.fn(() => Promise.resolve(true)),
+    activateAt: vi.fn(),
+    stop: vi.fn(),
   };
   const window = {
     focusAddressBar: vi.fn(),
@@ -23,10 +27,23 @@ function dependencies() {
     toggleBookmark: vi.fn(),
     openBookmarks: vi.fn(),
     openTaskManager: vi.fn(),
+    saveTabs: vi.fn(),
+    openTabSearch: vi.fn(),
     togglePresenting: vi.fn(),
+    toggleFullScreen: vi.fn(),
+    printPage: vi.fn(),
+    savePage: vi.fn(),
+    capturePage: vi.fn(),
   };
-  const all: BrowserCommandDependencies = { tabs, ...window };
-  return { all, calls: { ...tabs, ...window } };
+  // Modo mini (FEAT-125): o atalho chama o `toggle` do modo mini da janela.
+  const toggleMiniPlayer = vi.fn(() => Promise.resolve());
+  const miniPlayers = {
+    toggle: toggleMiniPlayer,
+    windowAway: vi.fn(),
+    switched: vi.fn(),
+  };
+  const all: BrowserCommandDependencies = { tabs: { ...tabs, miniPlayers }, ...window };
+  return { all, calls: { ...tabs, toggleMiniPlayer, ...window } };
 }
 
 const CASES: [BrowserCommand, string, unknown[]][] = [
@@ -47,11 +64,24 @@ const CASES: [BrowserCommand, string, unknown[]][] = [
   ['toggle-bookmark', 'toggleBookmark', []],
   ['open-bookmarks', 'openBookmarks', []],
   ['open-task-manager', 'openTaskManager', []],
+  ['save-tabs', 'saveTabs', []],
+  ['open-tab-search', 'openTabSearch', []],
   ['zoom-in', 'zoomActive', [1]],
   ['zoom-out', 'zoomActive', [-1]],
   ['zoom-reset', 'zoomActive', [0]],
   ['toggle-network-cut', 'toggleNetworkCut', []],
+  ['toggle-mute', 'toggleMute', []],
+  ['toggle-mini-player', 'toggleMiniPlayer', []],
   ['toggle-presenting', 'togglePresenting', []],
+  ['open-reader', 'openReader', []],
+  ['reload-ignoring-cache', 'reload', [true]],
+  ['stop-loading', 'stop', []],
+  ['toggle-fullscreen', 'toggleFullScreen', []],
+  ['select-tab-1', 'activateAt', [1]],
+  ['select-tab-8', 'activateAt', [8]],
+  ['select-last-tab', 'activateAt', [9]],
+  ['print-page', 'printPage', []],
+  ['save-page', 'savePage', []],
 ];
 
 describe('executeBrowserCommand', () => {
