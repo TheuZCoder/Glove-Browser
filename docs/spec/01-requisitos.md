@@ -97,6 +97,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-PRV-30 | `window.name` por site | S | 20 | Quando o documento principal da aba é de outro site que o anterior, a página encontra `window.name` vazio antes dos próprios scripts, pela barra ou por link; no mesmo site, o nome fica (FEAT-114) |
 | RF-PRV-31 | Faxina tira permissões esquecidas | S | 20 | O site faxinado (RF-PRV-28) perde também as decisões de permissão lembradas e pergunta de novo na próxima visita; o site só com decisão lembrada começa a contar no dia da faxina (FEAT-115) |
 | RF-PRV-32 | Tor: nova identidade e `.onion` | S | 20 | Na janela Tor, "Nova identidade" troca a janela por uma vazia e reinicia o tor com circuitos novos; página HTTPS com `Onion-Location` válido mostra ".onion disponível" na barra (FEAT-116) |
+| RF-PRV-33 | Abrir link na janela Tor | S | 18 | O menu do botão direito de um link http(s) nas janelas normal e privada oferece "Abrir link na janela Tor": vira uma aba nova na janela Tor mais nova, ou abre uma janela Tor já indo para o link; só o endereço vai, sem cookies nem `Referer` da origem (FEAT-138) |
 
 ### PRM — Permissões
 

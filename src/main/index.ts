@@ -30,7 +30,7 @@ import { appHandlers } from './composition/app-handlers';
 import { registerIpcRouter, type IpcSender } from './ipc/router';
 import { bookmarkHandlers, toggleActiveBookmark } from './composition/bookmark-handlers';
 import { createBrowsingSessions } from './composition/browsing-sessions';
-import { isTrustedUiSender, type BrowserRuntime } from './composition/runtime';
+import { isTrustedUiSender, type BrowserRuntime, type WindowOptions } from './composition/runtime';
 import { browserSnapshot } from './composition/browser-snapshot';
 import { handleKeyInput } from './composition/key-input';
 import { createTabManager, type TabManagerSources } from './composition/tab-manager-factory';
@@ -189,12 +189,6 @@ function discardPrivateSession(target: Session): void {
   }
 }
 
-type WindowOptions = {
-  tor?: boolean;
-  address?: string | undefined;
-  quarantined?: boolean | undefined;
-};
-
 function openBrowserWindow(
   scope: ProtectionScope,
   restore?: SavedWindow,
@@ -212,6 +206,7 @@ function openBrowserWindow(
     onContextMenu: pageMenuOf(() => runtime, {
       preferences: () => preferences,
       openWindow: openBrowserWindow,
+      runtimes: () => runtimes.values(),
       logger,
       customFilters,
     }),

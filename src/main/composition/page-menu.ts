@@ -1,16 +1,23 @@
 import type { ContextMenuParams, WebContents } from 'electron';
+import { openLinkInTor } from '../application/tor-links';
 import { FALLBACK_SEARCH_ENGINE, SEARCH_ENGINES } from '../../contracts/settings';
 import { searchFor } from '../domain/navigation';
 import type { Preferences } from '../domain/preferences';
 import { showPageMenu } from '../infrastructure/electron/page-menu';
 import { hideElement, type HideElementDeps } from './hide-element';
 import { capturable } from './page-capture';
-import type { BrowserRuntime } from './runtime';
+import { bringToFront, type BrowserRuntime } from './runtime';
 
 export type PageMenuSources = {
   preferences: () => Preferences;
-  /** Abre uma janela do navegador; o menu só pede a privada, já com o endereço. */
-  openWindow: (scope: 'private', restore: undefined, options: { address: string }) => void;
+  /** Abre uma janela do navegador; o menu só pede a privada ou a Tor, já com o endereço. */
+  openWindow: (
+    scope: 'private',
+    restore: undefined,
+    options: { address: string; tor?: boolean },
+  ) => void;
+  /** As janelas abertas, da mais antiga à mais nova: o link para o Tor vai à mais nova (FEAT-138). */
+  runtimes: () => Iterable<BrowserRuntime>;
   logger: { warn: (message: string) => void };
   /** As regras pessoais, para "Esconder este elemento" (FEAT-094). */
   customFilters: HideElementDeps['customFilters'];
@@ -18,7 +25,8 @@ export type PageMenuSources = {
 
 /**
  * Menu do botão direito das páginas de uma janela (FEAT-085). Abrir em nova aba fica nesta
- * janela (a Tor continua no Tor); só a janela normal oferece a janela privada.
+ * janela (a Tor continua no Tor); só a janela normal oferece a janela privada, e as normal e
+ * privada oferecem a janela Tor (FEAT-138).
  */
 export function pageMenuOf(
   runtime: () => BrowserRuntime,
@@ -38,6 +46,7 @@ export function pageMenuOf(
     showPageMenu(window, page, click, {
       context: {
         offersPrivateWindow: scope === 'normal' && !tor,
+        offersTorWindow: !tor,
         searchEngineName: engine.name,
         canHideElements: scope === 'normal' && !tor && /^https?:\/\//i.test(page.getURL()),
         canCapture: capturable(runtime(), page.getURL()),
@@ -46,6 +55,9 @@ export function pageMenuOf(
         openInBackground,
         openInPrivateWindow: (address) => {
           sources.openWindow('private', undefined, { address });
+        },
+        openInTorWindow: (address) => {
+          openInTor(address, sources);
         },
         search: (text) => {
           openInBackground(searchFor(text, engine.searchUrl));
@@ -56,4 +68,19 @@ export function pageMenuOf(
       },
     });
   };
+}
+
+/** O link do menu na janela Tor (FEAT-138); com ela cheia, o usuário vê que nada abriu. */
+function openInTor(address: string, sources: PageMenuSources): void {
+  try {
+    openLinkInTor(address, {
+      windows: sources.runtimes,
+      openTorWindow: (url) => {
+        sources.openWindow('private', undefined, { address: url, tor: true });
+      },
+      focus: bringToFront,
+    });
+  } catch {
+    sources.logger.warn('Glove: link do menu não abriu na janela Tor: limite de abas atingido.');
+  }
 }

@@ -19,6 +19,21 @@ export type BrowserRuntime = {
   tor: boolean;
 };
 
+/** Como abrir uma janela do navegador: Tor, já com um endereço, ou com o link em quarentena. */
+export type WindowOptions = {
+  tor?: boolean;
+  address?: string | undefined;
+  quarantined?: boolean | undefined;
+};
+
+/** Traz a janela para a frente, mesmo minimizada (FEAT-058, FEAT-138). */
+export function bringToFront({ window }: Pick<BrowserRuntime, 'window'>): void {
+  if (window.isDestroyed()) return;
+  if (window.isMinimized()) window.restore();
+  window.show();
+  window.focus();
+}
+
 /** Pede à UI da janela para abrir algo (barra de endereço, busca, uma página) e dá o foco a ela. */
 export function showInUi(
   { window }: BrowserRuntime,

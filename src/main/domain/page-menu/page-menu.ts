@@ -30,6 +30,11 @@ export type PageMenuContext = {
   canGoForward: boolean;
   /** Só a janela normal oferece "abrir em janela privada": a da janela Tor sairia do Tor. */
   offersPrivateWindow: boolean;
+  /**
+   * Oferece "Abrir link na janela Tor" (FEAT-138): nas janelas normal e privada. Na janela Tor, a
+   * aba nova já sai pelo Tor.
+   */
+  offersTorWindow: boolean;
   /** Nome do buscador escolhido, para "Pesquisar no …". */
   searchEngineName: string;
   /**
@@ -44,6 +49,7 @@ export type PageMenuContext = {
 export type PageMenuCommand =
   | 'open-link-in-background'
   | 'open-link-in-private-window'
+  | 'open-link-in-tor-window'
   | 'copy-link'
   | 'open-image-in-background'
   | 'save-image'
@@ -98,6 +104,9 @@ function linkItems(target: PageMenuTarget, context: PageMenuContext): PageMenuIt
     item('open-link-in-background', 'Abrir link em nova aba'),
     ...(context.offersPrivateWindow
       ? [item('open-link-in-private-window', 'Abrir link em janela privada')]
+      : []),
+    ...(context.offersTorWindow
+      ? [item('open-link-in-tor-window', 'Abrir link na janela Tor')]
       : []),
     item('copy-link', 'Copiar endereço do link'),
   ];

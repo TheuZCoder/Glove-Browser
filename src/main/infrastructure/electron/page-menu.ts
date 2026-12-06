@@ -20,6 +20,8 @@ import { capturePage, type CapturePage } from './page-capture';
 export type PageMenuActions = {
   openInBackground: (url: string) => void;
   openInPrivateWindow: (url: string) => void;
+  /** Abre na janela Tor que já existe, ou numa nova (FEAT-138). */
+  openInTorWindow: (url: string) => void;
   search: (text: string) => void;
   /** Esconde o elemento no ponto clicado, com uma regra pessoal (FEAT-094). */
   hideElementAt: (x: number, y: number) => void;
@@ -58,6 +60,9 @@ const HANDLERS: Record<PageMenuCommand, Handler> = {
   },
   'open-link-in-private-window': (click, _page, deps) => {
     deps.openInPrivateWindow(click.linkURL);
+  },
+  'open-link-in-tor-window': (click, _page, deps) => {
+    deps.openInTorWindow(click.linkURL);
   },
   // O link copiado já vai direto ao destino e sem `utm_*`, `fbclid` e afins (RF-PRV-09, FEAT-092).
   'copy-link': (click, _page, deps) => {

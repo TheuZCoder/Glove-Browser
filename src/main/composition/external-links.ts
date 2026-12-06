@@ -3,7 +3,7 @@ import { ExternalLinks } from '../application/external-links';
 import type { ProtectionScope } from '../application/ports';
 import { externalLinkOf } from '../domain/external-links/external-link';
 import type { IpcHandlers, IpcSender } from '../ipc/router';
-import type { BrowserRuntime } from './runtime';
+import { bringToFront, type BrowserRuntime } from './runtime';
 
 export type ExternalLinkSources = {
   runtimes: () => Iterable<BrowserRuntime>;
@@ -11,13 +11,6 @@ export type ExternalLinkSources = {
   openWindow: (scope: ProtectionScope, address?: string, quarantined?: boolean) => void;
   runtimeOf: (sender: IpcSender) => BrowserRuntime;
 };
-
-function bringToFront({ window }: BrowserRuntime): void {
-  if (window.isDestroyed()) return;
-  if (window.isMinimized()) window.restore();
-  window.show();
-  window.focus();
-}
 
 /**
  * Links de outros aplicativos (FEAT-058): o Glove aberto de novo passa o link para esta
