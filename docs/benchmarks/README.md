@@ -216,6 +216,20 @@ npm run build && GLOVE_MEASURE=titles xvfb-run -a npx playwright test -c playwri
 | Trocas de título em rajada (menos de 1 s depois da anterior) vão à interface com urgência `background`, no máximo uma vez por segundo; a primeira segue em um quadro ([FEAT-133](../spec/features/133-titulo-que-muda-sem-parar.md)) | 3 rodadas: principal 190 / 170 / 180 ms antes, 130 / 100 / 90 ms depois (mediana 180 → 100, −44%); interface 500 / 490 / 530 ms antes, 60 / 60 / 60 ms depois (mediana 500 → 60, −88%) | Adotado |
 | Além disso, não gravar no histórico os títulos da rajada | Principal 80 / 80 / 80 ms (~0,1 ms por gravação no SQLite) | Descartado: perderia o último título da rajada, ou exigiria gravar depois com mais estado |
 
+## Medido em 2026-12-06 (rotina diária de RAM e CPU)
+
+Mesmo tipo de contêiner (GPU por software), `develop` depois do PR #214. Medição nova, fora da suíte de sempre: [`loading-spinner.spec.ts`](../../tests/benchmark/loading-spinner.spec.ts) abre uma aba cuja imagem o servidor nunca entrega (a aba fica carregando, com o ícone girando) e conta, em 20 s, a CPU do processo principal, da interface e da GPU:
+
+```sh
+npm run build && GLOVE_MEASURE=spinner xvfb-run -a npx playwright test -c playwright.benchmark.config.ts loading-spinner
+```
+
+| Ideia | Resultado | Decisão |
+|---|---|---|
+| Ícone em `steps(8)`, sem fim | Interface 260 → 160 ms, GPU 280 → 170 ms (medianas) | Superado: o Chromium segue acordando a cada quadro enquanto a animação existe |
+| `1,2s steps(4)`, sem fim, ou `steps(8)` nos filhos do SVG (fora do compositor) | Interface 140 e 160 ms, GPU 140 e 170 ms | Superado, pelo mesmo motivo |
+| Ícone em 8 passos que para depois de 5 voltas ([FEAT-136](../spec/features/136-icone-de-carregando-leve.md)) | 3 rodadas: interface 240 / 260 / 290 → 30 / 20 / 20 ms; GPU 270 / 280 / 290 → 20 / 30 / 20 ms (sem animação: 0 / 0 / 0 e 0 / 10 / 0). Nos primeiros 4,5 s, interface 60 → 50 ms e GPU 70 → 40 ms (medianas) | Adotado |
+
 ## Medido em 2026-11-29 (3ª rodada de propostas)
 
 Item 11 de [PROPOSTAS-RODADA-3.md](../PROPOSTAS-RODADA-3.md): a interface em Preact (`preact/compat` 11.2.0, por apelido no `electron.vite.config.ts`, sem mudar nenhum componente) contra o React 19 de sempre. O Glove abriu 7 vezes de cada jeito, num perfil novo e sem ferramenta conectada (`UnattachedGlove`). Em cada abertura, a medição esperou 5 s depois da interface aparecer e leu a memória de trabalho do processo da interface e o heap de JavaScript dela (`performance.memory`).
