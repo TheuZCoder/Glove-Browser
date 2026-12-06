@@ -281,6 +281,7 @@ Uma melhoria pequena por tarde, com teste que trava a acessibilidade.
 - [~] **P2** Busca nas abas: X fora da opção da lista (axe `nested-interactive`) e Delete fecha a aba escolhida pelo teclado (RNF-A11Y-01, RNF-A11Y-02) · [FEAT-130](docs/spec/features/130-busca-nas-abas-teclado.md)
 - [~] **P2** Alto contraste do Windows: interruptores, opção escolhida, aba atual e item atual visíveis nas cores do sistema; interruptor não encolhe ao lado de texto longo (RNF-A11Y-05) · [FEAT-132](docs/spec/features/132-alto-contraste.md)
 - [~] **P2** Foco do teclado continua na lista depois de apagar ou abrir uma linha no histórico e nas abas guardadas; lista vazia leva o foco ao aviso (RNF-A11Y-01) · [FEAT-134](docs/spec/features/134-foco-depois-de-apagar.md)
+- [~] **P2** Foco do teclado continua na lista das configurações depois de tirar um site (exceções do bloqueador, limite de CPU, cofre, JavaScript desligado, impressões digitais aprendidas) ou esquecer uma permissão (RNF-A11Y-01) · [FEAT-137](docs/spec/features/137-foco-nas-listas-das-configuracoes.md)
 
 ## Fase 17 — Propostas de melhorias (2026-11-28)
 

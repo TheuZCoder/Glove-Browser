@@ -1,5 +1,6 @@
 import type { BlockerState } from '../../../contracts/browser-state';
 import { t } from '../../i18n';
+import { SiteList } from '../../shared/SiteList';
 import { CustomFiltersSection } from './CustomFiltersSection';
 import type { SettingsActions } from './SettingsPage';
 import { SwitchRow } from './SwitchRow';
@@ -33,26 +34,14 @@ export function BlockerSection(props: BlockerSectionProps) {
       />
       <CustomFiltersSection />
       <h4>{text.exceptions}</h4>
-      {blocker.exceptions.length === 0 ? (
-        <p className="settings-empty">{text.noExceptions}</p>
-      ) : (
-        <ul className="settings-list" aria-label={text.exceptions}>
-          {blocker.exceptions.map((site) => (
-            <li key={site}>
-              <span>{site}</span>
-              <button
-                type="button"
-                aria-label={text.protectAgain(site)}
-                onClick={() => {
-                  props.onRemoveException(site);
-                }}
-              >
-                {text.protectAgainShort}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <SiteList
+        label={text.exceptions}
+        sites={blocker.exceptions}
+        empty={text.noExceptions}
+        actionLabel={text.protectAgain}
+        actionText={text.protectAgainShort}
+        onAction={props.onRemoveException}
+      />
     </section>
   );
 }
