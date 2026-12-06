@@ -109,8 +109,13 @@
   color: light-dark(#1a1a1a, #fff);
   display: grid;
 }
+/*
+ * Ícone de carregando da aba (FEAT-136): toda animação faz a interface e a GPU redesenharem
+ * a cada quadro. Em 8 passos por volta, e parado depois de 5 voltas: uma página que não termina
+ * de carregar deixa de gastar CPU (o ícone continua no lugar do favicon até a carga acabar).
+ */
 .spin {
-  animation: rotate 0.9s linear infinite;
+  animation: rotate 1s steps(8) 5;
 }
 @keyframes rotate {
   to {

@@ -267,6 +267,7 @@ Uma melhoria pequena por manhã, medida com o benchmark antes e depois. O que n�
 - [~] **P2** Contadores (bloqueios, bytes de download) vão à interface uma vez por segundo, não quatro: com 30 abas e a da frente pedindo 20 rastreadores/s, interface 440 → 170 ms e principal 520 → 440 ms de CPU em 20 s (RNF-PERF-01) · [FEAT-131](docs/spec/features/131-contadores-uma-vez-por-segundo.md)
 - [x] ~~Memorizar as abas na interface (`React.memo` + abas iguais reaproveitadas)~~: na mesma medição, interface 440 → 420 ms, no ruído; descartado (2026-12-04)
 - [~] **P2** Título que muda sem parar (chat piscando, placar, letreiro) vai à interface no máximo uma vez por segundo; a primeira troca segue na hora: com 10 trocas/s, interface 500 → 60 ms e principal 180 → 100 ms de CPU em 20 s (RNF-PERF-01) · [FEAT-133](docs/spec/features/133-titulo-que-muda-sem-parar.md)
+- [~] **P2** Ícone de carregando da aba gira em 8 passos e para depois de 5 voltas: com uma aba que não termina de carregar, interface 260 → 20 ms e GPU 280 → 20 ms de CPU em 20 s (RNF-PERF-01) · [FEAT-136](docs/spec/features/136-icone-de-carregando-leve.md)
 
 ## Fase 16 — Rotina diária de aparência e acessibilidade (2026-11-28)
 
