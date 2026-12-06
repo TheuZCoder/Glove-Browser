@@ -48,6 +48,7 @@ function run(command: PageMenuCommand, value?: string) {
   const actions = {
     openInBackground: vi.fn(),
     openInPrivateWindow: vi.fn(),
+    openInTorWindow: vi.fn(),
     search: vi.fn(),
     hideElementAt: vi.fn(),
   };
@@ -70,6 +71,12 @@ describe('runPageMenuCommand', () => {
       CLICK.linkURL,
     );
     expect(run('open-link-in-private-window').actions.openInPrivateWindow).toHaveBeenCalledWith(
+      CLICK.linkURL,
+    );
+  });
+
+  it('CA-02 (FEAT-138): leva o link clicado à janela Tor', () => {
+    expect(run('open-link-in-tor-window').actions.openInTorWindow).toHaveBeenCalledWith(
       CLICK.linkURL,
     );
   });

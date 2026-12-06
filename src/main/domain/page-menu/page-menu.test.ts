@@ -32,6 +32,7 @@ const CONTEXT: PageMenuContext = {
   canGoBack: true,
   canGoForward: false,
   offersPrivateWindow: true,
+  offersTorWindow: false,
   canHideElements: false,
   canCapture: false,
   searchEngineName: 'DuckDuckGo',
@@ -79,6 +80,41 @@ describe('pageMenuEntries', () => {
       offersPrivateWindow: false,
     });
     expect(commands(entries)).toEqual(['open-link-in-background', 'copy-link']);
+  });
+
+  it('CA-01 (FEAT-138): na janela normal, oferece também a janela Tor, depois da privada', () => {
+    const entries = pageMenuEntries(target({ linkURL: 'https://a.test/x' }), {
+      ...CONTEXT,
+      offersTorWindow: true,
+    });
+    expect(commands(entries)).toEqual([
+      'open-link-in-background',
+      'open-link-in-private-window',
+      'open-link-in-tor-window',
+      'copy-link',
+    ]);
+    expect(entries[2]?.label).toBe('Abrir link na janela Tor');
+  });
+
+  it('CA-01 (FEAT-138): na janela privada, oferece a Tor sem oferecer outra privada', () => {
+    const entries = pageMenuEntries(target({ linkURL: 'https://a.test/' }), {
+      ...CONTEXT,
+      offersPrivateWindow: false,
+      offersTorWindow: true,
+    });
+    expect(commands(entries)).toEqual([
+      'open-link-in-background',
+      'open-link-in-tor-window',
+      'copy-link',
+    ]);
+  });
+
+  it('CA-04 (FEAT-138): um link que não é da web não vai ao Tor', () => {
+    const entries = pageMenuEntries(target({ linkURL: 'mailto:a@b.test' }), {
+      ...CONTEXT,
+      offersTorWindow: true,
+    });
+    expect(commands(entries)).toEqual(['copy-link']);
   });
 
   it('num link que não é da web (mailto:), só copia o endereço', () => {
