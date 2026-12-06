@@ -1,25 +1,33 @@
 import type { SettingsState } from '../../../contracts/settings';
 import { t } from '../../i18n';
+import { useFocusAfterRemoval } from '../../shared/use-focus-after-removal';
 import type { SettingsActions } from './SettingsPage';
 
 type SitePermissionsSectionProps = Pick<SettingsActions, 'onRevokePermission'> & {
   settings: SettingsState;
 };
 
-/** Decisões de permissão lembradas por site, para esquecer uma a uma (FEAT-006). */
+/**
+ * Decisões de permissão lembradas por site, para esquecer uma a uma (FEAT-006). Depois de
+ * esquecer, o foco do teclado fica na lista (FEAT-137).
+ */
 export function SitePermissionsSection({
   settings,
   onRevokePermission,
 }: SitePermissionsSectionProps) {
   const text = t.settings.permissions;
+  const permissions = settings.sitePermissions;
+  const { containerRef, mark } = useFocusAfterRemoval<HTMLElement>(permissions);
   return (
-    <section aria-labelledby="settings-permissions">
+    <section aria-labelledby="settings-permissions" ref={containerRef}>
       <h3 id="settings-permissions">{text.title}</h3>
-      {settings.sitePermissions.length === 0 ? (
-        <p className="settings-empty">{text.empty}</p>
+      {permissions.length === 0 ? (
+        <p className="settings-empty" tabIndex={-1} data-empty-focus>
+          {text.empty}
+        </p>
       ) : (
         <ul className="settings-list" aria-label={text.title}>
-          {settings.sitePermissions.map(({ site, kind, decision }) => (
+          {permissions.map(({ site, kind, decision }) => (
             <li key={`${site}:${kind}`}>
               <span>
                 {site}
@@ -30,7 +38,9 @@ export function SitePermissionsSection({
               <button
                 type="button"
                 aria-label={text.forget(site, text.kinds[kind])}
-                onClick={() => {
+                data-row-focus="forget"
+                onClick={(event) => {
+                  mark(event.currentTarget);
                   onRevokePermission(site, kind);
                 }}
               >
