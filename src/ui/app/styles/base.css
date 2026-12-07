@@ -20,6 +20,12 @@
   /* Anel de foco do teclado (FEAT-101): um só para a UI toda, ≥ 3:1 sobre os fundos dos dois
      temas (WCAG 1.4.11). */
   --focus-ring: light-dark(#1732a1, #758ffb);
+  /*
+   * Cursor de texto parado (FEAT-139): piscando, ele acordava a interface 8 vezes por segundo e
+   * fazia a GPU desenhar um quadro novo a cada meio segundo, para sempre, enquanto um campo
+   * tivesse o foco (a nova guia abre com o foco na busca). Herda para todos os campos.
+   */
+  caret-animation: manual;
   /* --tabs-height, --toolbar-height, --chrome-height e --side-panel-width vêm de
      contracts/layout.ts (ui/main.tsx). */
 }

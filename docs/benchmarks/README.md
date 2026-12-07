@@ -230,6 +230,20 @@ npm run build && GLOVE_MEASURE=spinner xvfb-run -a npx playwright test -c playwr
 | `1,2s steps(4)`, sem fim, ou `steps(8)` nos filhos do SVG (fora do compositor) | Interface 140 e 160 ms, GPU 140 e 170 ms | Superado, pelo mesmo motivo |
 | Ícone em 8 passos que para depois de 5 voltas ([FEAT-136](../spec/features/136-icone-de-carregando-leve.md)) | 3 rodadas: interface 240 / 260 / 290 → 30 / 20 / 20 ms; GPU 270 / 280 / 290 → 20 / 30 / 20 ms (sem animação: 0 / 0 / 0 e 0 / 10 / 0). Nos primeiros 4,5 s, interface 60 → 50 ms e GPU 70 → 40 ms (medianas) | Adotado |
 
+## Medido em 2026-12-07 (rotina diária de RAM e CPU)
+
+Mesmo tipo de contêiner (GPU por software), `develop` depois do PR #217. Medição nova, fora da suíte de sempre: [`blinking-caret.spec.ts`](../../tests/benchmark/blinking-caret.spec.ts) abre o Glove na nova guia, como ele abre (foco na busca, cursor à vista), espera 5 s e conta, em 60 s parado, a CPU do processo principal, da interface e da GPU, e quantas vezes por segundo a interface acorda:
+
+```sh
+npm run build && GLOVE_MEASURE=caret xvfb-run -a npx playwright test -c playwright.benchmark.config.ts blinking-caret
+```
+
+| Ideia | Resultado | Decisão |
+|---|---|---|
+| Cursor de texto da interface parado (`caret-animation: manual` no `:root`, [FEAT-139](../spec/features/139-cursor-sem-piscar.md)) | 3 rodadas: interface 140 / 120 / 100 → 10 / 0 / 20 ms (mediana 120 → 10); GPU 100 / 90 / 100 → 0 / 0 / 0 ms (mediana 100 → 0); principal 50 → 50 ms; a interface acordava 8 vezes por segundo, agora 0. Memória: nada | Adotado |
+
+Com 10 abas de sites carregadas e a da frente sendo uma página da web, a interface já ficava em 0: o cursor só pisca quando um campo da interface tem o foco. Mas é exatamente o estado da nova guia, a tela mais vista, e da barra de endereço enquanto se digita.
+
 ## Medido em 2026-11-29 (3ª rodada de propostas)
 
 Item 11 de [PROPOSTAS-RODADA-3.md](../PROPOSTAS-RODADA-3.md): a interface em Preact (`preact/compat` 11.2.0, por apelido no `electron.vite.config.ts`, sem mudar nenhum componente) contra o React 19 de sempre. O Glove abriu 7 vezes de cada jeito, num perfil novo e sem ferramenta conectada (`UnattachedGlove`). Em cada abertura, a medição esperou 5 s depois da interface aparecer e leu a memória de trabalho do processo da interface e o heap de JavaScript dela (`performance.memory`).
