@@ -3,6 +3,8 @@ import type { GloveError } from '../../../contracts/result';
 import { t } from '../../i18n';
 import { PageHead } from '../../shared/PageHead';
 import { useEscape } from '../../shared/use-escape';
+import { useFocusAfterRemoval } from '../../shared/use-focus-after-removal';
+import { useReturnFocus } from '../../shared/use-return-focus';
 import { BookmarkRow } from './BookmarkRow';
 import { BookmarksToolbar } from './BookmarksToolbar';
 import { TitleForm } from './TitleForm';
@@ -25,7 +27,11 @@ export function BookmarksPage({ onClose, onOpen, onError }: BookmarksPageProps) 
   const [renamingId, setRenamingId] = useState<number | null>(null);
   const [confirmingId, setConfirmingId] = useState<number | null>(null);
   useEscape(onClose);
-  const { children, currentId, path } = model;
+  const { all, children, currentId, path } = model;
+  // FEAT-140: o foco fica na lista quando uma linha sai e volta a "Nova pasta" quando o campo fecha.
+  // `all` só muda quando a árvore é lida de novo, depois da mudança feita no principal.
+  const { containerRef, mark } = useFocusAfterRemoval<HTMLElement>(all);
+  const newFolderRef = useReturnFocus<HTMLButtonElement>(creating);
 
   return (
     <main className="settings-page bookmarks-page" aria-labelledby="bookmarks-title">
@@ -39,6 +45,7 @@ export function BookmarksPage({ onClose, onOpen, onError }: BookmarksPageProps) 
         <p className="history-note">{text.note}</p>
         <BookmarksToolbar
           model={model}
+          newFolderRef={newFolderRef}
           onNewFolder={() => {
             setCreating(true);
           }}
@@ -47,7 +54,7 @@ export function BookmarksPage({ onClose, onOpen, onError }: BookmarksPageProps) 
           {model.status}
         </p>
 
-        <section aria-label={path.at(-1)?.title ?? text.root}>
+        <section ref={containerRef} aria-label={path.at(-1)?.title ?? text.root}>
           {creating && (
             <TitleForm
               label={text.newFolderName}
@@ -63,7 +70,9 @@ export function BookmarksPage({ onClose, onOpen, onError }: BookmarksPageProps) 
             />
           )}
           {model.isLoaded && children.length === 0 && !creating && (
-            <p className="settings-empty">{text.empty}</p>
+            <p className="settings-empty" tabIndex={-1} data-empty-focus>
+              {text.empty}
+            </p>
           )}
           <ul className="settings-list history-list bookmarks-list">
             {children.map((node) => (
@@ -76,6 +85,7 @@ export function BookmarksPage({ onClose, onOpen, onError }: BookmarksPageProps) 
                 onRename={setRenamingId}
                 onConfirm={setConfirmingId}
                 onOpenUrl={onOpen}
+                onLeave={mark}
               />
             ))}
           </ul>

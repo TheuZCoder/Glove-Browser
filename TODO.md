@@ -283,6 +283,7 @@ Uma melhoria pequena por tarde, com teste que trava a acessibilidade.
 - [~] **P2** Alto contraste do Windows: interruptores, opção escolhida, aba atual e item atual visíveis nas cores do sistema; interruptor não encolhe ao lado de texto longo (RNF-A11Y-05) · [FEAT-132](docs/spec/features/132-alto-contraste.md)
 - [~] **P2** Foco do teclado continua na lista depois de apagar ou abrir uma linha no histórico e nas abas guardadas; lista vazia leva o foco ao aviso (RNF-A11Y-01) · [FEAT-134](docs/spec/features/134-foco-depois-de-apagar.md)
 - [~] **P2** Foco do teclado continua na lista das configurações depois de tirar um site (exceções do bloqueador, limite de CPU, cofre, JavaScript desligado, impressões digitais aprendidas) ou esquecer uma permissão (RNF-A11Y-01) · [FEAT-137](docs/spec/features/137-foco-nas-listas-das-configuracoes.md)
+- [~] **P2** Foco do teclado continua nos favoritos: apagar, mover e confirmar mantêm o lugar na lista; a confirmação de apagar pasta abre em "Cancelar"; fechar o campo de nome devolve o foco a quem o abriu (RNF-A11Y-01) · [FEAT-140](docs/spec/features/140-foco-nos-favoritos.md)
 
 ## Fase 17 — Propostas de melhorias (2026-11-28)
 

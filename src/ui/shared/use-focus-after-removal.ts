@@ -68,7 +68,7 @@ function emptyNotice(container: HTMLElement): HTMLElement | null {
  * O controle apertado saiu da página e o foco caiu no `body`. Se o usuário já foi para outro
  * lugar (o campo de busca, por exemplo), o foco fica onde ele pôs.
  */
-function focusWasLost(): boolean {
+export function focusWasLost(): boolean {
   const active = document.activeElement;
   return active === null || active === document.body;
 }

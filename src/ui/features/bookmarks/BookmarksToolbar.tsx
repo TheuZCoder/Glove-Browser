@@ -1,21 +1,24 @@
 import { ArrowUp, FolderPlus } from 'lucide-react';
+import type { RefObject } from 'react';
 import { t } from '../../i18n';
 import type { BookmarksModel } from './use-bookmarks';
 
 type BookmarksToolbarProps = {
   model: BookmarksModel;
+  /** Recebe o foco de volta quando o campo de pasta nova fecha (FEAT-140). */
+  newFolderRef: RefObject<HTMLButtonElement | null>;
   onNewFolder: () => void;
 };
 
 /** O caminho até a pasta aberta e os botões de pasta nova, importar e exportar. */
-export function BookmarksToolbar({ model, onNewFolder }: BookmarksToolbarProps) {
+export function BookmarksToolbar({ model, newFolderRef, onNewFolder }: BookmarksToolbarProps) {
   const text = t.bookmarks;
   const { sources } = model;
   return (
     <>
       <div className="history-tools">
         <FolderPath model={model} />
-        <button type="button" onClick={onNewFolder}>
+        <button ref={newFolderRef} type="button" onClick={onNewFolder}>
           <FolderPlus size={14} aria-hidden="true" /> {text.newFolder}
         </button>
         <button type="button" onClick={() => void model.importFile()}>
