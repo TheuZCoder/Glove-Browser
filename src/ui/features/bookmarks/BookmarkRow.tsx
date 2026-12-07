@@ -1,11 +1,17 @@
 import { Folder, Pencil, Trash2 } from 'lucide-react';
+import type { RefObject } from 'react';
 import type { BookmarkNode } from '../../../contracts/bookmarks';
 import { t } from '../../i18n';
 import { hostOf } from '../../shared/host-of';
 import { LookalikeWarning } from '../../shared/LookalikeWarning';
+import { useReturnFocus } from '../../shared/use-return-focus';
 import { folderChoices } from './bookmark-tree';
 import { TitleForm } from './TitleForm';
 import type { BookmarksModel } from './use-bookmarks';
+
+/** Os controles que recebem o foco quando a linha deles (ou a anterior) sai da pasta aberta. */
+const MOVE = 'move';
+const REMOVE = 'remove';
 
 type BookmarkRowProps = {
   node: BookmarkNode;
@@ -16,14 +22,19 @@ type BookmarkRowProps = {
   onRename: (id: number | null) => void;
   onConfirm: (id: number | null) => void;
   onOpenUrl: (url: string) => void;
+  /** Chamado antes de uma ação que tira a linha da pasta aberta, para o foco não se perder. */
+  onLeave: (pressed: HTMLElement, kind: string) => void;
 };
 
 /** Um favorito ou uma pasta da pasta aberta, com mover, renomear e apagar. */
 export function BookmarkRow(props: BookmarkRowProps) {
-  const { node, model, renamingId, confirmingId, onRename, onConfirm, onOpenUrl } = props;
+  const { node, model, renamingId, confirmingId, onRename, onConfirm, onOpenUrl, onLeave } = props;
   const text = t.bookmarks;
   const isRenaming = renamingId === node.id;
   const isConfirming = confirmingId === node.id;
+  // FEAT-140: o lápis e a lixeira recebem o foco de volta quando o campo ou a confirmação fecha.
+  const renameRef = useReturnFocus<HTMLButtonElement>(isRenaming);
+  const removeRef = useReturnFocus<HTMLButtonElement>(isConfirming);
   const stopRenaming = () => {
     onRename(null);
   };
@@ -62,32 +73,46 @@ export function BookmarkRow(props: BookmarkRowProps) {
           <button
             type="button"
             className="danger"
-            onClick={() => {
+            onClick={(event) => {
+              onLeave(event.currentTarget, REMOVE);
               stopConfirming();
               void model.change(window.glove.bookmarks.remove(node.id));
             }}
           >
             {text.confirmRemove}
           </button>
-          <button type="button" onClick={stopConfirming}>
+          {/* Apagar a pasta leva tudo o que há nela: o foco começa no lado seguro. */}
+          <button type="button" autoFocus onClick={stopConfirming}>
             {text.cancel}
           </button>
         </span>
       )}
       {!isConfirming && !isRenaming && (
-        <RowActions node={node} model={model} onRename={onRename} onConfirm={onConfirm} />
+        <RowActions
+          node={node}
+          model={model}
+          onRename={onRename}
+          onConfirm={onConfirm}
+          onLeave={onLeave}
+          renameRef={renameRef}
+          removeRef={removeRef}
+        />
       )}
     </li>
   );
 }
 
+type RowActionsProps = Pick<
+  BookmarkRowProps,
+  'node' | 'model' | 'onRename' | 'onConfirm' | 'onLeave'
+> & {
+  renameRef: RefObject<HTMLButtonElement | null>;
+  removeRef: RefObject<HTMLButtonElement | null>;
+};
+
 /** Mover para outra pasta, renomear e apagar. */
-function RowActions({
-  node,
-  model,
-  onRename,
-  onConfirm,
-}: Pick<BookmarkRowProps, 'node' | 'model' | 'onRename' | 'onConfirm'>) {
+function RowActions(props: RowActionsProps) {
+  const { node, model, onRename, onConfirm, onLeave, renameRef, removeRef } = props;
   const text = t.bookmarks;
   const { all, currentId } = model;
   return (
@@ -95,8 +120,10 @@ function RowActions({
       <select
         aria-label={text.move(node.title)}
         value=""
+        data-row-focus={MOVE}
         onChange={(event) => {
           const target = event.target.value;
+          onLeave(event.currentTarget, MOVE);
           void model.change(
             window.glove.bookmarks.move(node.id, target === 'root' ? null : Number(target)),
           );
@@ -114,6 +141,7 @@ function RowActions({
       </select>
       <button
         type="button"
+        ref={renameRef}
         className="icon-button"
         aria-label={text.rename(node.title)}
         onClick={() => {
@@ -124,12 +152,18 @@ function RowActions({
       </button>
       <button
         type="button"
+        ref={removeRef}
         className="icon-button"
         aria-label={text.remove(node.title)}
-        onClick={() => {
+        data-row-focus={REMOVE}
+        onClick={(event) => {
           // Pasta pede confirmação: apaga tudo o que há nela.
-          if (node.kind === 'folder') onConfirm(node.id);
-          else void model.change(window.glove.bookmarks.remove(node.id));
+          if (node.kind === 'folder') {
+            onConfirm(node.id);
+            return;
+          }
+          onLeave(event.currentTarget, REMOVE);
+          void model.change(window.glove.bookmarks.remove(node.id));
         }}
       >
         <Trash2 size={14} />
