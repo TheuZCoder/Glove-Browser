@@ -3,7 +3,9 @@ import { openLinkInTor } from '../application/tor-links';
 import { FALLBACK_SEARCH_ENGINE, SEARCH_ENGINES } from '../../contracts/settings';
 import { searchFor } from '../domain/navigation';
 import type { Preferences } from '../domain/preferences';
+import { showLinkMenu } from '../infrastructure/electron/link-menu';
 import { showPageMenu } from '../infrastructure/electron/page-menu';
+import type { IpcHandlers, IpcSender } from '../ipc/router';
 import { hideElement, type HideElementDeps } from './hide-element';
 import { capturable } from './page-capture';
 import { bringToFront, type BrowserRuntime } from './runtime';
@@ -33,34 +35,21 @@ export function pageMenuOf(
   sources: PageMenuSources,
 ): (page: WebContents, click: ContextMenuParams) => void {
   return (page, click) => {
-    const { window, tabs, scope, tor } = runtime();
+    const current = runtime();
+    const { window, scope, tor } = current;
     const engine = SEARCH_ENGINES[sources.preferences().searchEngine ?? FALLBACK_SEARCH_ENGINE];
-    const openInBackground = (url: string) => {
-      try {
-        tabs.openInBackground(url);
-      } catch {
-        // Limite de abas: o menu não tem onde avisar, e o usuário vê que nada abriu.
-        sources.logger.warn('Glove: link do menu não abriu: limite de abas atingido.');
-      }
-    };
+    const links = linkActions(current, sources);
     showPageMenu(window, page, click, {
       context: {
-        offersPrivateWindow: scope === 'normal' && !tor,
-        offersTorWindow: !tor,
+        ...linkContext(current),
         searchEngineName: engine.name,
         canHideElements: scope === 'normal' && !tor && /^https?:\/\//i.test(page.getURL()),
-        canCapture: capturable(runtime(), page.getURL()),
+        canCapture: capturable(current, page.getURL()),
       },
       actions: {
-        openInBackground,
-        openInPrivateWindow: (address) => {
-          sources.openWindow('private', undefined, { address });
-        },
-        openInTorWindow: (address) => {
-          openInTor(address, sources);
-        },
+        ...links,
         search: (text) => {
-          openInBackground(searchFor(text, engine.searchUrl));
+          links.openInBackground(searchFor(text, engine.searchUrl));
         },
         hideElementAt: (x, y) => {
           void hideElement(window, page, { x, y }, sources);
@@ -83,4 +72,45 @@ function openInTor(address: string, sources: PageMenuSources): void {
   } catch {
     sources.logger.warn('Glove: link do menu não abriu na janela Tor: limite de abas atingido.');
   }
+}
+
+/** Só a janela normal oferece a janela privada; as normal e privada oferecem a Tor (FEAT-138). */
+function linkContext({ scope, tor }: BrowserRuntime) {
+  return { offersPrivateWindow: scope === 'normal' && !tor, offersTorWindow: !tor };
+}
+
+/** Os destinos de um link, iguais nos menus da página e dos favoritos e do histórico. */
+function linkActions({ tabs }: BrowserRuntime, sources: PageMenuSources) {
+  return {
+    openInBackground: (url: string) => {
+      try {
+        tabs.openInBackground(url);
+      } catch {
+        // Limite de abas: o menu não tem onde avisar, e o usuário vê que nada abriu.
+        sources.logger.warn('Glove: link do menu não abriu: limite de abas atingido.');
+      }
+    },
+    openInPrivateWindow: (address: string) => {
+      sources.openWindow('private', undefined, { address });
+    },
+    openInTorWindow: (address: string) => {
+      openInTor(address, sources);
+    },
+  };
+}
+
+/**
+ * O menu do botão direito de um favorito ou de uma entrada do histórico (FEAT-141), pedido pela
+ * UI da janela: abre o link nesta janela, na privada ou na Tor, ou copia o endereço.
+ */
+export function linkMenuHandlers(
+  runtimeOf: (sender: IpcSender) => BrowserRuntime,
+  sources: PageMenuSources,
+): Pick<IpcHandlers, 'links:show-menu'> {
+  return {
+    'links:show-menu': (url, sender) => {
+      const runtime = runtimeOf(sender);
+      showLinkMenu(runtime.window, url, linkContext(runtime), linkActions(runtime, sources));
+    },
+  };
 }

@@ -161,6 +161,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'tabs:toggle-network-cut': noop,
     'tabs:toggle-mute': noop,
     'tabs:show-menu': noop,
+    'links:show-menu': noop,
     'tabs:split': noop,
     'tabs:unsplit': noop,
     'tabs:drag-split': noop,

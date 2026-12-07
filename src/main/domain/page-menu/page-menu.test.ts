@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  linkMenuItems,
   pageMenuEntries,
   selectionPreview,
   type PageMenuContext,
@@ -226,5 +227,33 @@ describe('selectionPreview', () => {
     ]) {
       expect(commands(pageMenuEntries(clicked, CONTEXT))).not.toContain('add-to-dictionary');
     }
+  });
+});
+
+describe('linkMenuItems (FEAT-141)', () => {
+  const labels = (url: string, offersPrivateWindow: boolean, offersTorWindow: boolean) =>
+    linkMenuItems(url, { offersPrivateWindow, offersTorWindow }).map((entry) => entry.label);
+
+  it('na janela normal, nova aba, janela privada, janela Tor e copiar (CA-01)', () => {
+    expect(labels('https://a.test/', true, true)).toEqual([
+      'Abrir link em nova aba',
+      'Abrir link em janela privada',
+      'Abrir link na janela Tor',
+      'Copiar endereço do link',
+    ]);
+  });
+
+  it('a privada não oferece outra privada; a Tor não oferece privada nem Tor (CA-02)', () => {
+    expect(labels('https://a.test/', false, true)).not.toContain('Abrir link em janela privada');
+    expect(labels('https://a.test/', false, true)).toContain('Abrir link na janela Tor');
+    expect(labels('http://a.test/', false, false)).toEqual([
+      'Abrir link em nova aba',
+      'Copiar endereço do link',
+    ]);
+  });
+
+  it('fora de http(s), só copiar; sem endereço, nada (CA-03)', () => {
+    expect(labels('file:///C:/a.html', true, true)).toEqual(['Copiar endereço do link']);
+    expect(labels('', true, true)).toEqual([]);
   });
 });

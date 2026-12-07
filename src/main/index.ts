@@ -34,7 +34,7 @@ import { isTrustedUiSender, type BrowserRuntime, type WindowOptions } from './co
 import { browserSnapshot } from './composition/browser-snapshot';
 import { handleKeyInput } from './composition/key-input';
 import { createTabManager, type TabManagerSources } from './composition/tab-manager-factory';
-import { pageMenuOf } from './composition/page-menu';
+import { linkMenuHandlers, pageMenuOf, type PageMenuSources } from './composition/page-menu';
 import { watchWindow } from './composition/window-lifecycle';
 import { importHome } from './composition/test-switches';
 import { createTorService } from './composition/tor';
@@ -189,6 +189,14 @@ function discardPrivateSession(target: Session): void {
   }
 }
 
+const menuSources: PageMenuSources = {
+  preferences: () => preferences,
+  openWindow: openBrowserWindow,
+  runtimes: () => runtimes.values(),
+  logger,
+  customFilters,
+};
+
 function openBrowserWindow(
   scope: ProtectionScope,
   restore?: SavedWindow,
@@ -203,13 +211,7 @@ function openBrowserWindow(
     window,
     partition,
     onKeyInput: (input) => onKeyInput(runtime, input),
-    onContextMenu: pageMenuOf(() => runtime, {
-      preferences: () => preferences,
-      openWindow: openBrowserWindow,
-      runtimes: () => runtimes.values(),
-      logger,
-      customFilters,
-    }),
+    onContextMenu: pageMenuOf(() => runtime, menuSources),
   });
   const onChange = (urgency?: PublishUrgency) => {
     publisher.schedule(urgency);
@@ -391,6 +393,7 @@ function registerIpc(): void {
       ...protectionHandlers({ store: preferencesStore, blocker, customFilters, runtimeOf }),
       ...taskHandlers({ runtimes, runtimeOf }),
       ...savedTabs.handlers(),
+      ...linkMenuHandlers(runtimeOf, menuSources),
       ...connectionHandlers(connections),
       ...resources.handlers(),
       ...vault.handlers(),

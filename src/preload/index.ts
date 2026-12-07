@@ -91,6 +91,7 @@ const api: GloveAPI = {
     toggleMute: (tabId) => invoke(InvokeChannel.toggleMute, tabId),
     toggleMiniPlayer: () => invoke(InvokeChannel.toggleMiniPlayer),
     showMenu: (tabId) => invoke(InvokeChannel.showTabMenu, tabId),
+    showLinkMenu: (url) => invoke(InvokeChannel.showLinkMenu, url),
     split: (tabId) => invoke(InvokeChannel.splitTab, tabId),
     unsplit: () => invoke(InvokeChannel.unsplitTabs),
     dragSplit: (areaWidth) => invoke(InvokeChannel.dragSplit, areaWidth),

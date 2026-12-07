@@ -220,6 +220,7 @@ export const invokeInputSchemas = {
   'tabs:toggle-mute': tabId,
   'tabs:toggle-mini-player': noInput,
   'tabs:show-menu': tabId,
+  'links:show-menu': addressInput,
   'tabs:split': tabId,
   'tabs:unsplit': noInput,
   'tabs:drag-split': v.pipe(v.number(), v.finite(), v.minValue(0), v.maxValue(100_000)),
