@@ -153,6 +153,7 @@ export const InvokeChannel = {
   toggleMute: 'tabs:toggle-mute',
   toggleMiniPlayer: 'tabs:toggle-mini-player',
   showTabMenu: 'tabs:show-menu',
+  showLinkMenu: 'links:show-menu',
   splitTab: 'tabs:split',
   unsplitTabs: 'tabs:unsplit',
   dragSplit: 'tabs:drag-split',
@@ -304,6 +305,8 @@ export type InvokeContract = {
   'tabs:toggle-mini-player': { input: undefined; output: void };
   /** Menu do botão direito da aba, pelo id (FEAT-090). */
   'tabs:show-menu': { input: number; output: void };
+  /** Menu nativo de um favorito ou de uma entrada do histórico (FEAT-141). */
+  'links:show-menu': { input: string; output: void };
   /** Tela dividida (FEAT-123): a aba ativa e esta lado a lado. */
   'tabs:split': { input: number; output: void };
   'tabs:unsplit': { input: undefined; output: void };

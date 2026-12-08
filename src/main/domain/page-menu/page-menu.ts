@@ -97,18 +97,38 @@ function item(command: PageMenuCommand, label: string, enabled = true): PageMenu
   return { command, label, enabled };
 }
 
-function linkItems(target: PageMenuTarget, context: PageMenuContext): PageMenuItem[] {
-  if (target.linkURL === '') return [];
-  if (!isWebUrl(target.linkURL)) return [item('copy-link', 'Copiar endereço do link')];
+/** Os itens de um link; o menu dos favoritos e do histórico usa só estes (FEAT-141). */
+export type LinkMenuCommand = Extract<
+  PageMenuCommand,
+  | 'open-link-in-background'
+  | 'open-link-in-private-window'
+  | 'open-link-in-tor-window'
+  | 'copy-link'
+>;
+export type LinkMenuItem = PageMenuItem & { command: LinkMenuCommand };
+export type LinkMenuContext = Pick<PageMenuContext, 'offersPrivateWindow' | 'offersTorWindow'>;
+
+function linkItem(command: LinkMenuCommand, label: string): LinkMenuItem {
+  return { command, label, enabled: true };
+}
+
+/**
+ * Os itens do menu de um link: abrir em nova aba, na janela privada (só a normal oferece), na
+ * janela Tor (as normal e privada) e copiar. Fora de http(s), só copiar: o resto abriria um
+ * esquema que a aba não aceita.
+ */
+export function linkMenuItems(url: string, context: LinkMenuContext): LinkMenuItem[] {
+  if (url === '') return [];
+  if (!isWebUrl(url)) return [linkItem('copy-link', 'Copiar endereço do link')];
   return [
-    item('open-link-in-background', 'Abrir link em nova aba'),
+    linkItem('open-link-in-background', 'Abrir link em nova aba'),
     ...(context.offersPrivateWindow
-      ? [item('open-link-in-private-window', 'Abrir link em janela privada')]
+      ? [linkItem('open-link-in-private-window', 'Abrir link em janela privada')]
       : []),
     ...(context.offersTorWindow
-      ? [item('open-link-in-tor-window', 'Abrir link na janela Tor')]
+      ? [linkItem('open-link-in-tor-window', 'Abrir link na janela Tor')]
       : []),
-    item('copy-link', 'Copiar endereço do link'),
+    linkItem('copy-link', 'Copiar endereço do link'),
   ];
 }
 
@@ -183,7 +203,7 @@ function pageItems(context: PageMenuContext): PageMenuItem[] {
 export function pageMenuEntries(target: PageMenuTarget, context: PageMenuContext): PageMenuEntry[] {
   const groups = [
     spellingItems(target),
-    linkItems(target, context),
+    linkMenuItems(target.linkURL, context),
     imageItems(target),
     editItems(target),
     selectionItems(target, context),

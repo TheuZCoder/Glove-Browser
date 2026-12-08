@@ -3,6 +3,7 @@ import type { RefObject } from 'react';
 import type { BookmarkNode } from '../../../contracts/bookmarks';
 import { t } from '../../i18n';
 import { hostOf } from '../../shared/host-of';
+import { showLinkMenu } from '../../shared/show-link-menu';
 import { LookalikeWarning } from '../../shared/LookalikeWarning';
 import { useReturnFocus } from '../../shared/use-return-focus';
 import { folderChoices } from './bookmark-tree';
@@ -196,6 +197,9 @@ function BookmarkEntry({ node, onOpen }: { node: BookmarkNode; onOpen: () => voi
       title={node.url ?? ''}
       data-row-entry
       onClick={onOpen}
+      onContextMenu={(event) => {
+        if (node.url) showLinkMenu(event, node.url);
+      }}
     >
       <span className="history-title">{node.title}</span>
       {/* FEAT-100: o domínio em Punycode não diz nada; o aviso diz que é disfarce. */}

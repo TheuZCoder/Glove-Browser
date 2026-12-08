@@ -6,6 +6,7 @@ import { t } from '../../i18n';
 import { PageHead } from '../../shared/PageHead';
 import { useEscape } from '../../shared/use-escape';
 import { hostOf } from '../../shared/host-of';
+import { showLinkMenu } from '../../shared/show-link-menu';
 import { LookalikeWarning } from '../../shared/LookalikeWarning';
 import { useGloveCall } from '../../shared/use-command';
 import { useFocusAfterRemoval } from '../../shared/use-focus-after-removal';
@@ -175,6 +176,9 @@ function HistoryItem({
         title={entry.url}
         onClick={() => {
           onOpen(entry.url);
+        }}
+        onContextMenu={(event) => {
+          showLinkMenu(event, entry.url);
         }}
       >
         <span className="history-title">{title}</span>
