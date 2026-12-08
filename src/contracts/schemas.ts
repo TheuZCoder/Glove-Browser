@@ -221,6 +221,7 @@ export const invokeInputSchemas = {
   'tabs:toggle-mini-player': noInput,
   'tabs:show-menu': tabId,
   'links:show-menu': addressInput,
+  'address:show-menu': v.strictObject({ hasSelection: v.boolean(), hasText: v.boolean() }),
   'tabs:split': tabId,
   'tabs:unsplit': noInput,
   'tabs:drag-split': v.pipe(v.number(), v.finite(), v.minValue(0), v.maxValue(100_000)),

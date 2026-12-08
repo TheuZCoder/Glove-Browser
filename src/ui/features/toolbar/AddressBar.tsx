@@ -1,5 +1,5 @@
 import { BookOpen, Globe2, LockKeyhole, PictureInPicture2, Search, Star, X } from 'lucide-react';
-import { useEffect, useId, useRef, type SubmitEvent } from 'react';
+import { useEffect, useId, useRef, type MouseEvent, type SubmitEvent } from 'react';
 import type { TabState } from '../../../contracts/browser-state';
 import type { AddressSuggestion } from '../../../contracts/suggestions';
 import { t } from '../../i18n';
@@ -21,6 +21,19 @@ type AddressBarProps = {
   /** A lista de sugestões cobre a página: o principal precisa tirar a página da frente. */
   onSuggestionsOpenChange: (open: boolean) => void;
 };
+
+/**
+ * O menu nativo da barra (FEAT-144), com "Colar e ir", no lugar do menu genérico dos campos. A
+ * tecla de menu e Shift+F10 também chegam aqui.
+ */
+function showAddressMenu(event: MouseEvent<HTMLInputElement>): void {
+  event.preventDefault();
+  const field = event.currentTarget;
+  void window.glove.tabs.showAddressMenu({
+    hasSelection: field.selectionStart !== field.selectionEnd,
+    hasText: field.value !== '',
+  });
+}
 
 function SecurityIcon({ tab }: { tab: TabState | undefined }) {
   const url = tab?.url ?? '';
@@ -194,6 +207,7 @@ export function AddressBar({
         }}
         onBlur={input.stopEditing}
         onKeyDown={input.onKeyDown}
+        onContextMenu={showAddressMenu}
         role="combobox"
         aria-autocomplete="list"
         aria-expanded={input.listOpen}

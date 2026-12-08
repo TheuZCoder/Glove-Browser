@@ -62,6 +62,18 @@ export function resolveNavigation(input: string, searchUrl: string = DEFAULT_SEA
   return searchFor(text, searchUrl);
 }
 
+/**
+ * O texto abre um site, e não uma busca, quando digitado na barra: `exemplo.com`,
+ * `https://…`, `localhost:3000`. É a mesma regra de `resolveNavigation`, sem lançar erro; o menu
+ * da barra a usa para escrever "Colar e ir" ou "Colar e pesquisar" (FEAT-144).
+ */
+export function looksLikeAddress(input: string): boolean {
+  const text = input.trim();
+  if (text === '' || text.length > MAX_ADDRESS_LENGTH) return false;
+  if (HAS_SCHEME.test(text) && !LOCALHOST_WITH_PORT.test(text)) return isSafeWebUrl(text);
+  return looksLikeHostname(text) && isSafeWebUrl(`http://${text}`);
+}
+
 /** O endereço da busca pelo texto, sempre busca, mesmo que o texto pareça um site (FEAT-085). */
 export function searchFor(text: string, searchUrl: string = DEFAULT_SEARCH_URL): string {
   // Texto colado pode trazer um caractere partido ao meio; ele vira "�" na busca (BUG-003).
