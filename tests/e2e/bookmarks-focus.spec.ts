@@ -96,3 +96,40 @@ test('CA-06: apagar a última pasta leva o foco ao aviso de pasta vazia', async 
   await expect(page.getByText('Esta pasta está vazia.')).toBeVisible();
   await expect.poll(() => focusedText(ui)).toBe('Esta pasta está vazia.');
 });
+
+// FEAT-143: abrir uma pasta ou subir pela seta não jogam o foco para o começo da página.
+test('CA-07..CA-09 (FEAT-143): entrar numa pasta e subir mantêm o foco na lista', async ({
+  glove: { ui },
+}) => {
+  // "Cinco" fica dentro de "Três", criada antes de a página ler a árvore.
+  await ui.evaluate(async (titles) => {
+    const { glove } = globalThis as unknown as { glove: GloveAPI };
+    for (const title of titles) await glove.bookmarks.createFolder(null, title);
+    const tree = await glove.bookmarks.list();
+    const tres = tree.ok ? tree.value.find((node) => node.title === 'Três') : undefined;
+    if (!tres) throw new Error('Pasta Três não encontrada.');
+    await glove.bookmarks.createFolder(tres.id, 'Cinco');
+  }, FOLDERS);
+  await ui.getByRole('button', { name: 'Favoritos', exact: true }).click();
+  const page = ui.getByRole('main', { name: 'Favoritos' });
+  await expect(page.getByRole('listitem')).toHaveCount(FOLDERS.length);
+
+  // CA-07: entrar numa pasta leva o foco à primeira linha dela.
+  await pressEnterOn(ui, 'Abrir a pasta Três');
+  await expect(page.getByRole('region', { name: 'Três' })).toBeVisible();
+  await expect.poll(() => focusedText(ui)).toBe('Abrir a pasta Cinco');
+
+  // CA-08: pasta vazia leva o foco ao aviso.
+  await ui.keyboard.press('Enter');
+  await expect(page.getByText('Esta pasta está vazia.')).toBeVisible();
+  await expect.poll(() => focusedText(ui)).toBe('Esta pasta está vazia.');
+
+  // CA-09: a seta continua lá ao subir um nível; ao chegar na raiz ela some e o foco vai para
+  // a pasta de onde se veio.
+  await pressEnterOn(ui, 'Voltar à pasta de cima');
+  await expect(page.getByRole('region', { name: 'Três' })).toBeVisible();
+  await expect.poll(() => focusedText(ui)).toBe('Voltar à pasta de cima');
+  await ui.keyboard.press('Enter');
+  await expect(page.getByRole('region', { name: 'Favoritos' })).toBeVisible();
+  await expect.poll(() => focusedText(ui)).toBe('Abrir a pasta Três');
+});

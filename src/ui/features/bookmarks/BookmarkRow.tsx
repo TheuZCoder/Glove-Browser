@@ -179,6 +179,8 @@ function BookmarkEntry({ node, onOpen }: { node: BookmarkNode; onOpen: () => voi
         type="button"
         className="history-open bookmarks-folder"
         aria-label={t.bookmarks.openFolder(node.title)}
+        data-folder-id={node.id}
+        data-row-entry
         onClick={onOpen}
       >
         <span className="history-title">
@@ -188,7 +190,13 @@ function BookmarkEntry({ node, onOpen }: { node: BookmarkNode; onOpen: () => voi
     );
   }
   return (
-    <button type="button" className="history-open" title={node.url ?? ''} onClick={onOpen}>
+    <button
+      type="button"
+      className="history-open"
+      title={node.url ?? ''}
+      data-row-entry
+      onClick={onOpen}
+    >
       <span className="history-title">{node.title}</span>
       {/* FEAT-100: o domínio em Punycode não diz nada; o aviso diz que é disfarce. */}
       {node.lookalike ? (

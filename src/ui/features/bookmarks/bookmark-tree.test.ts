@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BookmarkNode } from '../../../contracts/bookmarks';
-import { folderChoices, pathTo } from './bookmark-tree';
+import { childOnPathFrom, folderChoices, pathTo } from './bookmark-tree';
 
 const folder = (id: number, parentId: number | null, title: string): BookmarkNode => ({
   id,
@@ -38,5 +38,22 @@ describe('folderChoices', () => {
 
   it('uma pasta não pode ir para dentro dela mesma', () => {
     expect(folderChoices(nodes, 1, null)).toEqual([{ id: 3, label: 'Trabalho' }]);
+  });
+});
+
+describe('childOnPathFrom (FEAT-143)', () => {
+  it('ao subir um nível, a pasta de onde se veio', () => {
+    expect(childOnPathFrom(nodes, 2, 1)).toBe(2);
+    expect(childOnPathFrom(nodes, 1, null)).toBe(1);
+  });
+
+  it('ao subir vários níveis, a filha da pasta aberta no caminho', () => {
+    expect(childOnPathFrom(nodes, 2, null)).toBe(1);
+  });
+
+  it('ao entrar numa pasta ou saltar de lado, nenhuma', () => {
+    expect(childOnPathFrom(nodes, null, 1)).toBeNull();
+    expect(childOnPathFrom(nodes, 1, 2)).toBeNull();
+    expect(childOnPathFrom(nodes, 3, 1)).toBeNull();
   });
 });
