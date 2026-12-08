@@ -159,9 +159,14 @@ function spellingItems(target: PageMenuTarget): PageMenuItem[] {
   ];
 }
 
-function editItems(target: PageMenuTarget): PageMenuItem[] {
-  if (!target.isEditable) return [];
-  const flags = target.editFlags;
+/** O que o campo clicado permite, como o Chromium conta (`ContextMenuParams.editFlags`). */
+export type EditFlags = PageMenuTarget['editFlags'];
+
+/**
+ * Desfazer, refazer, recortar, copiar, colar e selecionar tudo, cada um ativo só quando o campo
+ * permite. Também é o menu dos campos da interface do Glove (FEAT-144).
+ */
+export function editMenuItems(flags: EditFlags): PageMenuItem[] {
   return [
     item('undo', 'Desfazer', flags.canUndo),
     item('redo', 'Refazer', flags.canRedo),
@@ -205,7 +210,7 @@ export function pageMenuEntries(target: PageMenuTarget, context: PageMenuContext
     spellingItems(target),
     linkMenuItems(target.linkURL, context),
     imageItems(target),
-    editItems(target),
+    target.isEditable ? editMenuItems(target.editFlags) : [],
     selectionItems(target, context),
   ].filter((group) => group.length > 0);
   if (groups.length === 0) {

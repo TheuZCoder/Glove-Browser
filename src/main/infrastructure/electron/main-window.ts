@@ -1,4 +1,5 @@
 import { app, BrowserWindow } from 'electron';
+import { watchFieldMenu } from './field-menu';
 import { uiStartUrl } from './ui-files';
 import { uiWebPreferences } from './web-preferences';
 
@@ -25,6 +26,7 @@ export function createMainWindow(options: MainWindowOptions): BrowserWindow {
   window.webContents.on('will-navigate', (event) => {
     event.preventDefault();
   });
+  watchFieldMenu(window);
 
   // BUG-005: o servidor do Vite só vale fora do app empacotado e na própria máquina.
   const devServerUrl = process.env.ELECTRON_RENDERER_URL;

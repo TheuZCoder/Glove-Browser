@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GloveFailure } from './glove-failure';
-import { isSafeWebUrl, resolveNavigation } from './navigation';
+import { isSafeWebUrl, looksLikeAddress, resolveNavigation } from './navigation';
 
 describe('resolveNavigation', () => {
   it('pesquisa texto com caractere partido ao meio em vez de quebrar (BUG-003)', () => {
@@ -89,5 +89,30 @@ describe('isSafeWebUrl', () => {
     expect(isSafeWebUrl('mailto:a@b.com')).toBe(false);
     expect(isSafeWebUrl('chrome://settings')).toBe(false);
     expect(isSafeWebUrl('isso não é url')).toBe(false);
+  });
+});
+
+describe('looksLikeAddress (FEAT-144)', () => {
+  it.each(['exemplo.com', 'https://a.test/x?y=1', 'localhost:3000', '127.0.0.1', 'münchen.de'])(
+    '%s abre um site',
+    (text) => {
+      expect(looksLikeAddress(text)).toBe(true);
+    },
+  );
+
+  it.each(['gatos pretos', 'w gatos', '3.14', 'javascript:alert(1)', 'file:///etc', '', '   '])(
+    '"%s" é busca ou recusado',
+    (text) => {
+      expect(looksLikeAddress(text)).toBe(false);
+    },
+  );
+
+  it('concorda com resolveNavigation: endereço não vira busca', () => {
+    for (const text of ['exemplo.com', 'gatos pretos', '999.999.999.999']) {
+      const searched = resolveNavigation(text, 'https://busca.test/?q=').startsWith(
+        'https://busca.test/',
+      );
+      expect(looksLikeAddress(text)).toBe(!searched);
+    }
   });
 });

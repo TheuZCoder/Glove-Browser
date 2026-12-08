@@ -89,6 +89,8 @@ export type GloveAPI = {
     showMenu(tabId: number): Promise<Result<void>>;
     /** Menu do botão direito de um favorito ou do histórico: aba nova, privada, Tor (FEAT-141). */
     showLinkMenu(url: string): Promise<Result<void>>;
+    /** Menu do botão direito da barra de endereço: editar e "Colar e ir" (FEAT-144). */
+    showAddressMenu(field: { hasSelection: boolean; hasText: boolean }): Promise<Result<void>>;
     /** Tela dividida (FEAT-123): a aba ativa e esta lado a lado; `unsplit` desfaz. */
     split(tabId: number): Promise<Result<void>>;
     unsplit: Command;

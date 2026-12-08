@@ -319,7 +319,9 @@ Uma função nova e pequena por noite, pela rotina das 18:43. Numeração: FEAT-
 - [~] **P3** Aviso de endereço disfarçado também nas páginas de histórico e de favoritos · [FEAT-100](docs/spec/features/100-endereco-disfarcado.md) §5.4
 - [~] **P2** "Abrir link na janela Tor" no menu do botão direito das janelas normal e privada: aba nova na janela Tor aberta, ou uma janela Tor nova (RF-PRV-33) · [FEAT-138](docs/spec/features/138-abrir-link-no-tor.md)
 - [~] **P3** Menu do botão direito nos favoritos e no histórico: nova aba, janela privada, janela Tor, copiar (RF-PRV-34) · [FEAT-141](docs/spec/features/141-menu-nos-favoritos-e-historico.md)
+- [~] **P2** Menu do botão direito na barra de endereço com "Colar e ir" e menu de edição nos campos da interface (RF-NAV-27) · [FEAT-144](docs/spec/features/144-menu-na-barra-de-endereco.md)
 - [ ] **P3** Abrir na janela Tor também pelas sugestões da barra · FEAT-138 §2, FEAT-141 §2
+- [ ] **P3** "Abas fechadas recentemente" no menu da aba, para reabrir uma específica (a pilha de 25 do Ctrl+Shift+T já existe) · FEAT-144 "Por que vale a pena"
 
 ---
 

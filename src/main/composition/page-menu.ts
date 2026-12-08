@@ -3,6 +3,7 @@ import { openLinkInTor } from '../application/tor-links';
 import { FALLBACK_SEARCH_ENGINE, SEARCH_ENGINES } from '../../contracts/settings';
 import { searchFor } from '../domain/navigation';
 import type { Preferences } from '../domain/preferences';
+import { showAddressMenu } from '../infrastructure/electron/field-menu';
 import { showLinkMenu } from '../infrastructure/electron/link-menu';
 import { showPageMenu } from '../infrastructure/electron/page-menu';
 import type { IpcHandlers, IpcSender } from '../ipc/router';
@@ -100,17 +101,39 @@ function linkActions({ tabs }: BrowserRuntime, sources: PageMenuSources) {
 }
 
 /**
- * O menu do botão direito de um favorito ou de uma entrada do histórico (FEAT-141), pedido pela
- * UI da janela: abre o link nesta janela, na privada ou na Tor, ou copia o endereço.
+ * "Colar e ir" da barra de endereço (FEAT-144): o mesmo caminho do Enter na barra, com atalhos de
+ * busca e HTTPS por padrão. O que a barra recusa (`javascript:` e afins) vira busca, como o
+ * rótulo "Colar e pesquisar" prometeu.
  */
-export function linkMenuHandlers(
+function pasteAndGo({ tabs }: BrowserRuntime, text: string, sources: PageMenuSources): void {
+  const engine = SEARCH_ENGINES[sources.preferences().searchEngine ?? FALLBACK_SEARCH_ENGINE];
+  tabs
+    .navigate(text)
+    .catch(() => tabs.navigate(searchFor(text, engine.searchUrl)))
+    .catch(() => {
+      sources.logger.warn('Glove: "Colar e ir" não abriu a página.');
+    });
+}
+
+/**
+ * Os menus pedidos pela UI da janela: o de um favorito ou de uma entrada do histórico (FEAT-141),
+ * que abre o link nesta janela, na privada ou na Tor, ou copia o endereço; e o da barra de
+ * endereço, com "Colar e ir" (FEAT-144).
+ */
+export function menuHandlers(
   runtimeOf: (sender: IpcSender) => BrowserRuntime,
   sources: PageMenuSources,
-): Pick<IpcHandlers, 'links:show-menu'> {
+): Pick<IpcHandlers, 'links:show-menu' | 'address:show-menu'> {
   return {
     'links:show-menu': (url, sender) => {
       const runtime = runtimeOf(sender);
       showLinkMenu(runtime.window, url, linkContext(runtime), linkActions(runtime, sources));
+    },
+    'address:show-menu': (field, sender) => {
+      const runtime = runtimeOf(sender);
+      return showAddressMenu(runtime.window, field, (text) => {
+        pasteAndGo(runtime, text, sources);
+      });
     },
   };
 }

@@ -34,7 +34,7 @@ import { isTrustedUiSender, type BrowserRuntime, type WindowOptions } from './co
 import { browserSnapshot } from './composition/browser-snapshot';
 import { handleKeyInput } from './composition/key-input';
 import { createTabManager, type TabManagerSources } from './composition/tab-manager-factory';
-import { linkMenuHandlers, pageMenuOf, type PageMenuSources } from './composition/page-menu';
+import { menuHandlers, pageMenuOf, type PageMenuSources } from './composition/page-menu';
 import { watchWindow } from './composition/window-lifecycle';
 import { importHome } from './composition/test-switches';
 import { createTorService } from './composition/tor';
@@ -393,7 +393,7 @@ function registerIpc(): void {
       ...protectionHandlers({ store: preferencesStore, blocker, customFilters, runtimeOf }),
       ...taskHandlers({ runtimes, runtimeOf }),
       ...savedTabs.handlers(),
-      ...linkMenuHandlers(runtimeOf, menuSources),
+      ...menuHandlers(runtimeOf, menuSources),
       ...connectionHandlers(connections),
       ...resources.handlers(),
       ...vault.handlers(),
