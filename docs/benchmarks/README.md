@@ -244,6 +244,18 @@ npm run build && GLOVE_MEASURE=caret xvfb-run -a npx playwright test -c playwrig
 
 Com 10 abas de sites carregadas e a da frente sendo uma página da web, a interface já ficava em 0: o cursor só pisca quando um campo da interface tem o foco. Mas é exatamente o estado da nova guia, a tela mais vista, e da barra de endereço enquanto se digita.
 
+## Medido em 2026-12-08 (rotina diária de RAM e CPU)
+
+Mesmo tipo de contêiner (GPU por software), `develop` depois do PR #223. Medição nova, fora da suíte de sempre: [`favicon-changes.spec.ts`](../../tests/benchmark/favicon-changes.spec.ts) abre uma página que troca o próprio ícone (`data:image/svg+xml`, como um `canvas.toDataURL()`) 10 vezes por segundo e conta, em 20 s, a CPU do processo principal e da interface:
+
+```sh
+npm run build && GLOVE_MEASURE=favicons xvfb-run -a npx playwright test -c playwright.benchmark.config.ts favicon-changes
+```
+
+| Ideia | Resultado | Decisão |
+|---|---|---|
+| Trocas de ícone em rajada (<1 s) vão à interface como `background`, a mesma regra dos títulos ([FEAT-142](../spec/features/142-icone-que-muda-sem-parar.md)) | 3 rodadas: interface 620 / 660 / 700 → 90 / 90 / 80 ms (mediana 660 → 90); principal 210 / 220 / 240 → 140 / 140 / 120 ms (mediana 220 → 140). Memória: nada | Adotado |
+
 ## Medido em 2026-11-29 (3ª rodada de propostas)
 
 Item 11 de [PROPOSTAS-RODADA-3.md](../PROPOSTAS-RODADA-3.md): a interface em Preact (`preact/compat` 11.2.0, por apelido no `electron.vite.config.ts`, sem mudar nenhum componente) contra o React 19 de sempre. O Glove abriu 7 vezes de cada jeito, num perfil novo e sem ferramenta conectada (`UnattachedGlove`). Em cada abertura, a medição esperou 5 s depois da interface aparecer e leu a memória de trabalho do processo da interface e o heap de JavaScript dela (`performance.memory`).
