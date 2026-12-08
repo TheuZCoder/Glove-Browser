@@ -1,23 +1,23 @@
 import { describe, expect, it, vi } from 'vitest';
-import { TITLE_BURST_MS, titleUrgencyOf } from './tab-events';
+import { PAGE_BURST_MS, burstUrgencyOf } from './tab-events';
 import { setup } from './tab-manager.fixtures';
 
-describe('titleUrgencyOf (FEAT-133)', () => {
+describe('burstUrgencyOf (FEAT-133)', () => {
   it('a primeira troca é urgente; as seguintes da rajada esperam', () => {
     let now = 5_000;
-    const urgency = titleUrgencyOf(() => now);
+    const urgency = burstUrgencyOf(() => now);
     expect(urgency()).toBe('interaction');
     now += 100;
     expect(urgency()).toBe('background');
-    now += TITLE_BURST_MS - 1;
+    now += PAGE_BURST_MS - 1;
     expect(urgency()).toBe('background');
   });
 
   it('depois de um segundo parado, a troca volta a ser urgente', () => {
     let now = 0;
-    const urgency = titleUrgencyOf(() => now);
+    const urgency = burstUrgencyOf(() => now);
     urgency();
-    now += TITLE_BURST_MS;
+    now += PAGE_BURST_MS;
     expect(urgency()).toBe('interaction');
   });
 });
