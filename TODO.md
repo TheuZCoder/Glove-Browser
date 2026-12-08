@@ -269,6 +269,7 @@ Uma melhoria pequena por manhã, medida com o benchmark antes e depois. O que n�
 - [~] **P2** Título que muda sem parar (chat piscando, placar, letreiro) vai à interface no máximo uma vez por segundo; a primeira troca segue na hora: com 10 trocas/s, interface 500 → 60 ms e principal 180 → 100 ms de CPU em 20 s (RNF-PERF-01) · [FEAT-133](docs/spec/features/133-titulo-que-muda-sem-parar.md)
 - [~] **P2** Ícone de carregando da aba gira em 8 passos e para depois de 5 voltas: com uma aba que não termina de carregar, interface 260 → 20 ms e GPU 280 → 20 ms de CPU em 20 s (RNF-PERF-01) · [FEAT-136](docs/spec/features/136-icone-de-carregando-leve.md)
 - [~] **P2** Cursor de texto da interface parado, sem piscar: com a nova guia aberta e o foco na busca, interface 120 → 10 ms e GPU 100 → 0 ms de CPU por minuto, e a interface deixa de acordar 8 vezes por segundo (RNF-PERF-01) · [FEAT-139](docs/spec/features/139-cursor-sem-piscar.md)
+- [~] **P2** Ícone da aba que muda sem parar vai à interface uma vez por segundo: página trocando o ícone 10 vezes por segundo, interface 660 → 90 ms e principal 220 → 140 ms de CPU em 20 s (RNF-PERF-01) · [FEAT-142](docs/spec/features/142-icone-que-muda-sem-parar.md)
 
 ## Fase 16 — Rotina diária de aparência e acessibilidade (2026-11-28)
 
@@ -284,6 +285,7 @@ Uma melhoria pequena por tarde, com teste que trava a acessibilidade.
 - [~] **P2** Foco do teclado continua na lista depois de apagar ou abrir uma linha no histórico e nas abas guardadas; lista vazia leva o foco ao aviso (RNF-A11Y-01) · [FEAT-134](docs/spec/features/134-foco-depois-de-apagar.md)
 - [~] **P2** Foco do teclado continua na lista das configurações depois de tirar um site (exceções do bloqueador, limite de CPU, cofre, JavaScript desligado, impressões digitais aprendidas) ou esquecer uma permissão (RNF-A11Y-01) · [FEAT-137](docs/spec/features/137-foco-nas-listas-das-configuracoes.md)
 - [~] **P2** Foco do teclado continua nos favoritos: apagar, mover e confirmar mantêm o lugar na lista; a confirmação de apagar pasta abre em "Cancelar"; fechar o campo de nome devolve o foco a quem o abriu (RNF-A11Y-01) · [FEAT-140](docs/spec/features/140-foco-nos-favoritos.md)
+- [~] **P2** Foco do teclado ao abrir e subir de pasta nos favoritos: entrar leva à primeira linha (ou ao aviso de pasta vazia), subir leva à pasta de onde se veio (RNF-A11Y-01) · [FEAT-143](docs/spec/features/143-foco-ao-abrir-pasta.md)
 
 ## Fase 17 — Propostas de melhorias (2026-11-28)
 

@@ -180,6 +180,8 @@ function BookmarkEntry({ node, onOpen }: { node: BookmarkNode; onOpen: () => voi
         type="button"
         className="history-open bookmarks-folder"
         aria-label={t.bookmarks.openFolder(node.title)}
+        data-folder-id={node.id}
+        data-row-entry
         onClick={onOpen}
       >
         <span className="history-title">
@@ -193,6 +195,7 @@ function BookmarkEntry({ node, onOpen }: { node: BookmarkNode; onOpen: () => voi
       type="button"
       className="history-open"
       title={node.url ?? ''}
+      data-row-entry
       onClick={onOpen}
       onContextMenu={(event) => {
         if (node.url) showLinkMenu(event, node.url);

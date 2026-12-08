@@ -47,18 +47,19 @@ export function tabViewEvents(id: number, deps: TabEventsDeps): TabViewEvents {
 }
 
 /**
- * Trocas de título mais próximas que isso são uma rajada (FEAT-133): um chat que pisca
- * "(1) Nova mensagem", um cronômetro ou um letreiro no título. A primeira troca chega à UI no
- * próximo quadro; as seguintes da rajada vão juntas, no máximo uma vez por segundo.
+ * Trocas mais próximas que isso são uma rajada: um chat que pisca "(1) Nova mensagem", um
+ * cronômetro ou um letreiro no título (FEAT-133), ou um ícone animado num canvas (FEAT-142). A
+ * primeira troca chega à UI no próximo quadro; as seguintes da rajada vão juntas, no máximo uma
+ * vez por segundo.
  */
-export const TITLE_BURST_MS = 1000;
+export const PAGE_BURST_MS = 1000;
 
-/** Pressa de cada troca de título da página, pelo tempo desde a anterior. */
-export function titleUrgencyOf(now: () => number): () => PublishUrgency {
+/** Pressa de cada troca de título ou de ícone da página, pelo tempo desde a anterior. */
+export function burstUrgencyOf(now: () => number): () => PublishUrgency {
   let lastChangeAt = Number.NEGATIVE_INFINITY;
   return () => {
     const at = now();
-    const urgency = at - lastChangeAt < TITLE_BURST_MS ? 'background' : 'interaction';
+    const urgency = at - lastChangeAt < PAGE_BURST_MS ? 'background' : 'interaction';
     lastChangeAt = at;
     return urgency;
   };
@@ -72,7 +73,7 @@ function loadEvents(
   TabViewEvents,
   'onTitleChanged' | 'onLoadingStarted' | 'onLoadingStopped' | 'onNavigated' | 'onLoadFailed'
 > {
-  const titleUrgency = titleUrgencyOf(() => host.now());
+  const titleUrgency = burstUrgencyOf(() => host.now());
   return {
     onTitleChanged: (title) => {
       withTab((tab) => {
@@ -240,6 +241,7 @@ function iconEvents(
   { host }: TabEventsDeps,
   withTab: WithTab,
 ): Pick<TabViewEvents, 'onFaviconsFound'> {
+  const iconUrgency = burstUrgencyOf(() => host.now());
   return {
     onFaviconsFound: (urls) => {
       const tab = host.find(id);
@@ -248,10 +250,11 @@ function iconEvents(
       const candidate = faviconCandidate(urls, tab.url);
       if (candidate === null || candidate === tab.faviconRequest) return;
       tab.faviconRequest = candidate;
+      const urgency = iconUrgency();
       void view.favicon(candidate).then((icon) => {
         withTab((current) => {
           if (current.faviconRequest === candidate) current.favicon = icon;
-        })();
+        }, urgency)();
       });
     },
   };

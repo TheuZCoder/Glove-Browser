@@ -34,3 +34,15 @@ export function folderChoices(
     }))
     .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
 }
+
+/**
+ * Ao subir de `fromId` para `parentId`, a pasta de `parentId` por onde se passou: a filha dela
+ * que contém (ou é) `fromId`. `null` quando não se subiu (entrou numa pasta ou saltou de lado).
+ */
+export function childOnPathFrom(
+  nodes: readonly BookmarkNode[],
+  fromId: number | null,
+  parentId: number | null,
+): number | null {
+  return pathTo(nodes, fromId).find((step) => step.parentId === parentId)?.id ?? null;
+}

@@ -68,3 +68,25 @@ describe('TabManager: ícone do site (FEAT-089)', () => {
     expect(view.favicon).not.toHaveBeenCalled();
   });
 });
+
+describe('TabManager: ícone que muda sem parar (FEAT-142)', () => {
+  it('avisa a UI já na primeira troca e junta as seguintes da rajada', async () => {
+    let now = 10_000;
+    const context = setup({ now: () => now });
+    context.manager.open('https://news.example.com/');
+    await Promise.resolve();
+    const view = context.surface.view(0);
+    view.favicon.mockImplementation((url: string) => Promise.resolve(url));
+    context.onChange.mockClear();
+    view.events.onFaviconsFound(['data:image/png;base64,AAAA']);
+    await settle();
+    now += 100;
+    view.events.onFaviconsFound(['data:image/png;base64,BBBB']);
+    await settle();
+    now += 1_000;
+    view.events.onFaviconsFound(['data:image/png;base64,CCCC']);
+    await settle();
+    expect(context.onChange.mock.calls).toEqual([['interaction'], ['background'], ['interaction']]);
+    expect(context.manager.snapshot()[0]?.favicon).toBe('data:image/png;base64,CCCC');
+  });
+});
