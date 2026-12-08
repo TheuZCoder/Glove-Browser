@@ -9,6 +9,7 @@ import { BookmarkRow } from './BookmarkRow';
 import { BookmarksToolbar } from './BookmarksToolbar';
 import { TitleForm } from './TitleForm';
 import { useBookmarks } from './use-bookmarks';
+import { useFolderFocus } from './use-folder-focus';
 
 type BookmarksPageProps = {
   onClose: () => void;
@@ -32,6 +33,8 @@ export function BookmarksPage({ onClose, onOpen, onError }: BookmarksPageProps) 
   // `all` só muda quando a árvore é lida de novo, depois da mudança feita no principal.
   const { containerRef, mark } = useFocusAfterRemoval<HTMLElement>(all);
   const newFolderRef = useReturnFocus<HTMLButtonElement>(creating);
+  // FEAT-143: abrir ou subir de pasta leva o foco para a lista, não para o começo da página.
+  useFolderFocus(containerRef, all, currentId);
 
   return (
     <main className="settings-page bookmarks-page" aria-labelledby="bookmarks-title">
