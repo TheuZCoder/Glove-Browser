@@ -4,6 +4,7 @@ import { BackupSection } from './BackupSection';
 import { BlockerSection } from './BlockerSection';
 import { ClearDataSection } from './ClearDataSection';
 import { ClearOnExitSection } from './ClearOnExitSection';
+import { KeyboardShortcutsSection } from './KeyboardShortcutsSection';
 import { PermissionDiarySection } from './PermissionDiarySection';
 import {
   AppearanceSection,
@@ -36,6 +37,7 @@ export const SECTION_VIEWS: Readonly<
   video: (props) => <VideoSection {...props} />,
   startup: (props) => <StartupSection {...props} />,
   downloads: (props) => <DownloadsSection {...props} />,
+  keyboardShortcuts: () => <KeyboardShortcutsSection />,
   backup: () => <BackupSection />,
   sync: () => <SyncSection />,
   privacy: (props) => <PrivacySection {...props} />,

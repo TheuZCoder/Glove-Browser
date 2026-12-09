@@ -15,6 +15,7 @@
 @import './styles/history.css'; /* Página de histórico */
 @import './styles/bookmarks.css'; /* Favoritos */
 @import './styles/forms.css'; /* Escolha do buscador e formulários das configurações */
+@import './styles/keyboard-shortcuts.css'; /* Lista dos atalhos de teclado nas configurações */
 @import './styles/licenses.css'; /* Avisos de licença */
 @import './styles/motion.css'; /* Movimento reduzido */
 @import './styles/custom-filters.css'; /* Regras e listas personalizadas */

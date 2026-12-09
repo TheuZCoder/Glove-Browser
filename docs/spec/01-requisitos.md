@@ -45,6 +45,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-NAV-27 | Menu do botão direito na barra de endereço | S | 18 | Recortar, copiar, colar, "Colar e ir para …" (ou "Colar e pesquisar" para texto que não é endereço) e selecionar tudo; os outros campos de texto da interface ganham o menu de edição (FEAT-144) |
 | RF-NAV-40 | Modo mini (vídeo flutuante) | S | 21 | Com um vídeo tocando, o botão da barra ou Ctrl+Shift+M põem o vídeo numa janelinha sempre por cima, no canto da tela, mesmo que o site proíba; com "Modo mini automático" (ligado por padrão), trocar de aba, minimizar ou ir para outro programa (um jogo) abre sozinho e voltar devolve o vídeo à página. A aba no modo mini não congela nem é suspensa (FEAT-125) |
 | RF-NAV-41 | Duas abas lado a lado | S | 20 | Ctrl+clique numa segunda aba, ou o menu da aba, mostra as duas na mesma janela com uma divisória que se arrasta (ou pelas setas) entre 20% e 80%; a barra de endereço vale para a metade com foco; ativar outra aba, fechar uma das duas ou "Desfazer divisão" volta ao normal. Nenhum processo a mais (FEAT-123) |
+| RF-NAV-42 | Lista dos atalhos de teclado | S | 16 | Configurações → Geral → "Atalhos do teclado" lista, em quatro grupos, todo atalho do Glove com as teclas, lido da mesma tabela que o principal executa; a busca das configurações acha a lista pelo nome da ação ("zoom", "modo mini") (FEAT-146) |
 
 ### ADB — Bloqueador de anúncios e rastreadores
 

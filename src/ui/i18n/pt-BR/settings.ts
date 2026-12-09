@@ -3,6 +3,7 @@ import type { PermissionKind } from '../../../contracts/permissions';
 import type { SyncProblem } from '../../../contracts/sync';
 import type { Appearance, ResourceProfile, UpdateStatus } from '../../../contracts/settings';
 import type { SettingsGroupId, SettingsSectionId } from '../../features/settings/settings-catalog';
+import { keyboardShortcuts, keyboardShortcutsKeywords } from './keyboard-shortcuts';
 
 const momentFormat = new Intl.DateTimeFormat('pt-BR', {
   day: '2-digit',
@@ -53,6 +54,7 @@ export const settings = {
         'iniciar abrir restaurar sessão abas da última vez guardar paradas arquivar esquecidas',
       downloads: 'baixar arquivos pasta salvar onde',
       sync: 'sincronizar sincronização pasta syncthing onedrive google drive dois computadores favoritos',
+      keyboardShortcuts: keyboardShortcutsKeywords,
       backup:
         'backup cópia exportar importar restaurar senha trocar de computador favoritos configurações',
       privacy:
@@ -70,6 +72,7 @@ export const settings = {
       about: 'versão licenças gerenciador de tarefas conexões rastreadores quem te segue',
     } satisfies Record<SettingsSectionId, string>,
     search: { title: 'Buscador' },
+    keyboardShortcuts,
     searchShortcuts: {
       title: 'Atalhos de busca',
       hint: 'Na barra, a palavra, um espaço e o termo buscam direto no site: "w gato" busca "gato" na Wikipédia, sem passar pelo buscador.',
