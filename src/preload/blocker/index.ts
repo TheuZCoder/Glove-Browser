@@ -1,8 +1,14 @@
 /// <reference lib="dom" />
 /// <reference lib="dom.iterable" />
-import { DOMMonitor } from '@ghostery/adblocker-content';
 import { ipcRenderer, webFrame } from 'electron';
 import { COSMETIC_CHANNELS, type CosmeticFeatures } from '../../contracts/cosmetic-filters';
+import {
+  collectChanged,
+  featuresOf,
+  KnownFeatures,
+  pendingCount,
+  type ChangedElements,
+} from './dom-features';
 
 /**
  * Script cosmético das abas (BUG-004): substitui o preload do Ghostery. Roda no mundo isolado de
@@ -29,18 +35,52 @@ function startCosmetics(): void {
   window.addEventListener('DOMContentLoaded', watchDom, { once: true, passive: true });
 }
 
+/** Espera o DOM parar de mudar por isto antes de ler (o mesmo ritmo do Ghostery). */
+const QUIET_MS = 25;
+/** Um site que nunca para de mudar é lido ao menos uma vez por segundo. */
+const MAX_WAIT_MS = 1000;
+/** Com tantos elementos esperando, lê na hora, para a lista não crescer sem fim. */
+const MAX_PENDING = 512;
+
+function sendFeatures(features: CosmeticFeatures): void {
+  void ipcRenderer.invoke(COSMETIC_CHANNELS.features, location.href, features);
+}
+
+/**
+ * Pede CSS para ids, classes e links que aparecerem no DOM (FEAT-145). No lugar do `DOMMonitor`
+ * do Ghostery: uma troca de atributo lê só o elemento que mudou, não tudo o que há dentro dele.
+ */
 function watchDom(): void {
-  const monitor = new DOMMonitor((update) => {
-    if (update.type !== 'features') return;
-    const features: CosmeticFeatures = {
-      ids: update.ids,
-      classes: update.classes,
-      hrefs: update.hrefs,
-    };
-    void ipcRenderer.invoke(COSMETIC_CHANNELS.features, location.href, features);
+  const known = new KnownFeatures();
+  const pending: ChangedElements = { own: new Set(), trees: new Set() };
+  let quietTimer: ReturnType<typeof setTimeout> | undefined;
+  let maxTimer: ReturnType<typeof setTimeout> | undefined;
+  const read = () => {
+    clearTimeout(quietTimer);
+    clearTimeout(maxTimer);
+    quietTimer = maxTimer = undefined;
+    const features = known.pickNew(featuresOf(pending));
+    pending.own.clear();
+    pending.trees.clear();
+    if (features) sendFeatures(features);
+  };
+  pending.trees.add(document.documentElement);
+  read();
+  new MutationObserver((mutations) => {
+    collectChanged(mutations, pending);
+    if (pendingCount(pending) > MAX_PENDING) {
+      read();
+      return;
+    }
+    clearTimeout(quietTimer);
+    quietTimer = setTimeout(read, QUIET_MS);
+    maxTimer ??= setTimeout(read, MAX_WAIT_MS);
+  }).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class', 'id', 'href'],
+    childList: true,
+    subtree: true,
   });
-  monitor.queryAll(window);
-  monitor.start(window);
 }
 
 if (window.top === window && (location.protocol === 'https:' || location.protocol === 'http:')) {

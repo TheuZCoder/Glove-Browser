@@ -256,6 +256,21 @@ npm run build && GLOVE_MEASURE=favicons xvfb-run -a npx playwright test -c playw
 |---|---|---|
 | Trocas de ícone em rajada (<1 s) vão à interface como `background`, a mesma regra dos títulos ([FEAT-142](../spec/features/142-icone-que-muda-sem-parar.md)) | 3 rodadas: interface 620 / 660 / 700 → 90 / 90 / 80 ms (mediana 660 → 90); principal 210 / 220 / 240 → 140 / 140 / 120 ms (mediana 220 → 140). Memória: nada | Adotado |
 
+## Medido em 2026-12-09 (rotina diária de RAM e CPU)
+
+Mesmo tipo de contêiner (GPU por software), `develop` depois do PR #227. Medição nova, fora da suíte de sempre: [`class-changes.spec.ts`](../../tests/benchmark/class-changes.spec.ts) abre uma página grande (500 cartões de notícia e um player de 800 elementos, ~5.500 elementos) que troca a classe do `<body>` a cada 500 ms (cabeçalho ao rolar) e a do player a cada 200 ms (controles que somem) e conta, em 20 s, a CPU do processo da página:
+
+```sh
+npm run build && GLOVE_MEASURE=classes xvfb-run -a npx playwright test -c playwright.benchmark.config.ts class-changes
+```
+
+| Ideia | Resultado | Decisão |
+|---|---|---|
+| Vigia cosmético próprio que, numa troca de atributo, lê só o elemento que mudou; o `DOMMonitor` do Ghostery relia tudo o que há dentro dele ([FEAT-145](../spec/features/145-vigia-cosmetico-leve.md)) | 3 rodadas: página 550 / 580 / 550 → 170 / 160 / 160 ms (mediana 550 → 160, −71%). Sem vigia nenhum: 140 / 130 ms. Memória: nada | Adotado |
+| Mandar à interface só as abas que mudaram | 20 navegações na aba da frente: interface 250 ms com 1 aba, 360–370 ms com 30 (o estado vai de 3,5 a 71 KB); principal 620 → 650–690 ms | Descartado: +110 ms em 20 navegações não paga um protocolo de diferenças |
+| Aba de fundo tocando som | O Glove não gasta nada com ela (principal 10–20 ms em 20 s, interface 0) | Nada a cortar |
+| Memória do principal depois de 200 páginas na mesma aba | Heap 13,2 → 14,6 MB e parado depois; processo 185 → 188 MB | Sem vazamento |
+
 ## Medido em 2026-11-29 (3ª rodada de propostas)
 
 Item 11 de [PROPOSTAS-RODADA-3.md](../PROPOSTAS-RODADA-3.md): a interface em Preact (`preact/compat` 11.2.0, por apelido no `electron.vite.config.ts`, sem mudar nenhum componente) contra o React 19 de sempre. O Glove abriu 7 vezes de cada jeito, num perfil novo e sem ferramenta conectada (`UnattachedGlove`). Em cada abertura, a medição esperou 5 s depois da interface aparecer e leu a memória de trabalho do processo da interface e o heap de JavaScript dela (`performance.memory`).

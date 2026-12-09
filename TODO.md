@@ -270,6 +270,8 @@ Uma melhoria pequena por manhã, medida com o benchmark antes e depois. O que n�
 - [~] **P2** Ícone de carregando da aba gira em 8 passos e para depois de 5 voltas: com uma aba que não termina de carregar, interface 260 → 20 ms e GPU 280 → 20 ms de CPU em 20 s (RNF-PERF-01) · [FEAT-136](docs/spec/features/136-icone-de-carregando-leve.md)
 - [~] **P2** Cursor de texto da interface parado, sem piscar: com a nova guia aberta e o foco na busca, interface 120 → 10 ms e GPU 100 → 0 ms de CPU por minuto, e a interface deixa de acordar 8 vezes por segundo (RNF-PERF-01) · [FEAT-139](docs/spec/features/139-cursor-sem-piscar.md)
 - [~] **P2** Ícone da aba que muda sem parar vai à interface uma vez por segundo: página trocando o ícone 10 vezes por segundo, interface 660 → 90 ms e principal 220 → 140 ms de CPU em 20 s (RNF-PERF-01) · [FEAT-142](docs/spec/features/142-icone-que-muda-sem-parar.md)
+- [~] **P2** Vigia cosmético das páginas lê só o elemento que trocou de classe, não tudo o que há dentro dele: página grande trocando classes no `<body>` e num player, página 550 → 160 ms de CPU em 20 s (RNF-PERF-01) · [FEAT-145](docs/spec/features/145-vigia-cosmetico-leve.md)
+- [x] ~~Mandar à interface só as abas que mudaram~~: navegar 20 vezes com 30 abas abertas custa à interface só +110 ms que com 1 aba; descartado (2026-12-09)
 
 ## Fase 16 — Rotina diária de aparência e acessibilidade (2026-11-28)
 
