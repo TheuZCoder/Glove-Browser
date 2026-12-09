@@ -87,6 +87,37 @@ export function tabMenuEntries(
     item('close-others', 'Fechar outras abas', tabsToClose(tabs, id, 'others').length > 0),
     item('close-to-right', 'Fechar abas à direita', tabsToClose(tabs, id, 'right').length > 0),
     null,
-    item('reopen-closed', 'Reabrir aba fechada', canReopenClosed),
+    item('reopen-closed', 'Reabrir aba fechada (Ctrl+Shift+T)', canReopenClosed),
   ];
+}
+
+/** Quantas abas fechadas a lista do menu mostra; o resto continua no Ctrl+Shift+T (FEAT-147). */
+export const RECENTLY_CLOSED_IN_MENU = 10;
+const MAX_LABEL_LENGTH = 60;
+
+/** O que a lista precisa de uma aba fechada. */
+export type RecentlyClosedTab = { closedId: number; title: string; url: string };
+export type RecentlyClosedItem = { closedId: number; label: string };
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host || url;
+  } catch {
+    return url;
+  }
+}
+
+/** O título numa linha e curto; sem título, o site, para a pessoa reconhecer a aba. */
+export function recentlyClosedLabel({ title, url }: Omit<RecentlyClosedTab, 'closedId'>): string {
+  const text = title.replace(/\s+/g, ' ').trim() || hostOf(url);
+  // O menu nativo lê `&` como tecla de acesso no Windows: dobrado, aparece como está.
+  const short = text.length > MAX_LABEL_LENGTH ? `${text.slice(0, MAX_LABEL_LENGTH - 1)}…` : text;
+  return short.replace(/&/g, '&&');
+}
+
+/** Os itens da lista "Abas fechadas recentemente", da mais nova para a mais antiga (FEAT-147). */
+export function recentlyClosedItems(closed: readonly RecentlyClosedTab[]): RecentlyClosedItem[] {
+  return closed
+    .slice(0, RECENTLY_CLOSED_IN_MENU)
+    .map((tab) => ({ closedId: tab.closedId, label: recentlyClosedLabel(tab) }));
 }

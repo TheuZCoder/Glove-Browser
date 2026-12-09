@@ -56,3 +56,73 @@ test('CA-03: sem aba fechada, o atalho não faz nada', async ({ glove: { app, ui
   await reopenShortcut(app);
   await expect.poll(() => order(ui)).toEqual(['Nova guia']);
 });
+
+/** Os itens da lista "Abas fechadas recentemente" no último menu da aba, e escolhe `wanted`. */
+async function chooseRecentlyClosed(app: ElectronApplication, wanted: string): Promise<string[]> {
+  return app.evaluate((_electron, label) => {
+    const menu = (globalThis as { lastTabMenu?: Electron.Menu }).lastTabMenu;
+    const list = menu?.items.find((item) => item.label === 'Abas fechadas recentemente');
+    const items = list?.submenu?.items ?? [];
+    items.find((item) => item.label === label)?.click();
+    return items.map((item) => item.label);
+  }, wanted);
+}
+
+test('CA-04/CA-05 (FEAT-147): o menu da aba lista as fechadas e reabre uma específica', async ({
+  glove: { app, ui },
+  server,
+}) => {
+  await app.evaluate(({ Menu }) => {
+    Menu.prototype.popup = function (this: Electron.Menu) {
+      (globalThis as { lastTabMenu?: Electron.Menu }).lastTabMenu = this;
+    };
+  });
+  // Cada página na sua aba; a guia nova só abre depois que a anterior mostrou o título.
+  for (const [path, title] of [
+    ['/um', 'Um'],
+    ['/dois', 'Dois'],
+    ['/tres', 'Tres'],
+  ] as const) {
+    await navigate(ui, server.url(path));
+    await expect(tab(ui, title)).toBeVisible();
+    await ui.getByRole('button', { name: 'Nova guia', exact: true }).click();
+    await expect(ui.getByRole('tab', { name: /^Nova guia/, selected: true })).toBeVisible();
+  }
+  await expect.poll(() => order(ui)).toEqual(['Um', 'Dois', 'Tres', 'Nova guia']);
+  for (const title of ['Um', 'Dois', 'Tres']) {
+    await ui
+      .locator('.tab', { has: tab(ui, title) })
+      .getByTitle(`Fechar ${title}`)
+      .click();
+  }
+  await expect.poll(() => order(ui)).toEqual(['Nova guia']);
+
+  await tab(ui, 'Nova guia').click({ button: 'right' });
+  await expect.poll(() => chooseRecentlyClosed(app, 'Um')).toEqual(['Tres', 'Dois', 'Um']);
+  // Só "Um" voltou, no lugar em que estava; as fechadas depois dela continuam na lista.
+  await expect.poll(() => order(ui)).toEqual(['Um', 'Nova guia']);
+  await expect(tab(ui, 'Um')).toHaveAttribute('aria-selected', 'true');
+
+  await tab(ui, 'Um').click({ button: 'right' });
+  await expect.poll(() => chooseRecentlyClosed(app, '')).toEqual(['Tres', 'Dois']);
+});
+
+test('CA-06 (FEAT-147): sem aba fechada, a lista fica desligada', async ({
+  glove: { app, ui },
+}) => {
+  await app.evaluate(({ Menu }) => {
+    Menu.prototype.popup = function (this: Electron.Menu) {
+      (globalThis as { lastTabMenu?: Electron.Menu }).lastTabMenu = this;
+    };
+  });
+  await tab(ui, 'Nova guia').click({ button: 'right' });
+  await expect
+    .poll(() =>
+      app.evaluate(() => {
+        const menu = (globalThis as { lastTabMenu?: Electron.Menu }).lastTabMenu;
+        const list = menu?.items.find((item) => item.label === 'Abas fechadas recentemente');
+        return list ? { enabled: list.enabled, submenu: Boolean(list.submenu) } : null;
+      }),
+    )
+    .toEqual({ enabled: false, submenu: false });
+});
