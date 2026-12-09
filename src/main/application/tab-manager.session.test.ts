@@ -118,6 +118,38 @@ describe('TabManager: sessão, abas fechadas, histórico e favoritos', () => {
       expect(order()).toEqual(['https://a.example/', 'https://b.example/', 'https://c.example/']);
     });
 
+    it('lista as fechadas da mais nova para a mais antiga e reabre uma específica (FEAT-147)', async () => {
+      const { manager, order } = await withPages(
+        'a.example',
+        'b.example',
+        'c.example',
+        'd.example',
+      );
+      const [, second, third, fourth] = manager.snapshot();
+      manager.close(second?.id ?? 0);
+      manager.close(fourth?.id ?? 0);
+      manager.close(third?.id ?? 0);
+      const recent = manager.recentlyClosed(10);
+      expect(recent.map((closed) => closed.url)).toEqual([
+        'https://c.example/',
+        'https://d.example/',
+        'https://b.example/',
+      ]);
+      expect(manager.recentlyClosed(2)).toHaveLength(2);
+
+      manager.reopenClosed(recent[2]?.closedId);
+      expect(order()).toEqual(['https://a.example/', 'https://b.example/']);
+      expect(manager.recentlyClosed(10).map((closed) => closed.url)).toEqual([
+        'https://c.example/',
+        'https://d.example/',
+      ]);
+      // A mesma aba não abre duas vezes; Ctrl+Shift+T segue pela mais nova.
+      manager.reopenClosed(recent[2]?.closedId);
+      expect(order()).toHaveLength(2);
+      manager.reopenClosed();
+      expect(order()).toEqual(['https://a.example/', 'https://c.example/', 'https://b.example/']);
+    });
+
     it('apagar o histórico esquece as abas fechadas do site, ou todas (FEAT-023)', async () => {
       const { manager, order } = await withPages('a.example', 'b.example', 'c.example');
       const [, second, third] = manager.snapshot();

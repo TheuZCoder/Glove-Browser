@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { tabMenuEntries, tabsToClose, type TabMenuTab } from './tab-menu';
+import {
+  RECENTLY_CLOSED_IN_MENU,
+  recentlyClosedItems,
+  recentlyClosedLabel,
+  tabMenuEntries,
+  tabsToClose,
+  type TabMenuTab,
+} from './tab-menu';
 
 const tab = (id: number, extra: Partial<TabMenuTab> = {}): TabMenuTab => ({
   id,
@@ -46,7 +53,7 @@ describe('tabMenuEntries (FEAT-090)', () => {
       'Fechar outras abas',
       'Fechar abas à direita',
       null,
-      'Reabrir aba fechada (off)',
+      'Reabrir aba fechada (Ctrl+Shift+T) (off)',
     ]);
   });
 
@@ -55,7 +62,7 @@ describe('tabMenuEntries (FEAT-090)', () => {
     expect(entries).toContain('Soltar aba');
     expect(entries).toContain('Devolver o som do site');
     expect(entries).toContain('Fechar outras abas (off)');
-    expect(entries).toContain('Reabrir aba fechada');
+    expect(entries).toContain('Reabrir aba fechada (Ctrl+Shift+T)');
   });
 
   it('nova guia não fixa, não duplica nem recarrega', () => {
@@ -91,5 +98,36 @@ describe('tabMenuEntries (FEAT-090)', () => {
     expect(labels(tabMenuEntries(tabs, 3, split))).toContain(
       'Dividir com a aba ativa (Ctrl+clique)',
     );
+  });
+});
+
+describe('abas fechadas recentemente (FEAT-147)', () => {
+  it('o título numa linha; sem título, o site', () => {
+    expect(recentlyClosedLabel({ title: '  Gatos\n pretos ', url: 'https://a.example/x' })).toBe(
+      'Gatos pretos',
+    );
+    expect(recentlyClosedLabel({ title: '', url: 'https://a.example/x?y=1' })).toBe('a.example');
+    expect(recentlyClosedLabel({ title: ' ', url: 'nada' })).toBe('nada');
+  });
+
+  it('título longo é cortado e o & aparece como está no menu nativo', () => {
+    const label = recentlyClosedLabel({ title: 'x'.repeat(80), url: 'https://a.example/' });
+    expect(label).toHaveLength(60);
+    expect(label.endsWith('…')).toBe(true);
+    expect(recentlyClosedLabel({ title: 'Tom & Jerry', url: 'https://a.example/' })).toBe(
+      'Tom && Jerry',
+    );
+  });
+
+  it('mostra no máximo 10, na ordem recebida, com o número de cada uma', () => {
+    const closed = Array.from({ length: 15 }, (_, i) => ({
+      closedId: i + 1,
+      title: `Aba ${String(i + 1)}`,
+      url: 'https://a.example/',
+    }));
+    const items = recentlyClosedItems(closed);
+    expect(items).toHaveLength(RECENTLY_CLOSED_IN_MENU);
+    expect(items[0]).toEqual({ closedId: 1, label: 'Aba 1' });
+    expect(recentlyClosedItems([])).toEqual([]);
   });
 });

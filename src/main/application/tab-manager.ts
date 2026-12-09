@@ -10,7 +10,7 @@ import {
   type SuspensionCandidate,
 } from '../domain/resources/tab-suspension';
 import type { TaskTab } from '../domain/resources/task-list';
-import { ClosedTabs, pageCopyOf, type ClosedTab } from './closed-tabs';
+import { ClosedTabs, pageCopyOf, type ClosedTab, type PageCopy } from './closed-tabs';
 import { recordBlocked, recordFinding, tabOfContents } from './tab-findings';
 import type { PopupAcceptor, PopupContents, TabView, TabViewEvents } from './ports';
 import { tabViewEvents } from './tab-events';
@@ -246,13 +246,17 @@ export class TabManager {
 
   /**
    * Ctrl+Shift+T: reabre a última aba fechada nesta janela, no lugar em que estava e com o
-   * histórico de voltar e avançar (RF-NAV-06). No limite de abas, não faz nada.
+   * histórico de voltar e avançar (RF-NAV-06). Com `closedId`, reabre essa aba da lista das
+   * fechadas recentemente (FEAT-147). No limite de abas, não faz nada.
    */
-  reopenClosed(): void {
-    const closed = this.closedTabs.last();
-    if (!closed || this.tabs.length >= this.options.maxTabs) return;
-    this.closedTabs.pop();
-    this.openCopy(closed, closed.index);
+  reopenClosed(closedId?: number): void {
+    const closed = this.tabs.length < this.options.maxTabs && this.closedTabs.take(closedId);
+    if (closed) this.openCopy(closed, closed.index);
+  }
+
+  /** As abas fechadas mais recentes desta janela, para o menu da aba (FEAT-147). */
+  recentlyClosed(limit: number): readonly ClosedTab[] {
+    return this.closedTabs.recent(limit);
   }
 
   /** Abre uma cópia da aba logo ao lado dela, com o histórico de voltar e avançar (FEAT-090). */
@@ -541,7 +545,7 @@ export class TabManager {
   }
 
   /** A página guardada numa aba nova, ativa, na posição `index`; com histórico, acorda nele. */
-  private openCopy(page: Omit<ClosedTab, 'index'>, index: number): void {
+  private openCopy(page: PageCopy, index: number): void {
     const tab = this.addTab();
     this.move(tab.id, index);
     // Com histórico, o mesmo caminho da aba suspensa (FEAT-007): a view nova o recebe.
