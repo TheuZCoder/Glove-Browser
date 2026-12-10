@@ -1,0 +1,61 @@
+import type { ShortcutGroupId, ShortcutLabelId } from '../../features/settings/keyboard-shortcuts';
+
+/** O que cada atalho faz, como aparece na lista das configurações (FEAT-146). */
+const labels = {
+  'open-tab': 'Nova aba',
+  'close-active-tab': 'Fechar a aba',
+  'reopen-closed-tab': 'Reabrir a aba que você fechou',
+  'next-tab': 'Ir para a próxima aba',
+  'previous-tab': 'Ir para a aba anterior',
+  'select-tab-range': 'Ir para a aba 1 a 8',
+  'select-last-tab': 'Ir para a última aba',
+  'move-tab-left': 'Mover a aba para a esquerda',
+  'move-tab-right': 'Mover a aba para a direita',
+  'open-tab-search': 'Buscar nas abas abertas',
+  'save-tabs': 'Guardar as abas da janela',
+  'toggle-mute': 'Silenciar ou devolver o som da aba',
+  'toggle-network-cut': 'Cortar ou devolver a rede da aba',
+  'focus-address': 'Ir para a barra de endereço',
+  'go-back': 'Voltar',
+  'go-forward': 'Avançar',
+  reload: 'Atualizar a página',
+  'reload-ignoring-cache': 'Atualizar sem o cache',
+  'stop-loading': 'Parar o carregamento',
+  'find-in-page': 'Buscar na página',
+  'toggle-bookmark': 'Favoritar a página ou tirar dos favoritos',
+  'zoom-in': 'Aumentar o zoom',
+  'zoom-out': 'Diminuir o zoom',
+  'zoom-reset': 'Voltar o zoom para 100%',
+  'open-reader': 'Modo leitura',
+  'print-page': 'Imprimir ou salvar como PDF',
+  'save-page': 'Salvar a página',
+  'capture-page': 'Capturar a parte visível da página',
+  'open-private-window': 'Nova janela privada',
+  'open-history': 'Histórico',
+  'open-bookmarks': 'Favoritos',
+  'open-task-manager': 'Gerenciador de tarefas',
+  'toggle-mini-player': 'Modo mini do vídeo',
+  'toggle-presenting': 'Modo tela compartilhada',
+  'toggle-fullscreen': 'Tela cheia',
+} satisfies Record<ShortcutLabelId, string>;
+
+export const keyboardShortcuts = {
+  title: 'Atalhos do teclado',
+  hint: 'Funcionam em qualquer aba, com o foco na página ou na barra do Glove.',
+  groups: {
+    tabs: 'Abas',
+    navigation: 'Navegação',
+    page: 'Página',
+    windows: 'Janelas e painéis',
+  } satisfies Record<ShortcutGroupId, string>,
+  labels,
+  /** Entre duas teclas que fazem a mesma coisa. */
+  or: 'ou',
+  /** Entre a primeira e a última tecla de uma sequência ("Ctrl+1 a Ctrl+8"). */
+  through: 'a',
+};
+
+/** A busca das configurações acha a lista por qualquer ação: "zoom", "modo mini", "imprimir". */
+export const keyboardShortcutsKeywords = `atalhos teclado teclas ctrl alt shift ${Object.values(
+  labels,
+).join(' ')}`;

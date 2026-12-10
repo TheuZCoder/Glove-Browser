@@ -102,6 +102,7 @@ test('FEAT-083 CA-01: o grupo na tela abre as suas seções na navegação', asy
     'Vídeos',
     'Ao abrir o Glove',
     'Downloads',
+    'Atalhos do teclado',
     'Backup',
     'Pasta de sincronização',
   ]);
