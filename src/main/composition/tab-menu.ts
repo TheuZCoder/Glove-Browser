@@ -1,6 +1,12 @@
 import { Menu } from 'electron';
 import type { TabManager } from '../application/tab-manager';
-import { tabMenuEntries, tabsToClose, type TabMenuCommand } from '../domain/tab-menu/tab-menu';
+import {
+  RECENTLY_CLOSED_IN_MENU,
+  recentlyClosedItems,
+  tabMenuEntries,
+  tabsToClose,
+  type TabMenuCommand,
+} from '../domain/tab-menu/tab-menu';
 import type { SplitState } from '../application/tab-split';
 import type { BrowserRuntime } from './runtime';
 
@@ -15,6 +21,7 @@ type TabCommands = Pick<
   | 'suspendTab'
   | 'close'
   | 'reopenClosed'
+  | 'recentlyClosed'
   | 'snapshot'
   | 'splitView'
 >;
@@ -72,12 +79,32 @@ export function runTabMenuCommand(tabs: TabCommands, id: number, command: TabMen
 }
 
 /**
- * Mostra o menu nativo da aba (FEAT-090), pedido pela UI no clique direito. Como o da página,
- * é montado a cada clique e descartado ao fechar.
+ * A lista "Abas fechadas recentemente", logo abaixo de "Reabrir aba fechada" (FEAT-147): reabre
+ * uma específica, sem trazer de volta as fechadas depois dela. Lida da memória a cada clique.
  */
+export function recentlyClosedMenuItem(tabs: TabCommands): Electron.MenuItemConstructorOptions {
+  const items = recentlyClosedItems(tabs.recentlyClosed(RECENTLY_CLOSED_IN_MENU));
+  const label = 'Abas fechadas recentemente';
+  // Submenu vazio é recusado em alguns sistemas: sem aba fechada, o item só fica desligado.
+  if (items.length === 0) return { label, enabled: false };
+  return {
+    label,
+    submenu: items.map((item) => ({
+      label: item.label,
+      click: () => {
+        tabs.reopenClosed(item.closedId);
+      },
+    })),
+  };
+}
+
 /** Itens da janela no fim do menu da aba: guardar as abas e ver a lista (FEAT-120). */
 export type TabMenuExtras = readonly { label: string; enabled: boolean; run: () => void }[];
 
+/**
+ * Mostra o menu nativo da aba (FEAT-090), pedido pela UI no clique direito. Como o da página,
+ * é montado a cada clique e descartado ao fechar.
+ */
 export function showTabMenu(
   { window, tabs }: BrowserRuntime,
   id: number,
@@ -101,6 +128,7 @@ export function showTabMenu(
           },
         },
   );
+  template.push(recentlyClosedMenuItem(tabs));
   const extraItems = extras.map(({ label, enabled, run }) => ({ label, enabled, click: run }));
   if (extraItems.length > 0) template.push({ type: 'separator' as const }, ...extraItems);
   Menu.buildFromTemplate(template).popup({ window });

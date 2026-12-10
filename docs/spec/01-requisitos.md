@@ -21,7 +21,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-NAV-03 | Voltar, avançar, recarregar, parar | M | ✅ MVP | Botões e atalhos refletem `canGoBack/canGoForward`; Ctrl+Shift+R recarrega ignorando cache |
 | RF-NAV-04 | Pop-ups e `window.open` viram abas, sujeitos a bloqueio de pop-up | M | 2 | Pop-up sem gesto do usuário é bloqueado e sinalizado; com gesto, abre em nova aba; fluxos OAuth (login com Google/GitHub) funcionam |
 | RF-NAV-05 | Restaurar abas da última sessão (opcional) | S | 3 | Desativado por padrão; quando ativado, reabre URLs das abas normais (nunca privadas) |
-| RF-NAV-06 | Reabrir aba fechada | S | 3 | Ctrl+Shift+T reabre a última aba fechada da sessão atual |
+| RF-NAV-06 | Reabrir aba fechada | S | 3 | Ctrl+Shift+T reabre a última aba fechada da sessão atual; o menu da aba lista as 10 últimas fechadas da janela e reabre uma específica (FEAT-147) |
 | RF-NAV-07 | Buscar na página | M | 2 | Ctrl+F abre busca com contagem de ocorrências e navegação entre elas |
 | RF-NAV-08 | Zoom por site | S | 3 | Ctrl+/Ctrl-/Ctrl0; nível lembrado por domínio (exceto no modo privado) |
 | RF-NAV-09 | Páginas de erro próprias | M | 2 | Falha de DNS, TLS ou conexão mostra página do Glove com explicação e ação "tentar novamente" |
