@@ -16,6 +16,8 @@ export type WindowWatchers = {
   torService: Pick<TorService, 'release'>;
   /** Esquece o que as janelas privadas deixaram (RF-PRV-02). */
   discardPrivateSession: (target: Session) => void;
+  /** Guarda as abas da janela normal que fecha, para Ctrl+Shift+T reabri-la (FEAT-148). */
+  rememberClosed: (runtime: BrowserRuntime) => void;
 };
 
 /** Liga a janela ao teclado, à sessão salva e à limpeza de quando ela fecha. */
@@ -52,6 +54,7 @@ export function watchWindow(
   });
   // Antes de as abas fecharem: a última janela normal deixa as abas dela para a próxima vez.
   window.on('close', () => {
+    watchers.rememberClosed(runtime);
     if (scope !== 'normal') return;
     const otherNormal = [...runtimes.values()].some(
       (other) => other !== runtime && other.scope === 'normal',

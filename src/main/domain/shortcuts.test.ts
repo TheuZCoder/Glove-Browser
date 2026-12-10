@@ -18,6 +18,7 @@ describe('commandForKey', () => {
     [key({ key: 'l', control: true }), 'focus-address'],
     [key({ key: 'T', control: true }), 'open-tab'],
     [key({ key: 'T', control: true, shift: true }), 'reopen-closed-tab'],
+    [key({ key: 'n', control: true }), 'open-window'],
     [key({ key: 'N', control: true, shift: true }), 'open-private-window'],
     [key({ key: 'w', meta: true }), 'close-active-tab'],
     [key({ key: 'r', control: true }), 'reload'],
@@ -73,7 +74,12 @@ describe('commandForKey', () => {
   });
 
   it('diferencia atalhos com e sem Shift', () => {
-    expect(commandForKey(key({ key: 'n', control: true }))).toBeNull();
+    // Ctrl+N abre a janela normal (FEAT-148); com Shift, a privada.
+    expect(commandForKey(key({ key: 'n', control: true }))).toBe('open-window');
+    expect(commandForKey(key({ key: 'N', control: true, shift: true }))).toBe(
+      'open-private-window',
+    );
+    expect(commandForKey(key({ key: 'g', control: true }))).toBeNull();
   });
 
   it('ignora eventos que não são keyDown', () => {

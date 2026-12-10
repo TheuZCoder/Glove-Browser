@@ -74,6 +74,7 @@ export const SHORTCUT_GROUPS: Readonly<Record<ShortcutGroupId, readonly Shortcut
     single('capture-page'),
   ],
   windows: [
+    single('open-window'),
     single('open-private-window'),
     single('open-history'),
     single('open-bookmarks'),

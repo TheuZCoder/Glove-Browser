@@ -9,6 +9,7 @@ import { tabsToSave, type TabToSave } from '../domain/saved-tabs/saved-tabs';
 import { SqliteSavedTabsRepository } from '../infrastructure/storage/sqlite-saved-tabs-repository';
 import type { IpcHandlers, IpcSender } from '../ipc/router';
 import { showInUi, type BrowserRuntime } from './runtime';
+import { createNormalWindows } from './normal-windows';
 import { showTabMenu } from './tab-menu';
 
 export type SavedTabsDependencies = {
@@ -16,6 +17,8 @@ export type SavedTabsDependencies = {
   /** O site está em modo cofre (FEAT-060): a aba fecha sem deixar linha. */
   isVault: (url: string) => boolean;
   logger: Logger;
+  /** Abre uma janela normal, nova ou uma que fechou (FEAT-148). */
+  openWindow: (scope: 'normal', saved?: SavedWindow) => void;
 };
 
 /** O arquivo só abre no primeiro uso: quem nunca guarda abas não paga nada por ele. */
@@ -65,7 +68,9 @@ function idleTabsArchive(store: () => SqliteSavedTabsRepository | null) {
  * "Guardar as abas desta janela" (FEAT-120): as abas saem da barra e da memória e viram linhas
  * num arquivo, lido só quando a página da lista abre. Só as janelas normais guardam.
  */
-export function createSavedTabs({ runtimeOf, isVault, logger }: SavedTabsDependencies) {
+export function createSavedTabs(dependencies: SavedTabsDependencies) {
+  const { runtimeOf, isVault, logger } = dependencies;
+  const normalWindows = createNormalWindows(dependencies.openWindow);
   const { get: store, close } = lazyRepository(logger);
 
   /** Guarda e fecha as abas; devolve quantas foram para a lista. Falhou ao gravar, nada fecha. */
@@ -94,6 +99,7 @@ export function createSavedTabs({ runtimeOf, isVault, logger }: SavedTabsDepende
 
   return {
     close,
+    normalWindows,
     sessionToRestore,
     saveAndShow,
     handlers: (): Pick<
@@ -125,7 +131,8 @@ export function createSavedTabs({ runtimeOf, isVault, logger }: SavedTabsDepende
       'tabs:show-menu': (tabId, sender) => {
         const runtime = runtimeOf(sender);
         const normal = runtime.scope === 'normal';
-        showTabMenu(runtime, tabId, [
+        const extras = [
+          { label: 'Nova janela (Ctrl+N)', enabled: true, run: normalWindows.openNew },
           {
             label: 'Guardar as abas desta janela (Ctrl+Shift+G)',
             enabled: normal,
@@ -140,7 +147,8 @@ export function createSavedTabs({ runtimeOf, isVault, logger }: SavedTabsDepende
               showList(runtime);
             },
           },
-        ]);
+        ];
+        showTabMenu(runtime, tabId, extras, normalWindows.menu(runtime));
       },
     }),
   };

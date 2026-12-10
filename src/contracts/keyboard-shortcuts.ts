@@ -8,6 +8,7 @@
 export type BrowserCommand =
   | 'focus-address'
   | 'open-tab'
+  | 'open-window'
   | 'open-private-window'
   | 'close-active-tab'
   | 'reload'
@@ -65,6 +66,8 @@ export const SHORTCUTS: readonly KeyboardShortcut[] = [
   { modifier: 'primary', key: 'l', command: 'focus-address' },
   { modifier: 'primary', key: 't', command: 'open-tab' },
   { modifier: 'primary', key: 't', shift: true, command: 'reopen-closed-tab' },
+  // Janela normal nova (FEAT-148): até então só a privada tinha atalho.
+  { modifier: 'primary', key: 'n', command: 'open-window' },
   { modifier: 'primary', key: 'n', shift: true, command: 'open-private-window' },
   { modifier: 'primary', key: 'w', command: 'close-active-tab' },
   { modifier: 'primary', key: 'r', command: 'reload' },

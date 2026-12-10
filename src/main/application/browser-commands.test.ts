@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { BrowserCommand } from '../domain/shortcuts';
 import { executeBrowserCommand, type BrowserCommandDependencies } from './browser-commands';
 
-function dependencies() {
+function dependencies(canReopenClosed = true) {
   const tabs = {
     open: vi.fn(),
     closeActive: vi.fn(),
@@ -21,6 +21,7 @@ function dependencies() {
   };
   const window = {
     focusAddressBar: vi.fn(),
+    openWindow: vi.fn(),
     openPrivateWindow: vi.fn(),
     openFindBar: vi.fn(),
     openHistory: vi.fn(),
@@ -28,6 +29,7 @@ function dependencies() {
     openBookmarks: vi.fn(),
     openTaskManager: vi.fn(),
     saveTabs: vi.fn(),
+    reopenClosedWindow: vi.fn(),
     openTabSearch: vi.fn(),
     togglePresenting: vi.fn(),
     toggleFullScreen: vi.fn(),
@@ -42,13 +44,17 @@ function dependencies() {
     windowAway: vi.fn(),
     switched: vi.fn(),
   };
-  const all: BrowserCommandDependencies = { tabs: { ...tabs, miniPlayers }, ...window };
+  const all: BrowserCommandDependencies = {
+    tabs: { ...tabs, miniPlayers, canReopenClosed },
+    ...window,
+  };
   return { all, calls: { ...tabs, toggleMiniPlayer, ...window } };
 }
 
 const CASES: [BrowserCommand, string, unknown[]][] = [
   ['focus-address', 'focusAddressBar', []],
   ['open-tab', 'open', []],
+  ['open-window', 'openWindow', []],
   ['open-private-window', 'openPrivateWindow', []],
   ['close-active-tab', 'closeActive', []],
   ['reload', 'reload', []],
@@ -92,5 +98,12 @@ describe('executeBrowserCommand', () => {
       if (name === action) expect(fn).toHaveBeenCalledExactlyOnceWith(...args);
       else expect(fn).not.toHaveBeenCalled();
     }
+  });
+
+  it('Ctrl+Shift+T sem aba fechada na janela reabre a última janela fechada (FEAT-148)', () => {
+    const { all, calls } = dependencies(false);
+    executeBrowserCommand('reopen-closed-tab', all);
+    expect(calls.reopenClosedWindow).toHaveBeenCalledOnce();
+    expect(calls.reopenClosed).not.toHaveBeenCalled();
   });
 });

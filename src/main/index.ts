@@ -1,10 +1,9 @@
 import { join } from 'node:path';
-import { app, ipcMain, Menu, nativeTheme, session, type Session } from 'electron';
+import { app, ipcMain, Menu, nativeTheme, session } from 'electron';
 import type { BrowserState } from '../contracts/browser-state';
 import { EventChannel } from '../contracts/channels';
 import { PermissionService } from './application/permission-service';
 import type { ProtectionScope } from './application/ports';
-import { HttpExceptions } from './domain/https-first';
 import { savePreferences, type PreferencesStore } from './application/save-preferences';
 import type { SettingsDependencies } from './application/settings-commands';
 import { StatePublisher, type PublishUrgency } from './application/state-publisher';
@@ -50,6 +49,7 @@ import { createInsights } from './composition/insights';
 import { createUpdates } from './composition/updates';
 import { createSessionSaving } from './composition/session-saving';
 import { createSavedTabs } from './composition/saved-tabs';
+import { createPrivateMemory } from './composition/private-memory';
 import { createVault } from './composition/vault';
 import { createPresenting } from './composition/presenting';
 import { createExternalLinks } from './composition/external-links';
@@ -138,9 +138,14 @@ const { contentBlocker, blocker, customFilters, dangerousSites, scheduleFilterUp
     },
   });
 
-/** HTTP aceito por site (FEAT-011): só na memória; o das janelas privadas some com elas. */
-const httpExceptions = new HttpExceptions();
-let privateHttpExceptions = new HttpExceptions();
+/** HTTP aceito por site (FEAT-011) e exceções das janelas privadas: somem com elas. */
+const privateMemory = createPrivateMemory({
+  runtimes: () => runtimes.values(),
+  blocker,
+  discardSession: (target) => {
+    browsingSessions.discardPrivate(target);
+  },
+});
 
 /** Janela privada; com `tor`, saindo pela rede Tor (FEAT-004, FEAT-035). */
 function openPrivate({ tor }: { tor: boolean }): void {
@@ -155,14 +160,13 @@ function runtimeOf(sender: IpcSender): BrowserRuntime {
 
 function onKeyInput(runtime: BrowserRuntime, input: KeyInput): boolean {
   return handleKeyInput(runtime, input, {
-    openPrivateWindow: () => {
-      openBrowserWindow('private');
-    },
+    openWindow: openBrowserWindow,
     toggleBookmark: ({ tabs }) => {
       toggleActiveBookmark(tabs, { bookmarks, publish: publishState });
     },
     togglePresenting: presenting.toggle,
     saveTabs: savedTabs.saveAndShow,
+    reopenClosedWindow: normalWindows.reopenFrom,
   });
 }
 
@@ -177,16 +181,6 @@ function snapshot(runtime: BrowserRuntime): BrowserState {
     presenting: presenting.isOn,
     batterySaving: resources.batterySaving,
   });
-}
-
-/** Esquece o que as janelas privadas deixaram, quando a última delas fecha (RF-PRV-02). */
-function discardPrivateSession(target: Session): void {
-  browsingSessions.discardPrivate(target);
-  const privateWindowsLeft = [...runtimes.values()].some(({ scope }) => scope === 'private');
-  if (!privateWindowsLeft) {
-    blocker.forgetPrivateOverrides();
-    privateHttpExceptions = new HttpExceptions();
-  }
 }
 
 const menuSources: PageMenuSources = {
@@ -236,7 +230,8 @@ function openBrowserWindow(
     sessionSaver,
     tabSuspension: resources.tabSuspension,
     torService,
-    discardPrivateSession,
+    discardPrivateSession: privateMemory.discardPrivateSession,
+    rememberClosed: normalWindows.remember,
   });
   if (scope === 'normal') sessionSaver.resume();
   if (restore) tabs.restore(restore);
@@ -297,7 +292,10 @@ const vault = createVault({
   publish: publishState,
   runtimeOf,
 });
-const savedTabs = createSavedTabs({ runtimeOf, isVault: vault.tabSources.isVault, logger });
+/** Abas guardadas (FEAT-120) e janelas normais fechadas, para Ctrl+Shift+T (FEAT-148). */
+const { isVault } = vault.tabSources;
+const savedTabs = createSavedTabs({ runtimeOf, isVault, logger, openWindow: openBrowserWindow });
+const { normalWindows } = savedTabs;
 
 /** Suspensão de abas, orçamento de CPU e dieta de página, pelo perfil de recursos. */
 const resources = createResourceGuards({
@@ -329,7 +327,7 @@ const tabManagerSources: TabManagerSources = {
   permissions,
   preferences: () => preferences,
   // A lista privada é trocada quando a última janela privada fecha.
-  httpExceptions: (scope) => (scope === 'private' ? privateHttpExceptions : httpExceptions),
+  httpExceptions: privateMemory.httpExceptions,
   history: () => history,
   bookmarks: () => bookmarks,
   normalSiteZoom,
@@ -389,6 +387,7 @@ function registerIpc(): void {
         permissions,
         presenting: presenting.isOn,
         searchShortcuts: () => preferences.searchShortcuts,
+        forgetClosedWindows: normalWindows.forget,
       }),
       ...protectionHandlers({ store: preferencesStore, blocker, customFilters, runtimeOf }),
       ...taskHandlers({ runtimes, runtimeOf }),
