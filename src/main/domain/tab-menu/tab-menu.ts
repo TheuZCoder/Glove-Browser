@@ -121,3 +121,23 @@ export function recentlyClosedItems(closed: readonly RecentlyClosedTab[]): Recen
     .slice(0, RECENTLY_CLOSED_IN_MENU)
     .map((tab) => ({ closedId: tab.closedId, label: recentlyClosedLabel(tab) }));
 }
+
+/** O que a lista precisa de uma janela fechada: as abas e qual estava na frente (FEAT-148). */
+export type RecentlyClosedWindow = {
+  closedId: number;
+  window: { tabs: readonly Omit<RecentlyClosedTab, 'closedId'>[]; active: number };
+};
+
+/** "Janela com 3 abas: <título da aba da frente>", para a pessoa reconhecer a janela. */
+export function closedWindowLabel({ tabs, active }: RecentlyClosedWindow['window']): string {
+  const count = tabs.length === 1 ? '1 aba' : `${String(tabs.length)} abas`;
+  const front = tabs[active] ?? tabs[0];
+  return front ? `Janela com ${count}: ${recentlyClosedLabel(front)}` : `Janela com ${count}`;
+}
+
+/** As janelas fechadas na lista, da mais nova para a mais antiga (FEAT-148). */
+export function recentlyClosedWindowItems(
+  closed: readonly RecentlyClosedWindow[],
+): RecentlyClosedItem[] {
+  return closed.map(({ closedId, window }) => ({ closedId, label: closedWindowLabel(window) }));
+}

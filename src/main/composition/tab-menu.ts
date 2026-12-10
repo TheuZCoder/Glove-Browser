@@ -5,10 +5,13 @@ import {
   recentlyClosedItems,
   tabMenuEntries,
   tabsToClose,
+  type RecentlyClosedItem,
   type TabMenuCommand,
 } from '../domain/tab-menu/tab-menu';
 import type { SplitState } from '../application/tab-split';
 import type { BrowserRuntime } from './runtime';
+
+const SEPARATOR = { type: 'separator' as const };
 
 const splitIdsOf = (split: SplitState | null) => (split ? [split.leftId, split.rightId] : []);
 
@@ -78,24 +81,43 @@ export function runTabMenuCommand(tabs: TabCommands, id: number, command: TabMen
   COMMANDS[command](tabs, id);
 }
 
+/** As janelas normais fechadas que a lista mostra, e como reabrir uma (FEAT-148). */
+export type ClosedWindowsMenu = {
+  items: readonly RecentlyClosedItem[];
+  reopen: (closedId: number) => void;
+};
+
+const NO_CLOSED_WINDOWS: ClosedWindowsMenu = { items: [], reopen: () => undefined };
+
 /**
  * A lista "Abas fechadas recentemente", logo abaixo de "Reabrir aba fechada" (FEAT-147): reabre
- * uma específica, sem trazer de volta as fechadas depois dela. Lida da memória a cada clique.
+ * uma específica, sem trazer de volta as fechadas depois dela. Abaixo das abas, as janelas
+ * fechadas (FEAT-148). Lida da memória a cada clique.
  */
-export function recentlyClosedMenuItem(tabs: TabCommands): Electron.MenuItemConstructorOptions {
-  const items = recentlyClosedItems(tabs.recentlyClosed(RECENTLY_CLOSED_IN_MENU));
-  const label = 'Abas fechadas recentemente';
-  // Submenu vazio é recusado em alguns sistemas: sem aba fechada, o item só fica desligado.
-  if (items.length === 0) return { label, enabled: false };
-  return {
-    label,
-    submenu: items.map((item) => ({
+export function recentlyClosedMenuItem(
+  tabs: TabCommands,
+  windows: ClosedWindowsMenu = NO_CLOSED_WINDOWS,
+): Electron.MenuItemConstructorOptions {
+  const tabItems = recentlyClosedItems(tabs.recentlyClosed(RECENTLY_CLOSED_IN_MENU)).map(
+    (item) => ({
       label: item.label,
       click: () => {
         tabs.reopenClosed(item.closedId);
       },
-    })),
-  };
+    }),
+  );
+  const windowItems = windows.items.map((item) => ({
+    label: item.label,
+    click: () => {
+      windows.reopen(item.closedId);
+    },
+  }));
+  const separator = tabItems.length > 0 && windowItems.length > 0 ? [SEPARATOR] : [];
+  const submenu = [...tabItems, ...separator, ...windowItems];
+  const label = 'Abas fechadas recentemente';
+  // Submenu vazio é recusado em alguns sistemas: sem nada fechado, o item só fica desligado.
+  if (submenu.length === 0) return { label, enabled: false };
+  return { label, submenu };
 }
 
 /** Itens da janela no fim do menu da aba: guardar as abas e ver a lista (FEAT-120). */
@@ -109,6 +131,7 @@ export function showTabMenu(
   { window, tabs }: BrowserRuntime,
   id: number,
   extras: TabMenuExtras = [],
+  closedWindows?: ClosedWindowsMenu,
 ): void {
   if (window.isDestroyed()) return;
   const entries = tabMenuEntries(tabs.snapshot(), id, {
@@ -128,7 +151,7 @@ export function showTabMenu(
           },
         },
   );
-  template.push(recentlyClosedMenuItem(tabs));
+  template.push(recentlyClosedMenuItem(tabs, closedWindows));
   const extraItems = extras.map(({ label, enabled, run }) => ({ label, enabled, click: run }));
   if (extraItems.length > 0) template.push({ type: 'separator' as const }, ...extraItems);
   Menu.buildFromTemplate(template).popup({ window });

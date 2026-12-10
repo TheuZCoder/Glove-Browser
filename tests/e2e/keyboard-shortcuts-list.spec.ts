@@ -31,7 +31,10 @@ test('CA-01: a lista está em Geral, com os grupos e as teclas', async ({ glove:
     'Página',
     'Janelas e painéis',
   ]);
-  await expect(keysOf(ui, 'Reabrir a aba que você fechou')).toHaveText(['Ctrl+Shift+T']);
+  await expect(keysOf(ui, 'Reabrir a aba ou a janela que você fechou')).toHaveText([
+    'Ctrl+Shift+T',
+  ]);
+  await expect(keysOf(ui, 'Nova janela')).toHaveText(['Ctrl+N']);
   await expect(keysOf(ui, 'Ir para a próxima aba')).toHaveText(['Ctrl+Tab', 'Ctrl+PgDn']);
   await expect(keysOf(ui, 'Ir para a aba 1 a 8')).toHaveText(['Ctrl+1', 'Ctrl+8']);
   await expect(keysOf(ui, 'Gerenciador de tarefas')).toHaveText(['Shift+Esc']);

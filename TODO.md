@@ -325,7 +325,8 @@ Uma função nova e pequena por noite, pela rotina das 18:43. Numeração: FEAT-
 - [~] **P2** Menu do botão direito na barra de endereço com "Colar e ir" e menu de edição nos campos da interface (RF-NAV-27) · [FEAT-144](docs/spec/features/144-menu-na-barra-de-endereco.md)
 - [ ] **P3** Abrir na janela Tor também pelas sugestões da barra · FEAT-138 §2, FEAT-141 §2
 - [~] **P2** "Abas fechadas recentemente" no menu da aba: as 10 últimas fechadas da janela, pelo título, e reabre uma específica sem trazer as outras (RF-NAV-06) · [FEAT-147](docs/spec/features/147-abas-fechadas-recentemente.md)
-- [ ] **P3** Abas fechadas de uma janela que já fechou: reabrir a janela inteira · FEAT-147 §2
+- [~] **P2** Nova janela normal (Ctrl+N e menu da aba) e reabrir a janela normal fechada: Ctrl+Shift+T sem aba fechada e "Abas fechadas recentemente" (RF-NAV-43) · [FEAT-148](docs/spec/features/148-nova-janela-e-reabrir-janela.md)
+- [ ] **P3** Reabrir a janela com o histórico de voltar e avançar de cada aba e o mesmo tamanho e posição · FEAT-148 §2
 
 ---
 

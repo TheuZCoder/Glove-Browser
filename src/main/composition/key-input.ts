@@ -7,11 +7,14 @@ import { showInUi, type BrowserRuntime } from './runtime';
 
 /** O que um atalho pode pedir fora da janela em que foi apertado. */
 export type KeyInputActions = {
-  openPrivateWindow: () => void;
+  /** Ctrl+N (FEAT-148) e Ctrl+Shift+N: uma janela nova, normal ou privada. */
+  openWindow: (scope: 'normal' | 'private') => void;
   toggleBookmark: (runtime: BrowserRuntime) => void;
   togglePresenting: () => void;
   /** Ctrl+Shift+G (FEAT-120). */
   saveTabs: (runtime: BrowserRuntime) => void;
+  /** Ctrl+Shift+T sem aba fechada na janela (FEAT-148). */
+  reopenClosedWindow: (runtime: BrowserRuntime) => void;
 };
 
 /** Executa o atalho da tecla, se houver; devolve se a tecla foi usada. */
@@ -30,7 +33,12 @@ export function handleKeyInput(
   executeBrowserCommand(command, {
     tabs: runtime.tabs,
     focusAddressBar: show(EventChannel.focusAddress),
-    openPrivateWindow: actions.openPrivateWindow,
+    openWindow: () => {
+      actions.openWindow('normal');
+    },
+    openPrivateWindow: () => {
+      actions.openWindow('private');
+    },
     openFindBar: show(EventChannel.openFind),
     openHistory: show(EventChannel.openHistory),
     toggleBookmark: () => {
@@ -40,6 +48,9 @@ export function handleKeyInput(
     openTaskManager: show(EventChannel.openTaskManager),
     saveTabs: () => {
       actions.saveTabs(runtime);
+    },
+    reopenClosedWindow: () => {
+      actions.reopenClosedWindow(runtime);
     },
     openTabSearch: show(EventChannel.openTabSearch),
     togglePresenting: actions.togglePresenting,

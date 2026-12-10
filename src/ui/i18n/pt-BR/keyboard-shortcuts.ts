@@ -4,7 +4,7 @@ import type { ShortcutGroupId, ShortcutLabelId } from '../../features/settings/k
 const labels = {
   'open-tab': 'Nova aba',
   'close-active-tab': 'Fechar a aba',
-  'reopen-closed-tab': 'Reabrir a aba que você fechou',
+  'reopen-closed-tab': 'Reabrir a aba ou a janela que você fechou',
   'next-tab': 'Ir para a próxima aba',
   'previous-tab': 'Ir para a aba anterior',
   'select-tab-range': 'Ir para a aba 1 a 8',
@@ -30,6 +30,7 @@ const labels = {
   'print-page': 'Imprimir ou salvar como PDF',
   'save-page': 'Salvar a página',
   'capture-page': 'Capturar a parte visível da página',
+  'open-window': 'Nova janela',
   'open-private-window': 'Nova janela privada',
   'open-history': 'Histórico',
   'open-bookmarks': 'Favoritos',

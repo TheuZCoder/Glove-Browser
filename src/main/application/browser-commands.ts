@@ -12,6 +12,7 @@ export type BrowserCommandDependencies = {
     | 'activateNext'
     | 'moveActive'
     | 'reopenClosed'
+    | 'canReopenClosed'
     | 'zoomActive'
     | 'toggleNetworkCut'
     | 'toggleMute'
@@ -28,6 +29,8 @@ export type BrowserCommandDependencies = {
   /** F11: a janela em tela cheia, com a barra do navegador (FEAT-087). */
   toggleFullScreen: () => void;
   focusAddressBar: () => void;
+  /** Ctrl+N: uma janela normal nova (FEAT-148). */
+  openWindow: () => void;
   openPrivateWindow: () => void;
   /** Abre (ou foca) a barra de busca na página (FEAT-010). */
   openFindBar: () => void;
@@ -41,6 +44,8 @@ export type BrowserCommandDependencies = {
   openTaskManager: () => void;
   /** Guarda as abas da janela numa lista e mostra a lista (FEAT-120). */
   saveTabs: () => void;
+  /** Ctrl+Shift+T sem aba fechada na janela: reabre a última janela fechada (FEAT-148). */
+  reopenClosedWindow: () => void;
   /** Abre a busca nas abas abertas (FEAT-106). */
   openTabSearch: () => void;
   /** Liga ou desliga o modo tela compartilhada, em todas as janelas (FEAT-061). */
@@ -82,6 +87,9 @@ const ACTIONS: Record<BrowserCommand, Action> = {
   'open-tab': ({ tabs }) => {
     tabs.open();
   },
+  'open-window': (d) => {
+    d.openWindow();
+  },
   'open-private-window': (d) => {
     d.openPrivateWindow();
   },
@@ -112,8 +120,9 @@ const ACTIONS: Record<BrowserCommand, Action> = {
   'move-tab-right': ({ tabs }) => {
     tabs.moveActive(1);
   },
-  'reopen-closed-tab': ({ tabs }) => {
-    tabs.reopenClosed();
+  'reopen-closed-tab': ({ tabs, reopenClosedWindow }) => {
+    if (tabs.canReopenClosed) tabs.reopenClosed();
+    else reopenClosedWindow();
   },
   'open-history': (d) => {
     d.openHistory();

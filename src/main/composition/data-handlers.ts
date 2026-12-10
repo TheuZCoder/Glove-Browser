@@ -34,6 +34,8 @@ export type DataHandlerDependencies = {
   presenting: () => boolean;
   /** Atalhos de busca do usuário (FEAT-117). */
   searchShortcuts: () => readonly SearchShortcut[];
+  /** As janelas normais fechadas que Ctrl+Shift+T ainda reabre (FEAT-148). */
+  forgetClosedWindows?: (site: string | null) => void;
 };
 
 /** Histórico (FEAT-019), sugestões da barra (FEAT-021) e "Limpar dados de navegação" (FEAT-023). */
@@ -46,6 +48,7 @@ export function dataHandlers({
   permissions,
   presenting,
   searchShortcuts,
+  forgetClosedWindows,
 }: DataHandlerDependencies): Pick<
   IpcHandlers,
   | 'history:search'
@@ -81,6 +84,7 @@ export function dataHandlers({
           for (const { tabs, scope } of runtimes()) {
             if (scope === 'normal') tabs.forgetClosedTabs(site);
           }
+          forgetClosedWindows?.(site);
         },
         browsingData,
         permissions,

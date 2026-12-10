@@ -22,7 +22,7 @@ O Glove guarda na memória as 25 últimas abas fechadas de cada janela (FEAT-017
 - "Reabrir aba fechada" passa a mostrar o atalho (Ctrl+Shift+T), para ensinar quem usa o mouse.
 
 **Fora de escopo:**
-- Reabrir uma janela que já fechou (a pilha é da janela e vai embora com ela). Fica no TODO.
+- Reabrir uma janela que já fechou (a pilha é da janela e vai embora com ela). Feito no [FEAT-148](148-nova-janela-e-reabrir-janela.md).
 - Gravar a lista em disco: continua só na memória, e apagar o histórico continua esquecendo-a (FEAT-023).
 - Ícone do site em cada item: exigiria guardar o ícone de cada aba fechada; o título basta para reconhecer.
 

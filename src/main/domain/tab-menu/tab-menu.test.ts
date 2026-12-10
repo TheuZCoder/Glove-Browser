@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   RECENTLY_CLOSED_IN_MENU,
+  closedWindowLabel,
   recentlyClosedItems,
+  recentlyClosedWindowItems,
   recentlyClosedLabel,
   tabMenuEntries,
   tabsToClose,
@@ -129,5 +131,33 @@ describe('abas fechadas recentemente (FEAT-147)', () => {
     expect(items).toHaveLength(RECENTLY_CLOSED_IN_MENU);
     expect(items[0]).toEqual({ closedId: 1, label: 'Aba 1' });
     expect(recentlyClosedItems([])).toEqual([]);
+  });
+});
+
+describe('janelas fechadas na lista (FEAT-148)', () => {
+  const tabs = [
+    { url: 'https://a.example/', title: 'Gatos & cães' },
+    { url: 'https://b.example/x', title: '' },
+  ];
+
+  it('diz quantas abas e o título da aba da frente', () => {
+    expect(closedWindowLabel({ tabs, active: 0 })).toBe('Janela com 2 abas: Gatos && cães');
+    expect(closedWindowLabel({ tabs, active: 1 })).toBe('Janela com 2 abas: b.example');
+    expect(closedWindowLabel({ tabs: tabs.slice(0, 1), active: 0 })).toBe(
+      'Janela com 1 aba: Gatos && cães',
+    );
+    expect(closedWindowLabel({ tabs, active: 9 })).toBe('Janela com 2 abas: Gatos && cães');
+    expect(closedWindowLabel({ tabs: [], active: 0 })).toBe('Janela com 0 abas');
+  });
+
+  it('mantém a ordem e o número de cada janela', () => {
+    const items = recentlyClosedWindowItems([
+      { closedId: 7, window: { tabs, active: 0 } },
+      { closedId: 3, window: { tabs: tabs.slice(1), active: 0 } },
+    ]);
+    expect(items).toEqual([
+      { closedId: 7, label: 'Janela com 2 abas: Gatos && cães' },
+      { closedId: 3, label: 'Janela com 1 aba: b.example' },
+    ]);
   });
 });
