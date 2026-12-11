@@ -13,6 +13,10 @@ export type PermissionPolicy = PermissionKind[] | 'allow' | 'deny';
  *   como nos outros navegadores: é o botão "copiar" dos sites.
  * - Tela cheia é liberada sem pergunta, como nos outros navegadores (BUG-006): o Chromium já
  *   exige um gesto do usuário e, num iframe, o atributo `allowfullscreen`; Esc sempre sai.
+ * - Prender o mouse (`pointerLock`) e as teclas (`keyboardLock`) também, para jogos no navegador
+ *   e na nuvem (FEAT-149). O Chromium exige um gesto do usuário, só prende as teclas em tela
+ *   cheia, e Esc sempre solta o mouse e sai da tela cheia. Vale em iframe, porque os sites de
+ *   jogos põem o jogo num iframe; um iframe `sandbox` ainda precisa de `allow-pointer-lock`.
  * - Todo o resto é negado, inclusive o que ainda não tem diálogo (USB, HID, serial, captura de
  *   tela). Uma permissão nova do Chromium nasce negada.
  */
@@ -20,28 +24,32 @@ export function permissionPolicy(
   permission: string,
   mediaTypes: readonly string[],
 ): PermissionPolicy {
-  switch (permission) {
-    case 'media': {
-      const kinds: PermissionKind[] = [];
-      if (mediaTypes.includes('video')) kinds.push('camera');
-      if (mediaTypes.includes('audio')) kinds.push('microphone');
-      return kinds.length > 0 ? kinds : 'deny';
-    }
-    case 'geolocation':
-      return ['geolocation'];
-    case 'notifications':
-      return ['notifications'];
-    case 'clipboard-read':
-      return ['clipboard-read'];
-    case 'midi':
-    case 'midiSysex':
-      return ['midi'];
-    case 'clipboard-sanitized-write':
-    case 'fullscreen':
-      return 'allow';
-    default:
-      return 'deny';
-  }
+  if (permission === 'media') return mediaPolicy(mediaTypes);
+  if (ALLOWED_WITHOUT_ASKING.has(permission)) return 'allow';
+  const asked = ASKED_PERMISSIONS.get(permission);
+  return asked ? [...asked] : 'deny';
+}
+
+const ALLOWED_WITHOUT_ASKING: ReadonlySet<string> = new Set([
+  'clipboard-sanitized-write',
+  'fullscreen',
+  'pointerLock',
+  'keyboardLock',
+]);
+
+const ASKED_PERMISSIONS: ReadonlyMap<string, readonly PermissionKind[]> = new Map([
+  ['geolocation', ['geolocation']],
+  ['notifications', ['notifications']],
+  ['clipboard-read', ['clipboard-read']],
+  ['midi', ['midi']],
+  ['midiSysex', ['midi']],
+]);
+
+function mediaPolicy(mediaTypes: readonly string[]): PermissionPolicy {
+  const kinds: PermissionKind[] = [];
+  if (mediaTypes.includes('video')) kinds.push('camera');
+  if (mediaTypes.includes('audio')) kinds.push('microphone');
+  return kinds.length > 0 ? kinds : 'deny';
 }
 
 /**

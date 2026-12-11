@@ -112,6 +112,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-PRM-03 | Revisar e revogar permissões | M | 3 | Página de configurações lista permissões por site; revogar tem efeito imediato |
 | RF-PRM-04 | Indicador de uso ativo | M | 2 | Ícone na barra quando câmera/microfone estão em uso na aba |
 | RF-PRM-05 | Diário de permissões | C | 8 | As configurações listam, dos últimos 30 dias, quando cada site usou cada permissão, com início, fim e duração; nada das janelas privadas e do Tor; sai com o histórico (FEAT-062) |
+| RF-PRM-06 | Mouse e teclas presos para jogos | S | 22 | `pointerLock` e `keyboardLock` liberados sem pergunta, também em iframe; o Chromium exige gesto, Esc solta o mouse e sai da tela cheia (FEAT-149) |
 
 ### RES — Recursos
 

@@ -18,9 +18,11 @@ describe('permissionPolicy', () => {
     expect(permissionPolicy(permission, mediaTypes)).toEqual(kinds);
   });
 
-  it('libera sem pergunta só a cópia de texto com gesto do usuário e a tela cheia', () => {
+  it('libera sem pergunta a cópia com gesto, a tela cheia e o mouse e as teclas presos', () => {
     expect(permissionPolicy('clipboard-sanitized-write', [])).toBe('allow');
     expect(permissionPolicy('fullscreen', [])).toBe('allow');
+    expect(permissionPolicy('pointerLock', [])).toBe('allow');
+    expect(permissionPolicy('keyboardLock', [])).toBe('allow');
   });
 
   it.each(['usb', 'hid', 'serial', 'display-capture', 'openExternal', 'nova'])(
@@ -123,6 +125,14 @@ describe('installPermissionGate', () => {
     await expect(
       request(contents, 'usb', { isMainFrame: true, requestingUrl: PAGE }),
     ).resolves.toBe(false);
+    expect(permissions.request).not.toHaveBeenCalled();
+  });
+
+  it('o jogo num iframe prende o mouse sem diálogo (FEAT-149)', async () => {
+    const { request, permissions } = gate();
+    await expect(
+      request(new FakeContents(7), 'pointerLock', { isMainFrame: false, requestingUrl: PAGE }),
+    ).resolves.toBe(true);
     expect(permissions.request).not.toHaveBeenCalled();
   });
 
