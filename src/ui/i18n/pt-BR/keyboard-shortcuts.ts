@@ -37,6 +37,7 @@ const labels = {
   'open-task-manager': 'Gerenciador de tarefas',
   'toggle-mini-player': 'Modo mini do vídeo',
   'toggle-presenting': 'Modo tela compartilhada',
+  'toggle-game-mode': 'Modo jogo',
   'toggle-fullscreen': 'Tela cheia',
 } satisfies Record<ShortcutLabelId, string>;
 

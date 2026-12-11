@@ -130,6 +130,18 @@ describe('DownloadList (RF-DAT-03)', () => {
     expect(list.snapshot().map((item) => item.fileName)).toEqual(['b.pdf']);
   });
 
+  it('modo jogo: pausa só o que está baixando e devolve quais pausou (FEAT-151)', () => {
+    const { list } = setup();
+    const downloading = handle();
+    const done = handle();
+    const first = list.add(downloading, 'a.zip', 100);
+    const second = list.add(done, 'b.zip', 100);
+    list.finish(second, 'completed');
+    expect(list.pauseAll()).toEqual([first]);
+    expect(downloading.pause).toHaveBeenCalledOnce();
+    expect(done.pause).not.toHaveBeenCalled();
+  });
+
   it('fechar a janela privada cancela o que baixa e esvazia a lista', () => {
     const { list } = setup();
     const active = handle();

@@ -13,12 +13,15 @@ const UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
  */
 export function createUpdates(sources: {
   enabled: () => boolean;
+  /** Modo jogo (FEAT-151): a checagem espera o fim da partida. */
+  postponed: () => boolean;
   publish: () => void;
   logger: Logger;
 }): UpdateService {
   return new UpdateService({
     updater: app.isPackaged ? electronUpdater() : null,
     enabled: sources.enabled,
+    postponed: sources.postponed,
     onChange: sources.publish,
     logger: sources.logger,
     firstDelayMs: UPDATE_FIRST_CHECK_DELAY_MS,

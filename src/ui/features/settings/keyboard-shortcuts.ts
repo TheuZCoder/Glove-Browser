@@ -81,6 +81,7 @@ export const SHORTCUT_GROUPS: Readonly<Record<ShortcutGroupId, readonly Shortcut
     single('open-task-manager'),
     single('toggle-mini-player'),
     single('toggle-presenting'),
+    single('toggle-game-mode'),
     single('toggle-fullscreen'),
   ],
 };

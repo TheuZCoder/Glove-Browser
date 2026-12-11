@@ -11,6 +11,8 @@ export type KeyInputActions = {
   openWindow: (scope: 'normal' | 'private') => void;
   toggleBookmark: (runtime: BrowserRuntime) => void;
   togglePresenting: () => void;
+  /** Alt+Shift+G (FEAT-151). */
+  toggleGameMode: () => void;
   /** Ctrl+Shift+G (FEAT-120). */
   saveTabs: (runtime: BrowserRuntime) => void;
   /** Ctrl+Shift+T sem aba fechada na janela (FEAT-148). */
@@ -54,6 +56,7 @@ export function handleKeyInput(
     },
     openTabSearch: show(EventChannel.openTabSearch),
     togglePresenting: actions.togglePresenting,
+    toggleGameMode: actions.toggleGameMode,
     printPage: () => {
       const page = outputPageOf(runtime.tabs.activeContentsId());
       if (page) printPage(page);

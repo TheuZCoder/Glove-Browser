@@ -16,6 +16,8 @@ export type BlockingDependencies = {
   logger: Logger;
   publishState: () => void;
   filterUpdatesEnabled: () => boolean;
+  /** Modo jogo ligado (FEAT-151): a checagem de hora em hora espera a próxima. */
+  postponeChecks: () => boolean;
   /** Conta o bloqueio na aba dona do conteúdo, com o domínio no recibo; `false` se nenhuma é dona. */
   recordBlocked: (contentsId: number, category: BlockCategory, site: string | null) => boolean;
   /** O domínio barrado foi visto no site da página (FEAT-056). */
@@ -68,6 +70,7 @@ export function createBlocking(deps: BlockingDependencies) {
   /** Confere as listas logo depois da carga e, daí em diante, de hora em hora (FEAT-003). */
   const scheduleFilterUpdates = (): void => {
     const check = () => {
+      if (deps.postponeChecks()) return;
       void blocker.updateFiltersIfDue(Date.now());
       void dangerousSites.service.refreshIfDue();
       // As listas do usuário seguem o mesmo interruptor das embutidas (FEAT-003, ADR-0005).

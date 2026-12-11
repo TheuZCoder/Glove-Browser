@@ -39,6 +39,8 @@ export type GloveAPI = {
     getState(): Promise<Result<BrowserState>>;
     /** Liga ou desliga o modo tela compartilhada (FEAT-061). */
     togglePresenting: Command;
+    /** Liga ou desliga o modo jogo (FEAT-151). */
+    toggleGameMode: Command;
     onStateChanged(callback: (state: BrowserState) => void): Unsubscribe;
     onFocusAddress(callback: () => void): Unsubscribe;
     /** Ctrl+F: a UI abre ou foca a barra de busca na página (FEAT-010). */

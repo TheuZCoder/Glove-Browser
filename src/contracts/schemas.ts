@@ -45,6 +45,7 @@ type InputSchemas = {
 export const invokeInputSchemas = {
   'browser:get-state': noInput,
   'browser:toggle-presenting': noInput,
+  'browser:toggle-game-mode': noInput,
   'tabs:open': v.optional(addressInput),
   'tabs:activate': tabId,
   'tabs:close': tabId,

@@ -24,6 +24,8 @@ export type SnapshotSources = {
   startupPreferences: () => Preferences;
   /** Modo tela compartilhada (FEAT-061). */
   presenting: () => boolean;
+  /** Modo jogo (FEAT-151). */
+  gameMode: () => boolean;
   /** A economia na bateria está valendo agora (FEAT-080). */
   batterySaving: () => boolean;
 };
@@ -45,6 +47,7 @@ export function browserSnapshot(
     proxied: tor || proxyRulesFor(preferences.proxy, scope) !== null,
     tor: tor ? torService.state : null,
     presenting: sources.presenting(),
+    gameMode: sources.gameMode(),
     split: tabs.splitView.state,
     settings: {
       searchEngine: preferences.searchEngine,

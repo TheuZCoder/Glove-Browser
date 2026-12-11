@@ -373,6 +373,14 @@ Pedido do Matheus: o vídeo, principalmente do YouTube, flutuando num canto da t
 - [~] **P1** Modo mini: botão na barra e Ctrl+Shift+M, abre sozinho ao trocar de aba, minimizar ou ir para o jogo, vídeo incorporado e site que proíbe também flutuam, a aba do vídeo não congela (RF-NAV-40) · [FEAT-125](docs/spec/features/125-modo-mini.md)
 - [ ] **P3** Atalho global (funcionar com o jogo em primeiro plano, sem o Glove focado) · FEAT-125 §2
 
+## Fase 22 — Para quem joga (2026-12-11)
+
+Itens 1, 2 e 3 de [docs/PROPOSTAS-GAMERS.md](docs/PROPOSTAS-GAMERS.md), pedidos pelo Matheus ("Pode fazer"). Os itens 4 a 7 ficam para depois; o 5 depende de decisão dele.
+
+- [~] **P1** No Windows, com um jogo ou outro programa na frente, as páginas do Glove ficam com prioridade baixa; som e chamadas ficam normais (RF-RES-24) · [FEAT-150](docs/spec/features/150-prioridade-baixa-sem-foco.md)
+- [~] **P1** Modo jogo: botão e Alt+Shift+G congelam na hora as abas de fundo, aplicam as regras do Economia, pausam os downloads e adiam as atualizações; som e chamadas seguem (RF-RES-25) · [FEAT-151](docs/spec/features/151-modo-jogo.md)
+- [ ] **P3** Modo jogo ligar sozinho quando um jogo abre em tela cheia (spike: API nativa do Windows) · FEAT-151 §2
+
 ## Fora de escopo (até nova decisão)
 
 Contas e servidor de sincronização (a sincronização por arquivo cifrado, sem conta, entrou pelo ADR-0020), loja de extensões (D-12), mobile, IA, cripto, conteúdo patrocinado.

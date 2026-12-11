@@ -58,6 +58,7 @@ export type PermissionRevokeInput = { site: string; kind: PermissionKind };
 export const InvokeChannel = {
   getState: 'browser:get-state',
   togglePresenting: 'browser:toggle-presenting',
+  toggleGameMode: 'browser:toggle-game-mode',
   openTab: 'tabs:open',
   activateTab: 'tabs:activate',
   closeTab: 'tabs:close',
@@ -181,6 +182,7 @@ export type MoveTabInput = { tabId: number; toIndex: number };
 export type InvokeContract = {
   'browser:get-state': { input: undefined; output: BrowserState };
   'browser:toggle-presenting': { input: undefined; output: void };
+  'browser:toggle-game-mode': { input: undefined; output: void };
   'tabs:open': { input: string | undefined; output: void };
   'tabs:activate': { input: number; output: void };
   'tabs:close': { input: number; output: void };

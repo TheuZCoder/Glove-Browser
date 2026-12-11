@@ -132,6 +132,17 @@ export class DownloadList {
     if (removed) this.onChange();
   }
 
+  /** Pausa o que está baixando agora (modo jogo, FEAT-151) e devolve quais pausou. */
+  pauseAll(): number[] {
+    const paused: number[] = [];
+    for (const [id, entry] of this.entries) {
+      if (entry.state.state !== 'progressing') continue;
+      entry.handle.pause();
+      paused.push(id);
+    }
+    return paused;
+  }
+
   /** A janela privada fechou: o que ainda baixa é cancelado e a lista some. */
   cancelAll(): void {
     for (const entry of this.entries.values()) {

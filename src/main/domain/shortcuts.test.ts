@@ -44,6 +44,7 @@ describe('commandForKey', () => {
     [key({ key: '0', control: true }), 'zoom-reset'],
     [key({ key: 'X', control: true, shift: true }), 'toggle-network-cut'],
     [key({ key: 'P', alt: true, shift: true }), 'toggle-presenting'],
+    [key({ key: 'G', alt: true, shift: true }), 'toggle-game-mode'],
     [key({ key: 'm', control: true }), 'toggle-mute'],
     [key({ key: 'r', control: true, alt: true }), 'open-reader'],
     [key({ key: 'R', control: true, shift: true }), 'reload-ignoring-cache'],
