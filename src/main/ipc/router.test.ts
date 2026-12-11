@@ -80,6 +80,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'browser:get-state': () => STATE,
     'browser:toggle-presenting': noop,
     'tabs:open': vi.fn(noop),
+    'tabs:open-in-background': vi.fn(noop),
     'address:show-menu': noop,
     'tabs:activate': vi.fn(noop),
     'tabs:close': vi.fn(noop),

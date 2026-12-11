@@ -3,6 +3,7 @@ import type { RefObject } from 'react';
 import type { BookmarkNode } from '../../../contracts/bookmarks';
 import { t } from '../../i18n';
 import { hostOf } from '../../shared/host-of';
+import { linkClickHandlers } from '../../shared/new-tab-click';
 import { showLinkMenu } from '../../shared/show-link-menu';
 import { LookalikeWarning } from '../../shared/LookalikeWarning';
 import { useReturnFocus } from '../../shared/use-return-focus';
@@ -23,6 +24,8 @@ type BookmarkRowProps = {
   onRename: (id: number | null) => void;
   onConfirm: (id: number | null) => void;
   onOpenUrl: (url: string) => void;
+  /** Ctrl+clique ou clique do meio num favorito (FEAT-153): a página continua aberta. */
+  onOpenInNewTab: (url: string) => void;
   /** Chamado antes de uma ação que tira a linha da pasta aberta, para o foco não se perder. */
   onLeave: (pressed: HTMLElement, kind: string) => void;
 };
@@ -30,6 +33,7 @@ type BookmarkRowProps = {
 /** Um favorito ou uma pasta da pasta aberta, com mover, renomear e apagar. */
 export function BookmarkRow(props: BookmarkRowProps) {
   const { node, model, renamingId, confirmingId, onRename, onConfirm, onOpenUrl, onLeave } = props;
+  const { onOpenInNewTab } = props;
   const text = t.bookmarks;
   const isRenaming = renamingId === node.id;
   const isConfirming = confirmingId === node.id;
@@ -61,6 +65,9 @@ export function BookmarkRow(props: BookmarkRowProps) {
           onOpen={() => {
             if (node.kind === 'folder') model.openFolder(node.id);
             else if (node.url) onOpenUrl(node.url);
+          }}
+          onOpenInNewTab={() => {
+            if (node.url) onOpenInNewTab(node.url);
           }}
         />
       )}
@@ -173,7 +180,15 @@ function RowActions(props: RowActionsProps) {
   );
 }
 
-function BookmarkEntry({ node, onOpen }: { node: BookmarkNode; onOpen: () => void }) {
+function BookmarkEntry({
+  node,
+  onOpen,
+  onOpenInNewTab,
+}: {
+  node: BookmarkNode;
+  onOpen: () => void;
+  onOpenInNewTab: () => void;
+}) {
   if (node.kind === 'folder') {
     return (
       <button
@@ -196,7 +211,7 @@ function BookmarkEntry({ node, onOpen }: { node: BookmarkNode; onOpen: () => voi
       className="history-open"
       title={node.url ?? ''}
       data-row-entry
-      onClick={onOpen}
+      {...linkClickHandlers(onOpen, onOpenInNewTab)}
       onContextMenu={(event) => {
         if (node.url) showLinkMenu(event, node.url);
       }}

@@ -4,6 +4,7 @@ import { t } from '../../i18n';
 import type { SearchEngineId } from '../../../contracts/settings';
 import type { GloveError } from '../../../contracts/result';
 import type { TorState } from '../../../contracts/tor';
+import { linkClickHandlers, useOpenInNewTab } from '../../shared/new-tab-click';
 import { QUICK_LINKS } from './quick-links';
 import { SearchEngineChoice } from './SearchEngineChoice';
 import { TopSites, useTopSites } from './TopSites';
@@ -73,7 +74,13 @@ function HomeSearch({ onNavigate }: { onNavigate: (address: string) => void }) {
   );
 }
 
-function QuickLinks({ onNavigate }: { onNavigate: (address: string) => void }) {
+type LinkTargets = {
+  onNavigate: (address: string) => void;
+  /** Ctrl+clique ou clique do meio (FEAT-153): abre numa aba nova e a nova guia continua. */
+  onOpenInNewTab: (address: string) => void;
+};
+
+function QuickLinks({ onNavigate, onOpenInNewTab }: LinkTargets) {
   return (
     <>
       <div className="quick-links-label">{t.newTabPage.quickLinks}</div>
@@ -83,9 +90,14 @@ function QuickLinks({ onNavigate }: { onNavigate: (address: string) => void }) {
             type="button"
             className="quick-link"
             key={link.label}
-            onClick={() => {
-              onNavigate(link.url);
-            }}
+            {...linkClickHandlers(
+              () => {
+                onNavigate(link.url);
+              },
+              () => {
+                onOpenInNewTab(link.url);
+              },
+            )}
           >
             <div className={`quick-icon ${link.className}`}>{link.mark}</div>
             <span>{link.label}</span>
@@ -104,9 +116,11 @@ function HomeLinks({
   onError,
 }: Pick<NewTabPageProps, 'isPrivate' | 'onNavigate' | 'onError'>) {
   const { sites, hide } = useTopSites(isPrivate, onError);
+  const onOpenInNewTab = useOpenInNewTab(onError);
   if (sites === null) return null;
-  if (sites.length === 0) return <QuickLinks onNavigate={onNavigate} />;
-  return <TopSites sites={sites} onNavigate={onNavigate} onHide={(site) => void hide(site)} />;
+  const targets = { onNavigate, onOpenInNewTab };
+  if (sites.length === 0) return <QuickLinks {...targets} />;
+  return <TopSites sites={sites} {...targets} onHide={(site) => void hide(site)} />;
 }
 
 function HomeFooter() {

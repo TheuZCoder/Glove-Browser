@@ -10,6 +10,7 @@ import { showLinkMenu } from '../../shared/show-link-menu';
 import { LookalikeWarning } from '../../shared/LookalikeWarning';
 import { useGloveCall } from '../../shared/use-command';
 import { useFocusAfterRemoval } from '../../shared/use-focus-after-removal';
+import { linkClickHandlers, useOpenInNewTab } from '../../shared/new-tab-click';
 import { daysAgo, groupByDay } from './history-days';
 import { useHistorySearch } from './use-history-search';
 
@@ -33,6 +34,7 @@ export function HistoryPage({ isPrivate, onClose, onOpen, onError }: HistoryPage
   const { entries } = history;
   const days = useMemo(() => groupByDay(entries), [entries]);
   const { containerRef, mark } = useFocusAfterRemoval<HTMLDivElement>(entries);
+  const openInNewTab = useOpenInNewTab(onError);
 
   useEscape(onClose);
 
@@ -85,6 +87,7 @@ export function HistoryPage({ isPrivate, onClose, onOpen, onError }: HistoryPage
                     key={entry.id}
                     entry={entry}
                     onOpen={onOpen}
+                    onOpenInNewTab={openInNewTab}
                     onRemove={(id, pressed) => {
                       mark(pressed);
                       void history.remove(id);
@@ -160,10 +163,13 @@ function ClearHistory({
 function HistoryItem({
   entry,
   onOpen,
+  onOpenInNewTab,
   onRemove,
 }: {
   entry: HistoryEntry;
   onOpen: (url: string) => void;
+  /** Ctrl+clique ou clique do meio (FEAT-153): a página do histórico continua aberta. */
+  onOpenInNewTab: (url: string) => void;
   onRemove: (id: number, pressed: HTMLElement) => void;
 }) {
   const title = entry.title || entry.url;
@@ -174,9 +180,14 @@ function HistoryItem({
         type="button"
         className="history-open"
         title={entry.url}
-        onClick={() => {
-          onOpen(entry.url);
-        }}
+        {...linkClickHandlers(
+          () => {
+            onOpen(entry.url);
+          },
+          () => {
+            onOpenInNewTab(entry.url);
+          },
+        )}
         onContextMenu={(event) => {
           showLinkMenu(event, entry.url);
         }}

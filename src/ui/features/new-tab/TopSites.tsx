@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { TopSite } from '../../../contracts/history';
 import type { GloveError } from '../../../contracts/result';
 import { t } from '../../i18n';
+import { linkClickHandlers } from '../../shared/new-tab-click';
 import { useGloveCall } from '../../shared/use-command';
 
 /**
@@ -34,11 +35,13 @@ export function useTopSites(isPrivate: boolean, onError: (error: GloveError) => 
 type TopSitesProps = {
   sites: readonly TopSite[];
   onNavigate: (address: string) => void;
+  /** Ctrl+clique ou clique do meio (FEAT-153). */
+  onOpenInNewTab: (address: string) => void;
   onHide: (site: string) => void;
 };
 
 /** A grade dos mais visitados, cada um com "tirar daqui"; a letra do site no lugar do ícone. */
-export function TopSites({ sites, onNavigate, onHide }: TopSitesProps) {
+export function TopSites({ sites, onNavigate, onOpenInNewTab, onHide }: TopSitesProps) {
   const text = t.newTabPage.topSites;
   return (
     <>
@@ -49,9 +52,14 @@ export function TopSites({ sites, onNavigate, onHide }: TopSitesProps) {
             <button
               type="button"
               className="quick-link"
-              onClick={() => {
-                onNavigate(url);
-              }}
+              {...linkClickHandlers(
+                () => {
+                  onNavigate(url);
+                },
+                () => {
+                  onOpenInNewTab(url);
+                },
+              )}
             >
               <div className="quick-icon top-site-icon" aria-hidden="true">
                 {site.charAt(0).toUpperCase()}

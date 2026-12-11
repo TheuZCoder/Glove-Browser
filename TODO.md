@@ -289,6 +289,7 @@ Uma melhoria pequena por tarde, com teste que trava a acessibilidade.
 - [~] **P2** Foco do teclado continua nos favoritos: apagar, mover e confirmar mantêm o lugar na lista; a confirmação de apagar pasta abre em "Cancelar"; fechar o campo de nome devolve o foco a quem o abriu (RNF-A11Y-01) · [FEAT-140](docs/spec/features/140-foco-nos-favoritos.md)
 - [~] **P2** Foco do teclado ao abrir e subir de pasta nos favoritos: entrar leva à primeira linha (ou ao aviso de pasta vazia), subir leva à pasta de onde se veio (RNF-A11Y-01) · [FEAT-143](docs/spec/features/143-foco-ao-abrir-pasta.md)
 - [~] **P2** Lista dos atalhos de teclado em Configurações → Geral, da mesma tabela que o principal executa; a busca acha pelo nome da ação ("zoom", "modo mini") (RF-NAV-42) · [FEAT-146](docs/spec/features/146-lista-de-atalhos.md)
+- [~] **P2** Ctrl+clique, clique do meio e Ctrl+Enter abrem em nova aba nos favoritos, no histórico e nos sites da nova guia, sem fechar a lista nem trocar de aba (RF-NAV-45) · [FEAT-153](docs/spec/features/153-abrir-em-nova-aba-com-clique.md)
 
 ## Fase 17 — Propostas de melhorias (2026-11-28)
 

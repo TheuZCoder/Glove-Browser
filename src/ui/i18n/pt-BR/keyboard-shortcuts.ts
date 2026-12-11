@@ -54,9 +54,12 @@ export const keyboardShortcuts = {
   or: 'ou',
   /** Entre a primeira e a última tecla de uma sequência ("Ctrl+1 a Ctrl+8"). */
   through: 'a',
+  /** FEAT-153: não é atalho de teclado, mas é aqui que se procura como abrir em nova aba. */
+  newTabClick:
+    'Nos favoritos, no histórico e nos sites da nova guia, Ctrl+clique ou clique do meio abre em nova aba sem sair da lista.',
 };
 
 /** A busca das configurações acha a lista por qualquer ação: "zoom", "modo mini", "imprimir". */
-export const keyboardShortcutsKeywords = `atalhos teclado teclas ctrl alt shift ${Object.values(
+export const keyboardShortcutsKeywords = `atalhos teclado teclas ctrl alt shift clique do meio mouse nova aba ${Object.values(
   labels,
 ).join(' ')}`;
