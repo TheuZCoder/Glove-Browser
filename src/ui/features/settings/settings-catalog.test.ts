@@ -23,9 +23,9 @@ describe('catálogo das configurações (FEAT-081)', () => {
     ]);
   });
 
-  it('cada uma das 19 seções mora em um grupo só', () => {
+  it('cada uma das 20 seções mora em um grupo só', () => {
     const all = SETTINGS_GROUP_IDS.flatMap((group) => SETTINGS_GROUPS[group]);
-    expect(all).toHaveLength(19);
+    expect(all).toHaveLength(20);
     expect(new Set(all).size).toBe(all.length);
     expect(SETTINGS_SECTION_IDS).toEqual(all);
   });
@@ -94,6 +94,7 @@ describe('navegação por seção (FEAT-083)', () => {
       'startup',
       'downloads',
       'keyboardShortcuts',
+      'virtualGamepad',
       'backup',
       'sync',
     ]);

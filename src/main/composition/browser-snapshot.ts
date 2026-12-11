@@ -67,6 +67,8 @@ export function browserSnapshot(
       quarantineExternalLinks: preferences.quarantineExternalLinks,
       vaultSites: preferences.vaultSites,
       scriptsOffSites: preferences.scriptsOffSites,
+      virtualGamepadSites: preferences.virtualGamepadSites,
+      virtualGamepad: preferences.virtualGamepad,
       spellcheck: preferences.spellcheck,
       spellcheckAvailable: spellcheckAvailable(process.platform),
       appearance: preferences.appearance,

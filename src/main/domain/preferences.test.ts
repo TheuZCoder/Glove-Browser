@@ -1,8 +1,9 @@
+import { DEFAULT_VIRTUAL_GAMEPAD } from '../../contracts/virtual-gamepad';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
 
 const CURRENT = {
-  version: 27,
+  version: 28,
   adblockEnabled: false,
   protectionExceptions: ['a.com'],
   filterUpdatesEnabled: false,
@@ -31,6 +32,8 @@ const CURRENT = {
   autoMiniPlayer: true,
   searchShortcuts: [],
   archiveIdleTabsAfter: null,
+  virtualGamepadSites: [],
+  virtualGamepad: DEFAULT_VIRTUAL_GAMEPAD,
 };
 
 /** Arquivo antigo migrado: o que veio dele, mais o padrão dos campos novos. */

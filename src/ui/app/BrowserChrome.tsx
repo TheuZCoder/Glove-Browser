@@ -293,6 +293,16 @@ function ActiveProtectionPanel({
       onToggleVault={() => {
         run(blocker.toggleVault());
       }}
+      virtualGamepad={
+        activeTab?.site ? state.settings.virtualGamepadSites.includes(activeTab.site) : null
+      }
+      onToggleVirtualGamepad={
+        state.isPrivate || state.tor !== null
+          ? null
+          : () => {
+              run(blocker.toggleVirtualGamepad());
+            }
+      }
       onToggleScripts={
         state.isPrivate
           ? null

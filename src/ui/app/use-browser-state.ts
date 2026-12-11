@@ -1,3 +1,4 @@
+import { DEFAULT_VIRTUAL_GAMEPAD } from '../../contracts/virtual-gamepad';
 import { useEffect, useState } from 'react';
 import type { BrowserState } from '../../contracts/browser-state';
 import { NO_PROXY } from '../../contracts/proxy';
@@ -44,6 +45,8 @@ const INITIAL_STATE: BrowserState = {
     quarantineExternalLinks: true,
     vaultSites: [],
     scriptsOffSites: [],
+    virtualGamepadSites: [],
+    virtualGamepad: DEFAULT_VIRTUAL_GAMEPAD,
     spellcheck: false,
     spellcheckAvailable: false,
     appearance: 'dark',
