@@ -32,6 +32,7 @@ export type BrowserCommand =
   | 'toggle-mute'
   | 'toggle-mini-player'
   | 'toggle-presenting'
+  | 'toggle-game-mode'
   | 'open-reader'
   | 'reload-ignoring-cache'
   | 'stop-loading'
@@ -103,6 +104,8 @@ export const SHORTCUTS: readonly KeyboardShortcut[] = [
   // Modo tela compartilhada (FEAT-061): "P" de apresentar, com Alt para não pegar o Ctrl+Shift+P
   // da janela privada dos outros navegadores.
   { modifier: 'alt', key: 'p', shift: true, command: 'toggle-presenting' },
+  // Modo jogo (FEAT-151): "G" de game, ao lado do modo tela compartilhada.
+  { modifier: 'alt', key: 'g', shift: true, command: 'toggle-game-mode' },
   // Modo leitura (FEAT-086): a mesma tecla do Firefox no Windows e no Linux.
   { modifier: 'primary', key: 'r', alt: true, command: 'open-reader' },
   // FEAT-087: as teclas que todo navegador tem.

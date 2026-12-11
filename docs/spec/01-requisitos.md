@@ -141,6 +141,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-RES-22 | Vídeo pela placa de vídeo | M | 20 | Fora do perfil Desempenho, as famílias de vídeo (AV1, VP9, H.264) que o computador decodificaria no processador "não tocam" para a página quando outra vai para a placa; o site escolhe essa outra (FEAT-122) |
 | RF-RES-23 | Guardar sozinho as abas paradas | C | 20 | Opção em "Ao abrir" (Nunca, padrão · 7 dias · 30 dias): com "Reabrir as abas" ligado, as abas restauradas que não foram para a frente nesse prazo vão para "Abas guardadas" em vez de voltar para a barra; a da frente e as fixadas sempre voltam; conferido só ao abrir, sem relógio residente (FEAT-135) |
 | RF-RES-24 | Prioridade baixa com o Glove fora da frente | S | 22 | No Windows, com outro programa na frente, os processos das páginas ficam "abaixo do normal" e voltam ao normal com o Glove na frente; aba com som ou em chamada fica normal; nada no Desempenho (FEAT-150) |
+| RF-RES-25 | Modo jogo | S | 22 | Botão e Alt+Shift+G, em todas as janelas e só na memória: congela na hora as abas de fundo (exceções do RF-RES-02 e notificações), aplica as regras do Economia em qualquer perfil, pausa os downloads em andamento e continua ao desligar, adia as checagens de atualização e das listas; o botão diz "Jogando" (FEAT-151) |
 
 ### DAT — Dados do usuário
 

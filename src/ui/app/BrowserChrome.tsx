@@ -89,6 +89,27 @@ function tabStripActions(run: ReturnType<typeof useCommand>, tabs: GloveAPI['tab
   };
 }
 
+/** Voltar, avançar, recarregar, parar e página inicial, na aba ativa. */
+function navigationActions(run: ReturnType<typeof useCommand>, tabs: GloveAPI['tabs']) {
+  return {
+    onBack: () => {
+      run(tabs.goBack());
+    },
+    onForward: () => {
+      run(tabs.goForward());
+    },
+    onReload: () => {
+      run(tabs.reload());
+    },
+    onStop: () => {
+      run(tabs.stop());
+    },
+    onHome: () => {
+      run(tabs.open());
+    },
+  };
+}
+
 export function BrowserChrome(props: BrowserChromeProps) {
   const { state, activeTab, run, onNavigate, onShowPage, setOverlay, find } = props;
   const { tabs, windows } = window.glove;
@@ -106,21 +127,7 @@ export function BrowserChrome(props: BrowserChromeProps) {
       <Toolbar
         activeTab={activeTab}
         proxied={state.proxied}
-        onBack={() => {
-          run(tabs.goBack());
-        }}
-        onForward={() => {
-          run(tabs.goForward());
-        }}
-        onReload={() => {
-          run(tabs.reload());
-        }}
-        onStop={() => {
-          run(tabs.stop());
-        }}
-        onHome={() => {
-          run(tabs.open());
-        }}
+        {...navigationActions(run, tabs)}
         onNavigate={onNavigate}
         onSwitchToTab={(tabId) => {
           run(tabs.activate(tabId));
@@ -160,6 +167,10 @@ export function BrowserChrome(props: BrowserChromeProps) {
         presenting={state.presenting}
         onTogglePresenting={() => {
           run(window.glove.browser.togglePresenting());
+        }}
+        gameMode={state.gameMode}
+        onToggleGameMode={() => {
+          run(window.glove.browser.toggleGameMode());
         }}
         trailing={<ToolbarPanels {...props} />}
       />

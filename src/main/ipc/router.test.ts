@@ -35,6 +35,7 @@ const STATE: BrowserState = {
   proxied: false,
   tor: null,
   presenting: false,
+  gameMode: false,
   split: null,
   settings: {
     searchEngine: null,
@@ -79,6 +80,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
   const handlers: IpcHandlers = {
     'browser:get-state': () => STATE,
     'browser:toggle-presenting': noop,
+    'browser:toggle-game-mode': noop,
     'tabs:open': vi.fn(noop),
     'address:show-menu': noop,
     'tabs:activate': vi.fn(noop),

@@ -13,6 +13,8 @@ export type UpdateServiceOptions = {
   /** `null` fora do app instalado (desenvolvimento, testes): nada é conferido. */
   updater: Updater | null;
   enabled: () => boolean;
+  /** Agora não (modo jogo, FEAT-151): a checagem vencida espera `firstDelayMs` e tenta de novo. */
+  postponed?: () => boolean;
   onChange: () => void;
   logger: Logger;
   /** Espera depois de abrir, para a primeira checagem não disputar a partida. */
@@ -67,6 +69,10 @@ export class UpdateService {
   private async run(): Promise<void> {
     const updater = this.options.updater;
     if (!updater || !this.options.enabled() || this.current === 'ready') return;
+    if (this.options.postponed?.() === true) {
+      this.next(this.options.firstDelayMs);
+      return;
+    }
     try {
       await updater.check();
     } catch (error) {
