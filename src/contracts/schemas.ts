@@ -46,6 +46,7 @@ export const invokeInputSchemas = {
   'browser:get-state': noInput,
   'browser:toggle-presenting': noInput,
   'tabs:open': v.optional(addressInput),
+  'tabs:open-in-background': addressInput,
   'tabs:activate': tabId,
   'tabs:close': tabId,
   'tabs:move': v.strictObject({

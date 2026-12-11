@@ -44,6 +44,7 @@ export function KeyboardShortcutsSection() {
           </dl>
         </div>
       ))}
+      <p className="settings-hint">{text.newTabClick}</p>
     </section>
   );
 }

@@ -25,7 +25,6 @@ function tabHandlers(
   | 'tabs:continue-insecure'
   | 'tabs:find'
   | 'tabs:stop-find'
-  | 'tabs:open-blocked-popup'
   | 'ui:set-overlay'
   | 'protocols:answer'
 > {
@@ -74,14 +73,28 @@ function tabHandlers(
     'tabs:stop-find': (_input, sender) => {
       runtimeOf(sender).tabs.pageTools.stopFindInPage();
     },
-    'tabs:open-blocked-popup': (index, sender) => {
-      runtimeOf(sender).tabs.openBlockedPopup(index);
-    },
     'ui:set-overlay': async (overlay, sender) => ({
       snapshot: await runtimeOf(sender).tabs.setOverlay(overlay),
     }),
     'protocols:answer': ({ promptId, open }, sender) => {
       runtimeOf(sender).tabs.pageTools.answerExternalProtocol(promptId, open);
+    },
+  };
+}
+
+/**
+ * Abas abertas sem sair da aba ativa: o pop-up bloqueado (FEAT-009) e o Ctrl+clique ou clique do
+ * meio num favorito, no histórico ou na nova guia (FEAT-153). Sem espaço, falha com o limite.
+ */
+function backgroundTabHandlers(
+  runtimeOf: RuntimeOf,
+): Pick<IpcHandlers, 'tabs:open-blocked-popup' | 'tabs:open-in-background'> {
+  return {
+    'tabs:open-blocked-popup': (index, sender) => {
+      runtimeOf(sender).tabs.openBlockedPopup(index);
+    },
+    'tabs:open-in-background': (address, sender) => {
+      runtimeOf(sender).tabs.openInBackground(address);
     },
   };
 }
@@ -149,6 +162,7 @@ function newWindowHandlers(
 export function windowHandlers(runtimeOf: RuntimeOf, openPrivate: OpenPrivateWindow) {
   return {
     ...tabHandlers(runtimeOf),
+    ...backgroundTabHandlers(runtimeOf),
     ...readingHandlers(runtimeOf),
     ...downloadHandlers(runtimeOf),
     ...newWindowHandlers(openPrivate),

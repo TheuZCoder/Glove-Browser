@@ -71,6 +71,7 @@ const api: GloveAPI = {
   },
   tabs: {
     open: (address) => invoke(InvokeChannel.openTab, address),
+    openInBackground: (address) => invoke(InvokeChannel.openTabInBackground, address),
     activate: (tabId) => invoke(InvokeChannel.activateTab, tabId),
     close: (tabId) => invoke(InvokeChannel.closeTab, tabId),
     move: (tabId, toIndex) => invoke(InvokeChannel.moveTab, { tabId, toIndex }),

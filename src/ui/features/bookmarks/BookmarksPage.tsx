@@ -4,6 +4,7 @@ import { t } from '../../i18n';
 import { PageHead } from '../../shared/PageHead';
 import { useEscape } from '../../shared/use-escape';
 import { useFocusAfterRemoval } from '../../shared/use-focus-after-removal';
+import { useOpenInNewTab } from '../../shared/new-tab-click';
 import { useReturnFocus } from '../../shared/use-return-focus';
 import { BookmarkRow } from './BookmarkRow';
 import { BookmarksToolbar } from './BookmarksToolbar';
@@ -24,6 +25,7 @@ type BookmarksPageProps = {
 export function BookmarksPage({ onClose, onOpen, onError }: BookmarksPageProps) {
   const text = t.bookmarks;
   const model = useBookmarks(onError);
+  const openInNewTab = useOpenInNewTab(onError);
   const [creating, setCreating] = useState(false);
   const [renamingId, setRenamingId] = useState<number | null>(null);
   const [confirmingId, setConfirmingId] = useState<number | null>(null);
@@ -88,6 +90,7 @@ export function BookmarksPage({ onClose, onOpen, onError }: BookmarksPageProps) 
                 onRename={setRenamingId}
                 onConfirm={setConfirmingId}
                 onOpenUrl={onOpen}
+                onOpenInNewTab={openInNewTab}
                 onLeave={mark}
               />
             ))}

@@ -47,6 +47,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-NAV-41 | Duas abas lado a lado | S | 20 | Ctrl+clique numa segunda aba, ou o menu da aba, mostra as duas na mesma janela com uma divisória que se arrasta (ou pelas setas) entre 20% e 80%; a barra de endereço vale para a metade com foco; ativar outra aba, fechar uma das duas ou "Desfazer divisão" volta ao normal. Nenhum processo a mais (FEAT-123) |
 | RF-NAV-42 | Lista dos atalhos de teclado | S | 16 | Configurações → Geral → "Atalhos do teclado" lista, em quatro grupos, todo atalho do Glove com as teclas, lido da mesma tabela que o principal executa; a busca das configurações acha a lista pelo nome da ação ("zoom", "modo mini") (FEAT-146) |
 | RF-NAV-43 | Nova janela e reabrir janela fechada | S | 18 | Ctrl+N, ou "Nova janela" no menu da aba, abre uma janela normal; fechar uma janela normal guarda na memória as abas dela (as 5 últimas janelas); Ctrl+Shift+T numa janela normal sem aba fechada a reabre, e "Abas fechadas recentemente" a lista; privadas e Tor nunca entram; apagar o histórico as esquece (FEAT-148) |
+| RF-NAV-45 | Abrir em nova aba pelas listas | S | 16 | Nos favoritos, no histórico e nos sites da nova guia, Ctrl+clique (Cmd no macOS), clique do meio ou Ctrl+Enter no item focado abrem o endereço numa aba nova, sem trocar de aba nem fechar a lista; o clique normal continua abrindo na aba atual; a lista dos atalhos das configurações explica (FEAT-153) |
 
 ### ADB — Bloqueador de anúncios e rastreadores
 
