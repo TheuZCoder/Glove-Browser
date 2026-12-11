@@ -4,7 +4,17 @@ import type { LookalikeHost } from './browser-state';
  * O domínio da sugestão imita outro com letras de outro alfabeto (FEAT-100 §5.2); ausente quando
  * não imita. A página falsa visitada uma vez volta pelas sugestões com o título da verdadeira.
  */
-type SuggestedPage = { url: string; title: string; lookalike?: LookalikeHost };
+type SuggestedPage = {
+  url: string;
+  title: string;
+  lookalike?: LookalikeHost;
+  /**
+   * O domínio desta página que completa o texto digitado (`git` → `github.com`, FEAT-154). Vem
+   * só na primeira sugestão que serve, e nunca numa disfarçada: a barra o mostra com o resto
+   * selecionado.
+   */
+  completion?: string;
+};
 
 /** Sugestão da barra de endereço (FEAT-021, RF-DAT-04). Vem só dos dados deste computador. */
 export type AddressSuggestion =

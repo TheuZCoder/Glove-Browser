@@ -57,9 +57,12 @@ export const keyboardShortcuts = {
   /** FEAT-153: não é atalho de teclado, mas é aqui que se procura como abrir em nova aba. */
   newTabClick:
     'Nos favoritos, no histórico e nos sites da nova guia, Ctrl+clique ou clique do meio abre em nova aba sem sair da lista.',
+  /** FEAT-154: o completar da barra tem teclas próprias, que ninguém adivinha sozinho. */
+  addressCompletion:
+    'Na barra de endereço, o domínio de um site já visitado se completa enquanto você digita: Enter abre, seta para a direita aceita e continua digitando, Backspace apaga o completado para pesquisar só o que digitou.',
 };
 
 /** A busca das configurações acha a lista por qualquer ação: "zoom", "modo mini", "imprimir". */
-export const keyboardShortcutsKeywords = `atalhos teclado teclas ctrl alt shift clique do meio mouse nova aba ${Object.values(
+export const keyboardShortcutsKeywords = `atalhos teclado teclas ctrl alt shift clique do meio mouse nova aba completar endereço barra ${Object.values(
   labels,
 ).join(' ')}`;
