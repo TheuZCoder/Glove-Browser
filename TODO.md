@@ -373,6 +373,13 @@ Pedido do Matheus: o vídeo, principalmente do YouTube, flutuando num canto da t
 - [~] **P1** Modo mini: botão na barra e Ctrl+Shift+M, abre sozinho ao trocar de aba, minimizar ou ir para o jogo, vídeo incorporado e site que proíbe também flutuam, a aba do vídeo não congela (RF-NAV-40) · [FEAT-125](docs/spec/features/125-modo-mini.md)
 - [ ] **P3** Atalho global (funcionar com o jogo em primeiro plano, sem o Glove focado) · FEAT-125 §2
 
+## Fase 22 — Para quem joga (2026-12-11)
+
+Itens 1, 2 e 3 de [docs/PROPOSTAS-GAMERS.md](docs/PROPOSTAS-GAMERS.md), pedidos pelo Matheus ("Pode fazer"). Os itens 4 a 7 ficam para depois; o 5 depende de decisão dele.
+
+- [~] **P1** Jogos do navegador e na nuvem prendem o mouse e as teclas; Esc e trocar de aba soltam (RF-PRM-06) · [FEAT-149](docs/spec/features/149-mouse-preso-em-jogos.md)
+- [ ] **P3** Aviso "Pressione Esc para soltar o mouse" por cima da página · FEAT-149 §2
+
 ## Fora de escopo (até nova decisão)
 
 Contas e servidor de sincronização (a sincronização por arquivo cifrado, sem conta, entrou pelo ADR-0020), loja de extensões (D-12), mobile, IA, cripto, conteúdo patrocinado.
