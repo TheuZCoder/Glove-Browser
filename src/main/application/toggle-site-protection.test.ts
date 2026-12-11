@@ -1,3 +1,4 @@
+import { DEFAULT_VIRTUAL_GAMEPAD } from '../../contracts/virtual-gamepad';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_PREFERENCES, type Preferences } from '../domain/preferences';
 import { BlockerService } from './blocker-service';
@@ -59,7 +60,7 @@ describe('toggleSiteProtection', () => {
     await toggleSiteProtection(deps);
     expect(blocker.snapshot().exceptions).toEqual(['example.com']);
     expect(repository.save).toHaveBeenCalledWith({
-      version: 27,
+      version: 28,
       adblockEnabled: true,
       protectionExceptions: ['example.com'],
       filterUpdatesEnabled: true,
@@ -88,6 +89,8 @@ describe('toggleSiteProtection', () => {
       autoMiniPlayer: true,
       searchShortcuts: [],
       archiveIdleTabsAfter: null,
+      virtualGamepadSites: [],
+      virtualGamepad: DEFAULT_VIRTUAL_GAMEPAD,
     });
     expect(reloadActiveTab).toHaveBeenCalledOnce();
     expect(isExempt('https://shop.example.com/')).toBe(true);

@@ -19,6 +19,13 @@ import { PERMISSION_ANSWERS, PERMISSION_KINDS } from './permissions';
 import { MAX_PROXY_HOST_LENGTH, PROXY_KINDS } from './proxy';
 import { MAX_DOH_TEMPLATE_LENGTH, SECURE_DNS_PROVIDER_IDS } from './secure-dns';
 import { APPEARANCES, RESOURCE_PROFILES, SEARCH_ENGINE_IDS } from './settings';
+import {
+  GAMEPAD_CONTROLS,
+  GAMEPAD_INPUT_PATTERN,
+  MAX_SENSITIVITY,
+  MIN_SENSITIVITY,
+  type GamepadControl,
+} from './virtual-gamepad';
 
 const noInput = v.undefined();
 const tabId = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(Number.MAX_SAFE_INTEGER));
@@ -36,6 +43,24 @@ const bookmarkId = v.pipe(
 const bookmarkFolder = v.nullable(bookmarkId);
 const bookmarkTitle = v.pipe(v.string(), v.maxLength(MAX_BOOKMARK_TITLE_LENGTH));
 const addressInput = v.pipe(v.string(), v.maxLength(MAX_ADDRESS_LENGTH));
+/** Tecla ou botão do mouse; Esc nunca (é a saída do mouse preso). */
+const gamepadInput = v.nullable(v.pipe(v.string(), v.regex(GAMEPAD_INPUT_PATTERN)));
+/** Teclas repetidas não barram aqui: o principal deixa a repetida só no primeiro controle. */
+const virtualGamepadSettings = v.strictObject({
+  bindings: v.strictObject(
+    Object.fromEntries(GAMEPAD_CONTROLS.map((control) => [control, gamepadInput])) as Record<
+      GamepadControl,
+      typeof gamepadInput
+    >,
+  ),
+  sensitivity: v.pipe(
+    v.number(),
+    v.integer(),
+    v.minValue(MIN_SENSITIVITY),
+    v.maxValue(MAX_SENSITIVITY),
+  ),
+  invertY: v.boolean(),
+});
 
 type InputSchemas = {
   [C in InvokeChannelName]: v.GenericSchema<unknown, InvokeInput<C>>;
@@ -233,6 +258,9 @@ export const invokeInputSchemas = {
   'settings:remove-vault-site': site,
   'blocker:toggle-scripts': noInput,
   'settings:remove-scripts-off-site': site,
+  'blocker:toggle-virtual-gamepad': noInput,
+  'settings:remove-virtual-gamepad-site': site,
+  'settings:set-virtual-gamepad': virtualGamepadSettings,
   'insights:trackers': noInput,
   'insights:permission-diary': noInput,
   'settings:remove-cpu-exception': site,

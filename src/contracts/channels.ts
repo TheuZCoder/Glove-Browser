@@ -31,6 +31,7 @@ import type { PermissionAnswer, PermissionKind } from './permissions';
 import type { ProxySettings } from './proxy';
 import type { SecureDnsSettings } from './secure-dns';
 import type { Appearance, ResourceProfile, SearchEngineId } from './settings';
+import type { VirtualGamepadSettings } from './virtual-gamepad';
 
 /** Busca na página da aba ativa: o mesmo texto vai ao próximo (`forward`) ou anterior (FEAT-010). */
 export type FindInPageInput = { text: string; forward: boolean };
@@ -166,6 +167,9 @@ export const InvokeChannel = {
   removeVaultSite: 'settings:remove-vault-site',
   toggleScripts: 'blocker:toggle-scripts',
   removeScriptsOffSite: 'settings:remove-scripts-off-site',
+  toggleVirtualGamepad: 'blocker:toggle-virtual-gamepad',
+  removeVirtualGamepadSite: 'settings:remove-virtual-gamepad-site',
+  setVirtualGamepad: 'settings:set-virtual-gamepad',
   trackerReport: 'insights:trackers',
   permissionDiary: 'insights:permission-diary',
   forgetFingerprinter: 'settings:forget-fingerprinter',
@@ -328,6 +332,10 @@ export type InvokeContract = {
   /** Liga ou desliga o JavaScript no site da aba ativa (FEAT-093). */
   'blocker:toggle-scripts': { input: undefined; output: void };
   'settings:remove-scripts-off-site': { input: string; output: void };
+  /** Controle virtual de mouse e teclado (FEAT-152). */
+  'blocker:toggle-virtual-gamepad': { input: undefined; output: void };
+  'settings:remove-virtual-gamepad-site': { input: string; output: void };
+  'settings:set-virtual-gamepad': { input: VirtualGamepadSettings; output: void };
   'insights:trackers': { input: undefined; output: TrackerReport };
   /** Diário de permissões (FEAT-062). */
   'insights:permission-diary': { input: undefined; output: PermissionDiary };

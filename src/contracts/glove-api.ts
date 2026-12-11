@@ -1,3 +1,4 @@
+import type { VirtualGamepadSettings } from './virtual-gamepad';
 import type { SearchShortcut } from './search-shortcuts';
 import type { AboutInfo } from './about';
 import type { CustomFilters } from './custom-filters';
@@ -112,6 +113,8 @@ export type GloveAPI = {
     toggleVault: Command;
     /** JavaScript do site da aba ativa (FEAT-093). */
     toggleScripts: Command;
+    /** Controle virtual de mouse e teclado no site da aba ativa, e recarrega (FEAT-152). */
+    toggleVirtualGamepad: Command;
     /** Liga ou desliga a atualização automática das listas de filtros (FEAT-003). */
     setFilterUpdates(enabled: boolean): Promise<Result<void>>;
   };
@@ -181,6 +184,9 @@ export type GloveAPI = {
     forgetFingerprinter(site: string): Promise<Result<void>>;
     removeVaultSite(site: string): Promise<Result<void>>;
     removeScriptsOffSite(site: string): Promise<Result<void>>;
+    /** Teclas, sensibilidade e eixo do controle virtual (FEAT-152). */
+    setVirtualGamepad(settings: VirtualGamepadSettings): Promise<Result<void>>;
+    removeVirtualGamepadSite(site: string): Promise<Result<void>>;
   };
   /** Downloads da janela, pelo id da lista (FEAT-016). */
   downloads: {

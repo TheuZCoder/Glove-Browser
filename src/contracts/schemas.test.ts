@@ -2,6 +2,7 @@ import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 import type { InvokeChannelName } from './channels';
 import { invokeInputSchemas } from './schemas';
+import { DEFAULT_VIRTUAL_GAMEPAD } from './virtual-gamepad';
 
 describe('invokeInputSchemas', () => {
   it('aceita ids de aba inteiros e positivos', () => {
@@ -28,6 +29,18 @@ describe('invokeInputSchemas', () => {
     expect(v.is(schema, { tabId: 0, toIndex: 1 })).toBe(false);
     expect(v.is(schema, { tabId: 2, toIndex: 1.5 })).toBe(false);
     expect(v.is(schema, { tabId: 2, toIndex: 1, extra: true })).toBe(false);
+  });
+
+  it('settings:set-virtual-gamepad confere teclas e sensibilidade (FEAT-152, CA-11)', () => {
+    const schema = invokeInputSchemas['settings:set-virtual-gamepad'];
+    const good = DEFAULT_VIRTUAL_GAMEPAD;
+    expect(v.is(schema, good)).toBe(true);
+    expect(v.is(schema, { ...good, sensitivity: 0 })).toBe(false);
+    expect(v.is(schema, { ...good, sensitivity: 101 })).toBe(false);
+    expect(v.is(schema, { ...good, invertY: 'sim' })).toBe(false);
+    expect(v.is(schema, { ...good, bindings: { ...good.bindings, a: 'Escape' } })).toBe(false);
+    expect(v.is(schema, { ...good, bindings: { ...good.bindings, turbo: 'KeyT' } })).toBe(false);
+    expect(v.is(schema, { ...good, extra: 1 })).toBe(false);
   });
 
   it('aceita abrir aba sem endereço', () => {

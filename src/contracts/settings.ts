@@ -5,6 +5,7 @@ import type { ClearOnExitSettings } from './clear-on-exit';
 import type { ForgetSitesAfter } from './forgotten-sites';
 import type { ArchiveIdleTabsAfter } from './idle-tabs';
 import type { SecureDnsSettings } from './secure-dns';
+import type { VirtualGamepadSettings } from './virtual-gamepad';
 
 /** Buscadores oferecidos (RF-NAV-10, D-07). A ordem é a da tela de escolha. */
 export const SEARCH_ENGINES = {
@@ -97,6 +98,10 @@ export type SettingsState = {
   vaultSites: readonly string[];
   /** Sites com JavaScript desligado, em ordem alfabética (FEAT-093). */
   scriptsOffSites: readonly string[];
+  /** Sites com o controle virtual de mouse e teclado, em ordem alfabética (FEAT-152). */
+  virtualGamepadSites: readonly string[];
+  /** Teclas, sensibilidade e eixo do controle virtual (FEAT-152). */
+  virtualGamepad: VirtualGamepadSettings;
   /** Corretor ortográfico do sistema ligado (FEAT-099). */
   spellcheck: boolean;
   /** O sistema tem corretor próprio (Windows, macOS); no Linux a opção nem aparece. */
