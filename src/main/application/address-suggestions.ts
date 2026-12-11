@@ -5,6 +5,7 @@ import {
   type AddressSuggestion,
 } from '../../contracts/suggestions';
 import type { SearchShortcut } from '../../contracts/search-shortcuts';
+import { completionFor } from '../domain/address-completion';
 import { shortcutSearch } from '../domain/search-shortcuts';
 import { withLookalikeWarning } from './lookalike-warning';
 import type { BookmarkRepository, HistoryRepository } from './ports';
@@ -75,5 +76,26 @@ export function suggestAddresses(text: string, sources: SuggestionSources): Addr
     // Pede a mais para compensar os endereços que já vieram dos favoritos.
     add('history', sources.history?.suggest(query, MAX_SUGGESTIONS * 2) ?? []);
   }
-  return suggestions.map(markSuggestion);
+  return withInlineCompletion(query, suggestions.map(markSuggestion));
+}
+
+/**
+ * Marca na primeira sugestão que serve o domínio que completa o texto (FEAT-154). Na ordem da
+ * lista: aba aberta, favorito, página mais visitada. Endereço disfarçado (FEAT-100) nunca
+ * completa: seria levar a pessoa ao site falso com um Enter.
+ */
+function withInlineCompletion(
+  query: string,
+  suggestions: AddressSuggestion[],
+): AddressSuggestion[] {
+  for (const [index, suggestion] of suggestions.entries()) {
+    if (suggestion.source === 'shortcut') return suggestions;
+    if (suggestion.lookalike) continue;
+    const completion = completionFor(query, suggestion.url);
+    if (!completion) continue;
+    const marked = suggestions.slice();
+    marked[index] = { ...suggestion, completion };
+    return marked;
+  }
+  return suggestions;
 }
