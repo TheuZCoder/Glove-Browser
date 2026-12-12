@@ -1,8 +1,9 @@
-import { Ban, Download, FolderOpen, Pause, Play } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { Ban, Download, FolderOpen, Pause, Play, RotateCw } from 'lucide-react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { DownloadState } from '../../../contracts/downloads';
 import { t } from '../../i18n';
 import { PopoverHead, usePopover } from '../../shared/popover';
+import { focusWasLost } from '../../shared/use-focus-after-removal';
 import { formatBytes } from './format-bytes';
 
 type DownloadsProps = {
@@ -10,6 +11,8 @@ type DownloadsProps = {
   onPause: (id: number) => void;
   onResume: (id: number) => void;
   onCancel: (id: number) => void;
+  /** Baixa de novo o que falhou ou foi cancelado (FEAT-155). */
+  onRetry: (id: number) => void;
   onShowInFolder: (id: number) => void;
   onClear: () => void;
   /** Avisado quando a lista abre ou fecha, para a página sair da frente (BUG-001). */
@@ -35,6 +38,7 @@ export function Downloads(props: DownloadsProps) {
   const active = downloads.filter((item) => ACTIVE.has(item.state)).length;
 
   usePopover(isOpen, setOpen, onOpenChange);
+  const { listRef, onRetry } = useFocusAfterRetry(downloads, props.onRetry);
 
   if (downloads.length === 0) return null;
 
@@ -65,9 +69,9 @@ export function Downloads(props: DownloadsProps) {
               setOpen(false);
             }}
           />
-          <ul className="downloads-list">
+          <ul className="downloads-list" ref={listRef}>
             {downloads.map((item) => (
-              <DownloadRow key={item.id} item={item} {...props} />
+              <DownloadRow key={item.id} item={item} {...props} onRetry={onRetry} />
             ))}
           </ul>
           <div className="popover-foot downloads-foot">
@@ -81,8 +85,29 @@ export function Downloads(props: DownloadsProps) {
   );
 }
 
+/**
+ * Depois de "baixar de novo" (FEAT-155), o download novo toma o lugar da linha velha e o botão
+ * apertado some. O foco do teclado vai para o primeiro botão do download novo (pausar), em vez
+ * de cair no começo da janela. Só reage quando a lista muda; nada fica rodando.
+ */
+function useFocusAfterRetry(downloads: readonly DownloadState[], retry: (id: number) => void) {
+  const listRef = useRef<HTMLUListElement>(null);
+  const retried = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const id = retried.current;
+    if (id === null || downloads.some((item) => item.id === id)) return;
+    retried.current = null;
+    if (focusWasLost()) listRef.current?.querySelector<HTMLElement>('button')?.focus();
+  }, [downloads]);
+  const onRetry = (id: number) => {
+    retried.current = id;
+    retry(id);
+  };
+  return { listRef, onRetry };
+}
+
 function DownloadRow({ item, ...actions }: { item: DownloadState } & DownloadsProps) {
-  const { id, fileName, state, receivedBytes, totalBytes, canResume } = item;
+  const { id, fileName, state, receivedBytes, totalBytes, canResume, canRetry } = item;
   const percent =
     totalBytes > 0 ? Math.min(100, Math.round((receivedBytes / totalBytes) * 100)) : null;
   return (
@@ -134,6 +159,16 @@ function DownloadRow({ item, ...actions }: { item: DownloadState } & DownloadsPr
             }}
           >
             <Ban size={14} />
+          </IconAction>
+        )}
+        {canRetry && (
+          <IconAction
+            label={t.downloads.retry(fileName)}
+            onClick={() => {
+              actions.onRetry(id);
+            }}
+          >
+            <RotateCw size={14} />
           </IconAction>
         )}
         {state === 'completed' && (

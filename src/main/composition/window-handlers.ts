@@ -117,6 +117,7 @@ function downloadHandlers(
   | 'downloads:pause'
   | 'downloads:resume'
   | 'downloads:cancel'
+  | 'downloads:retry'
   | 'downloads:show-in-folder'
   | 'downloads:clear'
 > {
@@ -129,6 +130,9 @@ function downloadHandlers(
     },
     'downloads:cancel': (id, sender) => {
       runtimeOf(sender).downloads.cancel(id);
+    },
+    'downloads:retry': (id, sender) => {
+      runtimeOf(sender).downloads.retry(id);
     },
     'downloads:show-in-folder': (id, sender) => {
       runtimeOf(sender).downloads.showInFolder(id);

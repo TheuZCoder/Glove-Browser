@@ -192,6 +192,7 @@ export type GloveAPI = {
     pause(id: number): Promise<Result<void>>;
     resume(id: number): Promise<Result<void>>;
     cancel(id: number): Promise<Result<void>>;
+    retry(id: number): Promise<Result<void>>;
     showInFolder(id: number): Promise<Result<void>>;
     clear: Command;
   };

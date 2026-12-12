@@ -108,6 +108,7 @@ export const InvokeChannel = {
   pauseDownload: 'downloads:pause',
   resumeDownload: 'downloads:resume',
   cancelDownload: 'downloads:cancel',
+  retryDownload: 'downloads:retry',
   showDownloadInFolder: 'downloads:show-in-folder',
   clearDownloads: 'downloads:clear',
   searchHistory: 'history:search',
@@ -242,6 +243,8 @@ export type InvokeContract = {
   'downloads:pause': { input: number; output: void };
   'downloads:resume': { input: number; output: void };
   'downloads:cancel': { input: number; output: void };
+  /** Baixa de novo, do mesmo endereço, o que falhou ou foi cancelado (FEAT-155). */
+  'downloads:retry': { input: number; output: void };
   /** Mostra o arquivo na pasta; o Glove nunca abre o arquivo baixado. */
   'downloads:show-in-folder': { input: number; output: void };
   /** Tira da lista os downloads terminados; os arquivos ficam no disco. */
