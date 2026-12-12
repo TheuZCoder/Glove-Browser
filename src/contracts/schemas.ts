@@ -143,6 +143,7 @@ export const invokeInputSchemas = {
   'downloads:pause': downloadId,
   'downloads:resume': downloadId,
   'downloads:cancel': downloadId,
+  'downloads:retry': downloadId,
   'downloads:show-in-folder': downloadId,
   'downloads:clear': noInput,
   'history:search': v.strictObject({

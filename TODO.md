@@ -290,6 +290,7 @@ Uma melhoria pequena por tarde, com teste que trava a acessibilidade.
 - [~] **P2** Foco do teclado ao abrir e subir de pasta nos favoritos: entrar leva à primeira linha (ou ao aviso de pasta vazia), subir leva à pasta de onde se veio (RNF-A11Y-01) · [FEAT-143](docs/spec/features/143-foco-ao-abrir-pasta.md)
 - [~] **P2** Lista dos atalhos de teclado em Configurações → Geral, da mesma tabela que o principal executa; a busca acha pelo nome da ação ("zoom", "modo mini") (RF-NAV-42) · [FEAT-146](docs/spec/features/146-lista-de-atalhos.md)
 - [~] **P2** Ctrl+clique, clique do meio e Ctrl+Enter abrem em nova aba nos favoritos, no histórico e nos sites da nova guia, sem fechar a lista nem trocar de aba (RF-NAV-45) · [FEAT-153](docs/spec/features/153-abrir-em-nova-aba-com-clique.md)
+- [~] **P2** "Baixar de novo" na lista de downloads para o que foi cancelado ou falhou, sem voltar à página; o foco do teclado vai para o download novo (RF-DAT-12) · [FEAT-155](docs/spec/features/155-baixar-de-novo.md)
 
 ## Fase 17 — Propostas de melhorias (2026-11-28)
 

@@ -45,6 +45,7 @@ export const panels = {
     pause: (name: string) => `Pausar ${name}`,
     resume: (name: string) => `Continuar ${name}`,
     cancel: (name: string) => `Cancelar ${name}`,
+    retry: (name: string) => `Baixar ${name} de novo`,
     showInFolder: (name: string) => `Mostrar ${name} na pasta`,
     progressLabel: (name: string) => `Progresso de ${name}`,
     status: (

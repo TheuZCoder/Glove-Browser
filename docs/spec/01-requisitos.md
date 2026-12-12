@@ -158,6 +158,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-DAT-09 | Aviso de download disfarçado | S | 19 | Programa com extensão de documento antes (`fatura.pdf.exe`), nome com caractere que inverte a direção do texto ou programa vindo por HTTP pausa o download e pergunta, com o nome real; "Cancelar" é o padrão; o caractere de direção sai do nome salvo (FEAT-105) |
 | RF-DAT-10 | Backup cifrado | S | 19 | Exportar e importar favoritos, preferências e regras pessoais num arquivo `.glove` cifrado com senha (scrypt + AES-256-GCM); senha errada não muda nada; restaurar põe os favoritos numa pasta "Do backup" sem apagar os existentes; histórico e cookies ficam de fora (FEAT-111, ADR-0020) |
 | RF-DAT-11 | Pasta de sincronização | S | 19 | O usuário escolhe uma pasta que ele já sincroniza; o Glove grava nela o backup cifrado ao abrir e ao ganhar ou perder foco, e junta os favoritos item por item (o que um lado apaga sai do outro); configurações e regras vão inteiras; a chave fica no cofre de senhas do sistema; sem servidor nem conta (FEAT-112, ADR-0020) |
+| RF-DAT-12 | Baixar de novo | S | 16 | O download cancelado ou que falhou sem como continuar ganha "Baixar de novo" na lista: baixa o mesmo endereço (só http/https) pela sessão da janela, passando pelos avisos e bloqueios de sempre, e toma o lugar da linha velha; o foco do teclado vai para o download novo (FEAT-155) |
 
 ### UPD — Atualização e distribuição
 

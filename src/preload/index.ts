@@ -157,6 +157,7 @@ const api: GloveAPI = {
     pause: (id) => invoke(InvokeChannel.pauseDownload, id),
     resume: (id) => invoke(InvokeChannel.resumeDownload, id),
     cancel: (id) => invoke(InvokeChannel.cancelDownload, id),
+    retry: (id) => invoke(InvokeChannel.retryDownload, id),
     showInFolder: (id) => invoke(InvokeChannel.showDownloadInFolder, id),
     clear: () => invoke(InvokeChannel.clearDownloads),
   },

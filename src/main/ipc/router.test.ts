@@ -105,6 +105,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'downloads:pause': noop,
     'downloads:resume': noop,
     'downloads:cancel': noop,
+    'downloads:retry': noop,
     'downloads:show-in-folder': noop,
     'downloads:clear': noop,
     'tabs:navigate': vi.fn(() => Promise.resolve(undefined)),
