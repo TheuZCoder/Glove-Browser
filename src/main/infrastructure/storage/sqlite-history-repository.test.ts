@@ -90,6 +90,26 @@ describe('SqliteHistoryRepository', () => {
     expect(urls('nada disso')).toEqual([]);
   });
 
+  it('FEAT-156 CA-01/CA-02: filtra pelo site, com subdomínios, e junta com o texto', () => {
+    const history = open();
+    history.recordVisit('https://a.test/', NOW - 5);
+    history.recordVisit('https://www.a.test/gatos', NOW - 4);
+    history.recordVisit('https://docs.a.test/caes', NOW - 3);
+    history.recordVisit('https://b.test/?ir=https://a.test/', NOW - 2);
+    history.recordVisit('https://notaa.test/gatos', NOW - 1);
+
+    const urls = (query: string, site: string | null) =>
+      history.search({ query, before: null, site }).entries.map(({ url }) => url);
+    expect(urls('', 'a.test')).toEqual([
+      'https://docs.a.test/caes',
+      'https://www.a.test/gatos',
+      'https://a.test/',
+    ]);
+    expect(urls('gatos', 'a.test')).toEqual(['https://www.a.test/gatos']);
+    expect(urls('', 'c.test')).toEqual([]);
+    expect(urls('', null)).toHaveLength(5);
+  });
+
   it('pagina pelo horário da visita', () => {
     const history = open();
     for (let index = 0; index < HISTORY_PAGE_SIZE + 5; index++) {
