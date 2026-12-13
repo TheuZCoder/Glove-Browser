@@ -131,3 +131,31 @@
   flex: none;
   color: light-dark(#5b6378, #9aa3b8);
 }
+
+/* "Só *site*" (FEAT-156): a faixa do filtro, acima da lista. */
+.history-site-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 6px;
+}
+.history-site-name {
+  font-size: 13px;
+  font-weight: 650;
+  color: light-dark(#121521, #e9edfb);
+}
+.history-site-filter button {
+  color: light-dark(#161b29, #d5dbea);
+  background: light-dark(#d5d9e3, #323a4d);
+  border: 1px solid light-dark(#c5cad8, #47516a);
+  border-radius: 9px;
+  padding: 6px 11px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.history-site-filter button.danger {
+  color: light-dark(#1a1a1a, #fff);
+  background: #8c3443;
+  border-color: #b5485a;
+}

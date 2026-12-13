@@ -151,6 +151,7 @@ export const invokeInputSchemas = {
     before: v.nullable(
       v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(Number.MAX_SAFE_INTEGER)),
     ),
+    site: v.optional(v.nullable(site)),
   }),
   'history:remove': v.pipe(
     v.number(),

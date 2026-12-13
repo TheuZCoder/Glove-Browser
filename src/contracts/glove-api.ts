@@ -198,7 +198,12 @@ export type GloveAPI = {
   };
   history: {
     /** Busca no histórico local; `before` nulo começa da visita mais recente (FEAT-019). */
-    search(query: string, before: number | null): Promise<Result<HistorySearchResult>>;
+    /** `site` (FEAT-156): só as páginas desse site; `null` ou ausente, todas. */
+    search(
+      query: string,
+      before: number | null,
+      site?: string | null,
+    ): Promise<Result<HistorySearchResult>>;
     remove(id: number): Promise<Result<void>>;
     clear: Command;
     /** Os sites mais visitados nos últimos 30 dias, para a nova guia (FEAT-096). */
