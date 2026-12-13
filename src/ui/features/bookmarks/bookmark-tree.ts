@@ -46,3 +46,46 @@ export function childOnPathFrom(
 ): number | null {
   return pathTo(nodes, fromId).find((step) => step.parentId === parentId)?.id ?? null;
 }
+
+/** Quantos achados a busca mostra; acima disso, a pessoa refina o texto (FEAT-157). */
+export const MAX_BOOKMARK_MATCHES = 200;
+
+export type BookmarkMatch = {
+  node: BookmarkNode;
+  /** Onde o item mora ("Leitura / Artigos"); vazio na raiz. */
+  where: string;
+};
+
+/** Sem caixa e sem acento: "video" acha "Vídeos". */
+function folded(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR');
+}
+
+function matchesAll(node: BookmarkNode, words: readonly string[]): boolean {
+  const haystack = folded(`${node.title} ${node.url ?? ''}`);
+  return words.every((word) => haystack.includes(word));
+}
+
+/**
+ * Favoritos e pastas de toda a árvore cujo título ou endereço tem todas as palavras de `query`
+ * (FEAT-157). Pastas vêm antes, depois os favoritos, cada grupo em ordem de título. Texto vazio
+ * não acha nada: a página volta a mostrar a pasta aberta.
+ */
+export function searchBookmarks(nodes: readonly BookmarkNode[], query: string): BookmarkMatch[] {
+  const words = folded(query).split(/\s+/u).filter(Boolean);
+  if (words.length === 0) return [];
+  return nodes
+    .filter((node) => matchesAll(node, words))
+    .sort(
+      (a, b) =>
+        Number(a.kind === 'bookmark') - Number(b.kind === 'bookmark') ||
+        a.title.localeCompare(b.title, 'pt-BR'),
+    )
+    .slice(0, MAX_BOOKMARK_MATCHES)
+    .map((node) => ({
+      node,
+      where: pathTo(nodes, node.parentId)
+        .map((step) => step.title)
+        .join(' / '),
+    }));
+}

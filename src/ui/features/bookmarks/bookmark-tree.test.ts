@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { BookmarkNode } from '../../../contracts/bookmarks';
-import { childOnPathFrom, folderChoices, pathTo } from './bookmark-tree';
+import {
+  MAX_BOOKMARK_MATCHES,
+  childOnPathFrom,
+  folderChoices,
+  pathTo,
+  searchBookmarks,
+} from './bookmark-tree';
 
 const folder = (id: number, parentId: number | null, title: string): BookmarkNode => ({
   id,
@@ -55,5 +61,48 @@ describe('childOnPathFrom (FEAT-143)', () => {
     expect(childOnPathFrom(nodes, null, 1)).toBeNull();
     expect(childOnPathFrom(nodes, 1, 2)).toBeNull();
     expect(childOnPathFrom(nodes, 3, 1)).toBeNull();
+  });
+});
+
+describe('searchBookmarks (FEAT-157)', () => {
+  const bookmark = (id: number, parentId: number | null, title: string, url: string) =>
+    ({ id, parentId, kind: 'bookmark', title, url }) satisfies BookmarkNode;
+  const tree: BookmarkNode[] = [
+    ...nodes,
+    bookmark(5, 2, 'Vídeos de culinária', 'https://receitas.example/videos'),
+    bookmark(6, null, 'Banco', 'https://banco.example/'),
+    folder(7, 3, 'Vídeos do curso'),
+  ];
+  const found = (query: string) =>
+    searchBookmarks(tree, query).map(({ node, where }) => [node.title, where]);
+
+  it('acha em qualquer pasta e diz onde o item mora', () => {
+    expect(found('culinária')).toEqual([['Vídeos de culinária', 'Leitura / Artigos']]);
+    expect(found('banco')).toEqual([['Banco', '']]);
+  });
+
+  it('ignora caixa e acento e procura também no endereço', () => {
+    expect(found('VIDEO')).toEqual([
+      ['Vídeos do curso', 'Trabalho'],
+      ['Vídeos de culinária', 'Leitura / Artigos'],
+    ]);
+    expect(found('receitas.example')).toEqual([['Vídeos de culinária', 'Leitura / Artigos']]);
+  });
+
+  it('exige todas as palavras, em qualquer ordem', () => {
+    expect(found('culinaria videos')).toEqual([['Vídeos de culinária', 'Leitura / Artigos']]);
+    expect(found('culinaria banco')).toEqual([]);
+  });
+
+  it('texto vazio ou só espaços não acha nada', () => {
+    expect(found('')).toEqual([]);
+    expect(found('   ')).toEqual([]);
+  });
+
+  it('para no limite de achados', () => {
+    const many = Array.from({ length: MAX_BOOKMARK_MATCHES + 5 }, (_, index) =>
+      bookmark(100 + index, null, `Item ${String(index)}`, 'https://x.example/'),
+    );
+    expect(searchBookmarks(many, 'item')).toHaveLength(MAX_BOOKMARK_MATCHES);
   });
 });

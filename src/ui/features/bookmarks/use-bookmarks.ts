@@ -3,7 +3,10 @@ import type { BookmarkNode, BookmarkSource } from '../../../contracts/bookmarks'
 import type { GloveError, Result } from '../../../contracts/result';
 import { t } from '../../i18n';
 import { useGloveCall } from '../../shared/use-command';
-import { pathTo } from './bookmark-tree';
+import { pathTo, searchBookmarks } from './bookmark-tree';
+
+/** Uma linha da lista: `where` só nos achados da busca (FEAT-157). */
+export type BookmarkListRow = { node: BookmarkNode; where?: string };
 
 /**
  * A árvore de favoritos e as ações sobre ela (FEAT-020, FEAT-036). A árvore é pedida ao principal
@@ -37,6 +40,8 @@ export function useBookmarks(onError: (error: GloveError) => void) {
   const all = useMemo(() => nodes ?? [], [nodes]);
   // A pasta aberta pode ter sido apagada: volta para a raiz.
   const currentId = folderId !== null && all.some((node) => node.id === folderId) ? folderId : null;
+  const listed = useListedRows(all, currentId);
+  const { setQuery } = listed;
 
   /** Faz a mudança no principal e, se deu certo, lê a árvore de novo. */
   const change = async (request: Promise<Result<void>>) => {
@@ -57,11 +62,15 @@ export function useBookmarks(onError: (error: GloveError) => void) {
     isLoaded: nodes !== null,
     all,
     currentId,
-    children: all.filter((node) => node.parentId === currentId),
+    ...listed,
     path: pathTo(all, currentId),
     status,
     sources,
-    openFolder: setFolderId,
+    /** Abrir uma pasta (também a de um achado da busca) mostra o que há nela, sem a busca. */
+    openFolder: (id: number | null) => {
+      setQuery('');
+      setFolderId(id);
+    },
     change,
     async importFile() {
       const result = await call(bookmarks.import());
@@ -84,6 +93,21 @@ export function useBookmarks(onError: (error: GloveError) => void) {
       if (result?.exported) setStatus(text.exported);
     },
   };
+}
+
+/**
+ * O que a lista mostra: a pasta aberta ou, com texto na busca, os achados de todas as pastas
+ * (FEAT-157). A busca é feita na árvore que a página já tem; nada vai ao principal.
+ */
+function useListedRows(all: readonly BookmarkNode[], currentId: number | null) {
+  const [query, setQuery] = useState('');
+  const matches = useMemo(() => searchBookmarks(all, query), [all, query]);
+  const isSearching = query.trim() !== '';
+  const children = all.filter((node) => node.parentId === currentId);
+  const rows: readonly BookmarkListRow[] = isSearching
+    ? matches
+    : children.map((node) => ({ node }));
+  return { query, setQuery, isSearching, matches, children, rows };
 }
 
 export type BookmarksModel = ReturnType<typeof useBookmarks>;

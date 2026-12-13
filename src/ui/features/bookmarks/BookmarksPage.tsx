@@ -7,6 +7,7 @@ import { useFocusAfterRemoval } from '../../shared/use-focus-after-removal';
 import { useOpenInNewTab } from '../../shared/new-tab-click';
 import { useReturnFocus } from '../../shared/use-return-focus';
 import { BookmarkRow } from './BookmarkRow';
+import { BookmarksSearchBox, BookmarksSearchNote } from './BookmarksSearch';
 import { BookmarksToolbar } from './BookmarksToolbar';
 import { TitleForm } from './TitleForm';
 import { useBookmarks } from './use-bookmarks';
@@ -30,7 +31,7 @@ export function BookmarksPage({ onClose, onOpen, onError }: BookmarksPageProps) 
   const [renamingId, setRenamingId] = useState<number | null>(null);
   const [confirmingId, setConfirmingId] = useState<number | null>(null);
   useEscape(onClose);
-  const { all, children, currentId, path } = model;
+  const { all, children, currentId, path, isSearching, rows } = model;
   // FEAT-140: o foco fica na lista quando uma linha sai e volta a "Nova pasta" quando o campo fecha.
   // `all` só muda quando a árvore é lida de novo, depois da mudança feita no principal.
   const { containerRef, mark } = useFocusAfterRemoval<HTMLElement>(all);
@@ -48,10 +49,13 @@ export function BookmarksPage({ onClose, onOpen, onError }: BookmarksPageProps) 
           onClose={onClose}
         />
         <p className="history-note">{text.note}</p>
+        <BookmarksSearchBox model={model} />
         <BookmarksToolbar
           model={model}
           newFolderRef={newFolderRef}
           onNewFolder={() => {
+            // A pasta nova nasce na pasta aberta: a busca sai para mostrar onde ela entrou.
+            model.setQuery('');
             setCreating(true);
           }}
         />
@@ -59,7 +63,11 @@ export function BookmarksPage({ onClose, onOpen, onError }: BookmarksPageProps) 
           {model.status}
         </p>
 
-        <section ref={containerRef} aria-label={path.at(-1)?.title ?? text.root}>
+        <section
+          ref={containerRef}
+          aria-label={isSearching ? text.searchResults : (path.at(-1)?.title ?? text.root)}
+        >
+          <BookmarksSearchNote model={model} />
           {creating && (
             <TitleForm
               label={text.newFolderName}
@@ -74,16 +82,17 @@ export function BookmarksPage({ onClose, onOpen, onError }: BookmarksPageProps) 
               }}
             />
           )}
-          {model.isLoaded && children.length === 0 && !creating && (
+          {model.isLoaded && !isSearching && children.length === 0 && !creating && (
             <p className="settings-empty" tabIndex={-1} data-empty-focus>
               {text.empty}
             </p>
           )}
           <ul className="settings-list history-list bookmarks-list">
-            {children.map((node) => (
+            {rows.map(({ node, where }) => (
               <BookmarkRow
                 key={node.id}
                 node={node}
+                where={where}
                 model={model}
                 renamingId={renamingId}
                 confirmingId={confirmingId}

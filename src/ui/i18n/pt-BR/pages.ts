@@ -127,6 +127,16 @@ export const pages = {
     confirmRemoveFolder: (title: string) => `Apagar a pasta ${title} e tudo o que há nela?`,
     confirmRemove: 'Apagar',
     up: 'Voltar à pasta de cima',
+    searchLabel: 'Buscar nos favoritos',
+    searchPlaceholder: 'Buscar por nome ou endereço, em todas as pastas',
+    noResults: 'Nenhum favorito encontrado. Tente outra palavra ou parte do endereço.',
+    found: (count: number, hasMore: boolean) => {
+      if (count === 0) return 'Nenhum favorito encontrado';
+      if (hasMore) return `Mais de ${String(count)} encontrados; digite mais para refinar`;
+      return count === 1 ? '1 encontrado' : `${String(count)} encontrados`;
+    },
+    where: (folder: string) => (folder === '' ? 'em Favoritos' : `em ${folder}`),
+    searchResults: 'Resultados da busca nos favoritos',
   },
   newTabPage: {
     engineChoice: {

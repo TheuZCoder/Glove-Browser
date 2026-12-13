@@ -164,6 +164,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-DAT-11 | Pasta de sincronização | S | 19 | O usuário escolhe uma pasta que ele já sincroniza; o Glove grava nela o backup cifrado ao abrir e ao ganhar ou perder foco, e junta os favoritos item por item (o que um lado apaga sai do outro); configurações e regras vão inteiras; a chave fica no cofre de senhas do sistema; sem servidor nem conta (FEAT-112, ADR-0020) |
 | RF-DAT-12 | Baixar de novo | S | 16 | O download cancelado ou que falhou sem como continuar ganha "Baixar de novo" na lista: baixa o mesmo endereço (só http/https) pela sessão da janela, passando pelos avisos e bloqueios de sempre, e toma o lugar da linha velha; o foco do teclado vai para o download novo (FEAT-155) |
 | RF-DAT-13 | Histórico de um site | S | 18 | Cada página web do histórico tem "Mostrar só o histórico de *site*" (domínio registrável, com subdomínios; a busca vale dentro dele) e, com o filtro, "Apagar o histórico de *site*" com confirmação, pelo mesmo caminho do "Limpar dados" por site (FEAT-156) |
+| RF-DAT-14 | Busca nos favoritos | S | 16 | Campo na página de favoritos acha favoritos e pastas de todas as pastas pelo nome ou endereço (sem caixa nem acento, todas as palavras); cada achado diz a pasta onde mora e pode ser aberto, movido, renomeado ou apagado ali; Esc limpa a busca; até 200 achados (FEAT-157) |
 
 ### UPD — Atualização e distribuição
 
