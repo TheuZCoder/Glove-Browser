@@ -221,3 +221,18 @@
   font-size: 12px;
   font-weight: 650;
 }
+
+/* Modo jogo (FEAT-151): ligado, o botão diz "Jogando", para o usuário lembrar de desligar. */
+.game-mode-button.active {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  padding: 3px 9px;
+  color: light-dark(#10291a, #dcf5e3);
+  background: light-dark(#d6eadb, #173a24);
+  border: 1px solid #3f8a57;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 650;
+}

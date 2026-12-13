@@ -4,6 +4,7 @@ import {
   ArrowRight,
   BookMarked,
   EyeOff,
+  Gamepad2,
   Globe,
   History,
   Home,
@@ -49,6 +50,8 @@ type ToolbarProps = {
   /** Modo tela compartilhada (FEAT-061). */
   presenting: boolean;
   onTogglePresenting: () => void;
+  gameMode: boolean;
+  onToggleGameMode: () => void;
   /** Barra de busca na página, quando aberta (FEAT-010). */
   findBar: ReactNode;
   /** Conteúdo à direita da barra de endereço (painel de proteção). */
@@ -172,6 +175,17 @@ export function Toolbar(props: ToolbarProps) {
       >
         <MonitorUp size={18} aria-hidden="true" />
         {props.presenting && <span>{text.presentingOn}</span>}
+      </button>
+      <button
+        type="button"
+        className={props.gameMode ? 'icon-button game-mode-button active' : 'icon-button'}
+        title={text.gameModeShortcut}
+        aria-label={text.gameMode}
+        aria-pressed={props.gameMode}
+        onClick={props.onToggleGameMode}
+      >
+        <Gamepad2 size={18} aria-hidden="true" />
+        {props.gameMode && <span>{text.gameModeOn}</span>}
       </button>
       <ToolButton
         title={text.privateWindowShortcut}

@@ -35,6 +35,7 @@ const api: GloveAPI = {
   browser: {
     getState: () => invoke(InvokeChannel.getState),
     togglePresenting: () => invoke(InvokeChannel.togglePresenting),
+    toggleGameMode: () => invoke(InvokeChannel.toggleGameMode),
     onStateChanged: (callback) =>
       subscribe(EventChannel.stateChanged, (state) => {
         // O principal é a única origem deste evento e publica sempre um BrowserState.

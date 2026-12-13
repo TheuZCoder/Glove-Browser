@@ -50,6 +50,7 @@ export type BrowserCommandDependencies = {
   openTabSearch: () => void;
   /** Liga ou desliga o modo tela compartilhada, em todas as janelas (FEAT-061). */
   togglePresenting: () => void;
+  toggleGameMode: () => void;
 };
 
 type Action = (dependencies: BrowserCommandDependencies) => void;
@@ -162,6 +163,9 @@ const ACTIONS: Record<BrowserCommand, Action> = {
   },
   'toggle-presenting': (d) => {
     d.togglePresenting();
+  },
+  'toggle-game-mode': (d) => {
+    d.toggleGameMode();
   },
   'reload-ignoring-cache': ({ tabs }) => {
     tabs.reload(true);

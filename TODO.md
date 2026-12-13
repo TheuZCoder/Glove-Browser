@@ -385,6 +385,8 @@ Itens 1, 2 e 3 de [docs/PROPOSTAS-GAMERS.md](docs/PROPOSTAS-GAMERS.md), pedidos 
 - [~] **P1** Jogos do navegador e na nuvem prendem o mouse e as teclas; Esc e trocar de aba soltam (RF-PRM-06) · [FEAT-149](docs/spec/features/149-mouse-preso-em-jogos.md)
 - [ ] **P3** Aviso "Pressione Esc para soltar o mouse" por cima da página · FEAT-149 §2
 - [~] **P1** No Windows, com um jogo ou outro programa na frente, as páginas do Glove ficam com prioridade baixa; som e chamadas ficam normais (RF-RES-24) · [FEAT-150](docs/spec/features/150-prioridade-baixa-sem-foco.md)
+- [~] **P1** Modo jogo: botão e Alt+Shift+G congelam na hora as abas de fundo, aplicam as regras do Economia, pausam os downloads e adiam as atualizações; som e chamadas seguem (RF-RES-25) · [FEAT-151](docs/spec/features/151-modo-jogo.md)
+- [ ] **P3** Modo jogo ligar sozinho quando um jogo abre em tela cheia (spike: API nativa do Windows) · FEAT-151 §2
 
 ## Fora de escopo (até nova decisão)
 
