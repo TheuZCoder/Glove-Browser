@@ -9,6 +9,7 @@ import { withLookalikeWarning } from '../application/lookalike-warning';
 import {
   TOP_SITES_LIMIT,
   TOP_SITES_WINDOW_MS,
+  type HistoryEntry,
   type HistorySearchInput,
   type HistorySearchResult,
 } from '../../contracts/history';
@@ -140,12 +141,20 @@ export function knownOriginsOf(
   return [...origins];
 }
 
-/** Uma página do histórico, com o aviso de disfarce nos domínios que imitam outro (FEAT-100). */
+/**
+ * Uma página do histórico, com o aviso de disfarce nos domínios que imitam outro (FEAT-100) e o
+ * site de cada página web, para "Mais deste site" (FEAT-156).
+ */
 function searchHistory(
   history: Pick<SqliteHistoryRepository, 'search'> | null,
   input: HistorySearchInput,
 ): HistorySearchResult {
   if (!history) return { entries: [], hasMore: false };
   const { entries, hasMore } = history.search(input);
-  return { entries: entries.map(withLookalikeWarning), hasMore };
+  return { entries: entries.map((entry) => withSite(withLookalikeWarning(entry))), hasMore };
+}
+
+function withSite(entry: HistoryEntry): HistoryEntry {
+  const site = siteOf(entry.url);
+  return site === null ? entry : { ...entry, site };
 }

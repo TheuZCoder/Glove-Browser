@@ -162,6 +162,8 @@ export type BrowserState = {
   settings: SettingsState;
   /** Modo tela compartilhada (FEAT-061): vale em todas as janelas ao mesmo tempo. */
   presenting: boolean;
+  /** Modo jogo (FEAT-151): vale em todas as janelas ao mesmo tempo, só na memória. */
+  gameMode: boolean;
   /** Tela dividida (FEAT-123): as abas da esquerda e da direita e a proporção da esquerda. */
   split: SplitState | null;
 };

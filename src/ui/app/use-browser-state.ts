@@ -23,6 +23,7 @@ const INITIAL_STATE: BrowserState = {
   proxied: false,
   tor: null,
   presenting: false,
+  gameMode: false,
   split: null,
   settings: {
     searchEngine: null,

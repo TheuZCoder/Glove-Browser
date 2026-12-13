@@ -97,7 +97,7 @@ export class SqliteHistoryRepository implements HistoryRepository {
     this.write((statements) => statements.title.run(title, url));
   }
 
-  search({ query, before }: HistorySearchInput): HistorySearchResult {
+  search({ query, before, site = null }: HistorySearchInput): HistorySearchResult {
     const database = this.database;
     if (!database) return { entries: [], hasMore: false };
     const match = matchAll(query);
@@ -106,6 +106,11 @@ export class SqliteHistoryRepository implements HistoryRepository {
     if (before !== null) {
       conditions.push('last_visit < ?');
       parameters.push(before);
+    }
+    // FEAT-156: a mesma regra de site do "Limpar dados" (FEAT-023); só roda com o filtro ligado.
+    if (site !== null) {
+      conditions.push('glove_site(url) = ?');
+      parameters.push(site);
     }
     const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
     try {

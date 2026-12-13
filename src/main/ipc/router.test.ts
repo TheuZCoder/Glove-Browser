@@ -36,6 +36,7 @@ const STATE: BrowserState = {
   proxied: false,
   tor: null,
   presenting: false,
+  gameMode: false,
   split: null,
   settings: {
     searchEngine: null,
@@ -82,6 +83,7 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
   const handlers: IpcHandlers = {
     'browser:get-state': () => STATE,
     'browser:toggle-presenting': noop,
+    'browser:toggle-game-mode': noop,
     'tabs:open': vi.fn(noop),
     'tabs:open-in-background': vi.fn(noop),
     'address:show-menu': noop,
@@ -275,6 +277,11 @@ describe('registerIpcRouter', () => {
       { query: 'gatos', before: -1 },
       { query: 'gatos' },
       { query: 'gatos', before: null, limit: 5000 },
+      // FEAT-156: o site vai como o principal guarda, minúsculo e sem esquema.
+      { query: '', before: null, site: 'https://a.test/' },
+      { query: '', before: null, site: 'A.test' },
+      { query: '', before: null, site: 'a'.repeat(254) },
+      { query: '', before: null, site: 5 },
     ]) {
       await expect(invoke('history:search', TRUSTED, payload)).resolves.toMatchObject({
         ok: false,
@@ -287,6 +294,12 @@ describe('registerIpcRouter', () => {
     ).resolves.toMatchObject({
       ok: true,
     });
+    await expect(
+      invoke('history:search', TRUSTED, { query: '', before: null, site: 'a.test' }),
+    ).resolves.toMatchObject({ ok: true });
+    await expect(
+      invoke('history:search', TRUSTED, { query: '', before: null, site: null }),
+    ).resolves.toMatchObject({ ok: true });
   });
 
   it('valida os pedidos dos favoritos (FEAT-020)', async () => {

@@ -26,10 +26,11 @@ import { createSiteData } from './composition/site-data';
 import { openStorage } from './composition/storage';
 import { createSync } from './composition/sync';
 import { appHandlers } from './composition/app-handlers';
-import { registerIpcRouter, type IpcSender } from './ipc/router';
+import { registerIpcRouter } from './ipc/router';
 import { bookmarkHandlers, toggleActiveBookmark } from './composition/bookmark-handlers';
 import { createBrowsingSessions } from './composition/browsing-sessions';
 import { isTrustedUiSender, type BrowserRuntime, type WindowOptions } from './composition/runtime';
+import { runtimeLookup } from './composition/runtime-lookup';
 import { browserSnapshot } from './composition/browser-snapshot';
 import { handleKeyInput } from './composition/key-input';
 import { createTabManager, type TabManagerSources } from './composition/tab-manager-factory';
@@ -108,6 +109,7 @@ const torService = createTorService({ connections, publish: publishState, logger
 
 const updates = createUpdates({
   enabled: () => preferences.autoUpdate,
+  postponed: () => resources.gameMode.isOn(),
   publish: () => {
     publishState();
   },
@@ -130,6 +132,7 @@ const { contentBlocker, blocker, customFilters, dangerousSites, scheduleFilterUp
     logger,
     publishState,
     filterUpdatesEnabled: () => preferences.filterUpdatesEnabled,
+    postponeChecks: () => resources.gameMode.isOn(),
     recordBlocked: (contentsId, category, site) =>
       [...runtimes.values()].some(({ tabs }) => tabs.recordBlocked(contentsId, category, site)),
     sighted: insights.trackers.sighted,
@@ -152,11 +155,7 @@ function openPrivate({ tor }: { tor: boolean }): void {
   openBrowserWindow('private', undefined, { tor });
 }
 
-function runtimeOf(sender: IpcSender): BrowserRuntime {
-  const runtime = runtimes.get(sender.id);
-  if (!runtime) throw new Error('A janela do navegador não está aberta.');
-  return runtime;
-}
+const runtimeOf = runtimeLookup(runtimes);
 
 function onKeyInput(runtime: BrowserRuntime, input: KeyInput): boolean {
   return handleKeyInput(runtime, input, {
@@ -165,6 +164,7 @@ function onKeyInput(runtime: BrowserRuntime, input: KeyInput): boolean {
       toggleActiveBookmark(tabs, { bookmarks, publish: publishState });
     },
     togglePresenting: presenting.toggle,
+    toggleGameMode: resources.gameMode.toggle,
     saveTabs: savedTabs.saveAndShow,
     reopenClosedWindow: normalWindows.reopenFrom,
   });
@@ -179,6 +179,7 @@ function snapshot(runtime: BrowserRuntime): BrowserState {
     preferences: () => preferences,
     startupPreferences: () => startupPreferences,
     presenting: presenting.isOn,
+    gameMode: resources.gameMode.isOn,
     batterySaving: resources.batterySaving,
   });
 }
@@ -305,6 +306,7 @@ const resources = createResourceGuards({
   store: preferencesStore,
   publish: publishState,
   runtimeOf,
+  inCall: (contentsId) => permissions.mediaCaptureOf(contentsId).length > 0,
   logger,
 });
 
@@ -411,7 +413,7 @@ async function start(): Promise<void> {
   startupPreferences = preferences;
   hardenApp(app, { ...preferences, menu: Menu });
   await app.whenReady();
-  resources.startPowerWatch();
+  resources.startSystemWatch();
   appearance.apply(preferences.appearance);
   // Antes da primeira janela: nenhum nome pode ser resolvido fora da escolha do usuário.
   // No DNS do sistema não há nada a configurar: é o que o Electron já faz.

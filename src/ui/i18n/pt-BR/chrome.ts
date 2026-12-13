@@ -62,6 +62,10 @@ export const chrome = {
     presentingShortcut:
       'Modo tela compartilhada (Alt+Shift+P): esconde as outras abas, as sugestões, o histórico e os downloads',
     presentingOn: 'Apresentando',
+    gameMode: 'Modo jogo',
+    gameModeShortcut:
+      'Modo jogo (Alt+Shift+G): congela as abas de fundo, usa as regras do Economia e pausa os downloads enquanto você joga',
+    gameModeOn: 'Jogando',
     torWindow: 'Nova janela Tor',
     settings: 'Configurações',
     history: 'Histórico',

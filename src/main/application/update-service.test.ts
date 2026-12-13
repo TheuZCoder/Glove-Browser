@@ -12,12 +12,13 @@ function setup(enabled = true) {
       emit = listener;
     },
   };
-  const state = { enabled };
+  const state = { enabled, postponed: false };
   const onChange = vi.fn();
   const logger = { warn: vi.fn(), error: vi.fn() };
   const service = new UpdateService({
     updater,
     enabled: () => state.enabled,
+    postponed: () => state.postponed,
     onChange,
     logger,
     firstDelayMs: 60_000,
@@ -53,6 +54,18 @@ describe('UpdateService', () => {
     expect(updater.check).toHaveBeenCalledOnce();
     await vi.advanceTimersByTimeAsync(HOUR);
     expect(updater.check).toHaveBeenCalledTimes(2);
+  });
+
+  it('no modo jogo, a checagem vencida espera e acontece depois da partida (FEAT-151)', async () => {
+    const { service, updater, state } = setup();
+    state.postponed = true;
+    service.start();
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(updater.check).not.toHaveBeenCalled();
+    expect(service.status).toBe('idle');
+    state.postponed = false;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(updater.check).toHaveBeenCalledOnce();
   });
 
   it('desligado, não confere nada e mostra "off" (CA-02)', async () => {

@@ -84,6 +84,13 @@ export const pages = {
     confirmClear: 'Apagar tudo',
     confirmClearQuestion: 'Apagar todas as páginas do histórico? Não dá para desfazer.',
     cancel: 'Cancelar',
+    moreFromSite: (site: string) => `Mostrar só o histórico de ${site}`,
+    onlySite: (site: string) => `Só ${site}`,
+    showAll: 'Mostrar tudo',
+    clearSite: (site: string) => `Apagar o histórico de ${site}`,
+    confirmClearSiteQuestion: (site: string) =>
+      `Apagar todas as páginas de ${site} do histórico? Não dá para desfazer.`,
+    confirmClearSite: 'Apagar',
   },
   bookmarks: {
     title: 'Favoritos',

@@ -331,6 +331,7 @@ Uma função nova e pequena por noite, pela rotina das 18:43. Numeração: FEAT-
 - [ ] **P3** Reabrir a janela com o histórico de voltar e avançar de cada aba e o mesmo tamanho e posição · FEAT-148 §2
 - [~] **P2** Completar o domínio na barra enquanto se digita (`git` → `github.com`, resto selecionado; Enter abre, → aceita, Backspace apaga); disfarçado nunca completa; `site.com:8080` digitado deixa de dar erro (RF-NAV-46) · [FEAT-154](docs/spec/features/154-completar-endereco-na-barra.md)
 - [ ] **P3** Completar também o caminho (`github.com/glo` → `github.com/glove`) quando o domínio já está inteiro · FEAT-154 §2
+- [~] **P2** Histórico de um site: "Mostrar só o histórico de *site*" em cada linha (com subdomínios) e "Apagar o histórico de *site*" com confirmação (RF-DAT-13) · [FEAT-156](docs/spec/features/156-historico-de-um-site.md)
 
 ---
 
@@ -383,6 +384,9 @@ Itens 1, 2 e 3 de [docs/PROPOSTAS-GAMERS.md](docs/PROPOSTAS-GAMERS.md), pedidos 
 
 - [~] **P1** Jogos do navegador e na nuvem prendem o mouse e as teclas; Esc e trocar de aba soltam (RF-PRM-06) · [FEAT-149](docs/spec/features/149-mouse-preso-em-jogos.md)
 - [ ] **P3** Aviso "Pressione Esc para soltar o mouse" por cima da página · FEAT-149 §2
+- [~] **P1** No Windows, com um jogo ou outro programa na frente, as páginas do Glove ficam com prioridade baixa; som e chamadas ficam normais (RF-RES-24) · [FEAT-150](docs/spec/features/150-prioridade-baixa-sem-foco.md)
+- [~] **P1** Modo jogo: botão e Alt+Shift+G congelam na hora as abas de fundo, aplicam as regras do Economia, pausam os downloads e adiam as atualizações; som e chamadas seguem (RF-RES-25) · [FEAT-151](docs/spec/features/151-modo-jogo.md)
+- [ ] **P3** Modo jogo ligar sozinho quando um jogo abre em tela cheia (spike: API nativa do Windows) · FEAT-151 §2
 - [~] **P2** Controle virtual: jogos na nuvem que só aceitam controle (Xbox Cloud Gaming) com mouse e teclado, opt-in por site, teclas e sensibilidade nas configurações (RF-NAV-44) · [FEAT-152](docs/spec/features/152-controle-virtual.md)
 - [ ] **P3** Perfis de teclas por jogo, roda do mouse como botão · FEAT-152 §2
 

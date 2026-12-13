@@ -35,6 +35,7 @@ const api: GloveAPI = {
   browser: {
     getState: () => invoke(InvokeChannel.getState),
     togglePresenting: () => invoke(InvokeChannel.togglePresenting),
+    toggleGameMode: () => invoke(InvokeChannel.toggleGameMode),
     onStateChanged: (callback) =>
       subscribe(EventChannel.stateChanged, (state) => {
         // O principal é a única origem deste evento e publica sempre um BrowserState.
@@ -165,7 +166,8 @@ const api: GloveAPI = {
     clear: () => invoke(InvokeChannel.clearDownloads),
   },
   history: {
-    search: (query, before) => invoke(InvokeChannel.searchHistory, { query, before }),
+    search: (query, before, site = null) =>
+      invoke(InvokeChannel.searchHistory, { query, before, site }),
     remove: (id) => invoke(InvokeChannel.removeHistoryEntry, id),
     topSites: () => invoke(InvokeChannel.topSites, undefined),
     hideTopSite: (site) => invoke(InvokeChannel.hideTopSite, site),

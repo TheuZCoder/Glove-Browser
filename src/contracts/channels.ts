@@ -59,6 +59,7 @@ export type PermissionRevokeInput = { site: string; kind: PermissionKind };
 export const InvokeChannel = {
   getState: 'browser:get-state',
   togglePresenting: 'browser:toggle-presenting',
+  toggleGameMode: 'browser:toggle-game-mode',
   openTab: 'tabs:open',
   openTabInBackground: 'tabs:open-in-background',
   activateTab: 'tabs:activate',
@@ -187,6 +188,7 @@ export type MoveTabInput = { tabId: number; toIndex: number };
 export type InvokeContract = {
   'browser:get-state': { input: undefined; output: BrowserState };
   'browser:toggle-presenting': { input: undefined; output: void };
+  'browser:toggle-game-mode': { input: undefined; output: void };
   'tabs:open': { input: string | undefined; output: void };
   /** Ctrl+clique ou clique do meio num favorito, no histórico ou na nova guia (FEAT-153). */
   'tabs:open-in-background': { input: string; output: void };

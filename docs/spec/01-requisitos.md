@@ -144,6 +144,8 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-RES-21 | Incorporados só ao clicar | M | 20 | Vídeo, post, mapa ou comentários de YouTube, Vimeo, TikTok, X, Instagram, Facebook, Google Maps e Disqus dentro de outra página não carregam: um retângulo do mesmo tamanho com "Carregar vídeo do YouTube" carrega só aquele; vale onde a proteção vale (FEAT-121) |
 | RF-RES-22 | Vídeo pela placa de vídeo | M | 20 | Fora do perfil Desempenho, as famílias de vídeo (AV1, VP9, H.264) que o computador decodificaria no processador "não tocam" para a página quando outra vai para a placa; o site escolhe essa outra (FEAT-122) |
 | RF-RES-23 | Guardar sozinho as abas paradas | C | 20 | Opção em "Ao abrir" (Nunca, padrão · 7 dias · 30 dias): com "Reabrir as abas" ligado, as abas restauradas que não foram para a frente nesse prazo vão para "Abas guardadas" em vez de voltar para a barra; a da frente e as fixadas sempre voltam; conferido só ao abrir, sem relógio residente (FEAT-135) |
+| RF-RES-24 | Prioridade baixa com o Glove fora da frente | S | 22 | No Windows, com outro programa na frente, os processos das páginas ficam "abaixo do normal" e voltam ao normal com o Glove na frente; aba com som ou em chamada fica normal; nada no Desempenho (FEAT-150) |
+| RF-RES-25 | Modo jogo | S | 22 | Botão e Alt+Shift+G, em todas as janelas e só na memória: congela na hora as abas de fundo (exceções do RF-RES-02 e notificações), aplica as regras do Economia em qualquer perfil, pausa os downloads em andamento e continua ao desligar, adia as checagens de atualização e das listas; o botão diz "Jogando" (FEAT-151) |
 
 ### DAT — Dados do usuário
 
@@ -161,6 +163,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-DAT-10 | Backup cifrado | S | 19 | Exportar e importar favoritos, preferências e regras pessoais num arquivo `.glove` cifrado com senha (scrypt + AES-256-GCM); senha errada não muda nada; restaurar põe os favoritos numa pasta "Do backup" sem apagar os existentes; histórico e cookies ficam de fora (FEAT-111, ADR-0020) |
 | RF-DAT-11 | Pasta de sincronização | S | 19 | O usuário escolhe uma pasta que ele já sincroniza; o Glove grava nela o backup cifrado ao abrir e ao ganhar ou perder foco, e junta os favoritos item por item (o que um lado apaga sai do outro); configurações e regras vão inteiras; a chave fica no cofre de senhas do sistema; sem servidor nem conta (FEAT-112, ADR-0020) |
 | RF-DAT-12 | Baixar de novo | S | 16 | O download cancelado ou que falhou sem como continuar ganha "Baixar de novo" na lista: baixa o mesmo endereço (só http/https) pela sessão da janela, passando pelos avisos e bloqueios de sempre, e toma o lugar da linha velha; o foco do teclado vai para o download novo (FEAT-155) |
+| RF-DAT-13 | Histórico de um site | S | 18 | Cada página web do histórico tem "Mostrar só o histórico de *site*" (domínio registrável, com subdomínios; a busca vale dentro dele) e, com o filtro, "Apagar o histórico de *site*" com confirmação, pelo mesmo caminho do "Limpar dados" por site (FEAT-156) |
 
 ### UPD — Atualização e distribuição
 

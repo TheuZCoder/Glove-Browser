@@ -40,6 +40,8 @@ export type GloveAPI = {
     getState(): Promise<Result<BrowserState>>;
     /** Liga ou desliga o modo tela compartilhada (FEAT-061). */
     togglePresenting: Command;
+    /** Liga ou desliga o modo jogo (FEAT-151). */
+    toggleGameMode: Command;
     onStateChanged(callback: (state: BrowserState) => void): Unsubscribe;
     onFocusAddress(callback: () => void): Unsubscribe;
     /** Ctrl+F: a UI abre ou foca a barra de busca na página (FEAT-010). */
@@ -204,7 +206,12 @@ export type GloveAPI = {
   };
   history: {
     /** Busca no histórico local; `before` nulo começa da visita mais recente (FEAT-019). */
-    search(query: string, before: number | null): Promise<Result<HistorySearchResult>>;
+    /** `site` (FEAT-156): só as páginas desse site; `null` ou ausente, todas. */
+    search(
+      query: string,
+      before: number | null,
+      site?: string | null,
+    ): Promise<Result<HistorySearchResult>>;
     remove(id: number): Promise<Result<void>>;
     clear: Command;
     /** Os sites mais visitados nos últimos 30 dias, para a nova guia (FEAT-096). */
