@@ -289,6 +289,8 @@ Uma melhoria pequena por tarde, com teste que trava a acessibilidade.
 - [~] **P2** Foco do teclado continua nos favoritos: apagar, mover e confirmar mantêm o lugar na lista; a confirmação de apagar pasta abre em "Cancelar"; fechar o campo de nome devolve o foco a quem o abriu (RNF-A11Y-01) · [FEAT-140](docs/spec/features/140-foco-nos-favoritos.md)
 - [~] **P2** Foco do teclado ao abrir e subir de pasta nos favoritos: entrar leva à primeira linha (ou ao aviso de pasta vazia), subir leva à pasta de onde se veio (RNF-A11Y-01) · [FEAT-143](docs/spec/features/143-foco-ao-abrir-pasta.md)
 - [~] **P2** Lista dos atalhos de teclado em Configurações → Geral, da mesma tabela que o principal executa; a busca acha pelo nome da ação ("zoom", "modo mini") (RF-NAV-42) · [FEAT-146](docs/spec/features/146-lista-de-atalhos.md)
+- [~] **P2** Ctrl+clique, clique do meio e Ctrl+Enter abrem em nova aba nos favoritos, no histórico e nos sites da nova guia, sem fechar a lista nem trocar de aba (RF-NAV-45) · [FEAT-153](docs/spec/features/153-abrir-em-nova-aba-com-clique.md)
+- [~] **P2** "Baixar de novo" na lista de downloads para o que foi cancelado ou falhou, sem voltar à página; o foco do teclado vai para o download novo (RF-DAT-12) · [FEAT-155](docs/spec/features/155-baixar-de-novo.md)
 
 ## Fase 17 — Propostas de melhorias (2026-11-28)
 
@@ -327,6 +329,8 @@ Uma função nova e pequena por noite, pela rotina das 18:43. Numeração: FEAT-
 - [~] **P2** "Abas fechadas recentemente" no menu da aba: as 10 últimas fechadas da janela, pelo título, e reabre uma específica sem trazer as outras (RF-NAV-06) · [FEAT-147](docs/spec/features/147-abas-fechadas-recentemente.md)
 - [~] **P2** Nova janela normal (Ctrl+N e menu da aba) e reabrir a janela normal fechada: Ctrl+Shift+T sem aba fechada e "Abas fechadas recentemente" (RF-NAV-43) · [FEAT-148](docs/spec/features/148-nova-janela-e-reabrir-janela.md)
 - [ ] **P3** Reabrir a janela com o histórico de voltar e avançar de cada aba e o mesmo tamanho e posição · FEAT-148 §2
+- [~] **P2** Completar o domínio na barra enquanto se digita (`git` → `github.com`, resto selecionado; Enter abre, → aceita, Backspace apaga); disfarçado nunca completa; `site.com:8080` digitado deixa de dar erro (RF-NAV-46) · [FEAT-154](docs/spec/features/154-completar-endereco-na-barra.md)
+- [ ] **P3** Completar também o caminho (`github.com/glo` → `github.com/glove`) quando o domínio já está inteiro · FEAT-154 §2
 
 ---
 
@@ -377,6 +381,8 @@ Pedido do Matheus: o vídeo, principalmente do YouTube, flutuando num canto da t
 
 Itens 1, 2 e 3 de [docs/PROPOSTAS-GAMERS.md](docs/PROPOSTAS-GAMERS.md), pedidos pelo Matheus ("Pode fazer"). Os itens 4 a 7 ficam para depois; o 5 depende de decisão dele.
 
+- [~] **P1** Jogos do navegador e na nuvem prendem o mouse e as teclas; Esc e trocar de aba soltam (RF-PRM-06) · [FEAT-149](docs/spec/features/149-mouse-preso-em-jogos.md)
+- [ ] **P3** Aviso "Pressione Esc para soltar o mouse" por cima da página · FEAT-149 §2
 - [~] **P1** No Windows, com um jogo ou outro programa na frente, as páginas do Glove ficam com prioridade baixa; som e chamadas ficam normais (RF-RES-24) · [FEAT-150](docs/spec/features/150-prioridade-baixa-sem-foco.md)
 
 ## Fora de escopo (até nova decisão)

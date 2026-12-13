@@ -160,3 +160,30 @@ test('CA-06: a janela privada tem a própria lista', async ({ glove: { app, ui }
   await openPanel(ui);
   await expect(row(ui, 'relatorio (1).pdf')).toHaveCount(0);
 });
+
+test('FEAT-155 CA-01/CA-03: cancelado é baixado de novo pelo teclado, no lugar da linha velha', async ({
+  glove: { ui },
+}) => {
+  await navigate(ui, filesUrl('/lento'));
+  const cancelled = row(ui, 'grande.bin');
+  await cancelled.getByRole('button', { name: 'Cancelar grande.bin' }).click();
+  await expect(cancelled).toContainText('Cancelado');
+  // Pelo teclado: o botão recebe o foco e o Enter aperta.
+  await cancelled.getByRole('button', { name: 'Baixar grande.bin de novo' }).focus();
+  await ui.keyboard.press('Enter');
+  const again = row(ui, 'grande.bin');
+  await expect(again.getByRole('progressbar')).toBeVisible();
+  await expect(panel(ui).getByRole('listitem')).toHaveCount(1);
+  // O botão apertado saiu com a linha velha; o foco foi para o download novo (pausar), não
+  // caiu no começo da janela.
+  await expect(again.getByRole('button', { name: 'Pausar grande.bin' })).toBeFocused();
+  for (const release of releases.splice(0)) release();
+  await expect(again).toContainText('Concluído', { timeout: 15_000 });
+  await expect.poll(() => readdirSync(downloadsDir)).toEqual(['grande.bin']);
+});
+
+test('FEAT-155 CA-04: o que concluiu não oferece baixar de novo', async ({ glove: { ui } }) => {
+  await navigate(ui, filesUrl('/relatorio'));
+  await expect(row(ui, 'relatorio.pdf')).toContainText('Concluído');
+  await expect(row(ui, 'relatorio.pdf').getByRole('button', { name: /de novo$/ })).toHaveCount(0);
+});
