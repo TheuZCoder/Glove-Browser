@@ -305,6 +305,7 @@ const resources = createResourceGuards({
   store: preferencesStore,
   publish: publishState,
   runtimeOf,
+  inCall: (contentsId) => permissions.mediaCaptureOf(contentsId).length > 0,
   logger,
 });
 
@@ -411,7 +412,7 @@ async function start(): Promise<void> {
   startupPreferences = preferences;
   hardenApp(app, { ...preferences, menu: Menu });
   await app.whenReady();
-  resources.startPowerWatch();
+  resources.startSystemWatch();
   appearance.apply(preferences.appearance);
   // Antes da primeira janela: nenhum nome pode ser resolvido fora da escolha do usuário.
   // No DNS do sistema não há nada a configurar: é o que o Electron já faz.
