@@ -18,6 +18,8 @@ const REMOVE = 'remove';
 type BookmarkRowProps = {
   node: BookmarkNode;
   model: BookmarksModel;
+  /** Na busca (FEAT-157), a pasta onde o item mora; fora dela, `undefined`. */
+  where?: string | undefined;
   /** A linha sendo renomeada e a pasta pedindo confirmação para apagar: uma de cada por vez. */
   renamingId: number | null;
   confirmingId: number | null;
@@ -33,7 +35,7 @@ type BookmarkRowProps = {
 /** Um favorito ou uma pasta da pasta aberta, com mover, renomear e apagar. */
 export function BookmarkRow(props: BookmarkRowProps) {
   const { node, model, renamingId, confirmingId, onRename, onConfirm, onOpenUrl, onLeave } = props;
-  const { onOpenInNewTab } = props;
+  const { onOpenInNewTab, where } = props;
   const text = t.bookmarks;
   const isRenaming = renamingId === node.id;
   const isConfirming = confirmingId === node.id;
@@ -62,6 +64,7 @@ export function BookmarkRow(props: BookmarkRowProps) {
       ) : (
         <BookmarkEntry
           node={node}
+          where={where}
           onOpen={() => {
             if (node.kind === 'folder') model.openFolder(node.id);
             else if (node.url) onOpenUrl(node.url);
@@ -122,7 +125,9 @@ type RowActionsProps = Pick<
 function RowActions(props: RowActionsProps) {
   const { node, model, onRename, onConfirm, onLeave, renameRef, removeRef } = props;
   const text = t.bookmarks;
-  const { all, currentId } = model;
+  // A pasta do próprio item: na busca (FEAT-157) ele pode morar em qualquer uma.
+  const { all } = model;
+  const currentId = node.parentId;
   return (
     <span className="bookmarks-actions">
       <select
@@ -182,10 +187,12 @@ function RowActions(props: RowActionsProps) {
 
 function BookmarkEntry({
   node,
+  where,
   onOpen,
   onOpenInNewTab,
 }: {
   node: BookmarkNode;
+  where: string | undefined;
   onOpen: () => void;
   onOpenInNewTab: () => void;
 }) {
@@ -202,6 +209,7 @@ function BookmarkEntry({
         <span className="history-title">
           <Folder size={15} aria-hidden="true" /> {node.title}
         </span>
+        <BookmarkWhere where={where} />
       </button>
     );
   }
@@ -223,6 +231,13 @@ function BookmarkEntry({
       ) : (
         <small>{node.url ? hostOf(node.url) : ''}</small>
       )}
+      <BookmarkWhere where={where} />
     </button>
   );
+}
+
+/** "em Leitura / Artigos", só nos achados da busca (FEAT-157). */
+function BookmarkWhere({ where }: { where: string | undefined }) {
+  if (where === undefined) return null;
+  return <small className="bookmarks-where">{t.bookmarks.where(where)}</small>;
 }
