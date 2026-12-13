@@ -239,13 +239,34 @@ describe('TabManager', () => {
     const { manager, surface } = setup();
     manager.open('example.com');
     const view = surface.view(0);
-    manager.goBack();
-    expect(view.goBack).not.toHaveBeenCalled();
+    manager.goBy(-1);
+    expect(view.goToOffset).not.toHaveBeenCalled();
     view.history = { back: true, forward: true };
-    manager.goBack();
-    manager.goForward();
-    expect(view.goBack).toHaveBeenCalledOnce();
-    expect(view.goForward).toHaveBeenCalledOnce();
+    manager.goBy(-1);
+    manager.goBy(1);
+    expect(view.goToOffset.mock.calls).toEqual([[-1], [1]]);
+  });
+
+  it('FEAT-158 CA-03: pula várias páginas de uma vez e devolve a lista da aba ativa', () => {
+    const { manager, surface } = setup();
+    manager.open('example.com');
+    const view = surface.view(0);
+    const pages = [1, 2, 3].map((n) => ({
+      url: `https://a.test/${String(n)}`,
+      title: `P${String(n)}`,
+    }));
+    view.pages = { pages, index: 2 };
+    expect(manager.activeHistory()).toEqual({ pages, index: 2 });
+    manager.goBy(0);
+    expect(view.goToOffset).not.toHaveBeenCalled();
+    view.history = { back: true, forward: false };
+    manager.goBy(-2);
+    expect(view.goToOffset).toHaveBeenCalledWith(-2);
+  });
+
+  it('FEAT-158: sem aba com página, não há lista', () => {
+    const { manager } = setup();
+    expect(manager.activeHistory()).toBeNull();
   });
 
   it('destroyAll encerra todas as views', () => {

@@ -43,10 +43,10 @@ function tabHandlers(
     },
     'tabs:navigate': (address, sender) => runtimeOf(sender).tabs.navigate(address),
     'tabs:back': (_input, sender) => {
-      runtimeOf(sender).tabs.goBack();
+      runtimeOf(sender).tabs.goBy(-1);
     },
     'tabs:forward': (_input, sender) => {
-      runtimeOf(sender).tabs.goForward();
+      runtimeOf(sender).tabs.goBy(1);
     },
     'tabs:reload': (_input, sender) => {
       runtimeOf(sender).tabs.reload();

@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import type { TabFossil } from '../../contracts/fossil';
+import type { PageHistoryList } from '../domain/page-menu/history-menu';
 import type {
   Logger,
   PopupContents,
@@ -30,8 +31,9 @@ export class FakeTabView implements TabView {
   readonly reload = vi.fn();
   readonly recover = vi.fn();
   readonly stop = vi.fn();
-  readonly goBack = vi.fn();
-  readonly goForward = vi.fn();
+  readonly goToOffset = vi.fn();
+  /** As páginas de voltar e avançar (FEAT-158); `history` decide se dá para ir. */
+  pages: PageHistoryList = { pages: [], index: -1 };
   readonly find = vi.fn();
   readonly stopFind = vi.fn();
   readonly setZoomFactor = vi.fn();
@@ -66,6 +68,12 @@ export class FakeTabView implements TabView {
 
   canGoBack(): boolean {
     return this.history.back;
+  }
+  canGoToOffset(offset: number): boolean {
+    return offset < 0 ? this.history.back : this.history.forward;
+  }
+  historyList(): PageHistoryList {
+    return this.pages;
   }
   canGoForward(): boolean {
     return this.history.forward;

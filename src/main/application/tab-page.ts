@@ -153,13 +153,15 @@ export function restoreNetwork(tab: TabRecord): void {
   liveView(tab)?.setNetworkCut(false);
 }
 
-/** Volta (`-1`) ou avança (`1`) no histórico da aba, com a rede de volta. `false` se não há para onde. */
-export function goInHistory(tab: TabRecord | undefined, step: 1 | -1): boolean {
+/**
+ * Pula `offset` páginas no histórico da aba (negativo volta, positivo avança; FEAT-158), com a
+ * rede de volta. `false` se não há para onde.
+ */
+export function goInHistory(tab: TabRecord | undefined, offset: number): boolean {
   const view = tab?.view;
-  if (!tab || !view || !(step < 0 ? view.canGoBack() : view.canGoForward())) return false;
+  if (!tab || !view || offset === 0 || !view.canGoToOffset(offset)) return false;
   restoreNetwork(tab);
-  if (step < 0) view.goBack();
-  else view.goForward();
+  view.goToOffset(offset);
   return true;
 }
 

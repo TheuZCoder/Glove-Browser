@@ -98,6 +98,9 @@ function navigationActions(run: ReturnType<typeof useCommand>, tabs: GloveAPI['t
     onForward: () => {
       run(tabs.goForward());
     },
+    onShowHistoryList: (direction: 'back' | 'forward') => {
+      run(tabs.showHistoryMenu(direction));
+    },
     onReload: () => {
       run(tabs.reload());
     },

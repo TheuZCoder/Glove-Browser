@@ -1,15 +1,17 @@
 import type { ContextMenuParams, WebContents } from 'electron';
+import { EventChannel } from '../../contracts/channels';
 import { openLinkInTor } from '../application/tor-links';
 import { FALLBACK_SEARCH_ENGINE, SEARCH_ENGINES } from '../../contracts/settings';
 import { searchFor } from '../domain/navigation';
 import type { Preferences } from '../domain/preferences';
 import { showAddressMenu } from '../infrastructure/electron/field-menu';
+import { showHistoryMenu } from '../infrastructure/electron/history-menu';
 import { showLinkMenu } from '../infrastructure/electron/link-menu';
 import { showPageMenu } from '../infrastructure/electron/page-menu';
 import type { IpcHandlers, IpcSender } from '../ipc/router';
 import { hideElement, type HideElementDeps } from './hide-element';
 import { capturable } from './page-capture';
-import { bringToFront, type BrowserRuntime } from './runtime';
+import { bringToFront, showInUi, type BrowserRuntime } from './runtime';
 
 export type PageMenuSources = {
   preferences: () => Preferences;
@@ -118,12 +120,12 @@ function pasteAndGo({ tabs }: BrowserRuntime, text: string, sources: PageMenuSou
 /**
  * Os menus pedidos pela UI da janela: o de um favorito ou de uma entrada do histórico (FEAT-141),
  * que abre o link nesta janela, na privada ou na Tor, ou copia o endereço; e o da barra de
- * endereço, com "Colar e ir" (FEAT-144).
+ * endereço, com "Colar e ir" (FEAT-144); e a lista de páginas do Voltar e do Avançar (FEAT-158).
  */
 export function menuHandlers(
   runtimeOf: (sender: IpcSender) => BrowserRuntime,
   sources: PageMenuSources,
-): Pick<IpcHandlers, 'links:show-menu' | 'address:show-menu'> {
+): Pick<IpcHandlers, 'links:show-menu' | 'address:show-menu' | 'tabs:show-history-menu'> {
   return {
     'links:show-menu': (url, sender) => {
       const runtime = runtimeOf(sender);
@@ -133,6 +135,18 @@ export function menuHandlers(
       const runtime = runtimeOf(sender);
       return showAddressMenu(runtime.window, field, (text) => {
         pasteAndGo(runtime, text, sources);
+      });
+    },
+    'tabs:show-history-menu': (direction, sender) => {
+      const runtime = runtimeOf(sender);
+      const { tabs } = runtime;
+      showHistoryMenu(runtime.window, tabs.activeHistory(), direction, {
+        goBy: (offset) => {
+          tabs.goBy(offset);
+        },
+        openHistory: () => {
+          showInUi(runtime, EventChannel.openHistory);
+        },
       });
     },
   };

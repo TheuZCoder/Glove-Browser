@@ -15,6 +15,7 @@ import type {
   TabViewEvents,
 } from '../../application/ports';
 import type { KeyInput } from '../../domain/shortcuts';
+import type { PageHistoryList } from '../../domain/page-menu/history-menu';
 import { guardPage, type PopupWindowOptions } from './tab-guards';
 import { tabWebPreferences } from './web-preferences';
 import { capturePageFossil } from './page-fossil';
@@ -99,11 +100,17 @@ class ElectronTabView implements TabView {
   stop(): void {
     this.contents.stop();
   }
-  goBack(): void {
-    this.contents.navigationHistory.goBack();
+  goToOffset(offset: number): void {
+    this.contents.navigationHistory.goToOffset(offset);
   }
-  goForward(): void {
-    this.contents.navigationHistory.goForward();
+  canGoToOffset(offset: number): boolean {
+    return this.contents.navigationHistory.canGoToOffset(offset);
+  }
+  historyList(): PageHistoryList {
+    if (this.contents.isDestroyed()) return { pages: [], index: -1 };
+    const { navigationHistory } = this.contents;
+    const pages = navigationHistory.getAllEntries().map(({ url, title }) => ({ url, title }));
+    return { pages, index: navigationHistory.getActiveIndex() };
   }
   canGoBack(): boolean {
     return this.contents.navigationHistory.canGoBack();

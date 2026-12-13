@@ -7,8 +7,7 @@ export type BrowserCommandDependencies = {
     | 'open'
     | 'closeActive'
     | 'reload'
-    | 'goBack'
-    | 'goForward'
+    | 'goBy'
     | 'activateNext'
     | 'moveActive'
     | 'reopenClosed'
@@ -101,10 +100,10 @@ const ACTIONS: Record<BrowserCommand, Action> = {
     tabs.reload();
   },
   'go-back': ({ tabs }) => {
-    tabs.goBack();
+    tabs.goBy(-1);
   },
   'go-forward': ({ tabs }) => {
-    tabs.goForward();
+    tabs.goBy(1);
   },
   'find-in-page': (d) => {
     d.openFindBar();

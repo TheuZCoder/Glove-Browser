@@ -49,9 +49,9 @@ export const chrome = {
     onionLocationTitle:
       'Este site tem um endereço .onion: abrir por ele, sem passar por um nó de saída do Tor',
     back: 'Voltar',
-    backShortcut: 'Voltar (Alt+←)',
+    backShortcut: 'Voltar (Alt+←). Segure ou use o botão direito para ver a lista',
     forward: 'Avançar',
-    forwardShortcut: 'Avançar (Alt+→)',
+    forwardShortcut: 'Avançar (Alt+→). Segure ou use o botão direito para ver a lista',
     reload: 'Recarregar',
     reloadShortcut: 'Atualizar (Ctrl+R ou F5; Ctrl+Shift+R sem o cache)',
     stop: 'Parar carregamento',

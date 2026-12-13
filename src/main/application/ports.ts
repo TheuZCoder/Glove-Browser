@@ -5,6 +5,7 @@ import type { TrackerSighting } from '../../contracts/trackers';
 import type { MiniPlayerState } from '../../contracts/mini-player';
 import type { PermissionUse } from '../../contracts/permission-diary';
 import type { ImportedBookmark } from '../domain/bookmarks/netscape-html';
+import type { PageHistoryList } from '../domain/page-menu/history-menu';
 import type { HistorySearchInput, HistorySearchResult } from '../../contracts/history';
 import type { Preferences } from '../domain/preferences';
 import type { SavedWindow } from '../domain/session/saved-session';
@@ -91,10 +92,13 @@ export type TabView = {
   /** Recarrega a página num processo novo, encerrando o travado se preciso (FEAT-044). */
   recover(): void;
   stop(): void;
-  goBack(): void;
-  goForward(): void;
+  /** Pula `offset` páginas no histórico da aba: negativo volta, positivo avança (FEAT-158). */
+  goToOffset(offset: number): void;
+  canGoToOffset(offset: number): boolean;
   canGoBack(): boolean;
   canGoForward(): boolean;
+  /** As páginas de voltar e avançar e a posição da aberta, para a lista dos botões (FEAT-158). */
+  historyList(): PageHistoryList;
   currentUrl(): string;
   isDestroyed(): boolean;
   destroy(): void;
