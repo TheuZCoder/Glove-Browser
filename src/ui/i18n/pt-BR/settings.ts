@@ -4,6 +4,7 @@ import type { SyncProblem } from '../../../contracts/sync';
 import type { Appearance, ResourceProfile, UpdateStatus } from '../../../contracts/settings';
 import type { SettingsGroupId, SettingsSectionId } from '../../features/settings/settings-catalog';
 import { keyboardShortcuts, keyboardShortcutsKeywords } from './keyboard-shortcuts';
+import { virtualGamepad } from './virtual-gamepad';
 
 const momentFormat = new Intl.DateTimeFormat('pt-BR', {
   day: '2-digit',
@@ -55,6 +56,7 @@ export const settings = {
       downloads: 'baixar arquivos pasta salvar onde',
       sync: 'sincronizar sincronização pasta syncthing onedrive google drive dois computadores favoritos',
       keyboardShortcuts: keyboardShortcutsKeywords,
+      virtualGamepad: virtualGamepad.keywords,
       backup:
         'backup cópia exportar importar restaurar senha trocar de computador favoritos configurações',
       privacy:
@@ -73,6 +75,7 @@ export const settings = {
     } satisfies Record<SettingsSectionId, string>,
     search: { title: 'Buscador' },
     keyboardShortcuts,
+    virtualGamepad,
     searchShortcuts: {
       title: 'Atalhos de busca',
       hint: 'Na barra, a palavra, um espaço e o termo buscam direto no site: "w gato" busca "gato" na Wikipédia, sem passar pelo buscador.',

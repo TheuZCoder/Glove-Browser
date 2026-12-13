@@ -32,8 +32,13 @@ import {
   isArchiveIdleTabsAfter,
   type ArchiveIdleTabsAfter,
 } from '../../contracts/idle-tabs';
+import {
+  DEFAULT_VIRTUAL_GAMEPAD,
+  type VirtualGamepadSettings,
+} from '../../contracts/virtual-gamepad';
+import { normalizeVirtualGamepad } from './virtual-gamepad/virtual-gamepad';
 
-export const PREFERENCES_VERSION = 27;
+export const PREFERENCES_VERSION = 28;
 
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
@@ -92,6 +97,10 @@ export type Preferences = {
   searchShortcuts: readonly SearchShortcut[];
   /** Ao abrir, abas restauradas paradas há tantos dias vão para a lista; `null` desligado (FEAT-135). Desde a versão 27. */
   archiveIdleTabsAfter: ArchiveIdleTabsAfter;
+  /** Sites com o controle virtual de mouse e teclado (FEAT-152). Desde a versão 28. */
+  virtualGamepadSites: SiteExceptions;
+  /** Teclas, sensibilidade e eixo do controle virtual (FEAT-152). Desde a versão 28. */
+  virtualGamepad: VirtualGamepadSettings;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -124,6 +133,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   autoMiniPlayer: true,
   searchShortcuts: [],
   archiveIdleTabsAfter: DEFAULT_ARCHIVE_IDLE_TABS_AFTER,
+  virtualGamepadSites: [],
+  virtualGamepad: DEFAULT_VIRTUAL_GAMEPAD,
 };
 
 export type ParsedPreferences =
@@ -213,6 +224,11 @@ const FIELDS: { [K in FieldKey]: Field<Preferences[K]> } = {
     since: 27,
     read: (value) => (isArchiveIdleTabsAfter(value) ? value : REJECT),
   },
+  virtualGamepadSites: {
+    since: 28,
+    read: (value) => (Array.isArray(value) ? normalizeExceptions(value) : REJECT),
+  },
+  virtualGamepad: { since: 28, read: normalizeVirtualGamepad },
 };
 
 const FIELD_KEYS = Object.keys(FIELDS) as FieldKey[];

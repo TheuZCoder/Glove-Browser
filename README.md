@@ -67,6 +67,7 @@ O Glove nasceu de quatro pilares. Cada decisão do projeto passa por eles.
 - **Links de fora em quarentena:** o link vindo do e-mail ou do chat abre primeiro numa janela privada.
 - **Modo tela compartilhada** (`Alt+Shift+P`): esconde abas, sugestões, histórico e downloads durante uma reunião.
 - **Diário de permissões:** quando cada site usou câmera, microfone e as outras permissões, e por quanto tempo.
+- **Controle virtual:** jogos na nuvem que só aceitam controle (como o Xbox Cloud Gaming) funcionam com mouse e teclado, só nos sites que você ligar, com teclas e sensibilidade ajustáveis.
 
 **Navegação**
 - Abas com reordenação, reabrir aba fechada, restaurar sessão e buscar na página. A aba que toca som mostra um alto-falante, e um clique (ou `Ctrl+M`) a silencia. Vídeo e áudio com som só começam depois de um clique na página.

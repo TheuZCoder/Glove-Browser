@@ -19,6 +19,7 @@ export type SettingsSectionId =
   | 'startup'
   | 'downloads'
   | 'keyboardShortcuts'
+  | 'virtualGamepad'
   | 'backup'
   | 'sync'
   | 'privacy'
@@ -41,6 +42,7 @@ export const SETTINGS_GROUPS: Readonly<Record<SettingsGroupId, readonly Settings
     'startup',
     'downloads',
     'keyboardShortcuts',
+    'virtualGamepad',
     'backup',
     'sync',
   ],

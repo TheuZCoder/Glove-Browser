@@ -1,3 +1,4 @@
+import { DEFAULT_VIRTUAL_GAMEPAD } from '../../../contracts/virtual-gamepad';
 import { promises as fs } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -30,7 +31,7 @@ describe('JsonPreferencesRepository', () => {
 
   it('grava e lê de volta, com os sites liberados, sem deixar arquivo temporário (CA-04)', async () => {
     const saved = {
-      version: 27,
+      version: 28,
       adblockEnabled: false,
       protectionExceptions: ['example.com'],
       filterUpdatesEnabled: true,
@@ -63,6 +64,8 @@ describe('JsonPreferencesRepository', () => {
       autoMiniPlayer: false,
       searchShortcuts: [],
       archiveIdleTabsAfter: 30,
+      virtualGamepadSites: [],
+      virtualGamepad: DEFAULT_VIRTUAL_GAMEPAD,
     } as const;
     const repository = new JsonPreferencesRepository(filePath, logger);
     await repository.save(saved);
@@ -74,7 +77,7 @@ describe('JsonPreferencesRepository', () => {
     await fs.writeFile(filePath, JSON.stringify({ adblockEnabled: false }));
     const repository = new JsonPreferencesRepository(filePath, logger);
     await expect(repository.load()).resolves.toEqual({
-      version: 27,
+      version: 28,
       adblockEnabled: false,
       protectionExceptions: [],
       filterUpdatesEnabled: true,
@@ -103,6 +106,8 @@ describe('JsonPreferencesRepository', () => {
       autoMiniPlayer: true,
       searchShortcuts: [],
       archiveIdleTabsAfter: null,
+      virtualGamepadSites: [],
+      virtualGamepad: DEFAULT_VIRTUAL_GAMEPAD,
     });
   });
 

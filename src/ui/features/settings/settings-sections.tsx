@@ -23,6 +23,7 @@ import type { SettingsSectionId } from './settings-catalog';
 import type { SettingsPageProps } from './SettingsPage';
 import { SitePermissionsSection } from './SitePermissionsSection';
 import { SyncSection } from './SyncSection';
+import { VirtualGamepadSection } from './VirtualGamepadSection';
 
 /** O componente de cada seção do catálogo (FEAT-081); a ordem e os grupos vêm do catálogo. */
 export const SECTION_VIEWS: Readonly<
@@ -38,6 +39,7 @@ export const SECTION_VIEWS: Readonly<
   startup: (props) => <StartupSection {...props} />,
   downloads: (props) => <DownloadsSection {...props} />,
   keyboardShortcuts: () => <KeyboardShortcutsSection />,
+  virtualGamepad: ({ settings }) => <VirtualGamepadSection settings={settings} />,
   backup: () => <BackupSection />,
   sync: () => <SyncSection />,
   privacy: (props) => <PrivacySection {...props} />,

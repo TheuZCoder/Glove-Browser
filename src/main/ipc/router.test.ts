@@ -1,3 +1,4 @@
+import { DEFAULT_VIRTUAL_GAMEPAD } from '../../contracts/virtual-gamepad';
 import { describe, expect, it, vi } from 'vitest';
 import type { BrowserState } from '../../contracts/browser-state';
 import { InvokeChannel } from '../../contracts/channels';
@@ -58,6 +59,8 @@ const STATE: BrowserState = {
     quarantineExternalLinks: true,
     vaultSites: [],
     scriptsOffSites: [],
+    virtualGamepadSites: [],
+    virtualGamepad: DEFAULT_VIRTUAL_GAMEPAD,
     spellcheck: false,
     spellcheckAvailable: false,
     appearance: 'dark',
@@ -179,6 +182,9 @@ function setup(overrides: Partial<IpcHandlers> = {}) {
     'settings:remove-vault-site': noop,
     'blocker:toggle-scripts': noop,
     'settings:remove-scripts-off-site': noop,
+    'blocker:toggle-virtual-gamepad': noop,
+    'settings:remove-virtual-gamepad-site': noop,
+    'settings:set-virtual-gamepad': noop,
     'insights:trackers': () => ({ since: 0, trackers: [] }),
     'insights:permission-diary': () => ({ since: 0, uses: [] }),
     'settings:remove-cpu-exception': noop,

@@ -38,3 +38,17 @@
   border-radius: 6px;
   white-space: nowrap;
 }
+
+/* Teclas do controle virtual (FEAT-152): a tecla e os botões lado a lado. */
+.gamepad-binding {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.gamepad-sensitivity {
+  margin-top: 10px;
+  font-size: 13px;
+}
+.gamepad-restore {
+  margin: 10px 0;
+}

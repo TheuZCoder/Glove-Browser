@@ -35,8 +35,12 @@ const limit = (node: SchemaNode, kind: string) =>
 /** Valores comuns para campos com formato fixo. */
 const FITTING = ['example.com', 'a', '1', '#ffffff'];
 
-/** Um valor que costuma passar no esquema, perto das bordas dele (tamanho máximo, 0, 1…). */
-function sampleOf(node: SchemaNode, random: Random): unknown {
+/**
+ * Um valor que costuma passar no esquema, perto das bordas dele (tamanho máximo, 0, 1…). `tame`
+ * fica sempre dentro do esquema: um objeto com muitos campos (as teclas do controle virtual)
+ * quase nunca passaria inteiro por sorte.
+ */
+function sampleOf(node: SchemaNode, random: Random, tame = false): unknown {
   switch (node.type) {
     case 'string': {
       const max = limit(node, 'max_length') ?? 100;
@@ -45,13 +49,14 @@ function sampleOf(node: SchemaNode, random: Random): unknown {
       const pattern = node.pipe?.find((action) => action.type === 'regex')?.requirement;
       const fitting =
         pattern instanceof RegExp ? FITTING.find((text) => pattern.test(text)) : undefined;
-      if (fitting !== undefined && random.chance(0.5)) return fitting;
+      if (fitting !== undefined && (tame || random.chance(0.5))) return fitting;
       const text = addressLike(random);
       return random.chance(0.1) ? 'a'.repeat(max + random.int(2)) : text.slice(0, max);
     }
     case 'number': {
       const min = limit(node, 'min_value') ?? -10;
       const max = limit(node, 'max_value') ?? 70000;
+      if (tame) return min;
       return random.pick([min, max, min + 1, max + 1, min - 1, random.int(1000), 0.5]);
     }
     case 'boolean':
@@ -68,26 +73,29 @@ function sampleOf(node: SchemaNode, random: Random): unknown {
         ? node.type === 'nullable'
           ? null
           : undefined
-        : sampleOf(node.wrapped!, random);
+        : sampleOf(node.wrapped!, random, tame);
     case 'array': {
       const max = limit(node, 'max_length') ?? 5;
-      const length = random.chance(0.1) ? max + 1 : random.int(4);
-      return Array.from({ length }, () => sampleOf(node.item!, random));
+      const length = !tame && random.chance(0.1) ? max + 1 : random.int(4);
+      return Array.from({ length }, () => sampleOf(node.item!, random, tame));
     }
     case 'strict_object':
     case 'object':
       return Object.fromEntries(
-        Object.entries(node.entries ?? {}).map(([key, entry]) => [key, sampleOf(entry, random)]),
+        Object.entries(node.entries ?? {}).map(([key, entry]) => [
+          key,
+          sampleOf(entry, random, tame),
+        ]),
       );
     case 'variant':
-      return sampleOf(random.pick(node.options ?? []) as SchemaNode, random);
+      return sampleOf(random.pick(node.options ?? []) as SchemaNode, random, tame);
     default:
       throw new Error(`esquema sem gerador: ${node.type}`);
   }
 }
 
 function payloadFor(channel: InvokeChannelName, random: Random): unknown {
-  const sample = sampleOf(invokeInputSchemas[channel], random);
+  const sample = sampleOf(invokeInputSchemas[channel], random, random.chance(0.2));
   if (random.chance(0.4)) return sample;
   if (random.chance(0.5)) return mutate(random, sample);
   return anyValue(random);

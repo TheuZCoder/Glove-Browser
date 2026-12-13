@@ -1,3 +1,4 @@
+import { DEFAULT_VIRTUAL_GAMEPAD } from '../../../contracts/virtual-gamepad';
 import { copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -60,6 +61,9 @@ const SAVED: Omit<Preferences, 'version'> = {
   ],
   // Ainda sem arquivo de teste salvo nesta versão: só confere que entra com o padrão.
   archiveIdleTabsAfter: null,
+  // Ainda sem arquivo de teste salvo nesta versão: só confere que entra com o padrão.
+  virtualGamepadSites: [],
+  virtualGamepad: DEFAULT_VIRTUAL_GAMEPAD,
 };
 
 /**
@@ -95,6 +99,8 @@ const ADDED_IN: Record<keyof typeof SAVED, number> = {
   autoMiniPlayer: 25,
   searchShortcuts: 26,
   archiveIdleTabsAfter: 27,
+  virtualGamepadSites: 28,
+  virtualGamepad: 28,
 };
 
 function expectedFor(version: number): Preferences {

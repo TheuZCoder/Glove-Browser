@@ -7,6 +7,7 @@ import { requestGateOf } from '../infrastructure/electron/request-gate';
 import type { IpcHandlers, IpcSender } from '../ipc/router';
 import type { BrowserRuntime } from './runtime';
 import { createScriptsOff } from './scripts-off';
+import { createVirtualGamepad } from './virtual-gamepad';
 
 export type VaultSources = {
   sessions: () => Iterable<Session>;
@@ -58,6 +59,8 @@ export function createVault(sources: VaultSources) {
 
   // O JavaScript por site (FEAT-093) é outro modo por site, ligado pelos mesmos pontos.
   const scriptsOff = createScriptsOff(sources);
+  // O controle virtual (FEAT-152) é mais uma lista por site, ligada pelo mesmo painel.
+  const virtualGamepad = createVirtualGamepad(sources);
 
   return {
     isVault,
@@ -74,8 +77,12 @@ export function createVault(sources: VaultSources) {
       | 'settings:remove-vault-site'
       | 'blocker:toggle-scripts'
       | 'settings:remove-scripts-off-site'
+      | 'blocker:toggle-virtual-gamepad'
+      | 'settings:remove-virtual-gamepad-site'
+      | 'settings:set-virtual-gamepad'
     > => ({
       ...scriptsOff.handlers(),
+      ...virtualGamepad.handlers(),
       'blocker:toggle-vault': async (_input, sender) => {
         const runtime = sources.runtimeOf(sender);
         const site = runtime.tabs.activeSite();

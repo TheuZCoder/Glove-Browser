@@ -106,7 +106,9 @@
   border-top: 1px solid light-dark(#dbdee7, #2c3242);
 }
 .settings-list button,
-.engine-choice-options button {
+.engine-choice-options button,
+.gamepad-binding button,
+.gamepad-restore {
   color: light-dark(#161b29, #d5dbea);
   background: light-dark(#eceef4, #323a4d);
   border: 1px solid light-dark(#c5cad8, #47516a);
