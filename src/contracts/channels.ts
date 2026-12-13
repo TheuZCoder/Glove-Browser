@@ -60,6 +60,7 @@ export const InvokeChannel = {
   getState: 'browser:get-state',
   togglePresenting: 'browser:toggle-presenting',
   openTab: 'tabs:open',
+  openTabInBackground: 'tabs:open-in-background',
   activateTab: 'tabs:activate',
   closeTab: 'tabs:close',
   moveTab: 'tabs:move',
@@ -108,6 +109,7 @@ export const InvokeChannel = {
   pauseDownload: 'downloads:pause',
   resumeDownload: 'downloads:resume',
   cancelDownload: 'downloads:cancel',
+  retryDownload: 'downloads:retry',
   showDownloadInFolder: 'downloads:show-in-folder',
   clearDownloads: 'downloads:clear',
   searchHistory: 'history:search',
@@ -186,6 +188,8 @@ export type InvokeContract = {
   'browser:get-state': { input: undefined; output: BrowserState };
   'browser:toggle-presenting': { input: undefined; output: void };
   'tabs:open': { input: string | undefined; output: void };
+  /** Ctrl+clique ou clique do meio num favorito, no histórico ou na nova guia (FEAT-153). */
+  'tabs:open-in-background': { input: string; output: void };
   'tabs:activate': { input: number; output: void };
   'tabs:close': { input: number; output: void };
   /** Arrastar na barra de abas: a aba vai para a posição `toIndex`, a partir de 0 (FEAT-015). */
@@ -243,6 +247,8 @@ export type InvokeContract = {
   'downloads:pause': { input: number; output: void };
   'downloads:resume': { input: number; output: void };
   'downloads:cancel': { input: number; output: void };
+  /** Baixa de novo, do mesmo endereço, o que falhou ou foi cancelado (FEAT-155). */
+  'downloads:retry': { input: number; output: void };
   /** Mostra o arquivo na pasta; o Glove nunca abre o arquivo baixado. */
   'downloads:show-in-folder': { input: number; output: void };
   /** Tira da lista os downloads terminados; os arquivos ficam no disco. */

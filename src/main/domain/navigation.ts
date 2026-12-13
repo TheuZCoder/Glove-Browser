@@ -14,7 +14,11 @@ const DOMAIN_NAME =
   /^(?:[\p{L}\p{M}\p{N}-]+\.)+(?:\p{L}[\p{L}\p{M}]+|xn--[a-z0-9-]+)(?::\d+)?(?:[/?#].*)?$/iu;
 const IPV4_ADDRESS = /^(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?(?:\/.*)?$/;
 const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
-const LOCALHOST_WITH_PORT = /^localhost:\d+(?:\/|$)/i;
+/**
+ * `localhost:3000` e `site.com:8080` parecem um esquema para o parser de URL, mas são domínio e
+ * porta. Fora o `localhost`, o nome precisa de ponto: `tel:123` continua sendo esquema.
+ */
+const HOST_WITH_PORT = /^(?:localhost|[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+):\d+(?:[/?#]|$)/iu;
 /** Metade de um par UTF-16 sem a outra metade: `encodeURIComponent` lança com ela. */
 const LONE_SURROGATE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g;
 
@@ -44,8 +48,7 @@ export function resolveNavigation(input: string, searchUrl: string = DEFAULT_SEA
     throw new GloveFailure('INVALID_ADDRESS', 'Endereço muito longo.');
   }
 
-  // "localhost:3000" parece um esquema para o parser de URL, mas é um endereço local.
-  if (HAS_SCHEME.test(text) && !LOCALHOST_WITH_PORT.test(text)) {
+  if (HAS_SCHEME.test(text) && !HOST_WITH_PORT.test(text)) {
     if (!isSafeWebUrl(text)) {
       throw new GloveFailure('INVALID_ADDRESS', 'Apenas endereços HTTP ou HTTPS são aceitos.');
     }
@@ -70,7 +73,7 @@ export function resolveNavigation(input: string, searchUrl: string = DEFAULT_SEA
 export function looksLikeAddress(input: string): boolean {
   const text = input.trim();
   if (text === '' || text.length > MAX_ADDRESS_LENGTH) return false;
-  if (HAS_SCHEME.test(text) && !LOCALHOST_WITH_PORT.test(text)) return isSafeWebUrl(text);
+  if (HAS_SCHEME.test(text) && !HOST_WITH_PORT.test(text)) return isSafeWebUrl(text);
   return looksLikeHostname(text) && isSafeWebUrl(`http://${text}`);
 }
 

@@ -48,6 +48,8 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-NAV-42 | Lista dos atalhos de teclado | S | 16 | Configurações → Geral → "Atalhos do teclado" lista, em quatro grupos, todo atalho do Glove com as teclas, lido da mesma tabela que o principal executa; a busca das configurações acha a lista pelo nome da ação ("zoom", "modo mini") (FEAT-146) |
 | RF-NAV-43 | Nova janela e reabrir janela fechada | S | 18 | Ctrl+N, ou "Nova janela" no menu da aba, abre uma janela normal; fechar uma janela normal guarda na memória as abas dela (as 5 últimas janelas); Ctrl+Shift+T numa janela normal sem aba fechada a reabre, e "Abas fechadas recentemente" a lista; privadas e Tor nunca entram; apagar o histórico as esquece (FEAT-148) |
 | RF-NAV-44 | Controle virtual de mouse e teclado | C | 22 | Nos sites que o usuário liga pelo escudo (só na janela normal), a página vê um controle de Xbox em `getGamepads()`: WASD no analógico esquerdo, o mouse no direito, botões do mouse nos gatilhos, teclas trocáveis e sensibilidade nas configurações. Um aviso na página prende o mouse; Esc solta e zera tudo. Nos outros sites nada é carregado (FEAT-152) |
+| RF-NAV-45 | Abrir em nova aba pelas listas | S | 16 | Nos favoritos, no histórico e nos sites da nova guia, Ctrl+clique (Cmd no macOS), clique do meio ou Ctrl+Enter no item focado abrem o endereço numa aba nova, sem trocar de aba nem fechar a lista; o clique normal continua abrindo na aba atual; a lista dos atalhos das configurações explica (FEAT-153) |
+| RF-NAV-46 | Completar o domínio na barra | S | 18 | Ao digitar letra por letra o começo do domínio de uma página das sugestões (aba aberta, favorito ou histórico), a barra completa o domínio (sem caminho, na forma digitada: com ou sem `www.` e `https://`) com o resto selecionado; Enter abre, seta para a direita ou End aceita, Backspace/Delete apaga só o completado; colar, apagar, IME, texto com espaço ou com `/` não completam; domínio disfarçado (FEAT-100) nunca completa; `site.com:8080` digitado abre o site (FEAT-154) |
 
 ### ADB — Bloqueador de anúncios e rastreadores
 
@@ -113,6 +115,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-PRM-03 | Revisar e revogar permissões | M | 3 | Página de configurações lista permissões por site; revogar tem efeito imediato |
 | RF-PRM-04 | Indicador de uso ativo | M | 2 | Ícone na barra quando câmera/microfone estão em uso na aba |
 | RF-PRM-05 | Diário de permissões | C | 8 | As configurações listam, dos últimos 30 dias, quando cada site usou cada permissão, com início, fim e duração; nada das janelas privadas e do Tor; sai com o histórico (FEAT-062) |
+| RF-PRM-06 | Mouse e teclas presos para jogos | S | 22 | `pointerLock` e `keyboardLock` liberados sem pergunta, também em iframe; o Chromium exige gesto, Esc solta o mouse e sai da tela cheia (FEAT-149) |
 
 ### RES — Recursos
 
@@ -157,6 +160,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-DAT-09 | Aviso de download disfarçado | S | 19 | Programa com extensão de documento antes (`fatura.pdf.exe`), nome com caractere que inverte a direção do texto ou programa vindo por HTTP pausa o download e pergunta, com o nome real; "Cancelar" é o padrão; o caractere de direção sai do nome salvo (FEAT-105) |
 | RF-DAT-10 | Backup cifrado | S | 19 | Exportar e importar favoritos, preferências e regras pessoais num arquivo `.glove` cifrado com senha (scrypt + AES-256-GCM); senha errada não muda nada; restaurar põe os favoritos numa pasta "Do backup" sem apagar os existentes; histórico e cookies ficam de fora (FEAT-111, ADR-0020) |
 | RF-DAT-11 | Pasta de sincronização | S | 19 | O usuário escolhe uma pasta que ele já sincroniza; o Glove grava nela o backup cifrado ao abrir e ao ganhar ou perder foco, e junta os favoritos item por item (o que um lado apaga sai do outro); configurações e regras vão inteiras; a chave fica no cofre de senhas do sistema; sem servidor nem conta (FEAT-112, ADR-0020) |
+| RF-DAT-12 | Baixar de novo | S | 16 | O download cancelado ou que falhou sem como continuar ganha "Baixar de novo" na lista: baixa o mesmo endereço (só http/https) pela sessão da janela, passando pelos avisos e bloqueios de sempre, e toma o lugar da linha velha; o foco do teclado vai para o download novo (FEAT-155) |
 
 ### UPD — Atualização e distribuição
 

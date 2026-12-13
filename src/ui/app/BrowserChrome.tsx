@@ -215,6 +215,9 @@ function ToolbarPanels(props: BrowserChromeProps) {
         onCancel={(id) => {
           run(downloads.cancel(id));
         }}
+        onRetry={(id) => {
+          run(downloads.retry(id));
+        }}
         onShowInFolder={(id) => {
           run(downloads.showInFolder(id));
         }}

@@ -22,4 +22,6 @@ export type DownloadState = {
   totalBytes: number;
   /** Interrompido, mas o Chromium consegue continuar de onde parou. */
   canResume: boolean;
+  /** Falhou ou foi cancelado e dá para baixar de novo do mesmo endereço (FEAT-155). */
+  canRetry: boolean;
 };
