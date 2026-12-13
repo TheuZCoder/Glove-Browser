@@ -95,6 +95,7 @@ const api: GloveAPI = {
     showMenu: (tabId) => invoke(InvokeChannel.showTabMenu, tabId),
     showLinkMenu: (url) => invoke(InvokeChannel.showLinkMenu, url),
     showAddressMenu: (field) => invoke(InvokeChannel.showAddressMenu, field),
+    showHistoryMenu: (direction) => invoke(InvokeChannel.showHistoryMenu, direction),
     split: (tabId) => invoke(InvokeChannel.splitTab, tabId),
     unsplit: () => invoke(InvokeChannel.unsplitTabs),
     dragSplit: (areaWidth) => invoke(InvokeChannel.dragSplit, areaWidth),

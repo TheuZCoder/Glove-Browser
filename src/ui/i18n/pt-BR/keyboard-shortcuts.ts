@@ -61,9 +61,12 @@ export const keyboardShortcuts = {
   /** FEAT-154: o completar da barra tem teclas próprias, que ninguém adivinha sozinho. */
   addressCompletion:
     'Na barra de endereço, o domínio de um site já visitado se completa enquanto você digita: Enter abre, seta para a direita aceita e continua digitando, Backspace apaga o completado para pesquisar só o que digitou.',
+  /** FEAT-158: a lista do Voltar e do Avançar não tem tecla própria; aqui ela se acha. */
+  historyList:
+    'Para voltar ou avançar várias páginas de uma vez, segure o botão Voltar ou Avançar, ou clique nele com o botão direito, e escolha a página na lista.',
 };
 
 /** A busca das configurações acha a lista por qualquer ação: "zoom", "modo mini", "imprimir". */
-export const keyboardShortcutsKeywords = `atalhos teclado teclas ctrl alt shift clique do meio mouse nova aba completar endereço barra ${Object.values(
+export const keyboardShortcutsKeywords = `atalhos teclado teclas ctrl alt shift clique do meio mouse nova aba completar endereço barra voltar avançar várias páginas lista ${Object.values(
   labels,
 ).join(' ')}`;

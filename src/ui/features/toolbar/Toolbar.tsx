@@ -19,6 +19,7 @@ import type { TabState } from '../../../contracts/browser-state';
 import { t } from '../../i18n';
 import { MediaCaptureIndicator } from '../media-capture/MediaCaptureIndicator';
 import { AddressBar } from './AddressBar';
+import { HistoryButton } from './HistoryButton';
 
 type ToolbarProps = {
   activeTab: TabState | undefined;
@@ -26,6 +27,8 @@ type ToolbarProps = {
   proxied: boolean;
   onBack: () => void;
   onForward: () => void;
+  /** Lista de páginas do Voltar ou do Avançar (FEAT-158). */
+  onShowHistoryList: (direction: 'back' | 'forward') => void;
   onReload: () => void;
   onStop: () => void;
   onHome: () => void;
@@ -91,22 +94,28 @@ function NavControls(props: ToolbarProps) {
   const text = t.toolbar;
   return (
     <div className="nav-controls">
-      <ToolButton
+      <HistoryButton
         title={text.backShortcut}
         label={text.back}
         disabled={!activeTab?.canGoBack}
         onClick={props.onBack}
+        onShowList={() => {
+          props.onShowHistoryList('back');
+        }}
       >
         <ArrowLeft size={19} />
-      </ToolButton>
-      <ToolButton
+      </HistoryButton>
+      <HistoryButton
         title={text.forwardShortcut}
         label={text.forward}
         disabled={!activeTab?.canGoForward}
         onClick={props.onForward}
+        onShowList={() => {
+          props.onShowHistoryList('forward');
+        }}
       >
         <ArrowRight size={19} />
-      </ToolButton>
+      </HistoryButton>
       <ToolButton
         title={isLoading ? text.stop : text.reloadShortcut}
         label={isLoading ? text.stop : text.reload}

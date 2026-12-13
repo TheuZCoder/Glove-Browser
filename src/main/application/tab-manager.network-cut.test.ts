@@ -55,10 +55,10 @@ describe('TabManager: cortar a rede da aba (FEAT-054)', () => {
         manager.reload();
       },
       () => {
-        manager.goBack();
+        manager.goBy(-1);
       },
       () => {
-        manager.goForward();
+        manager.goBy(1);
       },
       () => manager.navigate('https://outro.test/'),
     ];

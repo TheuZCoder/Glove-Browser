@@ -46,6 +46,7 @@ export function KeyboardShortcutsSection() {
       ))}
       <p className="settings-hint">{text.newTabClick}</p>
       <p className="settings-hint">{text.addressCompletion}</p>
+      <p className="settings-hint">{text.historyList}</p>
     </section>
   );
 }

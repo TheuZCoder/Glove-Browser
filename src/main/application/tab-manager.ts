@@ -357,12 +357,14 @@ export class TabManager {
     await this.loader.load(tab, this.loader.resolve(address));
   }
 
-  goBack(): void {
-    if (goInHistory(this.active(), -1)) this.options.onChange();
+  /** Pula `offset` páginas no histórico da aba ativa: `-1` volta, `1` avança (FEAT-158). */
+  goBy(offset: number): void {
+    if (goInHistory(this.active(), offset)) this.options.onChange();
   }
 
-  goForward(): void {
-    if (goInHistory(this.active(), 1)) this.options.onChange();
+  /** As páginas de voltar e avançar da aba ativa, para a lista dos botões (FEAT-158). */
+  activeHistory(): ReturnType<TabView['historyList']> | null {
+    return this.active()?.view?.historyList() ?? null;
   }
 
   /**

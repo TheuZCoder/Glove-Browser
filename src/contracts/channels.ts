@@ -159,6 +159,7 @@ export const InvokeChannel = {
   showTabMenu: 'tabs:show-menu',
   showLinkMenu: 'links:show-menu',
   showAddressMenu: 'address:show-menu',
+  showHistoryMenu: 'tabs:show-history-menu',
   splitTab: 'tabs:split',
   unsplitTabs: 'tabs:unsplit',
   dragSplit: 'tabs:drag-split',
@@ -325,6 +326,8 @@ export type InvokeContract = {
     input: { hasSelection: boolean; hasText: boolean };
     output: void;
   };
+  /** Lista de páginas do botão Voltar ou Avançar da aba ativa (FEAT-158). */
+  'tabs:show-history-menu': { input: 'back' | 'forward'; output: void };
   /** Tela dividida (FEAT-123): a aba ativa e esta lado a lado. */
   'tabs:split': { input: number; output: void };
   'tabs:unsplit': { input: undefined; output: void };
