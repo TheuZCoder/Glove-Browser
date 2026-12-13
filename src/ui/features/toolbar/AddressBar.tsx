@@ -6,6 +6,7 @@ import { t } from '../../i18n';
 import { LookalikeWarning } from '../../shared/LookalikeWarning';
 import { SuggestionList } from './SuggestionList';
 import { useAddressInput } from './use-address-input';
+import { useCompletionSelection } from './use-completion-selection';
 
 type AddressBarProps = {
   activeTab: TabState | undefined;
@@ -183,6 +184,8 @@ export function AddressBar({
     [],
   );
 
+  useCompletionSelection(inputRef, input.completion, input.address.length);
+
   function go(chosen?: AddressSuggestion): void {
     choose(chosen, input, { onNavigate, onSwitchToTab });
     inputRef.current?.blur();
@@ -198,9 +201,9 @@ export function AddressBar({
       <SecurityIcon tab={activeTab} />
       <input
         ref={inputRef}
-        value={input.address}
+        value={input.value}
         onChange={(event) => {
-          input.type(event.target.value);
+          input.type(event.target.value, (event.nativeEvent as InputEvent).inputType);
         }}
         onFocus={(event) => {
           event.target.select();
@@ -209,7 +212,7 @@ export function AddressBar({
         onKeyDown={input.onKeyDown}
         onContextMenu={showAddressMenu}
         role="combobox"
-        aria-autocomplete="list"
+        aria-autocomplete="both"
         aria-expanded={input.listOpen}
         aria-controls={listId}
         aria-activedescendant={

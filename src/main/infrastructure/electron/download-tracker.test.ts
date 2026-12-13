@@ -51,7 +51,7 @@ afterEach(() => {
 });
 
 function setup(askWhereToSave = false, confirmRisky = vi.fn(() => Promise.resolve(false))) {
-  const session = new EventEmitter();
+  const session = Object.assign(new EventEmitter(), { downloadURL: vi.fn() });
   const list = new DownloadList(() => undefined);
   const onDownloadFromPage = vi.fn();
   trackDownloads(session as unknown as Session, {
@@ -61,10 +61,11 @@ function setup(askWhereToSave = false, confirmRisky = vi.fn(() => Promise.resolv
     onDownloadFromPage,
     confirmRisky,
   });
-  const start = (item: FakeItem, contentsId = 7) => {
-    session.emit('will-download', {}, item, { id: contentsId });
+  /** `contentsId` nulo: o download não veio de uma aba (`session.downloadURL`). */
+  const start = (item: FakeItem, contentsId: number | null = 7) => {
+    session.emit('will-download', {}, item, contentsId === null ? null : { id: contentsId });
   };
-  return { list, start, onDownloadFromPage, confirmRisky };
+  return { list, start, onDownloadFromPage, confirmRisky, session };
 }
 
 describe('trackDownloads (RF-DAT-03)', () => {
@@ -150,6 +151,43 @@ describe('trackDownloads (RF-DAT-03)', () => {
     list.showInFolder(entry.id);
     expect(shell.showItemInFolder).toHaveBeenCalledWith(join(directory, 'programa.exe'));
     expect(shell.openPath).not.toHaveBeenCalled();
+  });
+});
+
+describe('baixar de novo (FEAT-155)', () => {
+  it('o que falhou é baixado de novo pela sessão, do mesmo endereço', () => {
+    const { list, start, session } = setup();
+    start(new FakeItem('grande.bin', 100, 'https://example.com/grande.bin'));
+    const [failed] = list.snapshot();
+    if (!failed) throw new Error('Download não entrou na lista.');
+    // O Electron avisa o fim pelo item; aqui basta a lista saber o resultado.
+    list.finish(failed.id, 'interrupted');
+    list.retry(failed.id);
+    expect(session.downloadURL).toHaveBeenCalledWith('https://example.com/grande.bin');
+  });
+
+  it('o download novo, sem aba de origem, entra na lista sem avisar aba nenhuma', () => {
+    const { list, start, onDownloadFromPage } = setup();
+    start(new FakeItem('grande.bin'), null);
+    expect(onDownloadFromPage).not.toHaveBeenCalled();
+    expect(list.snapshot()).toMatchObject([{ fileName: 'grande.bin', state: 'progressing' }]);
+  });
+
+  it.each(['blob:https://example.com/1', 'data:text/plain,oi'])(
+    'endereço que não existe mais depois (%s) não oferece baixar de novo',
+    (url) => {
+      const { list, start } = setup();
+      const item = new FakeItem('a.txt', 100, url);
+      start(item);
+      item.emit('done', {}, 'interrupted');
+      expect(list.snapshot()[0]).toMatchObject({ state: 'interrupted', canRetry: false });
+    },
+  );
+
+  it('o download disfarçado sem aba de origem ainda pergunta', () => {
+    const { start, confirmRisky } = setup();
+    start(new FakeItem('fatura.pdf.exe'), null);
+    expect(confirmRisky).toHaveBeenCalledWith('double-extension', 'fatura.pdf.exe', null);
   });
 });
 

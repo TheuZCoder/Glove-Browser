@@ -18,7 +18,8 @@ const REASONS: Record<DownloadWarning, string> = {
 export async function confirmRiskyDownload(
   warning: DownloadWarning,
   fileName: string,
-  contents: WebContents,
+  /** Nula quando o download não veio de uma aba (baixar de novo, FEAT-155). */
+  contents: WebContents | null,
 ): Promise<boolean> {
   const options = {
     type: 'warning' as const,
@@ -29,7 +30,7 @@ export async function confirmRiskyDownload(
     detail: `${REASONS[warning]}\n\nNome real do arquivo: ${fileName}`,
   };
   // A aba é uma vista dentro da janela do Glove; a janela dona dela segura o diálogo.
-  const window = BrowserWindow.fromWebContents(contents);
+  const window = contents ? BrowserWindow.fromWebContents(contents) : null;
   const { response } = await (window && !window.isDestroyed()
     ? dialog.showMessageBox(window, options)
     : dialog.showMessageBox(options));

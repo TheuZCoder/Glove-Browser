@@ -43,6 +43,12 @@ describe('resolveNavigation', () => {
     expect(resolveNavigation('localhost:3000/health')).toBe('http://localhost:3000/health');
   });
 
+  it('FEAT-154: domínio com porta não é esquema (o completar da barra gera `site.com:8080`)', () => {
+    expect(resolveNavigation('www.site.test:8080')).toBe('https://www.site.test:8080/');
+    expect(resolveNavigation('münchen.de:8443/a')).toBe('https://xn--mnchen-3ya.de:8443/a');
+    expect(() => resolveNavigation('tel:123')).toThrow();
+  });
+
   it('mantém URLs HTTP e HTTPS explícitas', () => {
     expect(resolveNavigation('  http://example.org/a?b=1 ')).toBe('http://example.org/a?b=1');
   });
@@ -93,12 +99,16 @@ describe('isSafeWebUrl', () => {
 });
 
 describe('looksLikeAddress (FEAT-144)', () => {
-  it.each(['exemplo.com', 'https://a.test/x?y=1', 'localhost:3000', '127.0.0.1', 'münchen.de'])(
-    '%s abre um site',
-    (text) => {
-      expect(looksLikeAddress(text)).toBe(true);
-    },
-  );
+  it.each([
+    'exemplo.com',
+    'https://a.test/x?y=1',
+    'localhost:3000',
+    'site.com:8080',
+    '127.0.0.1',
+    'münchen.de',
+  ])('%s abre um site', (text) => {
+    expect(looksLikeAddress(text)).toBe(true);
+  });
 
   it.each(['gatos pretos', 'w gatos', '3.14', 'javascript:alert(1)', 'file:///etc', '', '   '])(
     '"%s" é busca ou recusado',

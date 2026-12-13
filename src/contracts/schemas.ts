@@ -47,6 +47,7 @@ export const invokeInputSchemas = {
   'browser:toggle-presenting': noInput,
   'browser:toggle-game-mode': noInput,
   'tabs:open': v.optional(addressInput),
+  'tabs:open-in-background': addressInput,
   'tabs:activate': tabId,
   'tabs:close': tabId,
   'tabs:move': v.strictObject({
@@ -143,6 +144,7 @@ export const invokeInputSchemas = {
   'downloads:pause': downloadId,
   'downloads:resume': downloadId,
   'downloads:cancel': downloadId,
+  'downloads:retry': downloadId,
   'downloads:show-in-folder': downloadId,
   'downloads:clear': noInput,
   'history:search': v.strictObject({

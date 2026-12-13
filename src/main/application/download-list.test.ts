@@ -1,13 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DownloadList, MAX_DOWNLOADS, type DownloadHandle } from './download-list';
 
-function handle(canResume = false): DownloadHandle {
+function handle(canResume = false, canRetry = true): DownloadHandle {
   return {
     pause: vi.fn(),
     resume: vi.fn(),
     cancel: vi.fn(),
     canResume: vi.fn(() => canResume),
     showInFolder: vi.fn(),
+    canRetry: vi.fn(() => canRetry),
+    retry: vi.fn(),
   };
 }
 
@@ -31,6 +33,7 @@ describe('DownloadList (RF-DAT-03)', () => {
         receivedBytes: 0,
         totalBytes: 0,
         canResume: false,
+        canRetry: false,
       },
       expect.objectContaining({ fileName: 'a.pdf', totalBytes: 100 }),
     ]);
@@ -86,6 +89,46 @@ describe('DownloadList (RF-DAT-03)', () => {
     list.showInFolder(id);
     expect(download.showInFolder).toHaveBeenCalledOnce();
     expect(list.snapshot()[0]).toMatchObject({ state: 'completed', receivedBytes: 100 });
+  });
+
+  it.each(['cancelled', 'interrupted'] as const)(
+    'FEAT-155: %s pode ser baixado de novo; o download novo toma o lugar da linha velha',
+    (outcome) => {
+      const { list, onChange } = setup();
+      const download = handle();
+      const id = list.add(download, 'a.pdf', 100);
+      list.finish(id, outcome);
+      expect(list.snapshot()[0]).toMatchObject({ state: outcome, canRetry: true });
+      onChange.mockClear();
+      list.retry(id);
+      list.retry(id);
+      expect(download.retry).toHaveBeenCalledOnce();
+      // Até o download novo chegar, a linha velha fica e a UI não é avisada.
+      expect(list.snapshot()).toHaveLength(1);
+      expect(onChange).not.toHaveBeenCalled();
+      const fresh = list.add(handle(), 'a.pdf', 100);
+      expect(list.snapshot()).toMatchObject([{ id: fresh, state: 'progressing' }]);
+      expect(onChange).toHaveBeenCalledOnce();
+    },
+  );
+
+  it('FEAT-155: não baixa de novo o que concluiu, ainda baixa ou tem endereço que não volta', () => {
+    const { list } = setup();
+    const running = handle();
+    const runningId = list.add(running, 'a.pdf', 100);
+    list.retry(runningId);
+    const completed = handle();
+    const completedId = list.add(completed, 'b.pdf', 100);
+    list.finish(completedId, 'completed', 100);
+    list.retry(completedId);
+    const blob = handle(false, false);
+    const blobId = list.add(blob, 'c.pdf', 100);
+    list.finish(blobId, 'interrupted');
+    list.retry(blobId);
+    for (const download of [running, completed, blob])
+      expect(download.retry).not.toHaveBeenCalled();
+    expect(list.snapshot().map((item) => item.canRetry)).toEqual([false, false, false]);
+    expect(list.snapshot()).toHaveLength(3);
   });
 
   it('progresso depois do fim é ignorado', () => {

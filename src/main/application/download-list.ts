@@ -10,6 +10,10 @@ export type DownloadHandle = {
   canResume(): boolean;
   /** Mostra o arquivo baixado no gerenciador de arquivos do sistema. Nunca o abre. */
   showInFolder(): void;
+  /** O endereço do download permite baixar de novo (só http e https). */
+  canRetry(): boolean;
+  /** Começa outro download do mesmo endereço; ele entra na lista como um download novo. */
+  retry(): void;
 };
 
 export type DownloadProgress = {
@@ -37,6 +41,8 @@ const FINISHED: ReadonlySet<DownloadStateName> = new Set(['completed', 'cancelle
 export class DownloadList {
   private readonly entries = new Map<number, Entry>();
   private nextId = 1;
+  /** A linha que pediu "baixar de novo" e sai quando o download novo chegar (FEAT-155). */
+  private retrying: number | null = null;
 
   /**
    * `onChange` recebe `background` quando só o progresso em bytes mudou: o Electron avisa a
@@ -47,6 +53,8 @@ export class DownloadList {
   /** Um download começou. Devolve o id que a UI usa nos comandos. */
   add(handle: DownloadHandle, fileName: string, totalBytes: number): number {
     const id = this.nextId++;
+    if (this.retrying !== null) this.entries.delete(this.retrying);
+    this.retrying = null;
     this.entries.set(id, {
       handle,
       state: {
@@ -56,6 +64,7 @@ export class DownloadList {
         receivedBytes: 0,
         totalBytes: Math.max(0, totalBytes),
         canResume: false,
+        canRetry: false,
       },
     });
     this.trim();
@@ -89,6 +98,7 @@ export class DownloadList {
       state: outcome,
       receivedBytes: receivedBytes ?? entry.state.receivedBytes,
       canResume: false,
+      canRetry: outcome !== 'completed' && entry.handle.canRetry(),
     };
     this.onChange();
   }
@@ -113,6 +123,19 @@ export class DownloadList {
   cancel(id: number): void {
     const entry = this.entries.get(id);
     if (entry && !FINISHED.has(entry.state.state)) entry.handle.cancel();
+  }
+
+  /**
+   * Baixar de novo o que falhou ou foi cancelado (FEAT-155). O download novo passa pelos mesmos
+   * avisos e bloqueios de qualquer download e, quando chega, toma o lugar da linha velha no topo,
+   * numa atualização só: a lista não pisca vazia no meio. Se ele nunca chegar, a linha velha fica
+   * e o botão continua lá. Um segundo clique antes de ele chegar não baixa duas vezes.
+   */
+  retry(id: number): void {
+    const entry = this.entries.get(id);
+    if (!entry?.state.canRetry || this.retrying === id) return;
+    this.retrying = id;
+    entry.handle.retry();
   }
 
   showInFolder(id: number): void {

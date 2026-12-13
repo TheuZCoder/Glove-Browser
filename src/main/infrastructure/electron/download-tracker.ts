@@ -19,7 +19,7 @@ export type DownloadTrackerOptions = {
   confirmRisky?: (
     warning: DownloadWarning,
     fileName: string,
-    contents: WebContents,
+    contents: WebContents | null,
   ) => Promise<boolean>;
 };
 
@@ -32,8 +32,11 @@ export function trackDownloads(target: Session, options: DownloadTrackerOptions)
   /** Caminhos já dados a downloads em andamento: dois arquivos iguais ao mesmo tempo não colidem. */
   const reserved = new Set<string>();
 
-  target.on('will-download', (_event, item, contents) => {
-    options.onDownloadFromPage(contents.id);
+  target.on('will-download', (_event, item, pageContents) => {
+    // Baixar de novo (FEAT-155) usa `session.downloadURL`, que não vem de nenhuma aba: o
+    // Electron passa a aba nula, embora o tipo diga que ela sempre existe.
+    const contents = pageContents as WebContents | null;
+    if (contents) options.onDownloadFromPage(contents.id);
     // A captura da página (FEAT-110) chega com o nome que o Glove deu a ela.
     const fileName = captureNameOf(item.getURL()) ?? item.getFilename();
     const warning = downloadWarningOf(fileName, item.getURL());
@@ -57,7 +60,7 @@ export function trackDownloads(target: Session, options: DownloadTrackerOptions)
     }
 
     const { list } = options;
-    const id = list.add(handleFor(item), suggested, item.getTotalBytes());
+    const id = list.add(handleFor(item, target), suggested, item.getTotalBytes());
     if (warning !== null) {
       holdForConfirmation(item, { warning, fileName: suggested, contents }, options.confirmRisky);
     }
@@ -93,7 +96,7 @@ function holdForConfirmation(
     warning,
     fileName,
     contents,
-  }: { warning: DownloadWarning; fileName: string; contents: WebContents },
+  }: { warning: DownloadWarning; fileName: string; contents: WebContents | null },
   confirmRisky = confirmRiskyDownload,
 ): void {
   item.pause();
@@ -106,7 +109,11 @@ function holdForConfirmation(
     .catch(() => undefined);
 }
 
-function handleFor(item: DownloadItem) {
+/** Só endereços da rede voltam a ser baixados: `blob:` e `data:` já não existem depois. */
+const RETRYABLE_URL = /^https?:\/\//i;
+
+function handleFor(item: DownloadItem, target: Session) {
+  const url = item.getURL();
   return {
     pause: () => {
       item.pause();
@@ -121,6 +128,11 @@ function handleFor(item: DownloadItem) {
     // Mostrar, nunca abrir: abrir um executável baixado seria executá-lo.
     showInFolder: () => {
       shell.showItemInFolder(item.getSavePath());
+    },
+    canRetry: () => RETRYABLE_URL.test(url),
+    // Pela sessão, não pela aba: a aba de origem pode ter fechado ou estar em outro site.
+    retry: () => {
+      target.downloadURL(url);
     },
   };
 }
