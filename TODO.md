@@ -382,7 +382,7 @@ Pedido do Matheus: o vídeo, principalmente do YouTube, flutuando num canto da t
 
 ## Fase 22 — Para quem joga (2026-12-11)
 
-Itens 1, 2 e 3 de [docs/PROPOSTAS-GAMERS.md](docs/PROPOSTAS-GAMERS.md), pedidos pelo Matheus ("Pode fazer"). Os itens 4 a 7 ficam para depois; o 5 depende de decisão dele.
+Itens 1, 2 e 3 de [docs/PROPOSTAS-GAMERS.md](docs/PROPOSTAS-GAMERS.md), pedidos pelo Matheus ("Pode fazer"). Os itens 4, 6 e 7 foram pedidos em 2026-12-14 ("Trabalhe agora nas melhorias gamers"); o 5 depende de decisão dele.
 
 - [~] **P1** Jogos do navegador e na nuvem prendem o mouse e as teclas; Esc e trocar de aba soltam (RF-PRM-06) · [FEAT-149](docs/spec/features/149-mouse-preso-em-jogos.md)
 - [ ] **P3** Aviso "Pressione Esc para soltar o mouse" por cima da página · FEAT-149 §2
@@ -391,6 +391,7 @@ Itens 1, 2 e 3 de [docs/PROPOSTAS-GAMERS.md](docs/PROPOSTAS-GAMERS.md), pedidos 
 - [ ] **P3** Modo jogo ligar sozinho quando um jogo abre em tela cheia (spike: API nativa do Windows) · FEAT-151 §2
 - [~] **P2** Controle virtual: jogos na nuvem que só aceitam controle (Xbox Cloud Gaming) com mouse e teclado, opt-in por site, teclas e sensibilidade nas configurações (RF-NAV-44) · [FEAT-152](docs/spec/features/152-controle-virtual.md)
 - [ ] **P3** Perfis de teclas por jogo, roda do mouse como botão · FEAT-152 §2
+- [~] **P1** O orçamento de CPU não freia o jogo da frente (tela cheia, mouse preso ou site do controle virtual); minerador de fundo segue freado (RF-RES-09) · [FEAT-159](docs/spec/features/159-jogo-na-frente-sem-freio.md)
 
 ## Fora de escopo (até nova decisão)
 
