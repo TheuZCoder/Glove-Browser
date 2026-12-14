@@ -47,6 +47,7 @@ export class SqliteBookmarkRepository implements BookmarkRepository {
   private database: DatabaseSync | null = null;
   /** Quantos favoritos cada URL tem: pode haver o mesmo endereço em duas pastas. */
   private readonly urls = new Map<string, number>();
+  private changes = 0;
 
   constructor(private readonly options: SqliteBookmarkOptions) {
     let database: DatabaseSync | undefined;
@@ -87,6 +88,14 @@ export class SqliteBookmarkRepository implements BookmarkRepository {
       title: row.title,
       url: row.url,
     }));
+  }
+
+  /**
+   * Muda a cada gravação (FEAT-162): a barra de favoritos só lê a lista de novo quando ele muda,
+   * em vez de receber a árvore a cada atualização do estado.
+   */
+  get revision(): number {
+    return this.changes;
   }
 
   isBookmarked(url: string): boolean {
@@ -290,6 +299,8 @@ export class SqliteBookmarkRepository implements BookmarkRepository {
       run(this.database);
     } catch (error) {
       this.options.logger.error('Glove: falha ao gravar os favoritos.', error);
+    } finally {
+      this.changes++;
     }
   }
 }

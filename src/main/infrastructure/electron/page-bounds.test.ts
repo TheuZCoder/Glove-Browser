@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHROME_HEIGHT, SIDE_PANEL_WIDTH } from '../../../contracts/layout';
+import { BOOKMARKS_BAR_HEIGHT, CHROME_HEIGHT, SIDE_PANEL_WIDTH } from '../../../contracts/layout';
 import { pageBounds } from './page-bounds';
 
 describe('pageBounds', () => {
@@ -10,6 +10,22 @@ describe('pageBounds', () => {
       width: 1000,
       height: 700 - CHROME_HEIGHT,
     });
+  });
+
+  it('com a barra de favoritos, a página desce a altura dela (FEAT-162, CA-02)', () => {
+    expect(
+      pageBounds(1000, 700, { sidePanelOpen: false, fullscreen: false, bookmarksBar: true }),
+    ).toEqual({
+      x: 0,
+      y: CHROME_HEIGHT + BOOKMARKS_BAR_HEIGHT,
+      width: 1000,
+      height: 700 - CHROME_HEIGHT - BOOKMARKS_BAR_HEIGHT,
+    });
+  });
+
+  it('em tela cheia a barra de favoritos não conta (FEAT-162)', () => {
+    const layout = { sidePanelOpen: false, fullscreen: true, bookmarksBar: true };
+    expect(pageBounds(800, 600, layout).y).toBe(0);
   });
 
   it('encolhe a largura com o painel aberto', () => {

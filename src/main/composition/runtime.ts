@@ -17,6 +17,8 @@ export type BrowserRuntime = {
   downloads: DownloadList;
   /** Janela privada que sai pela rede Tor (FEAT-035). */
   tor: boolean;
+  /** As páginas da janela: reposicionadas quando a barra de favoritos aparece ou some (FEAT-162). */
+  surface: { relayout(): void };
 };
 
 /** Como abrir uma janela do navegador: Tor, já com um endereço, ou com o link em quarentena. */

@@ -127,6 +127,9 @@ function SettingsView({
       onSetAutoMiniPlayer={(auto) => {
         run(settings.setAutoMiniPlayer(auto));
       }}
+      onSetBookmarksBar={(shown) => {
+        run(settings.setBookmarksBar(shown));
+      }}
       onSetResourceProfile={(profile) => {
         run(settings.setResourceProfile(profile));
       }}

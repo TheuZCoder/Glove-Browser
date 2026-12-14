@@ -253,6 +253,8 @@ export type ElectronTabSurfaceOptions = {
   onKeyInput: (input: KeyInput) => boolean;
   /** Clique com o botão direito na página (FEAT-085). */
   onContextMenu: (contents: WebContents, params: ContextMenuParams) => void;
+  /** A barra de favoritos está ligada (FEAT-162): lido a cada vez que a página é posicionada. */
+  bookmarksBar?: () => boolean;
 };
 
 /** Adaptador de abas sobre `WebContentsView`: cria, posiciona e mostra as abas na janela. */
@@ -268,7 +270,7 @@ export class ElectronTabSurface implements TabSurface {
 
   constructor(private readonly options: ElectronTabSurfaceOptions) {
     options.window.on('resize', () => {
-      this.layout();
+      this.relayout();
     });
   }
 
@@ -349,7 +351,8 @@ export class ElectronTabSurface implements TabSurface {
     for (const view of this.shown) this.applyBounds(view);
   }
 
-  private layout(): void {
+  /** Reposiciona todas as páginas: a janela mudou de tamanho ou a barra de favoritos (FEAT-162). */
+  relayout(): void {
     for (const view of this.views) this.applyBounds(view);
   }
 
@@ -361,6 +364,7 @@ export class ElectronTabSurface implements TabSurface {
         sidePanelOpen: this.sidePanelOpen,
         fullscreen: view === this.fullscreenView,
         split: this.halfOf(view),
+        bookmarksBar: this.options.bookmarksBar?.() ?? false,
       }),
     );
   }

@@ -6,6 +6,7 @@
 @import './styles/base.css'; /* Variáveis de cor, reset e botões */
 @import './styles/tabs.css'; /* Moldura, faixa de abas e janela privada */
 @import './styles/toolbar.css'; /* Barra de ferramentas, endereço, sugestões e busca na página */
+@import './styles/bookmarks-bar.css'; /* Barra de favoritos */
 @import './styles/panels.css'; /* Painéis da barra: proteção, pop-ups e downloads */
 @import './styles/new-tab.css'; /* Nova guia */
 @import './styles/page-states.css'; /* Página de erro, foto da página, alerta e telas estreitas */

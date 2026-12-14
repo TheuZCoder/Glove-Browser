@@ -121,6 +121,21 @@ export async function setAutoMiniPlayer(
   await saving;
 }
 
+/**
+ * Barra de favoritos (FEAT-162): vale na hora em todas as janelas, mesmo que a gravação falhe.
+ * `relayout` desce (ou sobe) as páginas junto com a barra.
+ */
+export async function setBookmarksBar(
+  deps: SettingsDependencies,
+  bookmarksBar: boolean,
+  pages: { relayout: () => void },
+): Promise<void> {
+  const saving = savePreferences(deps, { bookmarksBar });
+  pages.relayout();
+  deps.publish();
+  await saving;
+}
+
 /** Vale para o próximo link vindo de outro aplicativo (FEAT-058). */
 export async function setQuarantineExternalLinks(
   deps: SettingsDependencies,

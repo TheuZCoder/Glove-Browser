@@ -1,5 +1,5 @@
 import {
-  CHROME_HEIGHT,
+  chromeHeight,
   SIDE_PANEL_WIDTH,
   SPLIT_GAP,
   splitLeftWidth,
@@ -12,6 +12,8 @@ export type PageLayout = {
   fullscreen: boolean;
   /** Na tela dividida (FEAT-123), a metade da página e a proporção da metade da esquerda. */
   split?: { half: 'left' | 'right'; ratio: number } | undefined;
+  /** Barra de favoritos ligada (FEAT-162): a página começa mais abaixo. */
+  bookmarksBar?: boolean;
 };
 
 export type Bounds = { x: number; y: number; width: number; height: number };
@@ -22,7 +24,8 @@ export function pageBounds(width: number, height: number, layout: PageLayout): B
   // Só muda a largura: a página refaz o layout uma vez e o vídeo segue tocando (FEAT-075).
   const sidePanel = layout.sidePanelOpen ? SIDE_PANEL_WIDTH : 0;
   const area = Math.max(0, width - sidePanel);
-  const full = { x: 0, y: CHROME_HEIGHT, width: area, height: Math.max(0, height - CHROME_HEIGHT) };
+  const top = chromeHeight(layout.bookmarksBar ?? false);
+  const full = { x: 0, y: top, width: area, height: Math.max(0, height - top) };
   if (!layout.split) return full;
   const left = splitLeftWidth(area, layout.split.ratio);
   if (layout.split.half === 'left') return { ...full, width: left };
