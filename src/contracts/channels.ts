@@ -369,4 +369,6 @@ export const EventChannel = {
   openTaskManager: 'browser:open-task-manager',
   openTabSearch: 'browser:open-tab-search',
   openSavedTabs: 'browser:open-saved-tabs',
+  openDownloads: 'browser:open-downloads',
+  openClearData: 'browser:open-clear-data',
 } as const;

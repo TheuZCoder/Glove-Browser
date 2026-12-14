@@ -6,7 +6,7 @@ import type {
   SearchEngineId,
   SettingsState,
 } from '../../../contracts/settings';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { t } from '../../i18n';
 import { PageHead } from '../../shared/PageHead';
 import { useEscape } from '../../shared/use-escape';
@@ -60,6 +60,11 @@ export type SettingsActions = {
 export type SettingsPageProps = SettingsActions & {
   settings: SettingsState;
   blocker: BlockerState;
+  /**
+   * Abre já nesta seção (Ctrl+Shift+Delete leva a "Limpar dados", FEAT-161). Um objeto novo a
+   * cada pedido; `null` abre no topo.
+   */
+  openAt?: { section: SettingsSectionId } | null;
 };
 
 /**
@@ -76,6 +81,19 @@ export function SettingsPage(props: SettingsPageProps) {
   const [active, setActive] = useActiveSection(scroller);
   const matches = sectionsMatching(query);
   const groups = groupsWith(matches);
+  const { openAt = null } = props;
+
+  // Uma busca que esconde a seção pedida sai antes de rolar até ela (ajuste no render, sem efeito).
+  const [handledOpenAt, setHandledOpenAt] = useState(openAt);
+  if (openAt !== handledOpenAt) {
+    setHandledOpenAt(openAt);
+    if (openAt && !matches.has(openAt.section)) setQuery('');
+  }
+  useEffect(() => {
+    if (!openAt) return;
+    jumpToSection(openAt.section);
+    setActive(openAt.section);
+  }, [openAt, setActive]);
 
   useEscape(props.onClose);
 

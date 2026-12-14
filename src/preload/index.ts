@@ -69,6 +69,14 @@ const api: GloveAPI = {
       subscribe(EventChannel.openTabSearch, () => {
         callback();
       }),
+    onOpenDownloads: (callback) =>
+      subscribe(EventChannel.openDownloads, () => {
+        callback();
+      }),
+    onOpenClearData: (callback) =>
+      subscribe(EventChannel.openClearData, () => {
+        callback();
+      }),
   },
   tabs: {
     open: (address) => invoke(InvokeChannel.openTab, address),

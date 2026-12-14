@@ -56,6 +56,10 @@ export type GloveAPI = {
     onOpenTabSearch(callback: () => void): Unsubscribe;
     /** Ctrl+Shift+G (e o menu da aba) guardou as abas: abre a lista (FEAT-120). */
     onOpenSavedTabs(callback: () => void): Unsubscribe;
+    /** Ctrl+J abre a lista de downloads, mesmo vazia (FEAT-161). */
+    onOpenDownloads(callback: () => void): Unsubscribe;
+    /** Ctrl+Shift+Delete abre as configurações em "Limpar dados" (FEAT-161). */
+    onOpenClearData(callback: () => void): Unsubscribe;
   };
   tabs: {
     open(address?: string): Promise<Result<void>>;

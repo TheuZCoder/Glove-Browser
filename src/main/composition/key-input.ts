@@ -55,6 +55,8 @@ export function handleKeyInput(
       actions.reopenClosedWindow(runtime);
     },
     openTabSearch: show(EventChannel.openTabSearch),
+    openDownloads: show(EventChannel.openDownloads),
+    openClearData: show(EventChannel.openClearData),
     togglePresenting: actions.togglePresenting,
     toggleGameMode: actions.toggleGameMode,
     printPage: () => {

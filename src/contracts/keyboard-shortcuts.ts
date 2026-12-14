@@ -49,10 +49,15 @@ export type BrowserCommand =
   | 'print-page'
   | 'save-page'
   | 'capture-page'
-  | 'open-tab-search';
+  | 'open-tab-search'
+  | 'open-downloads'
+  | 'open-clear-data';
 
 export type KeyboardShortcut = {
-  /** `none`: sem Ctrl, Cmd nem Alt (o Shift segue a regra de `shift`). */
+  /**
+   * `none`: sem Ctrl, Cmd nem Alt; `alt`: Alt sem Ctrl nem Cmd, para o AltGr (Ctrl+Alt) seguir
+   * escrevendo. O Shift segue a regra de `shift`.
+   */
   modifier: 'primary' | 'alt' | 'none';
   key: string;
   /** Exige Shift. Sem isto, o atalho só vale sem Shift. */
@@ -65,6 +70,9 @@ export type KeyboardShortcut = {
 /** Mapa declarativo de atalhos. `primary` é Ctrl no Windows/Linux e Cmd no macOS. */
 export const SHORTCUTS: readonly KeyboardShortcut[] = [
   { modifier: 'primary', key: 'l', command: 'focus-address' },
+  // Alt+D e F6 levam à barra como no Chrome, Edge e Firefox: a mão já sabe (FEAT-161).
+  { modifier: 'alt', key: 'd', command: 'focus-address' },
+  { modifier: 'none', key: 'f6', command: 'focus-address' },
   { modifier: 'primary', key: 't', command: 'open-tab' },
   { modifier: 'primary', key: 't', shift: true, command: 'reopen-closed-tab' },
   // Janela normal nova (FEAT-148): até então só a privada tinha atalho.
@@ -129,4 +137,6 @@ export const SHORTCUTS: readonly KeyboardShortcut[] = [
   { modifier: 'primary', key: 's', shift: true, command: 'capture-page' },
   // Buscar nas abas abertas (FEAT-106): "A" de abas, a mesma tecla do Chrome.
   { modifier: 'primary', key: 'a', shift: true, command: 'open-tab-search' },
+  { modifier: 'primary', key: 'j', command: 'open-downloads' },
+  { modifier: 'primary', key: 'delete', shift: true, command: 'open-clear-data' },
 ];

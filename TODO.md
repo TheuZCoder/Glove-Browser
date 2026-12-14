@@ -292,6 +292,7 @@ Uma melhoria pequena por tarde, com teste que trava a acessibilidade.
 - [~] **P2** Ctrl+clique, clique do meio e Ctrl+Enter abrem em nova aba nos favoritos, no histórico e nos sites da nova guia, sem fechar a lista nem trocar de aba (RF-NAV-45) · [FEAT-153](docs/spec/features/153-abrir-em-nova-aba-com-clique.md)
 - [~] **P2** "Baixar de novo" na lista de downloads para o que foi cancelado ou falhou, sem voltar à página; o foco do teclado vai para o download novo (RF-DAT-12) · [FEAT-155](docs/spec/features/155-baixar-de-novo.md)
 - [~] **P2** Busca nos favoritos: acha em todas as pastas pelo nome ou endereço, diz onde cada um mora e deixa mover, renomear e apagar dali; Esc limpa a busca (RF-DAT-14) · [FEAT-157](docs/spec/features/157-busca-nos-favoritos.md)
+- [~] **P2** Atalhos de outros navegadores: Ctrl+J abre os downloads (mesmo sem nenhum), Ctrl+Shift+Delete leva a "Limpar dados", Alt+D e F6 vão à barra de endereço (RF-NAV-48) · [FEAT-161](docs/spec/features/161-atalhos-de-outros-navegadores.md)
 
 ## Fase 17 — Propostas de melhorias (2026-11-28)
 

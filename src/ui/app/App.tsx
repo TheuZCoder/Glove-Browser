@@ -18,7 +18,7 @@ export default function App() {
   const state = useBrowserState(toast.showError);
   const run = useCommand(toast.showError);
   const { snapshot, beside, setOverlay } = usePageOverlay(toast.showError);
-  const { fullPage, setFullPage, closeFullPage } = useFullPage(setOverlay);
+  const { fullPage, settingsAt, setFullPage, closeFullPage } = useFullPage(setOverlay);
   const isTor = state.tor !== null;
   useWindowTitle(state.isPrivate, isTor);
   const activeTab = state.tabs.find((tab) => tab.id === state.activeTabId);
@@ -52,6 +52,7 @@ export default function App() {
       {fullPage !== null && (
         <FullPageView
           page={fullPage}
+          settingsAt={settingsAt}
           state={state}
           run={run}
           onError={toast.showError}

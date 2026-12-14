@@ -59,6 +59,10 @@ describe('commandForKey', () => {
     [key({ key: '9', control: true }), 'select-last-tab'],
     [key({ key: 'p', control: true }), 'print-page'],
     [key({ key: 's', control: true }), 'save-page'],
+    [key({ key: 'd', alt: true }), 'focus-address'],
+    [key({ key: 'F6' }), 'focus-address'],
+    [key({ key: 'j', control: true }), 'open-downloads'],
+    [key({ key: 'Delete', control: true, shift: true }), 'open-clear-data'],
   ] as const)('mapeia o atalho %o para %s', (input, command) => {
     expect(commandForKey(input)).toBe(command);
   });
@@ -72,6 +76,14 @@ describe('commandForKey', () => {
 
   it('Ctrl+Alt não casa com o atalho só de Ctrl (FEAT-086)', () => {
     expect(commandForKey(key({ key: 't', control: true, alt: true }))).toBeNull();
+  });
+
+  it('Alt+D e F6 só casam sozinhos: AltGr (Ctrl+Alt) e Shift+F6 ficam com a página (FEAT-161)', () => {
+    expect(commandForKey(key({ key: 'd', alt: true, control: true }))).toBeNull();
+    expect(commandForKey(key({ key: 'F6', shift: true }))).toBeNull();
+    // Delete sem Ctrl+Shift continua apagando o texto.
+    expect(commandForKey(key({ key: 'Delete', shift: true }))).toBeNull();
+    expect(commandForKey(key({ key: 'Delete', control: true }))).toBeNull();
   });
 
   it('diferencia atalhos com e sem Shift', () => {

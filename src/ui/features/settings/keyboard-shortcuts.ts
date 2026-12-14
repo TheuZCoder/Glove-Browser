@@ -78,6 +78,8 @@ export const SHORTCUT_GROUPS: Readonly<Record<ShortcutGroupId, readonly Shortcut
     single('open-private-window'),
     single('open-history'),
     single('open-bookmarks'),
+    single('open-downloads'),
+    single('open-clear-data'),
     single('open-task-manager'),
     single('toggle-mini-player'),
     single('toggle-presenting'),
@@ -93,6 +95,7 @@ const KEY_NAMES: Readonly<Record<string, string>> = {
   pageup: 'PgUp',
   escape: 'Esc',
   tab: 'Tab',
+  delete: 'Delete',
 };
 
 /** A tecla como está impressa no teclado: "T", "F5", "Esc", "←". */
