@@ -16,6 +16,7 @@ export type OverlayReason =
   | 'suggestions'
   | 'popups'
   | 'protocol'
+  | 'screenShare'
   | 'downloads'
   | 'tab-search'
   | 'saved-tabs';

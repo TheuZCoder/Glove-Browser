@@ -26,6 +26,7 @@ import type { ClearDataInput } from './clear-data';
 import type { ClearOnExitSettings } from './clear-on-exit';
 import type { AddressSuggestion } from './suggestions';
 import type { ExternalProtocolAnswerInput } from './external-protocols';
+import type { ScreenShareAnswerInput, ScreenShareSource } from './screen-share';
 import type { HistorySearchInput, HistorySearchResult, TopSite } from './history';
 import type { PermissionAnswer, PermissionKind } from './permissions';
 import type { ProxySettings } from './proxy';
@@ -85,6 +86,8 @@ export const InvokeChannel = {
   newTorIdentity: 'tor:new-identity',
   answerPermission: 'permissions:answer',
   answerExternalProtocol: 'protocols:answer',
+  screenShareSources: 'screen-share:sources',
+  answerScreenShare: 'screen-share:answer',
   revokePermission: 'permissions:revoke',
   removeSiteException: 'blocker:remove-exception',
   setSearchEngine: 'settings:set-search-engine',
@@ -222,6 +225,9 @@ export type InvokeContract = {
   'tor:new-identity': { input: undefined; output: void };
   'permissions:answer': { input: PermissionAnswerInput; output: void };
   'protocols:answer': { input: ExternalProtocolAnswerInput; output: void };
+  /** Telas e janelas para o pedido de compartilhar a tela que a janela mostra (FEAT-160). */
+  'screen-share:sources': { input: number; output: ScreenShareSource[] };
+  'screen-share:answer': { input: ScreenShareAnswerInput; output: void };
   'permissions:revoke': { input: PermissionRevokeInput; output: void };
   'blocker:remove-exception': { input: string; output: void };
   'settings:set-search-engine': { input: SearchEngineId; output: void };

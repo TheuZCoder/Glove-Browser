@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { app } from 'electron';
 import { bundledTorCommand, type TorCommand } from '../infrastructure/tor/tor-process';
+import type { ScreenShareSource } from '../../contracts/screen-share';
 
 /**
  * Opções de linha de comando só para os testes E2E. Nenhuma vale no app empacotado: lá, cada
@@ -102,4 +103,13 @@ export function testDangerList(): string | null {
 /** Nos testes, as famílias de vídeo "do processador" vêm prontas, sem perguntar à placa (FEAT-122). */
 export function testCpuCodecs(): string | null {
   return testSwitch('glove-test-cpu-codecs');
+}
+
+/**
+ * No E2E, uma tela de mentira no lugar das do sistema, que o Xvfb não lista (FEAT-160). O
+ * Chromium não consegue capturá-la, mas o caminho até a página receber a escolha é o mesmo.
+ */
+export function testScreenSources(): ScreenShareSource[] | null {
+  if (testSwitch('glove-test-screen-sources') === null) return null;
+  return [{ id: 'screen:0:0', name: 'Tela de teste', kind: 'screen', thumbnail: '' }];
 }

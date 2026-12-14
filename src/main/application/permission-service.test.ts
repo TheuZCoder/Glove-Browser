@@ -236,4 +236,20 @@ describe('PermissionService', () => {
     service.resetTab(TAB);
     expect(onUsesEnded).toHaveBeenCalledWith(TAB);
   });
+
+  it('FEAT-160: compartilhar a tela acende o ícone, vai ao diário e conta como chamada', () => {
+    const onUseStarted = vi.fn();
+    const service = new PermissionService({ save: vi.fn(), onChange: vi.fn(), onUseStarted });
+    service.startScreenCapture(TAB, 'discord.com');
+    expect(service.mediaCaptureOf(TAB)).toEqual(['screen']);
+    expect(onUseStarted).toHaveBeenCalledWith({
+      contentsId: TAB,
+      site: 'discord.com',
+      kinds: ['screen'],
+    });
+    expect(service.usesCameraOrMicrophone(TAB, 'https://discord.com/', 'normal')).toBe(true);
+    service.resetTab(TAB);
+    expect(service.mediaCaptureOf(TAB)).toEqual([]);
+    expect(service.usesCameraOrMicrophone(TAB, 'https://discord.com/', 'normal')).toBe(false);
+  });
 });

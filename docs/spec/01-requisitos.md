@@ -117,6 +117,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-PRM-04 | Indicador de uso ativo | M | 2 | Ícone na barra quando câmera/microfone estão em uso na aba |
 | RF-PRM-05 | Diário de permissões | C | 8 | As configurações listam, dos últimos 30 dias, quando cada site usou cada permissão, com início, fim e duração; nada das janelas privadas e do Tor; sai com o histórico (FEAT-062) |
 | RF-PRM-06 | Mouse e teclas presos para jogos | S | 22 | `pointerLock` e `keyboardLock` liberados sem pergunta, também em iframe; o Chromium exige gesto, Esc solta o mouse e sai da tela cheia (FEAT-149) |
+| RF-PRM-07 | Compartilhar a tela e janelas | S | 22 | `getDisplayMedia` do documento principal abre o diálogo do Glove com as telas e janelas (miniaturas lidas só com ele aberto); sempre pergunta, nunca lembra; iframe e janela Tor são negados; som do computador só no Windows e só marcado; a captura acende o ícone da aba, entra no diário, impede a aba de congelar e liga o modo tela compartilhada (FEAT-160) |
 
 ### RES — Recursos
 

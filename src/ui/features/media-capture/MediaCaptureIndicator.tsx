@@ -1,4 +1,4 @@
-import { Mic, Video } from 'lucide-react';
+import { Mic, ScreenShare, Video } from 'lucide-react';
 import type { MediaCaptureKind } from '../../../contracts/permissions';
 import { t } from '../../i18n';
 
@@ -8,8 +8,10 @@ type MediaCaptureIndicatorProps = {
   variant: 'toolbar' | 'tab';
 };
 
+const ICONS = { camera: Video, microphone: Mic, screen: ScreenShare } as const;
+
 /**
- * Ícone de câmera ou microfone em uso na aba (RF-PRM-04). Some quando a página troca ou a aba
+ * Ícone de câmera, microfone ou tela compartilhada (FEAT-160) em uso na aba (RF-PRM-04). Some quando a página troca ou a aba
  * fecha: o Electron não avisa quando a captura termina (FEAT-013).
  */
 export function MediaCaptureIndicator({ kinds, variant }: MediaCaptureIndicatorProps) {
@@ -24,12 +26,11 @@ export function MediaCaptureIndicator({ kinds, variant }: MediaCaptureIndicatorP
       title={variant === 'toolbar' ? `${label}\n${t.mediaCapture.hint}` : label}
       data-testid={`media-capture-${variant}`}
     >
-      {kinds.includes('camera') ? (
-        <Video size={size} aria-hidden="true" />
-      ) : (
-        <Mic size={size} aria-hidden="true" />
-      )}
-      {variant === 'toolbar' && kinds.length > 1 && <Mic size={size} aria-hidden="true" />}
+      {/* Na aba, só o ícone mais importante; na barra, um por dispositivo. */}
+      {(variant === 'tab' ? kinds.slice(0, 1) : kinds).map((kind) => {
+        const Icon = ICONS[kind];
+        return <Icon key={kind} size={size} aria-hidden="true" />;
+      })}
     </span>
   );
 }

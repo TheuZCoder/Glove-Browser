@@ -116,9 +116,12 @@ export const chrome = {
     },
   },
   mediaCapture: {
-    label: (kinds: readonly ('camera' | 'microphone')[]) => {
-      if (kinds.length > 1) return 'Câmera e microfone em uso nesta guia';
-      return kinds[0] === 'camera' ? 'Câmera em uso nesta guia' : 'Microfone em uso nesta guia';
+    label: (kinds: readonly ('camera' | 'microphone' | 'screen')[]) => {
+      const names = { camera: 'câmera', microphone: 'microfone', screen: 'tela compartilhada' };
+      const list = kinds.map((kind) => names[kind]);
+      const joined =
+        list.length > 1 ? `${list.slice(0, -1).join(', ')} e ${list.at(-1) ?? ''}` : list.join('');
+      return `${joined.charAt(0).toUpperCase()}${joined.slice(1)} em uso nesta guia`;
     },
     hint: 'O aviso some quando você sai da página ou fecha a guia.',
   },

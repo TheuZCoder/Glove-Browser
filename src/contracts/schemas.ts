@@ -108,6 +108,18 @@ export const invokeInputSchemas = {
     promptId: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(Number.MAX_SAFE_INTEGER)),
     open: v.boolean(),
   }),
+  'screen-share:sources': v.pipe(
+    v.number(),
+    v.integer(),
+    v.minValue(1),
+    v.maxValue(Number.MAX_SAFE_INTEGER),
+  ),
+  'screen-share:answer': v.strictObject({
+    promptId: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(Number.MAX_SAFE_INTEGER)),
+    // O processo principal ainda confere que o id está na lista que ele mesmo mostrou.
+    sourceId: v.nullable(v.pipe(v.string(), v.regex(/^(?:screen|window):[\d:-]{1,60}$/))),
+    audio: v.boolean(),
+  }),
   'permissions:revoke': v.strictObject({ site, kind: v.picklist(PERMISSION_KINDS) }),
   'blocker:remove-exception': site,
   'settings:set-search-engine': v.picklist(SEARCH_ENGINE_IDS),

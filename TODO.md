@@ -391,6 +391,8 @@ Itens 1, 2 e 3 de [docs/PROPOSTAS-GAMERS.md](docs/PROPOSTAS-GAMERS.md), pedidos 
 - [ ] **P3** Modo jogo ligar sozinho quando um jogo abre em tela cheia (spike: API nativa do Windows) · FEAT-151 §2
 - [~] **P2** Controle virtual: jogos na nuvem que só aceitam controle (Xbox Cloud Gaming) com mouse e teclado, opt-in por site, teclas e sensibilidade nas configurações (RF-NAV-44) · [FEAT-152](docs/spec/features/152-controle-virtual.md)
 - [ ] **P3** Perfis de teclas por jogo, roda do mouse como botão · FEAT-152 §2
+- [~] **P1** Compartilhar a tela e janelas com Discord, Meet e afins: diálogo do Glove com miniaturas, sempre pergunta, som do computador no Windows, ícone na aba e modo tela compartilhada junto; nega em iframe e no Tor (RF-PRM-07) · [FEAT-160](docs/spec/features/160-compartilhar-tela.md)
+- [ ] **P3** Compartilhar só uma aba do Glove (com o som dela) · FEAT-160 §2
 
 ## Fora de escopo (até nova decisão)
 

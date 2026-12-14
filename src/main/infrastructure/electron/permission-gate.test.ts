@@ -25,7 +25,11 @@ describe('permissionPolicy', () => {
     expect(permissionPolicy('keyboardLock', [])).toBe('allow');
   });
 
-  it.each(['usb', 'hid', 'serial', 'display-capture', 'openExternal', 'nova'])(
+  it('passa compartilhar a tela ao diálogo próprio, só para o documento principal (FEAT-160)', () => {
+    expect(permissionPolicy('display-capture', [])).toBe('main-frame');
+  });
+
+  it.each(['usb', 'hid', 'serial', 'openExternal', 'nova'])(
     'nega %s, que não tem diálogo',
     (permission) => {
       expect(permissionPolicy(permission, [])).toBe('deny');

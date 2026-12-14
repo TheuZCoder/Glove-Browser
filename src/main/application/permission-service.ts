@@ -37,7 +37,7 @@ export type PermissionServiceOptions = {
   onUsesEnded?: (contentsId: number) => void;
 };
 
-const MEDIA_CAPTURE_KINDS: readonly MediaCaptureKind[] = ['camera', 'microphone'];
+const MEDIA_CAPTURE_KINDS: readonly MediaCaptureKind[] = ['camera', 'microphone', 'screen'];
 
 function isMediaCapture(kind: PermissionKind): kind is MediaCaptureKind {
   return isOneOf(MEDIA_CAPTURE_KINDS, kind);
@@ -113,11 +113,25 @@ export class PermissionService {
     return site !== null && this.verdict(site, request) === 'granted';
   }
 
-  /** A página tem câmera ou microfone liberados: pode estar numa chamada (FEAT-007). */
+  /**
+   * A página tem câmera ou microfone liberados, ou compartilha a tela: pode estar numa chamada
+   * (FEAT-007, FEAT-160) e não deve congelar.
+   */
   usesCameraOrMicrophone(contentsId: number, url: string, scope: ProtectionScope): boolean {
+    if (this.capturing.get(contentsId)?.has('screen')) return true;
     return (['camera', 'microphone'] as const).some((kind) =>
       this.isGranted({ contentsId, url, kinds: [kind], scope }),
     );
+  }
+
+  /**
+   * A página começou a ver a tela (FEAT-160). O pedido não passa por aqui (cada um tem o seu
+   * diálogo, nunca lembrado), mas o ícone da aba, o diário e "em chamada" são os mesmos da
+   * câmera, até a aba trocar de página.
+   */
+  startScreenCapture(contentsId: number, site: string): void {
+    this.recordCapture({ contentsId, url: '', kinds: ['screen'], scope: 'normal' });
+    this.options.onUseStarted?.({ contentsId, site, kinds: ['screen'] });
   }
 
   /** Câmera e microfone que a página da aba começou a usar, nesta ordem (RF-PRM-04). */
