@@ -316,6 +316,21 @@ O que a opção poupa é código compilado, pouco perto do resto de um processo 
 
 Item 2 (FEAT-121), vídeos e posts incorporados só ao clicar: uma página com 3 `iframe`s de outros sites, vazios, Electron 45, 4 s depois de abrir. Com os quadros carregados, 7 processos e 680 a 689 MB somados; com os quadros parados no portão de pedidos, 4 processos e 441 MB. Cada quadro parado é um processo a menos.
 
+## Medido em 2026-12-14 (propostas para quem joga, item 7)
+
+Live ou vídeo tocando numa aba de fundo, só para ouvir (item 7 de `PROPOSTAS-GAMERS.md`, etapa 1). Build de produção do Glove, sem o Playwright (ele mantém a página "visível" e distorce o teste): o Glove abre a página pela linha de comando e só a interface recebe um clique por CDP. Vídeo 1080p30 H.264 com som, servido localmente por MSE, como a Twitch e o YouTube. 4 núcleos, Xvfb, decodificação no processador (sem placa de vídeo). CPU de todos os processos do Glove, janelas de 10 a 15 s:
+
+| Situação | Quadros decodificados | CPU (% de um núcleo) |
+|---|---|---|
+| Aba na frente | 30/s | 24 a 28% |
+| Aba no fundo (página `hidden`) | 30/s | 17 a 20% |
+| Aba no fundo, 45 s depois | 30/s | 18% |
+| Aba no fundo com a faixa de vídeo desligada (`videoTracks[0].selected = false`) | 0/s, o som continua | 3% |
+
+O Chromium do Glove **continua decodificando o vídeo** de uma aba escondida que toca som: só o desenho para (−30%). A otimização do Chromium que desliga a faixa de vídeo no fundo não entra, nem com `--enable-features=BackgroundVideoTrackOptimization`. Desligar a faixa leva a aba de 18% para 3% de um núcleo (−83%), bem acima do corte de 10% da proposta. No Windows a janela coberta por um jogo em tela cheia sem bordas também deixa a página `hidden` (oclusão nativa do Chromium), então vale o mesmo; lá a decodificação vai para a placa (FEAT-122), e a parte que sai da CPU é menor.
+
+Alavanca encontrada, com um custo: `videoTracks` só existe com a opção do Blink `AudioVideoTracks`, que o Chrome não liga. Ligada, toda página vê a API, e isso diferencia o Glove do Chrome (impressão digital, RF-PRV de fingerprinting). Etapa 2 depende de decisão: aceitar esse sinal, procurar outro caminho (por exemplo pedir a menor qualidade ao player do site), ou parar aqui. Script: `glove/live-no-fundo/run.mjs` nos arquivos do projeto.
+
 ## Limites conhecidos
 
 - Ainda não roda na CI: os números dependem da máquina, e o GitHub Actions do repositório não está iniciando os jobs (2026-11-24). A comparação com `GLOVE_BENCHMARK_BASELINE` já falha com regressão acima de 10% quando for ligada.

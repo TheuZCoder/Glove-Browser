@@ -129,6 +129,8 @@ Desligar (botão, atalho ou fechar o Glove) volta tudo. O estado fica só na mem
 
 **Custo.** A medir. **Descartar se ganhar menos de 10% da CPU da aba escondida.**
 
+**Etapa 1 (2026-12-14, no contêiner).** O vídeo da aba escondida continua sendo decodificado (30 quadros/s, 18% de um núcleo); desligar a faixa de vídeo leva a 3% com o som tocando. A única alavanca achada precisa ligar a API `videoTracks` para todas as páginas, um sinal de impressão digital. Números em `docs/benchmarks/README.md`; a etapa 2 espera decisão.
+
 **Esforço.** P (spike).
 
 ---
