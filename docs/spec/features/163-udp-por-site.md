@@ -42,7 +42,7 @@ Para não vazar IP (RF-PRV-04), toda aba usa a política de WebRTC `disable_non_
 
 - **Escudo da barra:** nova linha "Chamadas e jogos na nuvem" com o detalhe "Voz e jogo com menos atraso; o site vê o seu IP público." Só na janela normal, com uma página aberta.
 - **Configurações › Rede:** seção "Chamadas e jogos na nuvem" com a explicação da troca, como pôr um site e a lista com "Tirar".
-- **Política:** a cada navegação do quadro principal, o processo principal escolhe a política pela regra `webRtcPolicyFor` (site na lista, janela normal, sem proxy). Ao mudar a lista, as abas abertas recebem a nova política; ao ligar um proxy, as abas da janela voltam ao estrito.
+- **Política:** a cada navegação do quadro principal (no início e de novo quando a página chega, para pegar uma mudança da lista no meio do caminho), o processo principal escolhe a política pela regra `webRtcPolicyFor` (site na lista, janela normal, sem proxy). Ao mudar a lista, as abas abertas recebem a nova política; ao ligar um proxy, as abas da janela voltam ao estrito.
 
 ## 6. Design técnico
 

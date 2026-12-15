@@ -36,6 +36,10 @@ export function createUdpSites(sources: VaultSources) {
     contents.on('did-start-navigation', (details) => {
       if (details.isMainFrame && !details.isSameDocument) apply(contents, details.url);
     });
+    // A lista pode mudar entre o início e a chegada da página; aí `getURL()` ainda é a antiga.
+    contents.on('did-navigate', (_event, url) => {
+      apply(contents, url);
+    });
   });
 
   const saveSites = async (udpSites: readonly string[]) => {
