@@ -32,6 +32,12 @@ export type CpuSample = {
   cpuPercent: number;
   /** Tocando áudio: uma chamada ou música não deve ser freada. */
   isAudible: boolean;
+  /**
+   * Jogo na frente (FEAT-159): a aba da frente da janela com o foco, em tela cheia, com o mouse
+   * preso ou num site do controle virtual. Um jogo passa do limite o tempo todo e não deve ser
+   * freado no meio da partida.
+   */
+  isPlaying: boolean;
 };
 
 /** Medições acima do limite, por conteúdo web; quem já foi freado não conta mais. */
@@ -46,7 +52,8 @@ export type CpuBudgetDecision = {
 /**
  * Soma uma medição. Uma aba acima do limite ganha um ponto; abaixo, zera. Com
  * `CPU_STRIKES_TO_THROTTLE` pontos, entra em `throttle`. Nunca freia: site liberado pelo
- * usuário, aba tocando áudio, aba sem site ou já freada.
+ * usuário, aba tocando áudio, jogo na frente, aba sem site ou já freada. O jogo não acumula
+ * pontos: ao sair da frente, a contagem começa do zero.
  */
 export function judgeCpuUse(
   samples: readonly CpuSample[],
@@ -57,8 +64,8 @@ export function judgeCpuUse(
   const strikes = new Map<number, number>();
   const throttle: number[] = [];
   if (budgetPercent === null) return { strikes, throttle };
-  for (const { contentsId, site, cpuPercent, isAudible } of samples) {
-    if (site === null || isAudible || isExempt(contentsId, site)) continue;
+  for (const { contentsId, site, cpuPercent, isAudible, isPlaying } of samples) {
+    if (site === null || isAudible || isPlaying || isExempt(contentsId, site)) continue;
     if (cpuPercent <= budgetPercent) continue;
     const count = (previous.get(contentsId) ?? 0) + 1;
     if (count >= CPU_STRIKES_TO_THROTTLE) throttle.push(contentsId);
@@ -73,15 +80,19 @@ export type TabCpuReading = CpuSample & { pid: number };
 /**
  * Abas do mesmo site dividem um processo (FEAT-064), e a CPU que o sistema mede é a do processo:
  * todas as abas dele recebem o mesmo número, e o freio do Chromium vale para o processo inteiro.
- * Por isso, se uma delas toca áudio, nenhuma conta como freável: frear a vizinha travaria a
- * música ou a chamada junto.
+ * Por isso, se uma delas toca áudio ou é o jogo na frente (FEAT-159), nenhuma conta como
+ * freável: frear a vizinha travaria a música, a chamada ou o jogo junto.
  */
-export function shareAudioByProcess(readings: readonly TabCpuReading[]): CpuSample[] {
-  const audiblePids = new Set(readings.filter(({ isAudible }) => isAudible).map(({ pid }) => pid));
+export function shareProtectionByProcess(readings: readonly TabCpuReading[]): CpuSample[] {
+  const pidsWhere = (flag: (reading: TabCpuReading) => boolean) =>
+    new Set(readings.filter(flag).map(({ pid }) => pid));
+  const audiblePids = pidsWhere(({ isAudible }) => isAudible);
+  const playingPids = pidsWhere(({ isPlaying }) => isPlaying);
   return readings.map(({ contentsId, site, cpuPercent, pid }) => ({
     contentsId,
     site,
     cpuPercent,
     isAudible: audiblePids.has(pid),
+    isPlaying: playingPids.has(pid),
   }));
 }

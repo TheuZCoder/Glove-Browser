@@ -73,6 +73,14 @@ export const chrome = {
     bookmarks: 'Favoritos',
     bookmarksShortcut: 'Favoritos (Ctrl+Shift+O)',
   },
+  /** Barra de favoritos (FEAT-162). */
+  bookmarksBar: {
+    label: 'Barra de favoritos',
+    empty: 'Favorite um site com Ctrl+D para ele aparecer aqui.',
+    allBookmarks: 'Todos os favoritos',
+    folder: (title: string) => `Pasta ${title}`,
+    untitled: 'Sem título',
+  },
   addressBar: {
     label: 'Barra de endereço',
     placeholder: 'Pesquisar ou digitar um endereço',

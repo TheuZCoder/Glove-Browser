@@ -39,6 +39,30 @@ export function toggleActiveBookmark(
   });
 }
 
+/**
+ * Criar pasta, renomear e mover. Cada mudança publica o estado: a barra de favoritos de toda
+ * janela lê a lista de novo (FEAT-162).
+ */
+function editHandlers(
+  current: BookmarkHandlerDependencies['bookmarks'],
+  publishState: () => void,
+): Pick<IpcHandlers, 'bookmarks:create-folder' | 'bookmarks:rename' | 'bookmarks:move'> {
+  return {
+    'bookmarks:create-folder': ({ parentId, title }) => {
+      current()?.createFolder(parentId, title || 'Nova pasta');
+      publishState();
+    },
+    'bookmarks:rename': ({ id, title }) => {
+      current()?.rename(id, title);
+      publishState();
+    },
+    'bookmarks:move': ({ id, parentId }) => {
+      current()?.move(id, parentId);
+      publishState();
+    },
+  };
+}
+
 /** Favoritos: lista, pastas, importar e exportar (FEAT-020, FEAT-036). */
 export function bookmarkHandlers({
   bookmarks: current,
@@ -67,15 +91,7 @@ export function bookmarkHandlers({
         publish: publishState,
       });
     },
-    'bookmarks:create-folder': ({ parentId, title }) => {
-      current()?.createFolder(parentId, title || 'Nova pasta');
-    },
-    'bookmarks:rename': ({ id, title }) => {
-      current()?.rename(id, title);
-    },
-    'bookmarks:move': ({ id, parentId }) => {
-      current()?.move(id, parentId);
-    },
+    ...editHandlers(current, publishState),
     'bookmarks:remove': (id) => {
       current()?.remove(id);
       publishState();

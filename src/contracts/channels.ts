@@ -4,7 +4,9 @@ import type {
   BookmarkSource,
   BookmarkSourceId,
   BookmarkImportResult,
+  BookmarkFolderMenuInput,
   BookmarkNode,
+  BookmarksBarItem,
   CreateBookmarkFolderInput,
   MoveBookmarkInput,
   RenameBookmarkInput,
@@ -110,6 +112,7 @@ export const InvokeChannel = {
   setForceDarkPages: 'settings:set-force-dark-pages',
   setLessMotion: 'settings:set-less-motion',
   setAutoMiniPlayer: 'settings:set-auto-mini-player',
+  setBookmarksBar: 'settings:set-bookmarks-bar',
   pauseDownload: 'downloads:pause',
   resumeDownload: 'downloads:resume',
   cancelDownload: 'downloads:cancel',
@@ -123,6 +126,8 @@ export const InvokeChannel = {
   hideTopSite: 'history:hide-top-site',
   clearBrowsingData: 'data:clear',
   listBookmarks: 'bookmarks:list',
+  listBookmarksBar: 'bookmarks:bar',
+  showBookmarkFolderMenu: 'bookmarks:show-folder-menu',
   toggleBookmark: 'bookmarks:toggle',
   createBookmarkFolder: 'bookmarks:create-folder',
   renameBookmark: 'bookmarks:rename',
@@ -252,6 +257,8 @@ export type InvokeContract = {
   'settings:set-force-dark-pages': { input: boolean; output: void };
   'settings:set-less-motion': { input: boolean; output: void };
   'settings:set-auto-mini-player': { input: boolean; output: void };
+  /** Mostra ou esconde a barra de favoritos em todas as janelas (FEAT-162). */
+  'settings:set-bookmarks-bar': { input: boolean; output: void };
   /** Comandos sobre um download da janela, pelo id da lista (FEAT-016). */
   'downloads:pause': { input: number; output: void };
   'downloads:resume': { input: number; output: void };
@@ -272,6 +279,10 @@ export type InvokeContract = {
   'data:clear': { input: ClearDataInput; output: void };
   /** Favoritos (FEAT-020). A árvore inteira, só quando a página de favoritos pede. */
   'bookmarks:list': { input: undefined; output: BookmarkNode[] };
+  /** Os itens da raiz, para a barra de favoritos (FEAT-162). */
+  'bookmarks:bar': { input: undefined; output: BookmarksBarItem[] };
+  /** Menu nativo de uma pasta da barra no ponto dado; `id` nulo é a raiz (FEAT-162). */
+  'bookmarks:show-folder-menu': { input: BookmarkFolderMenuInput; output: void };
   /** Favorita, ou tira dos favoritos, a página da aba ativa. */
   'bookmarks:toggle': { input: undefined; output: void };
   'bookmarks:create-folder': { input: CreateBookmarkFolderInput; output: void };

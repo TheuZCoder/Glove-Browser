@@ -33,6 +33,8 @@ export type SettingsActions = {
   onSetLessMotion: (less: boolean) => void;
   /** O vídeo flutua sozinho ao sair da aba ou minimizar (FEAT-125). */
   onSetAutoMiniPlayer: (auto: boolean) => void;
+  /** Barra de favoritos em todas as janelas (FEAT-162). */
+  onSetBookmarksBar: (shown: boolean) => void;
   onSetResourceProfile: (profile: ResourceProfile) => void;
   /** Na bateria, o Equilíbrio usa as regras do Economia (FEAT-080). */
   onSetBatterySaver: (saver: boolean) => void;

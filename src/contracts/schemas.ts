@@ -42,6 +42,8 @@ const bookmarkId = v.pipe(
 );
 const bookmarkFolder = v.nullable(bookmarkId);
 const bookmarkTitle = v.pipe(v.string(), v.maxLength(MAX_BOOKMARK_TITLE_LENGTH));
+/** Ponto da janela onde um menu abre; nenhuma tela passa disto. */
+const menuCoordinate = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(100_000));
 const addressInput = v.pipe(v.string(), v.maxLength(MAX_ADDRESS_LENGTH));
 /** Tecla ou botão do mouse; Esc nunca (é a saída do mouse preso). */
 const gamepadInput = v.nullable(v.pipe(v.string(), v.regex(GAMEPAD_INPUT_PATTERN)));
@@ -157,6 +159,7 @@ export const invokeInputSchemas = {
   'settings:set-force-dark-pages': v.boolean(),
   'settings:set-less-motion': v.boolean(),
   'settings:set-auto-mini-player': v.boolean(),
+  'settings:set-bookmarks-bar': v.boolean(),
   'settings:set-forget-sites-after': v.nullable(v.picklist(FORGET_SITES_CHOICES)),
   'settings:set-archive-idle-tabs-after': v.nullable(v.picklist(ARCHIVE_IDLE_TABS_CHOICES)),
   // O domínio confere cada atalho (FEAT-117); aqui só forma, tamanho e quantidade.
@@ -209,6 +212,12 @@ export const invokeInputSchemas = {
     permissions: v.boolean(),
   }),
   'bookmarks:list': noInput,
+  'bookmarks:bar': noInput,
+  'bookmarks:show-folder-menu': v.strictObject({
+    id: bookmarkFolder,
+    x: menuCoordinate,
+    y: menuCoordinate,
+  }),
   'bookmarks:toggle': noInput,
   'bookmarks:create-folder': v.strictObject({ parentId: bookmarkFolder, title: bookmarkTitle }),
   'bookmarks:rename': v.strictObject({ id: bookmarkId, title: bookmarkTitle }),

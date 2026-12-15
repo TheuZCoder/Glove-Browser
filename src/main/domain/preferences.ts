@@ -38,7 +38,7 @@ import {
 } from '../../contracts/virtual-gamepad';
 import { normalizeVirtualGamepad } from './virtual-gamepad/virtual-gamepad';
 
-export const PREFERENCES_VERSION = 28;
+export const PREFERENCES_VERSION = 29;
 
 export type Preferences = {
   version: typeof PREFERENCES_VERSION;
@@ -101,6 +101,8 @@ export type Preferences = {
   virtualGamepadSites: SiteExceptions;
   /** Teclas, sensibilidade e eixo do controle virtual (FEAT-152). Desde a versão 28. */
   virtualGamepad: VirtualGamepadSettings;
+  /** Barra de favoritos abaixo da barra de endereço (FEAT-162). Desde a versão 29. */
+  bookmarksBar: boolean;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -135,6 +137,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   archiveIdleTabsAfter: DEFAULT_ARCHIVE_IDLE_TABS_AFTER,
   virtualGamepadSites: [],
   virtualGamepad: DEFAULT_VIRTUAL_GAMEPAD,
+  bookmarksBar: false,
 };
 
 export type ParsedPreferences =
@@ -229,6 +232,7 @@ const FIELDS: { [K in FieldKey]: Field<Preferences[K]> } = {
     read: (value) => (Array.isArray(value) ? normalizeExceptions(value) : REJECT),
   },
   virtualGamepad: { since: 28, read: normalizeVirtualGamepad },
+  bookmarksBar: flagSince(29),
 };
 
 const FIELD_KEYS = Object.keys(FIELDS) as FieldKey[];

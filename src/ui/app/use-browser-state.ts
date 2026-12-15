@@ -26,6 +26,7 @@ const INITIAL_STATE: BrowserState = {
   presenting: false,
   gameMode: false,
   split: null,
+  bookmarksRevision: 0,
   settings: {
     searchEngine: null,
     resourceProfile: 'balanced',
@@ -57,6 +58,7 @@ const INITIAL_STATE: BrowserState = {
     lessMotion: false,
     lessMotionNow: false,
     autoMiniPlayer: true,
+    bookmarksBar: false,
     batterySaver: true,
     batterySavingNow: false,
   },

@@ -26,6 +26,7 @@ import { openStorage } from './composition/storage';
 import { createSync } from './composition/sync';
 import { appHandlers } from './composition/app-handlers';
 import { registerIpcRouter } from './ipc/router';
+import { createBookmarksBar } from './composition/bookmarks-bar';
 import { bookmarkHandlers, toggleActiveBookmark } from './composition/bookmark-handlers';
 import { createBrowsingSessions } from './composition/browsing-sessions';
 import { isTrustedUiSender, type BrowserRuntime, type WindowOptions } from './composition/runtime';
@@ -165,6 +166,7 @@ function onKeyInput(runtime: BrowserRuntime, input: KeyInput): boolean {
     toggleGameMode: resources.gameMode.toggle,
     saveTabs: savedTabs.saveAndShow,
     reopenClosedWindow: normalWindows.reopenFrom,
+    toggleBookmarksBar: bookmarksBar.toggle,
   });
 }
 
@@ -179,6 +181,7 @@ function snapshot(runtime: BrowserRuntime): BrowserState {
     screenShare,
     gameMode: resources.gameMode.isOn,
     batterySaving: resources.batterySaving,
+    bookmarksRevision: () => bookmarks?.revision ?? 0,
   });
 }
 
@@ -205,6 +208,7 @@ function openBrowserWindow(
     partition,
     onKeyInput: (input) => onKeyInput(runtime, input),
     onContextMenu: pageMenuOf(() => runtime, menuSources),
+    bookmarksBar: () => preferences.bookmarksBar,
   });
   const onChange = (urgency?: PublishUrgency) => {
     publisher.schedule(urgency);
@@ -221,7 +225,7 @@ function openBrowserWindow(
       }
     },
   );
-  const runtime: BrowserRuntime = { window, tabs, publisher, scope, downloads, tor };
+  const runtime: BrowserRuntime = { window, tabs, publisher, scope, downloads, tor, surface };
   runtimes.set(window.webContents.id, runtime);
   watchWindow(runtime, target, {
     runtimes,
@@ -272,9 +276,6 @@ const siteData = createSiteData({
   permissions: () => permissions,
   logger,
 });
-
-/** Zoom por site das janelas normais, guardado nas preferências (FEAT-022). */
-const normalSiteZoom = preferencesSiteZoom(preferencesStore);
 
 /** Permissões sensíveis (FEAT-006) e compartilhar a tela (FEAT-160). */
 const { permissions, screenShare } = createPermissions({
@@ -333,7 +334,8 @@ const tabManagerSources: TabManagerSources = {
   httpExceptions: privateMemory.httpExceptions,
   history: () => history,
   bookmarks: () => bookmarks,
-  normalSiteZoom,
+  // Zoom por site das janelas normais, guardado nas preferências (FEAT-022).
+  normalSiteZoom: preferencesSiteZoom(preferencesStore),
   pageStatusOf: resources.pageStatusOf,
   recordSiteVisit: siteData.recordVisit,
   dangerousSites: dangerousSites.service,
@@ -360,6 +362,9 @@ const settingsDeps = (): SettingsDependencies => ({
   },
 });
 
+/** Barra de favoritos (FEAT-162). */
+const bookmarksBar = createBookmarksBar(runtimes, settingsDeps, () => bookmarks);
+
 function registerIpc(): void {
   registerIpcRouter({
     registrar: ipcMain,
@@ -370,6 +375,7 @@ function registerIpc(): void {
       ...windowHandlers(runtimeOf, openPrivate),
       ...bookmarkHandlers({ bookmarks: () => bookmarks, runtimeOf, publishState, importHome }),
       ...sync.handlers(),
+      ...bookmarksBar.handlers(),
       ...settingsHandlers({
         settings: settingsDeps,
         session: sessionSaver,
@@ -456,13 +462,8 @@ watchExit(app, {
   settings: () => preferences.clearOnExit,
   cleaner: siteData.browsingData,
   closeStorage: () => {
-    history?.close();
-    history = null;
-    insights.close();
-    siteData.close();
-    savedTabs.close();
-    bookmarks?.close();
-    bookmarks = null;
+    for (const storage of [history, insights, siteData, savedTabs, bookmarks]) storage?.close();
+    [history, bookmarks] = [null, null];
   },
   logger,
 });

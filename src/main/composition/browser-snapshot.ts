@@ -29,6 +29,8 @@ export type SnapshotSources = {
   gameMode: () => boolean;
   /** A economia na bateria está valendo agora (FEAT-080). */
   batterySaving: () => boolean;
+  /** Muda a cada gravação nos favoritos, para a barra de favoritos (FEAT-162). */
+  bookmarksRevision: () => number;
 };
 
 /** O estado completo de uma janela, como a UI recebe. */
@@ -51,6 +53,7 @@ export function browserSnapshot(
     presenting: screenShare.isPresenting(),
     gameMode: sources.gameMode(),
     split: tabs.splitView.state,
+    bookmarksRevision: sources.bookmarksRevision(),
     settings: {
       searchEngine: preferences.searchEngine,
       resourceProfile: preferences.resourceProfile,
@@ -83,6 +86,7 @@ export function browserSnapshot(
       lessMotionNow: sources.startupPreferences().lessMotion,
       batterySaver: preferences.batterySaver,
       autoMiniPlayer: preferences.autoMiniPlayer,
+      bookmarksBar: preferences.bookmarksBar,
       batterySavingNow: sources.batterySaving(),
     },
   };

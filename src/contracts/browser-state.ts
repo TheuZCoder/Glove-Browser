@@ -169,6 +169,11 @@ export type BrowserState = {
   gameMode: boolean;
   /** Tela dividida (FEAT-123): as abas da esquerda e da direita e a proporção da esquerda. */
   split: SplitState | null;
+  /**
+   * Muda a cada gravação nos favoritos (FEAT-162): a barra de favoritos só pede a lista de novo
+   * quando ele muda.
+   */
+  bookmarksRevision: number;
 };
 
 export type SplitState = { leftId: number; rightId: number; ratio: number };

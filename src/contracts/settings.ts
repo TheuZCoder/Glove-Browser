@@ -120,6 +120,8 @@ export type SettingsState = {
   batterySaver: boolean;
   /** O vídeo que está tocando flutua sozinho ao trocar de aba, minimizar ou ir para outro programa (FEAT-125). */
   autoMiniPlayer: boolean;
+  /** Barra de favoritos abaixo da barra de endereço (FEAT-162); vale em todas as janelas na hora. */
+  bookmarksBar: boolean;
   /** A economia na bateria está valendo agora (o computador está fora da tomada). */
   batterySavingNow: boolean;
 };

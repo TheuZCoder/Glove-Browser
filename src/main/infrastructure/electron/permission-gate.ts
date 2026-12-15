@@ -2,6 +2,7 @@ import type { Session, WebContents } from 'electron';
 import type { PermissionKind } from '../../../contracts/permissions';
 import type { PermissionService } from '../../application/permission-service';
 import type { ProtectionScope } from '../../application/ports';
+import { markPointerLockUsed } from './pointer-lock-use';
 
 /**
  * O que o Glove faz com uma permissão do Chromium: perguntar por estas, liberar, liberar só ao
@@ -85,6 +86,8 @@ export function installPermissionGate(
   session.setPermissionRequestHandler((contents, permission, callback, details) => {
     const mediaTypes = 'mediaTypes' in details ? (details.mediaTypes ?? []) : [];
     const policy = permissionPolicy(permission, mediaTypes);
+    // O mouse preso conta como jogo para o orçamento de CPU (FEAT-159).
+    if (permission === 'pointerLock') markPointerLockUsed(contents);
     if (policy === 'main-frame') {
       callback(details.isMainFrame);
       return;

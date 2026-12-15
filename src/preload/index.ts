@@ -156,6 +156,7 @@ const api: GloveAPI = {
     setForceDarkPages: (force) => invoke(InvokeChannel.setForceDarkPages, force),
     setLessMotion: (less) => invoke(InvokeChannel.setLessMotion, less),
     setAutoMiniPlayer: (auto) => invoke(InvokeChannel.setAutoMiniPlayer, auto),
+    setBookmarksBar: (shown) => invoke(InvokeChannel.setBookmarksBar, shown),
     removeCpuException: (site) => invoke(InvokeChannel.removeCpuException, site),
     forgetFingerprinter: (site) => invoke(InvokeChannel.forgetFingerprinter, site),
     removeVaultSite: (site) => invoke(InvokeChannel.removeVaultSite, site),
@@ -184,6 +185,8 @@ const api: GloveAPI = {
   },
   bookmarks: {
     list: () => invoke(InvokeChannel.listBookmarks),
+    bar: () => invoke(InvokeChannel.listBookmarksBar),
+    showFolderMenu: (id, x, y) => invoke(InvokeChannel.showBookmarkFolderMenu, { id, x, y }),
     toggle: () => invoke(InvokeChannel.toggleBookmark),
     createFolder: (parentId, title) =>
       invoke(InvokeChannel.createBookmarkFolder, { parentId, title }),
