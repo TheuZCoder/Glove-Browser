@@ -8,6 +8,7 @@ import {
   removeSiteException,
   revokePermission,
   setAppearance,
+  setBookmarksBar,
   setForceDarkPages,
   setLessMotion,
   setForgetSitesAfter,
@@ -112,6 +113,26 @@ describe('configurações (FEAT-008)', () => {
     permissionSave.mockClear();
     await revokePermission(deps, 'meet.test', 'camera');
     expect(permissionSave).not.toHaveBeenCalled();
+  });
+});
+
+describe('barra de favoritos (FEAT-162)', () => {
+  it('CA-02: grava, desce as páginas de todas as janelas e avisa as janelas', async () => {
+    const { deps, current, publish, repository } = setup();
+    const pages = { relayout: vi.fn() };
+    await setBookmarksBar(deps, true, pages);
+    expect(current().bookmarksBar).toBe(true);
+    expect(repository.save).toHaveBeenCalledWith(expect.objectContaining({ bookmarksBar: true }));
+    expect(pages.relayout).toHaveBeenCalledOnce();
+    expect(publish).toHaveBeenCalledOnce();
+  });
+
+  it('vale na hora mesmo se a gravação falhar', async () => {
+    const { deps, current } = setup(() => Promise.reject(new Error('disco cheio')));
+    const pages = { relayout: vi.fn() };
+    await expect(setBookmarksBar(deps, true, pages)).rejects.toThrow();
+    expect(current().bookmarksBar).toBe(true);
+    expect(pages.relayout).toHaveBeenCalledOnce();
   });
 });
 

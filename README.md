@@ -94,6 +94,7 @@ O Glove nasceu de quatro pilares. Cada decisão do projeto passa por eles.
 | `Ctrl+Shift+PgDn` / `Ctrl+Shift+PgUp` | Mover a aba para a direita / esquerda |
 | `Ctrl+H` | Histórico |
 | `Ctrl+D` / `Ctrl+Shift+O` | Favoritar / abrir favoritos |
+| `Ctrl+Shift+B` | Mostrar ou esconder a barra de favoritos |
 | `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Zoom |
 | `Shift+Esc` | Gerenciador de tarefas |
 | `Ctrl+M` | Silenciar ou devolver o som da aba |

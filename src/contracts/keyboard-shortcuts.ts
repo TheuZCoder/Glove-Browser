@@ -49,7 +49,8 @@ export type BrowserCommand =
   | 'print-page'
   | 'save-page'
   | 'capture-page'
-  | 'open-tab-search';
+  | 'open-tab-search'
+  | 'toggle-bookmarks-bar';
 
 export type KeyboardShortcut = {
   /** `none`: sem Ctrl, Cmd nem Alt (o Shift segue a regra de `shift`). */
@@ -129,4 +130,6 @@ export const SHORTCUTS: readonly KeyboardShortcut[] = [
   { modifier: 'primary', key: 's', shift: true, command: 'capture-page' },
   // Buscar nas abas abertas (FEAT-106): "A" de abas, a mesma tecla do Chrome.
   { modifier: 'primary', key: 'a', shift: true, command: 'open-tab-search' },
+  // Barra de favoritos (FEAT-162): a mesma tecla do Chrome, do Edge e do Firefox.
+  { modifier: 'primary', key: 'b', shift: true, command: 'toggle-bookmarks-bar' },
 ];

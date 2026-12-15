@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
 
 const CURRENT = {
-  version: 28,
+  version: 29,
   adblockEnabled: false,
   protectionExceptions: ['a.com'],
   filterUpdatesEnabled: false,
@@ -34,6 +34,7 @@ const CURRENT = {
   archiveIdleTabsAfter: null,
   virtualGamepadSites: [],
   virtualGamepad: DEFAULT_VIRTUAL_GAMEPAD,
+  bookmarksBar: false,
 };
 
 /** Arquivo antigo migrado: o que veio dele, mais o padrão dos campos novos. */
@@ -64,6 +65,18 @@ describe('parsePreferences', () => {
       preferences: CURRENT,
     });
     expect(parsePreferences({ ...CURRENT, scriptsOffSites: 'a.com' }).status).toBe('invalid');
+  });
+
+  it('guarda a barra de favoritos e migra a versão 28 com ela desligada (FEAT-162, CA-01)', () => {
+    expect(parsePreferences({ ...CURRENT, bookmarksBar: true }).preferences.bookmarksBar).toBe(
+      true,
+    );
+    expect(parsePreferences({ ...CURRENT, version: 28, bookmarksBar: true })).toEqual({
+      status: 'migrated',
+      preferences: CURRENT,
+    });
+    expect(DEFAULT_PREFERENCES.bookmarksBar).toBe(false);
+    expect(parsePreferences({ ...CURRENT, bookmarksBar: 'sim' }).status).toBe('invalid');
   });
 
   it('guarda o menos animações e migra a versão 22 com ele desligado (FEAT-107)', () => {

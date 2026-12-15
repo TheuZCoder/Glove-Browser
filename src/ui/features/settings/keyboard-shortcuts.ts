@@ -78,6 +78,7 @@ export const SHORTCUT_GROUPS: Readonly<Record<ShortcutGroupId, readonly Shortcut
     single('open-private-window'),
     single('open-history'),
     single('open-bookmarks'),
+    single('toggle-bookmarks-bar'),
     single('open-task-manager'),
     single('toggle-mini-player'),
     single('toggle-presenting'),

@@ -51,6 +51,7 @@ export function AppearanceSection({
   onSetAppearance,
   onSetForceDarkPages,
   onSetLessMotion,
+  onSetBookmarksBar,
 }: SectionProps) {
   const text = t.settings.appearance;
   return (
@@ -70,6 +71,12 @@ export function AppearanceSection({
         ))}
       </RadioGroup>
       <p className="settings-hint">{text.note}</p>
+      <SwitchRow
+        label={text.bookmarksBar}
+        hint={<small>{text.bookmarksBarHint}</small>}
+        checked={settings.bookmarksBar}
+        onChange={onSetBookmarksBar}
+      />
       <SwitchRow
         label={text.forceDark}
         hint={

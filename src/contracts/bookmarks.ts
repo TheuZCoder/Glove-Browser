@@ -15,6 +15,22 @@ export type BookmarkNode = {
   lookalike?: LookalikeHost;
 };
 
+/**
+ * Um item da barra de favoritos (FEAT-162): o que está na raiz, na ordem da página de favoritos.
+ * Pastas abrem um menu nativo pelo `id`.
+ */
+export type BookmarksBarItem = {
+  id: number;
+  kind: BookmarkKind;
+  title: string;
+  url: string | null;
+};
+/** Até tantos itens na barra; o resto aparece em "Todos os favoritos". */
+export const MAX_BOOKMARKS_BAR_ITEMS = 100;
+
+/** Abrir o menu de uma pasta da barra (FEAT-162); `id` nulo é a raiz ("Todos os favoritos"). */
+export type BookmarkFolderMenuInput = { id: number | null; x: number; y: number };
+
 export type CreateBookmarkFolderInput = { parentId: number | null; title: string };
 export type RenameBookmarkInput = { id: number; title: string };
 /** Move o item para o fim da pasta `parentId`. */
