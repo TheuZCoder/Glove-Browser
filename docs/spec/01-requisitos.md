@@ -17,7 +17,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | ID | Requisito | Prior. | Fase | Critérios de aceite |
 |---|---|---|---|---|
 | RF-NAV-01 | Barra de endereço resolve URL ou pesquisa | M | ✅ MVP | Domínio sem esquema abre em `https://`; texto livre abre o buscador padrão; `javascript:`, `file:`, `data:` e `chrome:` são rejeitados com mensagem clara |
-| RF-NAV-02 | Abrir, fechar, alternar e reordenar abas | M | ✅ MVP (sem reordenar) | Ctrl+T, Ctrl+W, Ctrl+Tab/Ctrl+Shift+Tab, clique do meio fecha; arrastar reordena |
+| RF-NAV-02 | Abrir, fechar, alternar e reordenar abas | M | ✅ MVP (sem reordenar) | Ctrl+T, Ctrl+W, Ctrl+Tab/Ctrl+Shift+Tab, clique do meio fecha; arrastar reordena; abas que não cabem rolam (roda do mouse) e a ativa fica sempre à vista (BUG-009) |
 | RF-NAV-03 | Voltar, avançar, recarregar, parar | M | ✅ MVP | Botões e atalhos refletem `canGoBack/canGoForward`; Ctrl+Shift+R recarrega ignorando cache |
 | RF-NAV-04 | Pop-ups e `window.open` viram abas, sujeitos a bloqueio de pop-up | M | 2 | Pop-up sem gesto do usuário é bloqueado e sinalizado; com gesto, abre em nova aba; fluxos OAuth (login com Google/GitHub) funcionam |
 | RF-NAV-05 | Restaurar abas da última sessão (opcional) | S | 3 | Desativado por padrão; quando ativado, reabre URLs das abas normais (nunca privadas) |
