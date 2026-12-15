@@ -20,10 +20,7 @@ describe('selectionAddress (FEAT-164)', () => {
     ['«exemplo.com»', 'https://exemplo.com/'],
     ['exemplo.com/a?', 'https://exemplo.com/a'],
     ['<https://exemplo.com/x>', 'https://exemplo.com/x'],
-    [
-      'pt.wikipedia.org/wiki/Java_(linguagem)',
-      'https://pt.wikipedia.org/wiki/Java_(linguagem)',
-    ],
+    ['pt.wikipedia.org/wiki/Java_(linguagem)', 'https://pt.wikipedia.org/wiki/Java_(linguagem)'],
     ['(pt.wikipedia.org/wiki/Java_(linguagem)).', 'https://pt.wikipedia.org/wiki/Java_(linguagem)'],
   ])('CA-02: tira o que cerca o endereço na frase: %s', (selection, url) => {
     expect(selectionAddress(selection.replace('veja ', ''))).toBe(url);

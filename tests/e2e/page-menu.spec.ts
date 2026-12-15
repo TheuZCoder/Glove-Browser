@@ -86,7 +86,9 @@ test.describe('endereço selecionado', () => {
     await rightClickSelected(app, address);
 
     const label = `Abrir "${address.slice(0, 24)}…" em nova aba`;
-    await expect.poll(() => pageMenuLabels(app)).toEqual([label, 'Copiar', expect.any(String), 'Esconder este elemento…']);
+    await expect
+      .poll(() => pageMenuLabels(app))
+      .toEqual([label, 'Copiar', expect.any(String), 'Esconder este elemento…']);
     await choosePageMenu(app, label);
 
     const waiting = ui.getByRole('tab', { name: /127\.0\.0\.1/ });
@@ -96,7 +98,10 @@ test.describe('endereço selecionado', () => {
     await expect(ui.getByRole('tab', { name: /Destino/, selected: true })).toBeVisible();
   });
 
-  test('CA-04: texto comum selecionado não ganha o item', async ({ glove: { app, ui }, server }) => {
+  test('CA-04: texto comum selecionado não ganha o item', async ({
+    glove: { app, ui },
+    server,
+  }) => {
     await stubPageMenu(app);
     await navigate(ui, server.url('/'));
     await expect.poll(() => visiblePageViews(app)).toBe(1);

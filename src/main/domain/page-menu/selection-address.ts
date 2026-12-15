@@ -11,7 +11,12 @@ import { isSafeWebUrl, looksLikeAddress, resolveNavigation, searchFor } from '..
 const LEADING_WRAPPERS = /^[("'[<{“‘«]+/u;
 /** Aspas e pontuação de frase depois do endereço: "veja exemplo.com." */
 const TRAILING_PUNCTUATION = /["'”’».,;:!?]$/u;
-const CLOSER_TO_OPENER: Readonly<Record<string, string>> = { ')': '(', ']': '[', '>': '<', '}': '{' };
+const CLOSER_TO_OPENER: Readonly<Record<string, string>> = {
+  ')': '(',
+  ']': '[',
+  '>': '<',
+  '}': '{',
+};
 
 function count(text: string, char: string): number {
   return text.split(char).length - 1;
