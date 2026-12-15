@@ -4,7 +4,7 @@ export const chrome = {
     name: 'Glove Browser',
     privateWindowTitle: 'Glove Browser (janela privada)',
     torWindowTitle: 'Glove Browser (janela Tor)',
-    versionBadge: 'BETA 0.1',
+    versionBadge: (version: string) => `BETA ${version}`,
   },
   tabs: {
     listLabel: 'Guias abertas',

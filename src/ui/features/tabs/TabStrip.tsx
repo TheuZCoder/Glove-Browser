@@ -7,6 +7,7 @@ import { TabItem } from './TabItem';
 import { useTabCard } from './use-tab-card';
 import { useTabKeys } from './use-tab-keys';
 import { useTabDrag } from './use-tab-drag';
+import { badgeVersion } from './badge-version';
 
 type TabStripProps = {
   tabs: TabState[];
@@ -179,7 +180,7 @@ export function TabStrip({
       <NewTabButton onOpen={onOpen} />
       <div className="tab-spacer" />
       <WindowBadge isPrivate={isPrivate} tor={tor} onNewTorIdentity={onNewTorIdentity} />
-      <div className="version">{t.app.versionBadge}</div>
+      <div className="version">{t.app.versionBadge(badgeVersion(__GLOVE_VERSION__))}</div>
       <HoverCard tabs={tabs} activeTabId={activeTabId} hover={hover} />
     </div>
   );
