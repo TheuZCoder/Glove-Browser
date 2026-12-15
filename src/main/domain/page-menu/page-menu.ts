@@ -3,6 +3,7 @@
  * do que o Chromium conta sobre o clique; o adaptador do Electron desenha o menu nativo e
  * executa o item escolhido.
  */
+import { selectionAddress } from './selection-address';
 
 /** O que o Chromium conta sobre o lugar clicado (subconjunto de `ContextMenuParams`). */
 export type PageMenuTarget = {
@@ -61,6 +62,7 @@ export type PageMenuCommand =
   | 'copy'
   | 'paste'
   | 'select-all'
+  | 'open-selection-address'
   | 'search-selection'
   | 'go-back'
   | 'go-forward'
@@ -77,7 +79,10 @@ export type PageMenuItem = {
   command: PageMenuCommand;
   label: string;
   enabled: boolean;
-  /** A palavra que o item escreve, em "trocar pela sugestão" (FEAT-099). */
+  /**
+   * A palavra que o item escreve, em "trocar pela sugestão" (FEAT-099), ou o endereço que abre, em
+   * "abrir o endereço selecionado" (FEAT-164).
+   */
   value?: string;
 };
 /** `null` é um separador entre grupos. */
@@ -185,12 +190,25 @@ export function selectionPreview(text: string): string {
     : line;
 }
 
+/**
+ * Endereço escrito como texto na seleção, fora de um link: abre em nova aba (FEAT-164). Dentro de
+ * um link, "Abrir link em nova aba" já cobre.
+ */
+function selectionAddressItems(target: PageMenuTarget): PageMenuItem[] {
+  if (target.linkURL !== '') return [];
+  const url = selectionAddress(target.selectionText);
+  if (url === null) return [];
+  const label = `Abrir "${selectionPreview(target.selectionText)}" em nova aba`;
+  return [{ ...item('open-selection-address', label), value: url }];
+}
+
 function selectionItems(target: PageMenuTarget, context: PageMenuContext): PageMenuItem[] {
   const preview = selectionPreview(target.selectionText);
   if (preview === '') return [];
   const search = item('search-selection', `Pesquisar "${preview}" no ${context.searchEngineName}`);
+  const open = selectionAddressItems(target);
   // No campo editável, "Copiar" já está entre os itens de edição.
-  return target.isEditable ? [search] : [item('copy', 'Copiar'), search];
+  return target.isEditable ? [...open, search] : [...open, item('copy', 'Copiar'), search];
 }
 
 function pageItems(context: PageMenuContext): PageMenuItem[] {
