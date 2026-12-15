@@ -59,11 +59,16 @@ test('CA-05: a janela privada não oferece nem aplica a lista', async ({
   await navigate(privateUi, server.url('/chamada', 'chamada.test'));
   await privateUi.locator('.protection-button').click();
   await expect(udpSwitch(privateUi)).toHaveCount(0);
-  const policies = await app.evaluate(({ webContents }) =>
-    webContents
-      .getAllWebContents()
-      .filter((c) => c.getURL().includes('chamada.test'))
-      .map((c) => c.getWebRTCIPHandlingPolicy()),
-  );
-  expect(policies.sort()).toEqual(['default_public_interface_only', 'disable_non_proxied_udp']);
+  // As duas abas do mesmo site: a normal com UDP, a privada estrita.
+  await expect
+    .poll(() =>
+      app.evaluate(({ webContents }) =>
+        webContents
+          .getAllWebContents()
+          .filter((c) => c.getURL().includes('chamada.test'))
+          .map((c) => c.getWebRTCIPHandlingPolicy())
+          .sort(),
+      ),
+    )
+    .toEqual(['default_public_interface_only', 'disable_non_proxied_udp']);
 });
