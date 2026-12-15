@@ -109,6 +109,24 @@ function siteListActions(run: FullPageViewProps['run']) {
   };
 }
 
+/** Os links das configurações para outras páginas internas: licenças, tarefas, conexões. */
+function internalPageLinks(onShow: FullPageViewProps['onShow']) {
+  return {
+    onOpenLicenses: () => {
+      onShow('licenses');
+    },
+    onOpenTaskManager: () => {
+      onShow('tasks');
+    },
+    onOpenConnections: () => {
+      onShow('connections');
+    },
+    onOpenTrackers: () => {
+      onShow('trackers');
+    },
+  };
+}
+
 /** As configurações ligadas a `window.glove` (FEAT-008, RF-DAT-05). */
 function SettingsView({
   state,
@@ -138,6 +156,9 @@ function SettingsView({
       }}
       onSetAutoMiniPlayer={(auto) => {
         run(settings.setAutoMiniPlayer(auto));
+      }}
+      onSetBookmarksBar={(shown) => {
+        run(settings.setBookmarksBar(shown));
       }}
       onSetResourceProfile={(profile) => {
         run(settings.setResourceProfile(profile));
@@ -172,18 +193,7 @@ function SettingsView({
       onRevokePermission={(site, kind) => {
         run(permissions.revoke(site, kind));
       }}
-      onOpenLicenses={() => {
-        onShow('licenses');
-      }}
-      onOpenTaskManager={() => {
-        onShow('tasks');
-      }}
-      onOpenConnections={() => {
-        onShow('connections');
-      }}
-      onOpenTrackers={() => {
-        onShow('trackers');
-      }}
+      {...internalPageLinks(onShow)}
       {...siteListActions(run)}
     />
   );

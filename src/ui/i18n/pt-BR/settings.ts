@@ -48,7 +48,7 @@ export const settings = {
       search:
         'buscador pesquisa mecanismo padrão duckduckgo brave startpage mojeek google atalhos palavra wikipédia youtube',
       appearance:
-        'tema escuro claro modo noturno dark cores sistema escurecer sites animações movimento gif acessibilidade',
+        'tema escuro claro modo noturno dark cores sistema escurecer sites animações movimento gif acessibilidade barra de favoritos',
       video:
         'vídeo youtube modo mini flutuante picture-in-picture pip janela pequena por cima jogos canto da tela',
       startup:
@@ -100,6 +100,9 @@ export const settings = {
       forceDark: 'Escurecer também sites sem tema escuro',
       forceDarkHint:
         'O Chromium escurece as cores ao desenhar a página. Pode errar em imagens e gráficos e gasta um pouco mais de CPU.',
+      bookmarksBar: 'Barra de favoritos',
+      bookmarksBarHint:
+        'Os favoritos da raiz ficam a um clique, abaixo da barra de endereço; pastas abrem um menu. Também com Ctrl+Shift+B.',
       lessMotion: 'Menos animações',
       lessMotionHint:
         'Os sites recebem o pedido de reduzir o movimento e os GIFs tocam uma vez só e param. Ajuda quem enjoa com movimento e poupa CPU.',

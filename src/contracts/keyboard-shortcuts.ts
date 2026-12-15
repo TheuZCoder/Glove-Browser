@@ -51,7 +51,8 @@ export type BrowserCommand =
   | 'capture-page'
   | 'open-tab-search'
   | 'open-downloads'
-  | 'open-clear-data';
+  | 'open-clear-data'
+  | 'toggle-bookmarks-bar';
 
 export type KeyboardShortcut = {
   /**
@@ -139,4 +140,6 @@ export const SHORTCUTS: readonly KeyboardShortcut[] = [
   { modifier: 'primary', key: 'a', shift: true, command: 'open-tab-search' },
   { modifier: 'primary', key: 'j', command: 'open-downloads' },
   { modifier: 'primary', key: 'delete', shift: true, command: 'open-clear-data' },
+  // Barra de favoritos (FEAT-162): a mesma tecla do Chrome, do Edge e do Firefox.
+  { modifier: 'primary', key: 'b', shift: true, command: 'toggle-bookmarks-bar' },
 ];

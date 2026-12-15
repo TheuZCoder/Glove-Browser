@@ -16,6 +16,7 @@ import type {
   BookmarkExportResult,
   BookmarkImportResult,
   BookmarkNode,
+  BookmarksBarItem,
   BookmarkSource,
   BookmarkSourceId,
 } from './bookmarks';
@@ -191,6 +192,8 @@ export type GloveAPI = {
     setLessMotion(less: boolean): Promise<Result<void>>;
     /** Vídeo flutua sozinho ao sair da aba ou minimizar (FEAT-125). */
     setAutoMiniPlayer(auto: boolean): Promise<Result<void>>;
+    /** Barra de favoritos em todas as janelas (FEAT-162). */
+    setBookmarksBar(shown: boolean): Promise<Result<void>>;
     /** O site volta a ter orçamento de CPU (FEAT-053). */
     removeCpuException(site: string): Promise<Result<void>>;
     /** Tira o domínio da lista do detector de fingerprinting (FEAT-057). */
@@ -231,6 +234,10 @@ export type GloveAPI = {
   };
   bookmarks: {
     list(): Promise<Result<BookmarkNode[]>>;
+    /** Os itens da raiz, para a barra de favoritos (FEAT-162). */
+    bar(): Promise<Result<BookmarksBarItem[]>>;
+    /** Menu nativo da pasta no ponto (x, y) da janela; `null` é a raiz (FEAT-162). */
+    showFolderMenu(id: number | null, x: number, y: number): Promise<Result<void>>;
     /** Favorita ou tira dos favoritos a página da aba ativa (estrela, Ctrl+D). */
     toggle: Command;
     createFolder(parentId: number | null, title: string): Promise<Result<void>>;

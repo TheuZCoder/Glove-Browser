@@ -41,7 +41,7 @@ describe('toggleProtection', () => {
     await toggleProtection(deps);
     expect(blocker.snapshot().enabled).toBe(false);
     expect(repository.save).toHaveBeenCalledWith({
-      version: 28,
+      version: 29,
       adblockEnabled: false,
       protectionExceptions: [],
       filterUpdatesEnabled: true,
@@ -72,6 +72,7 @@ describe('toggleProtection', () => {
       archiveIdleTabsAfter: null,
       virtualGamepadSites: [],
       virtualGamepad: DEFAULT_VIRTUAL_GAMEPAD,
+      bookmarksBar: false,
     });
     expect(current().adblockEnabled).toBe(false);
     expect(reloadActiveTab).toHaveBeenCalledOnce();

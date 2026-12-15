@@ -1,0 +1,60 @@
+/* Barra de favoritos (FEAT-162): a altura vem de --chrome-height, que cresce com ela. */
+.bookmarks-bar {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 14px 2px;
+  background: light-dark(#f8f9fc, #1e2330);
+}
+.bookmarks-bar-items {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  /* O que não cabe rola de lado (o foco do teclado leva até ele) e está em "Todos os favoritos". */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.bookmarks-bar-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 160px;
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: light-dark(#30364a, #c9d0e4);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.bookmarks-bar-item span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bookmarks-bar-item svg {
+  flex: none;
+  color: light-dark(#5c6378, #8f97ad);
+}
+.bookmarks-bar-item:hover {
+  background: light-dark(#e6e9f1, #2a3040);
+}
+.bookmarks-bar-all {
+  flex: none;
+  min-width: 26px;
+  justify-content: center;
+}
+.bookmarks-bar-empty {
+  flex: none;
+  font-size: 12px;
+  color: light-dark(#5c6378, #8f97ad);
+}

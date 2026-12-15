@@ -80,6 +80,7 @@ export const SHORTCUT_GROUPS: Readonly<Record<ShortcutGroupId, readonly Shortcut
     single('open-bookmarks'),
     single('open-downloads'),
     single('open-clear-data'),
+    single('toggle-bookmarks-bar'),
     single('open-task-manager'),
     single('toggle-mini-player'),
     single('toggle-presenting'),

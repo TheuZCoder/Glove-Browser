@@ -2,6 +2,7 @@ import type { BrowserState, TabState } from '../../contracts/browser-state';
 import { t } from '../i18n';
 import type { ReceiptEntry } from '../../contracts/trackers';
 import { FindBar } from '../features/find-bar/FindBar';
+import { BookmarksBar } from '../features/bookmarks-bar/BookmarksBar';
 import { BlockedPopups } from '../features/blocked-popups/BlockedPopups';
 import { Downloads } from '../features/downloads/Downloads';
 import { ProtectionPanel } from '../features/protection-panel/ProtectionPanel';
@@ -177,7 +178,22 @@ export function BrowserChrome(props: BrowserChromeProps) {
         }}
         trailing={<ToolbarPanels {...props} />}
       />
+      {state.settings.bookmarksBar && <ChromeBookmarksBar {...props} />}
     </header>
+  );
+}
+
+/** Barra de favoritos (FEAT-162), só com a opção ligada. */
+function ChromeBookmarksBar({ state, run, onNavigate }: BrowserChromeProps) {
+  return (
+    <BookmarksBar
+      revision={state.bookmarksRevision}
+      presenting={state.presenting}
+      onOpen={onNavigate}
+      onOpenInNewTab={(url) => {
+        run(window.glove.tabs.openInBackground(url));
+      }}
+    />
   );
 }
 

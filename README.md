@@ -96,6 +96,7 @@ O Glove nasceu de quatro pilares. Cada decisão do projeto passa por eles.
 | `Ctrl+J` | Downloads |
 | `Ctrl+Shift+Delete` | Limpar dados de navegação |
 | `Ctrl+D` / `Ctrl+Shift+O` | Favoritar / abrir favoritos |
+| `Ctrl+Shift+B` | Mostrar ou esconder a barra de favoritos |
 | `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Zoom |
 | `Shift+Esc` | Gerenciador de tarefas |
 | `Ctrl+M` | Silenciar ou devolver o som da aba |

@@ -335,6 +335,8 @@ Uma função nova e pequena por noite, pela rotina das 18:43. Numeração: FEAT-
 - [ ] **P3** Completar também o caminho (`github.com/glo` → `github.com/glove`) quando o domínio já está inteiro · FEAT-154 §2
 - [~] **P2** Histórico de um site: "Mostrar só o histórico de *site*" em cada linha (com subdomínios) e "Apagar o histórico de *site*" com confirmação (RF-DAT-13) · [FEAT-156](docs/spec/features/156-historico-de-um-site.md)
 - [~] **P2** Lista de páginas no Voltar e no Avançar: clique direito ou segurar mostra as páginas pelo título e pula direto para uma; "Mostrar todo o histórico" (RF-NAV-47) · [FEAT-158](docs/spec/features/158-lista-voltar-avancar.md)
+- [~] **P2** Barra de favoritos, desligada por padrão: Ctrl+Shift+B ou Configurações › Aparência; os itens da raiz a um clique, pastas e "Todos os favoritos" em menu nativo; relê só quando os favoritos mudam (RF-DAT-15) · [FEAT-162](docs/spec/features/162-barra-de-favoritos.md)
+- [ ] **P3** Barra de favoritos: arrastar para reordenar e soltar um link nela; "Abrir todos" de uma pasta · FEAT-162 §2
 
 ---
 

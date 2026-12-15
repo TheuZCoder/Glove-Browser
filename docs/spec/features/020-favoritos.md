@@ -19,7 +19,7 @@ Não há como guardar uma página para voltar depois. Quem vem de outro navegado
 **Objetivo:** favoritar a página atual (estrela ou Ctrl+D), organizar em pastas numa página de favoritos (Ctrl+Shift+O) e importar/exportar o arquivo HTML padrão.
 
 **Fora de escopo:**
-- Barra de favoritos fixa abaixo da barra de endereço. Ocuparia altura e memória em toda janela; pode vir depois, se pedirem.
+- Barra de favoritos fixa abaixo da barra de endereço. Ocuparia altura e memória em toda janela; pode vir depois, se pedirem. (Veio no [FEAT-162](162-barra-de-favoritos.md), desligada por padrão.)
 - Arrastar para reordenar dentro da pasta. Mover para outra pasta leva o item para o fim dela.
 - Ícones dos sites (favicons): exigiriam baixar ou guardar imagens.
 - Sugestões na barra de endereço a partir dos favoritos (RF-DAT-04).
@@ -112,7 +112,7 @@ Não há como guardar uma página para voltar depois. Quem vem de outro navegado
 |---|---|---|
 | 1 | Arquivo próprio ou o mesmo do histórico | Próprio (`bookmarks.sqlite`): apagar o histórico nunca toca nos favoritos |
 | 2 | Onde entra o que é importado | Numa pasta "Importados" na raiz, para não misturar com o que já existe |
-| 3 | Barra de favoritos | Fora por enquanto, para não pesar em toda janela |
+| 3 | Barra de favoritos | Fora por enquanto, para não pesar em toda janela. Revisto no FEAT-162: entra desligada por padrão, sem custo quando desligada |
 
 ## 11. Homologação
 

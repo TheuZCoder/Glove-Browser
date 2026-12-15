@@ -36,6 +36,7 @@ const labels = {
   'open-bookmarks': 'Favoritos',
   'open-downloads': 'Downloads',
   'open-clear-data': 'Limpar dados de navegação',
+  'toggle-bookmarks-bar': 'Mostrar ou esconder a barra de favoritos',
   'open-task-manager': 'Gerenciador de tarefas',
   'toggle-mini-player': 'Modo mini do vídeo',
   'toggle-presenting': 'Modo tela compartilhada',

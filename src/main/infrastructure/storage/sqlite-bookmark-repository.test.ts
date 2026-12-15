@@ -56,6 +56,25 @@ describe('SqliteBookmarkRepository', () => {
     expect(logger.error).not.toHaveBeenCalled();
   });
 
+  it('a revisão muda a cada gravação e não muda ao ler (FEAT-162, CA-03)', () => {
+    const repository = open();
+    const seen = [repository.revision];
+    const folder = repository.createFolder(null, 'Pasta');
+    seen.push(repository.revision);
+    const id = repository.add({ parentId: null, title: 'A', url: 'https://a.example/' });
+    seen.push(repository.revision);
+    repository.rename(folder ?? 0, 'Outra');
+    seen.push(repository.revision);
+    repository.move(id ?? 0, folder);
+    seen.push(repository.revision);
+    repository.list();
+    repository.isBookmarked('https://a.example/');
+    expect(repository.revision).toBe(seen.at(-1));
+    repository.removeUrl('https://a.example/');
+    seen.push(repository.revision);
+    expect(new Set(seen).size).toBe(seen.length);
+  });
+
   it('desfavoritar tira a URL de todas as pastas (CA-02)', () => {
     const bookmarks = open();
     const folder = bookmarks.createFolder(null, 'P');

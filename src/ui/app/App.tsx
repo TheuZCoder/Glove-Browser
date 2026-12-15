@@ -7,6 +7,7 @@ import { BrowserChrome } from './BrowserChrome';
 import { FullPageView } from './FullPageView';
 import { PageArea } from './PageArea';
 import { PagePrompts } from './PagePrompts';
+import { useChromeHeight } from '../features/bookmarks-bar/use-bookmarks-bar';
 import { useBrowserState } from './use-browser-state';
 import { useFindBar } from './use-find-bar';
 import { useFullPage } from './use-full-page';
@@ -21,6 +22,7 @@ export default function App() {
   const { fullPage, settingsAt, setFullPage, closeFullPage } = useFullPage(setOverlay);
   const isTor = state.tor !== null;
   useWindowTitle(state.isPrivate, isTor);
+  useChromeHeight(state.settings.bookmarksBar);
   const activeTab = state.tabs.find((tab) => tab.id === state.activeTabId);
   const find = useFindBar(activeTab);
   const navigate = (address: string) => {

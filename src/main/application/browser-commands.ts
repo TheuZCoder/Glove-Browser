@@ -54,6 +54,8 @@ export type BrowserCommandDependencies = {
   /** Liga ou desliga o modo tela compartilhada, em todas as janelas (FEAT-061). */
   togglePresenting: () => void;
   toggleGameMode: () => void;
+  /** Ctrl+Shift+B: mostra ou esconde a barra de favoritos em todas as janelas (FEAT-162). */
+  toggleBookmarksBar: () => void;
 };
 
 type Action = (dependencies: BrowserCommandDependencies) => void;
@@ -175,6 +177,9 @@ const ACTIONS: Record<BrowserCommand, Action> = {
   },
   'toggle-game-mode': (d) => {
     d.toggleGameMode();
+  },
+  'toggle-bookmarks-bar': (d) => {
+    d.toggleBookmarksBar();
   },
   'reload-ignoring-cache': ({ tabs }) => {
     tabs.reload(true);

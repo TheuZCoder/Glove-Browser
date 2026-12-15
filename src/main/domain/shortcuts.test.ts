@@ -37,6 +37,7 @@ describe('commandForKey', () => {
     [key({ key: 'Escape', shift: true }), 'open-task-manager'],
     [key({ key: 'G', control: true, shift: true }), 'save-tabs'],
     [key({ key: 'A', control: true, shift: true }), 'open-tab-search'],
+    [key({ key: 'B', control: true, shift: true }), 'toggle-bookmarks-bar'],
     [key({ key: '=', control: true }), 'zoom-in'],
     [key({ key: '+', control: true, shift: true }), 'zoom-in'],
     [key({ key: '+', control: true }), 'zoom-in'],
@@ -93,6 +94,8 @@ describe('commandForKey', () => {
       'open-private-window',
     );
     expect(commandForKey(key({ key: 'g', control: true }))).toBeNull();
+    // Ctrl+B sem Shift é o negrito dos editores das páginas (FEAT-162).
+    expect(commandForKey(key({ key: 'b', control: true }))).toBeNull();
   });
 
   it('ignora eventos que não são keyDown', () => {
