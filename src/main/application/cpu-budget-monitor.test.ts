@@ -2,7 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CpuSample } from '../domain/resources/cpu-budget';
 import { CpuBudgetMonitor, type CpuBudgetDependencies } from './cpu-budget-monitor';
 
-const busy: CpuSample = { contentsId: 7, site: 'minerador.test', cpuPercent: 99, isAudible: false };
+const busy: CpuSample = {
+  contentsId: 7,
+  site: 'minerador.test',
+  cpuPercent: 99,
+  isAudible: false,
+  isPlaying: false,
+};
 
 function setup() {
   let samples: CpuSample[] = [busy];

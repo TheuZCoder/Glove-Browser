@@ -37,7 +37,7 @@ export type ResourceGuardSources = {
  * regras do Economia (FEAT-080).
  */
 export function createResourceGuards(sources: ResourceGuardSources) {
-  const { preferences, publish, logger, power = electronPowerSource() } = sources;
+  const { runtimes, preferences, publish, logger, power = electronPowerSource() } = sources;
   const tabs = () => [...sources.runtimes()].map((runtime) => runtime.tabs);
   const batteryProfile = () =>
     effectiveResourceProfile(preferences().resourceProfile, {
@@ -55,7 +55,7 @@ export function createResourceGuards(sources: ResourceGuardSources) {
   const profile = () => gameModeProfile(batteryProfile(), gameMode.isOn());
   watchVideoCodecs(profile);
   const backgroundPriority = createBackgroundPriority({ tabs, profile, inCall: sources.inCall });
-  const cpuBudget = createCpuBudget({ tabs, preferences, profile, publish, logger });
+  const cpuBudget = createCpuBudget({ runtimes, preferences, profile, publish, logger });
   const tabSuspension = createTabSuspension({
     tabs,
     resourceProfile: profile,

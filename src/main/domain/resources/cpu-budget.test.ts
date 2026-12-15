@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CPU_STRIKES_TO_THROTTLE,
   judgeCpuUse,
-  shareAudioByProcess,
+  shareProtectionByProcess,
   type CpuSample,
 } from './cpu-budget';
 
@@ -11,6 +11,7 @@ const sample = (overrides: Partial<CpuSample> = {}): CpuSample => ({
   site: 'minerador.test',
   cpuPercent: 95,
   isAudible: false,
+  isPlaying: false,
   ...overrides,
 });
 const never = () => false;
@@ -42,19 +43,41 @@ describe('judgeCpuUse (FEAT-053)', () => {
     expect(run([sample({ site: null })], 5).throttle).toEqual([]);
   });
 
+  it('FEAT-159 CA-01: o jogo na frente não acumula pontos e recomeça do zero ao sair', () => {
+    expect(run([sample({ isPlaying: true })], 5).throttle).toEqual([]);
+    const playing = judgeCpuUse([sample({ isPlaying: true })], new Map([[1, 2]]), 60, never);
+    expect(playing.strikes.size).toBe(0);
+    const after = judgeCpuUse([sample()], playing.strikes, 60, never);
+    expect(after.strikes.get(1)).toBe(1);
+  });
+
   it('CA-04: sem orçamento no perfil Desempenho', () => {
     expect(judgeCpuUse([sample()], new Map([[1, 9]]), null, never).throttle).toEqual([]);
   });
 });
 
-describe('shareAudioByProcess (FEAT-064)', () => {
+describe('shareProtectionByProcess (FEAT-064)', () => {
   it('CA-04: uma aba tocando áudio protege as vizinhas do mesmo processo', () => {
-    const samples = shareAudioByProcess([
+    const samples = shareProtectionByProcess([
       { ...sample({ contentsId: 1 }), pid: 10 },
       { ...sample({ contentsId: 2, isAudible: true }), pid: 10 },
       { ...sample({ contentsId: 3 }), pid: 20 },
     ]);
     expect(samples.map(({ contentsId, isAudible }) => [contentsId, isAudible])).toEqual([
+      [1, true],
+      [2, true],
+      [3, false],
+    ]);
+    expect(run(samples, CPU_STRIKES_TO_THROTTLE).throttle).toEqual([3]);
+  });
+
+  it('FEAT-159 CA-02: o jogo na frente protege as vizinhas do mesmo processo', () => {
+    const samples = shareProtectionByProcess([
+      { ...sample({ contentsId: 1, isPlaying: true }), pid: 10 },
+      { ...sample({ contentsId: 2 }), pid: 10 },
+      { ...sample({ contentsId: 3 }), pid: 20 },
+    ]);
+    expect(samples.map(({ contentsId, isPlaying }) => [contentsId, isPlaying])).toEqual([
       [1, true],
       [2, true],
       [3, false],
