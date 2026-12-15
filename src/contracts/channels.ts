@@ -178,6 +178,8 @@ export const InvokeChannel = {
   removeScriptsOffSite: 'settings:remove-scripts-off-site',
   toggleVirtualGamepad: 'blocker:toggle-virtual-gamepad',
   removeVirtualGamepadSite: 'settings:remove-virtual-gamepad-site',
+  toggleUdp: 'blocker:toggle-udp',
+  removeUdpSite: 'settings:remove-udp-site',
   setVirtualGamepad: 'settings:set-virtual-gamepad',
   trackerReport: 'insights:trackers',
   permissionDiary: 'insights:permission-diary',
@@ -356,6 +358,9 @@ export type InvokeContract = {
   'settings:remove-scripts-off-site': { input: string; output: void };
   /** Controle virtual de mouse e teclado (FEAT-152). */
   'blocker:toggle-virtual-gamepad': { input: undefined; output: void };
+  /** Liga ou desliga UDP para o site da aba ativa, só na janela normal (FEAT-163). */
+  'blocker:toggle-udp': { input: undefined; output: void };
+  'settings:remove-udp-site': { input: string; output: void };
   'settings:remove-virtual-gamepad-site': { input: string; output: void };
   'settings:set-virtual-gamepad': { input: VirtualGamepadSettings; output: void };
   'insights:trackers': { input: undefined; output: TrackerReport };

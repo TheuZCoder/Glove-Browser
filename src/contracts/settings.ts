@@ -100,6 +100,8 @@ export type SettingsState = {
   scriptsOffSites: readonly string[];
   /** Sites com o controle virtual de mouse e teclado, em ordem alfabética (FEAT-152). */
   virtualGamepadSites: readonly string[];
+  /** Sites com chamadas e jogos na nuvem por UDP (FEAT-163). */
+  udpSites: readonly string[];
   /** Teclas, sensibilidade e eixo do controle virtual (FEAT-152). */
   virtualGamepad: VirtualGamepadSettings;
   /** Corretor ortográfico do sistema ligado (FEAT-099). */

@@ -273,6 +273,8 @@ export const invokeInputSchemas = {
   'blocker:toggle-scripts': noInput,
   'settings:remove-scripts-off-site': site,
   'blocker:toggle-virtual-gamepad': noInput,
+  'blocker:toggle-udp': noInput,
+  'settings:remove-udp-site': site,
   'settings:remove-virtual-gamepad-site': site,
   'settings:set-virtual-gamepad': virtualGamepadSettings,
   'insights:trackers': noInput,

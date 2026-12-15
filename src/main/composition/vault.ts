@@ -7,6 +7,7 @@ import { requestGateOf } from '../infrastructure/electron/request-gate';
 import type { IpcHandlers, IpcSender } from '../ipc/router';
 import type { BrowserRuntime } from './runtime';
 import { createScriptsOff } from './scripts-off';
+import { createUdpSites } from './udp-sites';
 import { createVirtualGamepad } from './virtual-gamepad';
 
 export type VaultSources = {
@@ -61,6 +62,8 @@ export function createVault(sources: VaultSources) {
   const scriptsOff = createScriptsOff(sources);
   // O controle virtual (FEAT-152) é mais uma lista por site, ligada pelo mesmo painel.
   const virtualGamepad = createVirtualGamepad(sources);
+  // Chamadas e jogos na nuvem por UDP (FEAT-163): outra lista por site do mesmo painel.
+  const udpSites = createUdpSites(sources);
 
   return {
     isVault,
@@ -80,9 +83,12 @@ export function createVault(sources: VaultSources) {
       | 'blocker:toggle-virtual-gamepad'
       | 'settings:remove-virtual-gamepad-site'
       | 'settings:set-virtual-gamepad'
+      | 'blocker:toggle-udp'
+      | 'settings:remove-udp-site'
     > => ({
       ...scriptsOff.handlers(),
       ...virtualGamepad.handlers(),
+      ...udpSites.handlers(),
       'blocker:toggle-vault': async (_input, sender) => {
         const runtime = sources.runtimeOf(sender);
         const site = runtime.tabs.activeSite();

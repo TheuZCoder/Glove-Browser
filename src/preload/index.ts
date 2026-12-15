@@ -110,6 +110,7 @@ const api: GloveAPI = {
     toggleVault: () => invoke(InvokeChannel.toggleVault),
     toggleScripts: () => invoke(InvokeChannel.toggleScripts),
     toggleVirtualGamepad: () => invoke(InvokeChannel.toggleVirtualGamepad),
+    toggleUdp: () => invoke(InvokeChannel.toggleUdp),
     setFilterUpdates: (enabled) => invoke(InvokeChannel.setFilterUpdates, enabled),
   },
   windows: {
@@ -158,6 +159,7 @@ const api: GloveAPI = {
     removeScriptsOffSite: (site) => invoke(InvokeChannel.removeScriptsOffSite, site),
     setVirtualGamepad: (settings) => invoke(InvokeChannel.setVirtualGamepad, settings),
     removeVirtualGamepadSite: (site) => invoke(InvokeChannel.removeVirtualGamepadSite, site),
+    removeUdpSite: (site) => invoke(InvokeChannel.removeUdpSite, site),
   },
   downloads: {
     pause: (id) => invoke(InvokeChannel.pauseDownload, id),

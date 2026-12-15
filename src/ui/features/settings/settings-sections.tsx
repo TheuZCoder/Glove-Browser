@@ -23,6 +23,7 @@ import type { SettingsSectionId } from './settings-catalog';
 import type { SettingsPageProps } from './SettingsPage';
 import { SitePermissionsSection } from './SitePermissionsSection';
 import { SyncSection } from './SyncSection';
+import { UdpSitesSection } from './UdpSitesSection';
 import { VirtualGamepadSection } from './VirtualGamepadSection';
 
 /** O componente de cada seção do catálogo (FEAT-081); a ordem e os grupos vêm do catálogo. */
@@ -54,6 +55,7 @@ export const SECTION_VIEWS: Readonly<
   diary: () => <PermissionDiarySection />,
   blocker: (props) => <BlockerSection {...props} />,
   proxy: ({ settings }) => <ProxySection proxy={settings.proxy} />,
+  udpSites: ({ settings }) => <UdpSitesSection sites={settings.udpSites} />,
   secureDns: ({ settings }) => <SecureDnsSection secureDns={settings.secureDns} />,
   resources: (props) => <ResourcesSection {...props} />,
   updates: (props) => <UpdatesSection {...props} />,

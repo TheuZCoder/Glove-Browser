@@ -125,6 +125,8 @@ export type GloveAPI = {
     toggleScripts: Command;
     /** Controle virtual de mouse e teclado no site da aba ativa, e recarrega (FEAT-152). */
     toggleVirtualGamepad: Command;
+    /** Chamadas e jogos na nuvem por UDP no site da aba ativa (FEAT-163). */
+    toggleUdp: Command;
     /** Liga ou desliga a atualização automática das listas de filtros (FEAT-003). */
     setFilterUpdates(enabled: boolean): Promise<Result<void>>;
   };
@@ -199,6 +201,7 @@ export type GloveAPI = {
     /** Teclas, sensibilidade e eixo do controle virtual (FEAT-152). */
     setVirtualGamepad(settings: VirtualGamepadSettings): Promise<Result<void>>;
     removeVirtualGamepadSite(site: string): Promise<Result<void>>;
+    removeUdpSite(site: string): Promise<Result<void>>;
   };
   /** Downloads da janela, pelo id da lista (FEAT-016). */
   downloads: {
