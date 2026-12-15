@@ -86,13 +86,15 @@ O Glove nasceu de quatro pilares. Cada decisão do projeto passa por eles.
 | `Ctrl+T` / `Ctrl+W` | Nova aba / fechar aba |
 | `Ctrl+Shift+T` | Reabrir a última aba fechada |
 | `Ctrl+Shift+N` | Nova janela privada |
-| `Ctrl+L` | Ir para a barra de endereço |
+| `Ctrl+L` / `Alt+D` / `F6` | Ir para a barra de endereço |
 | `Ctrl+R` | Recarregar |
 | `Alt+←` / `Alt+→` | Voltar / avançar |
 | `Ctrl+F` | Buscar na página |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Próxima aba / aba anterior |
 | `Ctrl+Shift+PgDn` / `Ctrl+Shift+PgUp` | Mover a aba para a direita / esquerda |
 | `Ctrl+H` | Histórico |
+| `Ctrl+J` | Downloads |
+| `Ctrl+Shift+Delete` | Limpar dados de navegação |
 | `Ctrl+D` / `Ctrl+Shift+O` | Favoritar / abrir favoritos |
 | `Ctrl+Shift+B` | Mostrar ou esconder a barra de favoritos |
 | `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Zoom |

@@ -161,6 +161,15 @@
 .download-action:hover {
   background: light-dark(#cdd1dd, #3e465b);
 }
+/* Ctrl+J sem download na sessão (FEAT-161): o texto fecha o painel, sem a linha de separação. */
+.protection-popover .downloads-empty {
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: light-dark(#4b5468, #aab2c7);
+}
 .downloads-foot {
   display: flex;
   justify-content: flex-end;

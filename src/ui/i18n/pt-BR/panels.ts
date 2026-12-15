@@ -33,6 +33,9 @@ export const panels = {
   },
   downloads: {
     title: 'Downloads',
+    buttonTitle: 'Downloads (Ctrl+J)',
+    empty:
+      'Nenhum download nesta sessão. O que você baixar aparece aqui, com o progresso e o botão para mostrar o arquivo na pasta.',
     subtitle: 'Desta sessão. Os arquivos ficam na pasta mesmo depois de limpar a lista.',
     buttonLabel: (active: number) =>
       active === 0

@@ -25,9 +25,9 @@ describe('lista dos atalhos de teclado (FEAT-146)', () => {
 
   it('acusa um atalho novo que ficou fora da lista', () => {
     // Simula um comando criado no principal sem linha na lista.
-    const command = 'open-downloads' as BrowserCommand;
+    const command = 'open-extensions' as BrowserCommand;
     expect(
-      commandsMissingFromList([...SHORTCUTS, { modifier: 'primary', key: 'j', command }]),
+      commandsMissingFromList([...SHORTCUTS, { modifier: 'primary', key: 'e', command }]),
     ).toEqual([command]);
   });
 
@@ -70,6 +70,12 @@ describe('lista dos atalhos de teclado (FEAT-146)', () => {
     expect(keysOf(rowOf('zoom-in'))).toEqual(['Ctrl+=', 'Ctrl++']);
   });
 
+  it('mostra os atalhos de outros navegadores (FEAT-161)', () => {
+    expect(keysOf(rowOf('focus-address'))).toEqual(['Ctrl+L', 'Alt+D', 'F6']);
+    expect(keysOf(rowOf('open-downloads'))).toEqual(['Ctrl+J']);
+    expect(keysOf(rowOf('open-clear-data'))).toEqual(['Ctrl+Shift+Delete']);
+  });
+
   it('numa sequência, mostra só a primeira e a última tecla', () => {
     expect(keysOf(rowOf('select-tab-range'))).toEqual(['Ctrl+1', 'Ctrl+8']);
     expect(keysOf(rowOf('select-last-tab'))).toEqual(['Ctrl+9']);
@@ -80,7 +86,16 @@ describe('lista dos atalhos de teclado (FEAT-146)', () => {
   });
 
   it('a busca das configurações acha a lista por qualquer ação (CA-04)', () => {
-    for (const query of ['atalho', 'teclado', 'zoom', 'modo mini', 'imprimir', 'cortar a rede']) {
+    for (const query of [
+      'atalho',
+      'teclado',
+      'zoom',
+      'modo mini',
+      'imprimir',
+      'cortar a rede',
+      'downloads',
+      'limpar dados',
+    ]) {
       expect(sectionsMatching(query).has('keyboardShortcuts')).toBe(true);
     }
   });

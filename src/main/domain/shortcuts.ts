@@ -18,7 +18,8 @@ export type KeyInput = {
 
 function hasModifier(input: KeyInput, modifier: KeyboardShortcut['modifier']): boolean {
   if (modifier === 'none') return !input.control && !input.meta && !input.alt;
-  return modifier === 'primary' ? input.control || input.meta : input.alt;
+  if (modifier === 'alt') return input.alt && !input.control && !input.meta;
+  return input.control || input.meta;
 }
 
 /** Retorna o comando do atalho pressionado, ou `null` se a tecla não for um atalho do Glove. */

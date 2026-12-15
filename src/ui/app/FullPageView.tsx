@@ -10,10 +10,12 @@ import { SavedTabsPage } from '../features/saved-tabs/SavedTabsPage';
 import { TaskManagerPage } from '../features/task-manager/TaskManagerPage';
 import type { useCommand } from '../shared/use-command';
 import { PresentingNotice } from '../features/presenting/PresentingNotice';
-import type { FullPage } from './use-full-page';
+import type { FullPage, SettingsJump } from './use-full-page';
 
 type FullPageViewProps = {
   page: FullPage;
+  /** As configurações abrem já nesta seção (Ctrl+Shift+Delete, FEAT-161). */
+  settingsAt: SettingsJump | null;
   state: Pick<BrowserState, 'settings' | 'blocker' | 'isPrivate' | 'presenting'>;
   run: ReturnType<typeof useCommand>;
   onError: (error: GloveError) => void;
@@ -25,7 +27,7 @@ type FullPageViewProps = {
 
 /** A página que cobre a área da página: configurações, histórico, favoritos, licenças, tarefas. */
 export function FullPageView(props: FullPageViewProps) {
-  const { page, state, run, onError, onNavigate, onShow, onClose: close } = props;
+  const { page, settingsAt, state, run, onError, onNavigate, onShow, onClose: close } = props;
   const openUrl = (url: string) => {
     onShow(null);
     onNavigate(url);
@@ -45,7 +47,15 @@ export function FullPageView(props: FullPageViewProps) {
 
   switch (page) {
     case 'settings':
-      return <SettingsView state={state} run={run} onShow={onShow} onClose={close} />;
+      return (
+        <SettingsView
+          state={state}
+          settingsAt={settingsAt}
+          run={run}
+          onShow={onShow}
+          onClose={close}
+        />
+      );
     case 'tasks':
       return <TaskManagerPage onClose={close} onError={onError} />;
     case 'connections':
@@ -99,18 +109,38 @@ function siteListActions(run: FullPageViewProps['run']) {
   };
 }
 
+/** Os links das configurações para outras páginas internas: licenças, tarefas, conexões. */
+function internalPageLinks(onShow: FullPageViewProps['onShow']) {
+  return {
+    onOpenLicenses: () => {
+      onShow('licenses');
+    },
+    onOpenTaskManager: () => {
+      onShow('tasks');
+    },
+    onOpenConnections: () => {
+      onShow('connections');
+    },
+    onOpenTrackers: () => {
+      onShow('trackers');
+    },
+  };
+}
+
 /** As configurações ligadas a `window.glove` (FEAT-008, RF-DAT-05). */
 function SettingsView({
   state,
+  settingsAt,
   run,
   onShow,
   onClose,
-}: Pick<FullPageViewProps, 'state' | 'run' | 'onShow' | 'onClose'>) {
+}: Pick<FullPageViewProps, 'state' | 'settingsAt' | 'run' | 'onShow' | 'onClose'>) {
   const { settings, blocker, permissions } = window.glove;
   return (
     <SettingsPage
       settings={state.settings}
       blocker={state.blocker}
+      openAt={settingsAt}
       onClose={onClose}
       onSetSearchEngine={(id) => {
         run(settings.setSearchEngine(id));
@@ -163,18 +193,7 @@ function SettingsView({
       onRevokePermission={(site, kind) => {
         run(permissions.revoke(site, kind));
       }}
-      onOpenLicenses={() => {
-        onShow('licenses');
-      }}
-      onOpenTaskManager={() => {
-        onShow('tasks');
-      }}
-      onOpenConnections={() => {
-        onShow('connections');
-      }}
-      onOpenTrackers={() => {
-        onShow('trackers');
-      }}
+      {...internalPageLinks(onShow)}
       {...siteListActions(run)}
     />
   );
