@@ -337,6 +337,8 @@ Uma função nova e pequena por noite, pela rotina das 18:43. Numeração: FEAT-
 - [~] **P2** Lista de páginas no Voltar e no Avançar: clique direito ou segurar mostra as páginas pelo título e pula direto para uma; "Mostrar todo o histórico" (RF-NAV-47) · [FEAT-158](docs/spec/features/158-lista-voltar-avancar.md)
 - [~] **P2** Barra de favoritos, desligada por padrão: Ctrl+Shift+B ou Configurações › Aparência; os itens da raiz a um clique, pastas e "Todos os favoritos" em menu nativo; relê só quando os favoritos mudam (RF-DAT-15) · [FEAT-162](docs/spec/features/162-barra-de-favoritos.md)
 - [ ] **P3** Barra de favoritos: arrastar para reordenar e soltar um link nela; "Abrir todos" de uma pasta · FEAT-162 §2
+- [~] **P2** Abrir o endereço selecionado (texto sem link) em nova aba pelo menu do botão direito; ignora parênteses, aspas e pontuação em volta; `package.json` não conta (RF-NAV-49) · [FEAT-164](docs/spec/features/164-abrir-endereco-selecionado.md)
+- [ ] **P3** Abrir o endereço selecionado também na janela privada ou na Tor · FEAT-164 §2
 
 ---
 

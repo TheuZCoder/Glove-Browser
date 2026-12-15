@@ -81,6 +81,10 @@ const HANDLERS: Record<PageMenuCommand, Handler> = {
   'copy-image-address': (click, _page, deps) => {
     deps.writeText(click.srcURL);
   },
+  // O endereço já vem pronto da regra (FEAT-164): http(s), nunca outro esquema.
+  'open-selection-address': (_click, _page, deps, value) => {
+    if (value !== undefined) deps.openInBackground(value);
+  },
   'search-selection': (click, _page, deps) => {
     deps.search(click.selectionText.trim());
   },

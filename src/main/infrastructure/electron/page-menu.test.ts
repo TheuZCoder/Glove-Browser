@@ -94,6 +94,12 @@ describe('runPageMenuCommand', () => {
     );
   });
 
+  it('CA-03 (FEAT-164): abre em segundo plano o endereço que a regra preparou', () => {
+    const { actions } = run('open-selection-address', 'https://exemplo.com/');
+    expect(actions.openInBackground).toHaveBeenCalledWith('https://exemplo.com/');
+    expect(run('open-selection-address').actions.openInBackground).not.toHaveBeenCalled();
+  });
+
   it('pesquisa a seleção sem os espaços das pontas', () => {
     expect(run('search-selection').actions.search).toHaveBeenCalledWith('glove');
   });

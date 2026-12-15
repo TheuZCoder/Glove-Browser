@@ -172,6 +172,37 @@ describe('pageMenuEntries', () => {
     expect(commands(entries).filter((command) => command === 'copy')).toHaveLength(1);
     expect(commands(entries).at(-1)).toBe('search-selection');
   });
+
+  it('CA-01 (FEAT-164): endereço escrito como texto ganha "Abrir … em nova aba" primeiro', () => {
+    const entries = pageMenuEntries(target({ selectionText: '(exemplo.com/preços).' }), CONTEXT);
+    expect(commands(entries)).toEqual(['open-selection-address', 'copy', 'search-selection']);
+    expect(entries[0]).toEqual({
+      command: 'open-selection-address',
+      label: 'Abrir "(exemplo.com/preços)." em nova aba',
+      enabled: true,
+      value: 'https://exemplo.com/pre%C3%A7os',
+    });
+  });
+
+  it('CA-04 (FEAT-164): texto comum, nome de arquivo e seleção dentro de link não ganham o item', () => {
+    for (const selectionText of ['navegador leve', 'package.json', 'javascript:alert(1)']) {
+      const entries = pageMenuEntries(target({ selectionText }), CONTEXT);
+      expect(commands(entries)).not.toContain('open-selection-address');
+    }
+    const inLink = pageMenuEntries(
+      target({ selectionText: 'exemplo.com', linkURL: 'https://outro.test/' }),
+      CONTEXT,
+    );
+    expect(commands(inLink)).not.toContain('open-selection-address');
+  });
+
+  it('CA-05 (FEAT-164): num campo, o item vem antes da pesquisa, sem repetir o "Copiar"', () => {
+    const entries = pageMenuEntries(
+      target({ isEditable: true, selectionText: 'exemplo.com' }),
+      CONTEXT,
+    );
+    expect(commands(entries).slice(-2)).toEqual(['open-selection-address', 'search-selection']);
+  });
 });
 
 describe('selectionPreview', () => {
