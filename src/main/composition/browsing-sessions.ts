@@ -1,6 +1,7 @@
 import type { TabManager } from '../application/tab-manager';
 import { watchOnionLocation } from '../infrastructure/electron/onion-location';
-import { app, session, type Session } from 'electron';
+import { app, session, webContents, type Session } from 'electron';
+import { STRICT_WEBRTC_POLICY } from '../domain/webrtc/udp-sites';
 import { DownloadList } from '../application/download-list';
 import type { PermissionService } from '../application/permission-service';
 import type { Logger, ProtectionScope } from '../application/ports';
@@ -13,6 +14,13 @@ import { applySpellcheck, hardenSession } from '../infrastructure/electron/sessi
 import { applySessionProxy, defaultProxyConfig } from '../infrastructure/electron/session-proxy';
 import { proxyRulesFor } from '../domain/proxy';
 import type { Preferences } from '../domain/preferences';
+
+/** WebRTC só por proxy nas abas abertas da sessão (RF-PRV-04). */
+function restrictWebRtc(target: Session): void {
+  for (const contents of webContents.getAllWebContents()) {
+    if (contents.session === target) contents.setWebRTCIPHandlingPolicy(STRICT_WEBRTC_POLICY);
+  }
+}
 
 /** A sessão de todas as janelas normais. */
 export const BROWSING_PARTITION = 'persist:glove-browsing';
@@ -149,11 +157,10 @@ export class BrowsingSessions {
    * e a navegação não sai: melhor não abrir a página do que abrir sem o proxy pedido.
    */
   private applyProxy(target: Session, scope: ProtectionScope): Promise<void> {
-    const proxyReady = applySessionProxy(
-      target,
-      this.options.proxyRules(scope),
-      this.options.fallbackProxy(),
-    );
+    const rules = this.options.proxyRules(scope);
+    // Com proxy, nenhuma aba aberta fica com UDP liberado por site (FEAT-163).
+    if (rules !== null) restrictWebRtc(target);
+    const proxyReady = applySessionProxy(target, rules, this.options.fallbackProxy());
     // O erro não vai para o log: a mensagem do Chromium pode trazer o endereço do proxy.
     proxyReady.catch(() => {
       this.options.logger.error('Glove: falha ao aplicar o proxy.');

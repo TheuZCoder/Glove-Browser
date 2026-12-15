@@ -4,6 +4,7 @@ import type { SyncProblem } from '../../../contracts/sync';
 import type { Appearance, ResourceProfile, UpdateStatus } from '../../../contracts/settings';
 import type { SettingsGroupId, SettingsSectionId } from '../../features/settings/settings-catalog';
 import { keyboardShortcuts, keyboardShortcutsKeywords } from './keyboard-shortcuts';
+import { udpSites } from './udp-sites';
 import { virtualGamepad } from './virtual-gamepad';
 
 const momentFormat = new Intl.DateTimeFormat('pt-BR', {
@@ -67,6 +68,7 @@ export const settings = {
       diary: 'câmera microfone permissões uso registro quando duração',
       blocker: 'anúncios propagandas adblock rastreadores listas filtros regras exceções',
       proxy: 'proxy socks5 http endereço ip anonimato tor vpn',
+      udpSites: udpSites.keywords,
       secureDns: 'dns doh https quad9 mullvad cloudflare resolver nomes',
       resources:
         'memória ram cpu desempenho economia equilíbrio suspender abas limite bateria notebook energia',
@@ -76,6 +78,7 @@ export const settings = {
     search: { title: 'Buscador' },
     keyboardShortcuts,
     virtualGamepad,
+    udpSites,
     searchShortcuts: {
       title: 'Atalhos de busca',
       hint: 'Na barra, a palavra, um espaço e o termo buscam direto no site: "w gato" busca "gato" na Wikipédia, sem passar pelo buscador.',

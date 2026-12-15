@@ -66,6 +66,7 @@ const SAVED: Omit<Preferences, 'version'> = {
   virtualGamepad: DEFAULT_VIRTUAL_GAMEPAD,
   // Ainda sem arquivo de teste salvo nesta versão: só confere que entra com o padrão.
   bookmarksBar: false,
+  udpSites: [],
 };
 
 /**
@@ -104,6 +105,7 @@ const ADDED_IN: Record<keyof typeof SAVED, number> = {
   virtualGamepadSites: 28,
   virtualGamepad: 28,
   bookmarksBar: 29,
+  udpSites: 30,
 };
 
 function expectedFor(version: number): Preferences {

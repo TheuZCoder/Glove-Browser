@@ -76,7 +76,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-PRV-01 | Zero telemetria | M | 1 | Nenhuma requisição a servidores do projeto ou de terceiros sem ação do usuário, exceto as listadas no ADR-0005; verificável com captura de tráfego no teste de privacidade |
 | RF-PRV-02 | Modo privado | M | 2 | Janela privada usa sessão em memória; ao fechar, cookies, cache, histórico, permissões e downloads em andamento da sessão são descartados; abas privadas nunca entram em restauração de sessão |
 | RF-PRV-03 | Bloqueio de cookies de terceiros | M | 2 | Por padrão, cookies de terceiros não são enviados nem gravados (ver D-09 sobre a técnica) |
-| RF-PRV-04 | Proteção contra vazamento de IP via WebRTC | M | 1 | Política `disable_non_proxied_udp` por padrão; teste em página de WebRTC não revela IP local |
+| RF-PRV-04 | Proteção contra vazamento de IP via WebRTC | M | 1 | Política `disable_non_proxied_udp` por padrão; teste em página de WebRTC não revela IP local. Nos sites que o usuário liga pelo escudo, numa janela normal sem proxy, `default_public_interface_only` (UDP pela interface pública, IP local escondido); privada, Tor e proxy seguem estritos (FEAT-163) |
 | RF-PRV-05 | User-Agent neutro | M | 1 | UA não contém "Electron" nem "Glove"; equivale ao UA do Chrome estável da mesma versão |
 | RF-PRV-06 | HTTPS por padrão | M | 2 | Navegação tenta HTTPS primeiro; HTTP só com aviso e confirmação por site |
 | RF-PRV-07 | Limpar dados de navegação | M | 3 | Usuário apaga histórico, cookies, cache e permissões por intervalo de tempo e por site |

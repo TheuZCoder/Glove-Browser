@@ -109,7 +109,7 @@ test('FEAT-083 CA-01: o grupo na tela abre as suas seções na navegação', asy
   ]);
 
   await groupButtons(ui).filter({ hasText: 'Rede' }).click();
-  await expect(sections).toHaveText(['Proteção de IP', 'DNS seguro']);
+  await expect(sections).toHaveText(['Proteção de IP', 'Chamadas e jogos na nuvem', 'DNS seguro']);
 });
 
 test('FEAT-083 CA-02: clicar numa seção rola até ela, foca o título e marca o item', async ({

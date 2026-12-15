@@ -47,7 +47,7 @@ vi.mock('electron', () => ({
   },
   shell: {},
   ipcMain: { on: vi.fn() },
-  webContents: { fromId: vi.fn() },
+  webContents: { fromId: vi.fn(), getAllWebContents: () => [] },
 }));
 
 const asFake = (target: Session) => target as unknown as FakeSession;

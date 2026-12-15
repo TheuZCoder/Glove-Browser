@@ -49,6 +49,7 @@ const INITIAL_STATE: BrowserState = {
     vaultSites: [],
     scriptsOffSites: [],
     virtualGamepadSites: [],
+    udpSites: [],
     virtualGamepad: DEFAULT_VIRTUAL_GAMEPAD,
     spellcheck: false,
     spellcheckAvailable: false,

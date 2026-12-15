@@ -60,7 +60,7 @@ describe('toggleSiteProtection', () => {
     await toggleSiteProtection(deps);
     expect(blocker.snapshot().exceptions).toEqual(['example.com']);
     expect(repository.save).toHaveBeenCalledWith({
-      version: 29,
+      version: 30,
       adblockEnabled: true,
       protectionExceptions: ['example.com'],
       filterUpdatesEnabled: true,
@@ -92,6 +92,7 @@ describe('toggleSiteProtection', () => {
       virtualGamepadSites: [],
       virtualGamepad: DEFAULT_VIRTUAL_GAMEPAD,
       bookmarksBar: false,
+      udpSites: [],
     });
     expect(reloadActiveTab).toHaveBeenCalledOnce();
     expect(isExempt('https://shop.example.com/')).toBe(true);

@@ -336,6 +336,14 @@ function ActiveProtectionPanel({
               run(blocker.toggleVirtualGamepad());
             }
       }
+      udp={activeTab?.site ? state.settings.udpSites.includes(activeTab.site) : null}
+      onToggleUdp={
+        state.isPrivate || state.tor !== null
+          ? null
+          : () => {
+              run(blocker.toggleUdp());
+            }
+      }
       onToggleScripts={
         state.isPrivate
           ? null

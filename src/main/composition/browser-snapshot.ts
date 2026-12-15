@@ -76,6 +76,7 @@ export function browserSnapshot(
       vaultSites: preferences.vaultSites,
       scriptsOffSites: preferences.scriptsOffSites,
       virtualGamepadSites: preferences.virtualGamepadSites,
+      udpSites: preferences.udpSites,
       virtualGamepad: preferences.virtualGamepad,
       spellcheck: preferences.spellcheck,
       spellcheckAvailable: spellcheckAvailable(process.platform),

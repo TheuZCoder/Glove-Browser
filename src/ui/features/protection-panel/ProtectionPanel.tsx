@@ -39,6 +39,10 @@ type ProtectionPanelProps = {
   virtualGamepad: boolean | null;
   /** `null` fora da janela normal: o controle só vale nela. */
   onToggleVirtualGamepad: (() => void) | null;
+  /** O site tem chamadas e jogos na nuvem por UDP (FEAT-163); `null` fora da página. */
+  udp: boolean | null;
+  /** `null` fora da janela normal: a lista só vale nela. */
+  onToggleUdp: (() => void) | null;
   /** Avisado quando o painel abre ou fecha, para a página sair da frente (BUG-001). */
   onOpenChange: (open: boolean) => void;
 };
@@ -96,19 +100,66 @@ type PanelBodyProps = Pick<
   | 'onToggleScripts'
   | 'virtualGamepad'
   | 'onToggleVirtualGamepad'
+  | 'udp'
+  | 'onToggleUdp'
 > & { siteProtected: boolean };
 
-/** Os interruptores: proteção geral, só neste site e atualização das listas. */
-function ProtectionSwitches({
-  blocker,
-  site,
-  siteProtected,
+/** Os interruptores que valem só para o site da aba ativa. */
+function SiteSwitches({
   networkCut,
   vault,
   scriptsOff,
   virtualGamepad,
+  udp,
   ...actions
 }: PanelBodyProps) {
+  return (
+    <>
+      <ProtectionRow
+        label={t.networkCut.toggleLabel}
+        detail={<small className="protection-site">{t.networkCut.toggleDetail}</small>}
+        checked={networkCut}
+        onChange={actions.onToggleNetworkCut}
+      />
+      <ProtectionRow
+        label={t.vault.toggleLabel}
+        detail={<small className="protection-site">{t.vault.toggleDetail}</small>}
+        checked={vault}
+        onChange={actions.onToggleVault}
+      />
+      {scriptsOff !== null && actions.onToggleScripts && (
+        <ProtectionRow
+          label={t.scriptsOff.toggleLabel}
+          detail={<small className="protection-site">{t.scriptsOff.toggleDetail}</small>}
+          checked={!scriptsOff}
+          onChange={actions.onToggleScripts}
+        />
+      )}
+      {virtualGamepad !== null && actions.onToggleVirtualGamepad && (
+        <ProtectionRow
+          label={t.settings.virtualGamepad.toggleLabel}
+          detail={
+            <small className="protection-site">{t.settings.virtualGamepad.toggleDetail}</small>
+          }
+          checked={virtualGamepad}
+          onChange={actions.onToggleVirtualGamepad}
+        />
+      )}
+      {udp !== null && actions.onToggleUdp && (
+        <ProtectionRow
+          label={t.settings.udpSites.toggleLabel}
+          detail={<small className="protection-site">{t.settings.udpSites.toggleDetail}</small>}
+          checked={udp}
+          onChange={actions.onToggleUdp}
+        />
+      )}
+    </>
+  );
+}
+
+/** Os interruptores: proteção geral, só neste site e atualização das listas. */
+function ProtectionSwitches(props: PanelBodyProps) {
+  const { blocker, site, siteProtected, ...actions } = props;
   const { filters } = blocker;
   return (
     <>
@@ -135,40 +186,7 @@ function ProtectionSwitches({
         checked={filters.updatesEnabled}
         onChange={actions.onSetFilterUpdates}
       />
-      {site !== null && (
-        <ProtectionRow
-          label={t.networkCut.toggleLabel}
-          detail={<small className="protection-site">{t.networkCut.toggleDetail}</small>}
-          checked={networkCut}
-          onChange={actions.onToggleNetworkCut}
-        />
-      )}
-      {site !== null && (
-        <ProtectionRow
-          label={t.vault.toggleLabel}
-          detail={<small className="protection-site">{t.vault.toggleDetail}</small>}
-          checked={vault}
-          onChange={actions.onToggleVault}
-        />
-      )}
-      {site !== null && scriptsOff !== null && actions.onToggleScripts && (
-        <ProtectionRow
-          label={t.scriptsOff.toggleLabel}
-          detail={<small className="protection-site">{t.scriptsOff.toggleDetail}</small>}
-          checked={!scriptsOff}
-          onChange={actions.onToggleScripts}
-        />
-      )}
-      {site !== null && virtualGamepad !== null && actions.onToggleVirtualGamepad && (
-        <ProtectionRow
-          label={t.settings.virtualGamepad.toggleLabel}
-          detail={
-            <small className="protection-site">{t.settings.virtualGamepad.toggleDetail}</small>
-          }
-          checked={virtualGamepad}
-          onChange={actions.onToggleVirtualGamepad}
-        />
-      )}
+      {site !== null && <SiteSwitches {...props} />}
     </>
   );
 }

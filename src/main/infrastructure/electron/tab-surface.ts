@@ -4,6 +4,7 @@ import {
   type ContextMenuParams,
   type WebContents,
 } from 'electron';
+import { STRICT_WEBRTC_POLICY } from '../../domain/webrtc/udp-sites';
 import type { NavigationEntry } from 'electron';
 import type { TabFossil } from '../../../contracts/fossil';
 import type {
@@ -422,8 +423,9 @@ export class ElectronTabSurface implements TabSurface {
   }
 
   private registerEvents(contents: WebContents, events: TabViewEvents): void {
-    // Evita que o IP local vaze por WebRTC fora de um proxy (RF-PRV-04).
-    contents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp');
+    // Evita que o IP local vaze por WebRTC fora de um proxy (RF-PRV-04); os sites da lista de
+    // chamadas e jogos na nuvem ganham UDP ao navegar (FEAT-163).
+    contents.setWebRTCIPHandlingPolicy(STRICT_WEBRTC_POLICY);
     forwardPageEvents(contents, events);
 
     guardPage(contents, events, {

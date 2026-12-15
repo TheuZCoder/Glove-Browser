@@ -29,6 +29,7 @@ export type SettingsSectionId =
   | 'diary'
   | 'blocker'
   | 'proxy'
+  | 'udpSites'
   | 'secureDns'
   | 'resources'
   | 'updates'
@@ -48,7 +49,7 @@ export const SETTINGS_GROUPS: Readonly<Record<SettingsGroupId, readonly Settings
   ],
   privacy: ['privacy', 'clearData', 'clearOnExit', 'permissions', 'diary'],
   blocker: ['blocker'],
-  network: ['proxy', 'secureDns'],
+  network: ['proxy', 'udpSites', 'secureDns'],
   performance: ['resources'],
   about: ['updates', 'about'],
 };

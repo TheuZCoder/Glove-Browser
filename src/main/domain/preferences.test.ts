@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, parsePreferences } from './preferences';
 
 const CURRENT = {
-  version: 29,
+  version: 30,
   adblockEnabled: false,
   protectionExceptions: ['a.com'],
   filterUpdatesEnabled: false,
@@ -33,6 +33,7 @@ const CURRENT = {
   searchShortcuts: [],
   archiveIdleTabsAfter: null,
   virtualGamepadSites: [],
+  udpSites: [],
   virtualGamepad: DEFAULT_VIRTUAL_GAMEPAD,
   bookmarksBar: false,
 };
@@ -77,6 +78,19 @@ describe('parsePreferences', () => {
     });
     expect(DEFAULT_PREFERENCES.bookmarksBar).toBe(false);
     expect(parsePreferences({ ...CURRENT, bookmarksBar: 'sim' }).status).toBe('invalid');
+  });
+
+  it('guarda os sites com UDP e migra a versão 29 sem nenhum (FEAT-163)', () => {
+    const sites = ['meet.google.com', 'discord.com'];
+    expect(parsePreferences({ ...CURRENT, udpSites: sites }).preferences.udpSites).toEqual([
+      'discord.com',
+      'meet.google.com',
+    ]);
+    expect(parsePreferences({ ...CURRENT, version: 29, udpSites: sites })).toEqual({
+      status: 'migrated',
+      preferences: CURRENT,
+    });
+    expect(parsePreferences({ ...CURRENT, udpSites: 'discord.com' }).status).toBe('invalid');
   });
 
   it('guarda o menos animações e migra a versão 22 com ele desligado (FEAT-107)', () => {

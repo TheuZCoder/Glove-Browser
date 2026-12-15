@@ -385,7 +385,7 @@ Pedido do Matheus: o vídeo, principalmente do YouTube, flutuando num canto da t
 
 ## Fase 22 — Para quem joga (2026-12-11)
 
-Itens 1, 2 e 3 de [docs/PROPOSTAS-GAMERS.md](docs/PROPOSTAS-GAMERS.md), pedidos pelo Matheus ("Pode fazer"). Os itens 4, 6 e 7 foram pedidos em 2026-12-14 ("Trabalhe agora nas melhorias gamers"); o 5 depende de decisão dele.
+Itens 1, 2 e 3 de [docs/PROPOSTAS-GAMERS.md](docs/PROPOSTAS-GAMERS.md), pedidos pelo Matheus ("Pode fazer"). Os itens 4, 6 e 7 foram pedidos em 2026-12-14 ("Trabalhe agora nas melhorias gamers"); o 5 foi decidido em 2026-12-15 (lista por site).
 
 - [~] **P1** Jogos do navegador e na nuvem prendem o mouse e as teclas; Esc e trocar de aba soltam (RF-PRM-06) · [FEAT-149](docs/spec/features/149-mouse-preso-em-jogos.md)
 - [ ] **P3** Aviso "Pressione Esc para soltar o mouse" por cima da página · FEAT-149 §2
@@ -397,6 +397,7 @@ Itens 1, 2 e 3 de [docs/PROPOSTAS-GAMERS.md](docs/PROPOSTAS-GAMERS.md), pedidos 
 - [~] **P1** O orçamento de CPU não freia o jogo da frente (tela cheia, mouse preso ou site do controle virtual); minerador de fundo segue freado (RF-RES-09) · [FEAT-159](docs/spec/features/159-jogo-na-frente-sem-freio.md)
 - [~] **P1** Compartilhar a tela e janelas com Discord, Meet e afins: diálogo do Glove com miniaturas, sempre pergunta, som do computador no Windows, ícone na aba e modo tela compartilhada junto; nega em iframe e no Tor (RF-PRM-07) · [FEAT-160](docs/spec/features/160-compartilhar-tela.md)
 - [ ] **P3** Compartilhar só uma aba do Glove (com o som dela) · FEAT-160 §2
+- [~] **P2** Chamadas e jogos na nuvem por UDP nos sites ligados no escudo (janela normal sem proxy); os outros, a privada, o Tor e o proxy seguem só por proxy (RF-PRV-04) · [FEAT-163](docs/spec/features/163-udp-por-site.md)
 
 ## Fora de escopo (até nova decisão)
 
