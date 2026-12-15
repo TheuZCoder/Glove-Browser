@@ -33,6 +33,9 @@ export const panels = {
   },
   downloads: {
     title: 'Downloads',
+    buttonTitle: 'Downloads (Ctrl+J)',
+    empty:
+      'Nenhum download nesta sessão. O que você baixar aparece aqui, com o progresso e o botão para mostrar o arquivo na pasta.',
     subtitle: 'Desta sessão. Os arquivos ficam na pasta mesmo depois de limpar a lista.',
     buttonLabel: (active: number) =>
       active === 0
@@ -140,10 +143,22 @@ export const panels = {
       notifications: 'Mostrar notificações',
       'clipboard-read': 'Ler o que você copiou (área de transferência)',
       midi: 'Usar os seus dispositivos MIDI',
+      screen: 'Ver a sua tela',
     } satisfies Record<PermissionKind, string>,
     allow: 'Permitir desta vez',
     allowAlways: 'Sempre neste site',
     block: 'Bloquear',
     privateNote: 'Janela privada: a sua escolha não é guardada.',
+  },
+  screenShare: {
+    title: (site: string) => `${site} quer ver a sua tela`,
+    note: 'Escolha o que mostrar. O modo tela compartilhada liga junto e esconde as outras abas e o histórico.',
+    loading: 'Procurando telas e janelas…',
+    empty: 'Nenhuma tela ou janela encontrada.',
+    screens: 'Telas',
+    windows: 'Janelas',
+    audio: 'Compartilhar também o som do computador',
+    share: 'Compartilhar',
+    cancel: 'Cancelar',
   },
 } as const;

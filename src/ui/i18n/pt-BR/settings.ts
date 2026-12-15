@@ -342,6 +342,7 @@ export const settings = {
         notifications: 'Notificações',
         'clipboard-read': 'Área de transferência',
         midi: 'MIDI',
+        screen: 'Tela',
       } satisfies Record<PermissionKind, string>,
       decision: { allow: 'permitida', block: 'bloqueada' },
       forget: (site: string, kind: string) => `Esquecer ${kind} de ${site}`,

@@ -1,6 +1,7 @@
 import type { BrowserState } from '../../contracts/browser-state';
 import type { BlockerService } from '../application/blocker-service';
 import type { PermissionService } from '../application/permission-service';
+import type { ScreenShareService } from '../application/screen-share-service';
 import type { TorService } from '../application/tor-service';
 import type { UpdateService } from '../application/update-service';
 import { listDecisions } from '../domain/permissions/site-permissions';
@@ -13,6 +14,8 @@ import type { BrowserRuntime } from './runtime';
 export type SnapshotSources = {
   blocker: BlockerService;
   permissions: PermissionService;
+  /** Pedidos de compartilhar a tela (FEAT-160) e o modo tela compartilhada (FEAT-061). */
+  screenShare: Pick<ScreenShareService, 'promptFor'> & { isPresenting: () => boolean };
   torService: TorService;
   updates: UpdateService;
   preferences: () => Preferences;
@@ -22,8 +25,6 @@ export type SnapshotSources = {
    * ADR-0011; modo escuro forçado, FEAT-065) só muda ao reiniciar.
    */
   startupPreferences: () => Preferences;
-  /** Modo tela compartilhada (FEAT-061). */
-  presenting: () => boolean;
   /** Modo jogo (FEAT-151). */
   gameMode: () => boolean;
   /** A economia na bateria está valendo agora (FEAT-080). */
@@ -35,7 +36,7 @@ export type SnapshotSources = {
 /** O estado completo de uma janela, como a UI recebe. */
 export function browserSnapshot(
   { tabs, scope, downloads, tor }: BrowserRuntime,
-  { blocker, permissions, torService, updates, ...sources }: SnapshotSources,
+  { blocker, permissions, screenShare, torService, updates, ...sources }: SnapshotSources,
 ): BrowserState {
   const preferences = sources.preferences();
   return {
@@ -44,11 +45,12 @@ export function browserSnapshot(
     isPrivate: scope === 'private',
     blocker: blocker.snapshot(scope),
     permissionPrompt: permissions.promptFor(tabs.activeContentsId()),
+    screenSharePrompt: screenShare.promptFor(tabs.activeContentsId()),
     externalProtocolPrompt: tabs.pageTools.activeExternalPrompt(),
     downloads: downloads.snapshot(),
     proxied: tor || proxyRulesFor(preferences.proxy, scope) !== null,
     tor: tor ? torService.state : null,
-    presenting: sources.presenting(),
+    presenting: screenShare.isPresenting(),
     gameMode: sources.gameMode(),
     split: tabs.splitView.state,
     bookmarksRevision: sources.bookmarksRevision(),

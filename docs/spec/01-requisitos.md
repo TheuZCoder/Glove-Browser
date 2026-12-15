@@ -51,6 +51,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-NAV-45 | Abrir em nova aba pelas listas | S | 16 | Nos favoritos, no histórico e nos sites da nova guia, Ctrl+clique (Cmd no macOS), clique do meio ou Ctrl+Enter no item focado abrem o endereço numa aba nova, sem trocar de aba nem fechar a lista; o clique normal continua abrindo na aba atual; a lista dos atalhos das configurações explica (FEAT-153) |
 | RF-NAV-46 | Completar o domínio na barra | S | 18 | Ao digitar letra por letra o começo do domínio de uma página das sugestões (aba aberta, favorito ou histórico), a barra completa o domínio (sem caminho, na forma digitada: com ou sem `www.` e `https://`) com o resto selecionado; Enter abre, seta para a direita ou End aceita, Backspace/Delete apaga só o completado; colar, apagar, IME, texto com espaço ou com `/` não completam; domínio disfarçado (FEAT-100) nunca completa; `site.com:8080` digitado abre o site (FEAT-154) |
 | RF-NAV-47 | Lista de páginas no Voltar e no Avançar | S | 18 | Clique direito, tecla de menu ou segurar meio segundo no Voltar ou no Avançar mostra até 15 páginas para trás ou para a frente da aba ativa, pelo título (sem título, o site), da mais perto para a mais longe; escolher uma pula direto para ela; "Mostrar todo o histórico" abre a página de histórico; clique rápido continua voltando uma página (FEAT-158) |
+| RF-NAV-48 | Atalhos de outros navegadores | S | 16 | Ctrl+J abre a lista de downloads, mesmo vazia (com aviso) e com o foco nela; Ctrl+Shift+Delete abre as configurações em "Limpar dados de navegação"; Alt+D e F6 vão à barra de endereço; Alt da tabela exige Alt sem Ctrl, para o AltGr seguir escrevendo (FEAT-161) |
 
 ### ADB — Bloqueador de anúncios e rastreadores
 
@@ -117,6 +118,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-PRM-04 | Indicador de uso ativo | M | 2 | Ícone na barra quando câmera/microfone estão em uso na aba |
 | RF-PRM-05 | Diário de permissões | C | 8 | As configurações listam, dos últimos 30 dias, quando cada site usou cada permissão, com início, fim e duração; nada das janelas privadas e do Tor; sai com o histórico (FEAT-062) |
 | RF-PRM-06 | Mouse e teclas presos para jogos | S | 22 | `pointerLock` e `keyboardLock` liberados sem pergunta, também em iframe; o Chromium exige gesto, Esc solta o mouse e sai da tela cheia (FEAT-149) |
+| RF-PRM-07 | Compartilhar a tela e janelas | S | 22 | `getDisplayMedia` do documento principal abre o diálogo do Glove com as telas e janelas (miniaturas lidas só com ele aberto); sempre pergunta, nunca lembra; iframe e janela Tor são negados; som do computador só no Windows e só marcado; a captura acende o ícone da aba, entra no diário, impede a aba de congelar e liga o modo tela compartilhada (FEAT-160) |
 
 ### RES — Recursos
 

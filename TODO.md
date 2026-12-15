@@ -292,6 +292,7 @@ Uma melhoria pequena por tarde, com teste que trava a acessibilidade.
 - [~] **P2** Ctrl+clique, clique do meio e Ctrl+Enter abrem em nova aba nos favoritos, no histórico e nos sites da nova guia, sem fechar a lista nem trocar de aba (RF-NAV-45) · [FEAT-153](docs/spec/features/153-abrir-em-nova-aba-com-clique.md)
 - [~] **P2** "Baixar de novo" na lista de downloads para o que foi cancelado ou falhou, sem voltar à página; o foco do teclado vai para o download novo (RF-DAT-12) · [FEAT-155](docs/spec/features/155-baixar-de-novo.md)
 - [~] **P2** Busca nos favoritos: acha em todas as pastas pelo nome ou endereço, diz onde cada um mora e deixa mover, renomear e apagar dali; Esc limpa a busca (RF-DAT-14) · [FEAT-157](docs/spec/features/157-busca-nos-favoritos.md)
+- [~] **P2** Atalhos de outros navegadores: Ctrl+J abre os downloads (mesmo sem nenhum), Ctrl+Shift+Delete leva a "Limpar dados", Alt+D e F6 vão à barra de endereço (RF-NAV-48) · [FEAT-161](docs/spec/features/161-atalhos-de-outros-navegadores.md)
 
 ## Fase 17 — Propostas de melhorias (2026-11-28)
 
@@ -394,6 +395,8 @@ Itens 1, 2 e 3 de [docs/PROPOSTAS-GAMERS.md](docs/PROPOSTAS-GAMERS.md), pedidos 
 - [~] **P2** Controle virtual: jogos na nuvem que só aceitam controle (Xbox Cloud Gaming) com mouse e teclado, opt-in por site, teclas e sensibilidade nas configurações (RF-NAV-44) · [FEAT-152](docs/spec/features/152-controle-virtual.md)
 - [ ] **P3** Perfis de teclas por jogo, roda do mouse como botão · FEAT-152 §2
 - [~] **P1** O orçamento de CPU não freia o jogo da frente (tela cheia, mouse preso ou site do controle virtual); minerador de fundo segue freado (RF-RES-09) · [FEAT-159](docs/spec/features/159-jogo-na-frente-sem-freio.md)
+- [~] **P1** Compartilhar a tela e janelas com Discord, Meet e afins: diálogo do Glove com miniaturas, sempre pergunta, som do computador no Windows, ícone na aba e modo tela compartilhada junto; nega em iframe e no Tor (RF-PRM-07) · [FEAT-160](docs/spec/features/160-compartilhar-tela.md)
+- [ ] **P3** Compartilhar só uma aba do Glove (com o som dela) · FEAT-160 §2
 - [~] **P2** Chamadas e jogos na nuvem por UDP nos sites ligados no escudo (janela normal sem proxy); os outros, a privada, o Tor e o proxy seguem só por proxy (RF-PRV-04) · [FEAT-163](docs/spec/features/163-udp-por-site.md)
 
 ## Fora de escopo (até nova decisão)

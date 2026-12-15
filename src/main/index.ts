@@ -2,9 +2,8 @@ import { join } from 'node:path';
 import { app, ipcMain, Menu, nativeTheme, session } from 'electron';
 import type { BrowserState } from '../contracts/browser-state';
 import { EventChannel } from '../contracts/channels';
-import { PermissionService } from './application/permission-service';
 import type { ProtectionScope } from './application/ports';
-import { savePreferences, type PreferencesStore } from './application/save-preferences';
+import type { PreferencesStore } from './application/save-preferences';
 import type { SettingsDependencies } from './application/settings-commands';
 import { StatePublisher, type PublishUrgency } from './application/state-publisher';
 import { applySecureDns } from './infrastructure/electron/secure-dns';
@@ -54,6 +53,7 @@ import { createSavedTabs } from './composition/saved-tabs';
 import { createPrivateMemory } from './composition/private-memory';
 import { createVault } from './composition/vault';
 import { createPresenting } from './composition/presenting';
+import { createPermissions } from './composition/permissions';
 import { createExternalLinks } from './composition/external-links';
 import { createPageGuards } from './composition/page-guards';
 import { preferencesSiteZoom } from './composition/site-zoom-store';
@@ -178,7 +178,7 @@ function snapshot(runtime: BrowserRuntime): BrowserState {
     updates,
     preferences: () => preferences,
     startupPreferences: () => startupPreferences,
-    presenting: presenting.isOn,
+    screenShare,
     gameMode: resources.gameMode.isOn,
     batterySaving: resources.batterySaving,
     bookmarksRevision: () => bookmarks?.revision ?? 0,
@@ -277,14 +277,13 @@ const siteData = createSiteData({
   logger,
 });
 
-/** Zoom por site das janelas normais, guardado nas preferências (FEAT-022). */
-const normalSiteZoom = preferencesSiteZoom(preferencesStore);
-
-const permissions = new PermissionService({
-  save: (sitePermissions) => savePreferences(preferencesStore, { sitePermissions }),
-  onChange: publishState,
-  onUseStarted: insights.permissionDiary.started,
-  onUsesEnded: insights.permissionDiary.ended,
+/** Permissões sensíveis (FEAT-006) e compartilhar a tela (FEAT-160). */
+const { permissions, screenShare } = createPermissions({
+  store: preferencesStore,
+  insights,
+  presenting,
+  publish: publishState,
+  runtimeOf,
 });
 
 /** Modo cofre por site (FEAT-060). */
@@ -320,6 +319,7 @@ const browsingSessions = createBrowsingSessions({
   tabManagers: () => [...runtimes.values()].map(({ tabs }) => tabs),
   publish: publishState,
   onPrepared: [resources, vault, dangerousSites, pageGuards].map((part) => part.sessionPrepared),
+  screenShare: screenShare.sessionPrepared,
   logger,
 });
 
@@ -334,7 +334,8 @@ const tabManagerSources: TabManagerSources = {
   httpExceptions: privateMemory.httpExceptions,
   history: () => history,
   bookmarks: () => bookmarks,
-  normalSiteZoom,
+  // Zoom por site das janelas normais, guardado nas preferências (FEAT-022).
+  normalSiteZoom: preferencesSiteZoom(preferencesStore),
   pageStatusOf: resources.pageStatusOf,
   recordSiteVisit: siteData.recordVisit,
   dangerousSites: dangerousSites.service,
@@ -405,7 +406,7 @@ function registerIpc(): void {
       ...resources.handlers(),
       ...vault.handlers(),
       ...siteData.handlers(),
-      ...presenting.handlers(),
+      ...screenShare.handlers(),
       ...appHandlers({ noticesDir: __dirname, torService, openPrivate, permissions, runtimeOf }),
     },
   });

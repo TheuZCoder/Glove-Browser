@@ -1,5 +1,5 @@
 import { Ban, Download, FolderOpen, Pause, Play, RotateCw } from 'lucide-react';
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { DownloadState } from '../../../contracts/downloads';
 import { t } from '../../i18n';
 import { PopoverHead, usePopover } from '../../shared/popover';
@@ -24,6 +24,7 @@ const ACTIVE = new Set<DownloadState['state']>(['progressing', 'paused']);
 /**
  * Botão de downloads na barra e a lista da sessão (FEAT-016, RF-DAT-03). Aparece no primeiro
  * download e abre sozinho quando um novo começa, para o usuário ver para onde o arquivo foi.
+ * Ctrl+J abre a lista a qualquer hora, mesmo vazia, e leva o foco do teclado para ela (FEAT-161).
  */
 export function Downloads(props: DownloadsProps) {
   const { downloads, onOpenChange } = props;
@@ -34,31 +35,36 @@ export function Downloads(props: DownloadsProps) {
     setSeenId(newestId);
     if (newestId > seenId) setOpen(true);
   }
-  const isOpen = open && downloads.length > 0;
   const active = downloads.filter((item) => ACTIVE.has(item.state)).length;
 
-  usePopover(isOpen, setOpen, onOpenChange);
+  usePopover(open, setOpen, onOpenChange);
   const { listRef, onRetry } = useFocusAfterRetry(downloads, props.onRetry);
+  const dialogRef = useOpenByShortcut(open, setOpen);
 
-  if (downloads.length === 0) return null;
+  if (downloads.length === 0 && !open) return null;
 
   return (
     <div className="protection-wrap">
       <button
         type="button"
         className="icon-button downloads-button"
-        title={t.downloads.title}
+        title={t.downloads.buttonTitle}
         aria-label={t.downloads.buttonLabel(active)}
-        aria-expanded={isOpen}
+        aria-expanded={open}
         onClick={() => {
-          setOpen(!isOpen);
+          setOpen(!open);
         }}
       >
         <Download size={18} />
         {active > 0 && <span className="blocked-badge downloads-badge">{active}</span>}
       </button>
-      {isOpen && (
-        <div className="protection-popover" role="dialog" aria-label={t.downloads.title}>
+      {open && (
+        <div
+          ref={dialogRef}
+          className="protection-popover"
+          role="dialog"
+          aria-label={t.downloads.title}
+        >
           <PopoverHead
             icon={<Download size={21} />}
             iconClass="downloads-shield"
@@ -69,20 +75,62 @@ export function Downloads(props: DownloadsProps) {
               setOpen(false);
             }}
           />
-          <ul className="downloads-list" ref={listRef}>
-            {downloads.map((item) => (
-              <DownloadRow key={item.id} item={item} {...props} onRetry={onRetry} />
-            ))}
-          </ul>
-          <div className="popover-foot downloads-foot">
-            <button type="button" className="popup-open" onClick={props.onClear}>
-              {t.downloads.clear}
-            </button>
-          </div>
+          {downloads.length === 0 ? (
+            <p className="downloads-empty">{t.downloads.empty}</p>
+          ) : (
+            <>
+              <ul className="downloads-list" ref={listRef}>
+                {downloads.map((item) => (
+                  <DownloadRow key={item.id} item={item} {...props} onRetry={onRetry} />
+                ))}
+              </ul>
+              <div className="popover-foot downloads-foot">
+                <button
+                  type="button"
+                  className="popup-open"
+                  onClick={() => {
+                    // A lista vazia não tem o que mostrar: limpar fecha, como antes (FEAT-016).
+                    setOpen(false);
+                    props.onClear();
+                  }}
+                >
+                  {t.downloads.clear}
+                </button>
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>
   );
+}
+
+/**
+ * Ctrl+J (FEAT-161): abre a lista e leva o foco ao primeiro botão dela (o fechar, se vazia), para
+ * Tab e Esc funcionarem sem o mouse. Só o pedido do atalho move o foco; o clique no botão e a
+ * lista que abre sozinha num download novo não tiram o foco de onde ele está.
+ */
+function useOpenByShortcut(open: boolean, setOpen: (open: boolean) => void) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const wantsFocus = useRef(false);
+  useEffect(
+    () =>
+      window.glove.browser.onOpenDownloads(() => {
+        wantsFocus.current = true;
+        setOpen(true);
+      }),
+    [setOpen],
+  );
+  useLayoutEffect(() => {
+    if (!open || !wantsFocus.current) return;
+    wantsFocus.current = false;
+    const dialog = dialogRef.current;
+    const first =
+      dialog?.querySelector<HTMLElement>('.downloads-list button') ??
+      dialog?.querySelector<HTMLElement>('.popover-head button');
+    first?.focus();
+  });
+  return dialogRef;
 }
 
 /**

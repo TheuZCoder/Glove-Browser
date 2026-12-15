@@ -47,6 +47,10 @@ export type BrowserCommandDependencies = {
   reopenClosedWindow: () => void;
   /** Abre a busca nas abas abertas (FEAT-106). */
   openTabSearch: () => void;
+  /** Ctrl+J: a lista de downloads, mesmo sem download na sessão (FEAT-161). */
+  openDownloads: () => void;
+  /** Ctrl+Shift+Delete: as configurações em "Limpar dados" (FEAT-161). */
+  openClearData: () => void;
   /** Liga ou desliga o modo tela compartilhada, em todas as janelas (FEAT-061). */
   togglePresenting: () => void;
   toggleGameMode: () => void;
@@ -143,6 +147,12 @@ const ACTIONS: Record<BrowserCommand, Action> = {
   },
   'open-tab-search': (d) => {
     d.openTabSearch();
+  },
+  'open-downloads': (d) => {
+    d.openDownloads();
+  },
+  'open-clear-data': (d) => {
+    d.openClearData();
   },
   'zoom-in': ({ tabs }) => {
     tabs.zoomActive(1);

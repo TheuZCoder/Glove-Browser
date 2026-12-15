@@ -69,6 +69,14 @@ const api: GloveAPI = {
       subscribe(EventChannel.openTabSearch, () => {
         callback();
       }),
+    onOpenDownloads: (callback) =>
+      subscribe(EventChannel.openDownloads, () => {
+        callback();
+      }),
+    onOpenClearData: (callback) =>
+      subscribe(EventChannel.openClearData, () => {
+        callback();
+      }),
   },
   tabs: {
     open: (address) => invoke(InvokeChannel.openTab, address),
@@ -128,6 +136,11 @@ const api: GloveAPI = {
   },
   protocols: {
     answer: (promptId, open) => invoke(InvokeChannel.answerExternalProtocol, { promptId, open }),
+  },
+  screenShare: {
+    sources: (promptId) => invoke(InvokeChannel.screenShareSources, promptId),
+    answer: (promptId, sourceId, audio) =>
+      invoke(InvokeChannel.answerScreenShare, { promptId, sourceId, audio }),
   },
   settings: {
     setSearchEngine: (id) => invoke(InvokeChannel.setSearchEngine, id),
