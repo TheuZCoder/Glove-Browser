@@ -4,8 +4,11 @@ import type { PermissionService } from '../../application/permission-service';
 import type { ProtectionScope } from '../../application/ports';
 import { markPointerLockUsed } from './pointer-lock-use';
 
-/** O que o Glove faz com uma permissão do Chromium: perguntar por estas, liberar ou negar. */
-export type PermissionPolicy = PermissionKind[] | 'allow' | 'deny';
+/**
+ * O que o Glove faz com uma permissão do Chromium: perguntar por estas, liberar, liberar só ao
+ * documento principal da aba ou negar.
+ */
+export type PermissionPolicy = PermissionKind[] | 'allow' | 'main-frame' | 'deny';
 
 /**
  * Traduz o nome de permissão do Electron para as permissões do Glove (RF-PRM-01).
@@ -18,8 +21,10 @@ export type PermissionPolicy = PermissionKind[] | 'allow' | 'deny';
  *   e na nuvem (FEAT-149). O Chromium exige um gesto do usuário, só prende as teclas em tela
  *   cheia, e Esc sempre solta o mouse e sai da tela cheia. Vale em iframe, porque os sites de
  *   jogos põem o jogo num iframe; um iframe `sandbox` ainda precisa de `allow-pointer-lock`.
- * - Todo o resto é negado, inclusive o que ainda não tem diálogo (USB, HID, serial, captura de
- *   tela). Uma permissão nova do Chromium nasce negada.
+ * - Compartilhar a tela (`display-capture`) passa só para o documento principal da aba: quem
+ *   pergunta, sempre, é o diálogo de compartilhar a tela (FEAT-160), que também nega no Tor.
+ * - Todo o resto é negado, inclusive o que ainda não tem diálogo (USB, HID, serial). Uma
+ *   permissão nova do Chromium nasce negada.
  */
 export function permissionPolicy(
   permission: string,
@@ -27,6 +32,7 @@ export function permissionPolicy(
 ): PermissionPolicy {
   if (permission === 'media') return mediaPolicy(mediaTypes);
   if (ALLOWED_WITHOUT_ASKING.has(permission)) return 'allow';
+  if (permission === 'display-capture') return 'main-frame';
   const asked = ASKED_PERMISSIONS.get(permission);
   return asked ? [...asked] : 'deny';
 }
@@ -82,6 +88,10 @@ export function installPermissionGate(
     const policy = permissionPolicy(permission, mediaTypes);
     // O mouse preso conta como jogo para o orçamento de CPU (FEAT-159).
     if (permission === 'pointerLock') markPointerLockUsed(contents);
+    if (policy === 'main-frame') {
+      callback(details.isMainFrame);
+      return;
+    }
     if (policy === 'allow' || policy === 'deny' || !details.isMainFrame) {
       callback(policy === 'allow');
       return;
@@ -98,6 +108,7 @@ export function installPermissionGate(
     const mediaTypes = details.mediaType === undefined ? [] : [details.mediaType];
     const policy = permissionPolicy(permission, mediaTypes);
     if (policy === 'allow') return true;
+    if (policy === 'main-frame') return details.isMainFrame;
     if (policy === 'deny' || !contents || !details.isMainFrame) return false;
     return permissions.isGranted({
       contentsId: contents.id,

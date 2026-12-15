@@ -35,6 +35,8 @@ export type BrowsingSessionsOptions = {
   onOnionLocation?: (contentsId: number, onionUrl: string) => void;
   /** Quem precisa de cada sessão de página preparada: dieta (FEAT-059), cofre (FEAT-060). */
   onPrepared?: readonly ((target: Session) => void)[];
+  /** Compartilhar a tela (FEAT-160), que precisa saber se a sessão é Tor. */
+  screenShare?: (target: Session, tor: boolean) => void;
   /** As opções de download que valem em todas as sessões (FEAT-016). */
   downloads: {
     /** Só os bytes mudaram: `background`, para a UI não redesenhar a cada pedaço. */
@@ -85,6 +87,7 @@ export class BrowsingSessions {
     installFormShieldScript(target);
     // Depois do endurecimento, que nega tudo: o portão passa a perguntar pelas sensíveis (FEAT-006).
     installPermissionGate(target, scope, this.options.permissions);
+    this.options.screenShare?.(target, tor);
     // A navegação espera o proxy por `proxyReady`; a falha já é registrada ao aplicar.
     if (tor) void this.applyTorProxy(target);
     else void this.applyProxy(target, scope);
@@ -204,6 +207,7 @@ export function createBrowsingSessions(sources: {
   tabManagers: () => Iterable<Pick<TabManager, 'downloadStarted' | 'recordFinding'>>;
   publish: BrowsingSessionsOptions['downloads']['publish'];
   onPrepared: NonNullable<BrowsingSessionsOptions['onPrepared']>;
+  screenShare: NonNullable<BrowsingSessionsOptions['screenShare']>;
   logger: Logger;
 }): BrowsingSessions {
   return new BrowsingSessions({
@@ -215,6 +219,7 @@ export function createBrowsingSessions(sources: {
     fallbackProxy: () => defaultProxyConfig(app.commandLine),
     logger: sources.logger,
     onPrepared: sources.onPrepared,
+    screenShare: sources.screenShare,
     spellcheck: () => sources.preferences().spellcheck,
     onOnionLocation: (contentsId, onionUrl) => {
       for (const tabs of sources.tabManagers())

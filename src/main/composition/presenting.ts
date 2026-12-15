@@ -14,6 +14,12 @@ export function createPresenting(publish: () => void) {
   return {
     isOn: () => presenting,
     toggle,
+    /** Compartilhar a tela pelo Glove liga o modo (FEAT-160); quem desliga é o usuário. */
+    turnOn: () => {
+      if (presenting) return;
+      presenting = true;
+      publish();
+    },
     handlers: (): Pick<IpcHandlers, 'browser:toggle-presenting'> => ({
       'browser:toggle-presenting': toggle,
     }),

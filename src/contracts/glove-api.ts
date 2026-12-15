@@ -31,6 +31,7 @@ import type { SecureDnsSettings } from './secure-dns';
 import type { ClearOnExitSettings } from './clear-on-exit';
 import type { Appearance, ResourceProfile, SearchEngineId } from './settings';
 import type { Result } from './result';
+import type { ScreenShareSource } from './screen-share';
 
 export type Unsubscribe = () => void;
 type Command = () => Promise<Result<void>>;
@@ -146,6 +147,12 @@ export type GloveAPI = {
      * com circuitos novos.
      */
     newIdentity: Command;
+  };
+  screenShare: {
+    /** Telas e janelas para o pedido que a janela mostra; lidas só agora (FEAT-160). */
+    sources(promptId: number): Promise<Result<ScreenShareSource[]>>;
+    /** `sourceId` `null` cancela; `audio` manda o som do computador junto, se o pedido deixa. */
+    answer(promptId: number, sourceId: string | null, audio: boolean): Promise<Result<void>>;
   };
   permissions: {
     /** Responde ao diálogo de permissão da aba ativa (FEAT-006). */

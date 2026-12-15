@@ -65,6 +65,7 @@ export default function App() {
       )}
       <PagePrompts
         permissionPrompt={state.permissionPrompt}
+        screenSharePrompt={state.screenSharePrompt}
         protocolPrompt={state.externalProtocolPrompt}
         run={run}
         setOverlay={setOverlay}

@@ -6,6 +6,7 @@ import type { DownloadState } from './downloads';
 import type { ExternalProtocolPrompt } from './external-protocols';
 import type { PageStatus } from './page-status';
 import type { MediaCaptureKind, PermissionPrompt } from './permissions';
+import type { ScreenSharePrompt } from './screen-share';
 import type { MiniPlayerState } from './mini-player';
 import type { SettingsState } from './settings';
 import type { TorState } from './tor';
@@ -151,6 +152,8 @@ export type BrowserState = {
   blocker: BlockerState;
   /** Pedido de permissão da aba ativa esperando resposta; `null` se não há (FEAT-006). */
   permissionPrompt: PermissionPrompt | null;
+  /** Pedido da aba ativa para compartilhar a tela; `null` se não há (FEAT-160). */
+  screenSharePrompt: ScreenSharePrompt | null;
   /** Pedido da aba ativa para abrir outro aplicativo; `null` se não há (FEAT-012). */
   externalProtocolPrompt: ExternalProtocolPrompt | null;
   /** Downloads da sessão da janela, do mais novo ao mais antigo (FEAT-016). */

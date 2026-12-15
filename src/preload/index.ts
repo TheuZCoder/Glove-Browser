@@ -136,6 +136,11 @@ const api: GloveAPI = {
   protocols: {
     answer: (promptId, open) => invoke(InvokeChannel.answerExternalProtocol, { promptId, open }),
   },
+  screenShare: {
+    sources: (promptId) => invoke(InvokeChannel.screenShareSources, promptId),
+    answer: (promptId, sourceId, audio) =>
+      invoke(InvokeChannel.answerScreenShare, { promptId, sourceId, audio }),
+  },
   settings: {
     setSearchEngine: (id) => invoke(InvokeChannel.setSearchEngine, id),
     setResourceProfile: (profile) => invoke(InvokeChannel.setResourceProfile, profile),

@@ -18,6 +18,7 @@ const INITIAL_STATE: BrowserState = {
     filters: { updatedAt: null, updatesEnabled: true, updateFailed: false },
   },
   permissionPrompt: null,
+  screenSharePrompt: null,
   externalProtocolPrompt: null,
   downloads: [],
   proxied: false,
