@@ -53,7 +53,9 @@ test('CA-05: a janela privada não oferece nem aplica a lista', async ({
   await navigate(ui, server.url('/chamada', 'chamada.test'));
   await ui.locator('.protection-button').click();
   await udpSwitch(ui).click();
+  await expect(udpSwitch(ui)).toBeChecked();
   await ui.keyboard.press('Escape');
+  await expect.poll(() => policyOf(app, 'chamada.test')).toBe('default_public_interface_only');
 
   const privateUi = await openPrivateWindow(app, ui);
   await navigate(privateUi, server.url('/chamada', 'chamada.test'));
