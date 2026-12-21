@@ -6,6 +6,7 @@ import type { Plugin } from 'vite';
 import { buildContentSecurityPolicy } from './config/content-security-policy';
 import { buildThirdPartyNotices } from './config/third-party-notices';
 import { DANGER_LISTS } from './src/main/domain/dangerous-sites/danger-sources';
+import { version } from './package.json';
 
 /** Injeta a CSP no HTML da UI: estrita no build, com as exceções que o HMR exige no dev. */
 function contentSecurityPolicyPlugin(): Plugin {
@@ -64,6 +65,8 @@ export default defineConfig({
       minify: true,
       rolldownOptions: { input: { index: resolve(__dirname, 'src/ui/index.html') } },
     },
+    // Versão do package.json no selo da barra de abas (BUG-008): nunca mais um número fixo.
+    define: { __GLOVE_VERSION__: JSON.stringify(version) },
     plugins: [react(), contentSecurityPolicyPlugin()],
   },
 });
