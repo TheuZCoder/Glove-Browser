@@ -7,6 +7,7 @@ import { TabItem } from './TabItem';
 import { useTabCard } from './use-tab-card';
 import { useTabKeys } from './use-tab-keys';
 import { useTabDrag } from './use-tab-drag';
+import { useTabScroll } from './use-tab-scroll';
 import { badgeVersion } from './badge-version';
 
 type TabStripProps = {
@@ -139,11 +140,21 @@ export function TabStrip({
   const drag = useTabDrag(tabs.length, onMove);
   const hover = useTabCard();
   const keys = useTabKeys(tabs, { onActivate, onClose, onEscape: hover.close });
+  const { stripRef, onWheel } = useTabScroll(
+    activeTabId,
+    tabs.findIndex(({ id }) => id === activeTabId),
+  );
 
   return (
     <div className="tab-strip">
       <Logo />
-      <div className="tabs" role="tablist" aria-label={t.tabs.listLabel}>
+      <div
+        ref={stripRef}
+        className="tabs"
+        role="tablist"
+        aria-label={t.tabs.listLabel}
+        onWheel={onWheel}
+      >
         {tabs.map((tab, index) => (
           <TabItem
             key={tab.id}

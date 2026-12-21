@@ -17,7 +17,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | ID | Requisito | Prior. | Fase | Critérios de aceite |
 |---|---|---|---|---|
 | RF-NAV-01 | Barra de endereço resolve URL ou pesquisa | M | ✅ MVP | Domínio sem esquema abre em `https://`; texto livre abre o buscador padrão; `javascript:`, `file:`, `data:` e `chrome:` são rejeitados com mensagem clara |
-| RF-NAV-02 | Abrir, fechar, alternar e reordenar abas | M | ✅ MVP (sem reordenar) | Ctrl+T, Ctrl+W, Ctrl+Tab/Ctrl+Shift+Tab, clique do meio fecha; arrastar reordena |
+| RF-NAV-02 | Abrir, fechar, alternar e reordenar abas | M | ✅ MVP (sem reordenar) | Ctrl+T, Ctrl+W, Ctrl+Tab/Ctrl+Shift+Tab, clique do meio fecha; arrastar reordena; abas que não cabem rolam (roda do mouse) e a ativa fica sempre à vista (BUG-009) |
 | RF-NAV-03 | Voltar, avançar, recarregar, parar | M | ✅ MVP | Botões e atalhos refletem `canGoBack/canGoForward`; Ctrl+Shift+R recarrega ignorando cache |
 | RF-NAV-04 | Pop-ups e `window.open` viram abas, sujeitos a bloqueio de pop-up | M | 2 | Pop-up sem gesto do usuário é bloqueado e sinalizado; com gesto, abre em nova aba; fluxos OAuth (login com Google/GitHub) funcionam |
 | RF-NAV-05 | Restaurar abas da última sessão (opcional) | S | 3 | Desativado por padrão; quando ativado, reabre URLs das abas normais (nunca privadas) |
@@ -52,6 +52,7 @@ Cada requisito tem um ID estável (`RF-<área>-NN` funcional, `RNF-<área>-NN` n
 | RF-NAV-46 | Completar o domínio na barra | S | 18 | Ao digitar letra por letra o começo do domínio de uma página das sugestões (aba aberta, favorito ou histórico), a barra completa o domínio (sem caminho, na forma digitada: com ou sem `www.` e `https://`) com o resto selecionado; Enter abre, seta para a direita ou End aceita, Backspace/Delete apaga só o completado; colar, apagar, IME, texto com espaço ou com `/` não completam; domínio disfarçado (FEAT-100) nunca completa; `site.com:8080` digitado abre o site (FEAT-154) |
 | RF-NAV-47 | Lista de páginas no Voltar e no Avançar | S | 18 | Clique direito, tecla de menu ou segurar meio segundo no Voltar ou no Avançar mostra até 15 páginas para trás ou para a frente da aba ativa, pelo título (sem título, o site), da mais perto para a mais longe; escolher uma pula direto para ela; "Mostrar todo o histórico" abre a página de histórico; clique rápido continua voltando uma página (FEAT-158) |
 | RF-NAV-48 | Atalhos de outros navegadores | S | 16 | Ctrl+J abre a lista de downloads, mesmo vazia (com aviso) e com o foco nela; Ctrl+Shift+Delete abre as configurações em "Limpar dados de navegação"; Alt+D e F6 vão à barra de endereço; Alt da tabela exige Alt sem Ctrl, para o AltGr seguir escrevendo (FEAT-161) |
+| RF-NAV-49 | Abrir o endereço selecionado | S | 18 | Com um endereço escrito como texto selecionado fora de um link (`exemplo.com/x`, `https://…`, `localhost:3000`, IP), o menu do botão direito mostra primeiro "Abrir "…" em nova aba" e abre em segundo plano, ao lado; parênteses, aspas e pontuação da frase em volta ficam de fora; sem `http(s)://`, só sufixo público de verdade conta (`package.json` não); só http(s) (FEAT-164) |
 
 ### ADB — Bloqueador de anúncios e rastreadores
 
