@@ -39,7 +39,11 @@
   gap: 5px;
   min-width: 0;
   flex: 0 1 auto;
-  overflow: hidden;
+  /* Abas que não cabem rolam em vez de sumir (BUG-009); a barra de rolagem fica escondida, a
+     roda do mouse e a aba ativa trazida à vista bastam. */
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
 }
 .tab {
   height: 34px;
